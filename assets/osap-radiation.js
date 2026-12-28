@@ -1,6 +1,6 @@
 /* AXIOM OSAP · Radiation near nuclear sites (Map overlays > Infrastructure > "Radiation near nuclear sites (live)").
    - Data: rad.json on the repository's live-rad branch, written every 30 minutes by tools/refresh_rad.mjs
-     (.github/workflows/refresh-rad.yml), read from raw.githubusercontent.com.
+     (.github/workflows/refresh-rad.yml), read from live/ on OSAP's own address.
    - Rules "rad-v1" (tools/rad_lib.mjs): Safecast's fixed sensors (CC0) within 100 km of 23 public nuclear sites, converted
      from counts per minute with the tube's published factor. A sensor is "above its usual" when it reads at least 1.5 times
      and 0.1 uSv/h over the median of its own last 7 days (after 24 hours of history).
@@ -13,7 +13,7 @@
   "use strict";
   if (/[?&](watchscan|wopen)=/.test(location.search)) return;
   var W = window, D = document;
-  var URL_ = "https://raw.githubusercontent.com/01shane89-jpg/AXIOM-APSAP/live-rad/rad.json", LSK = "osap-rad", EVERY = 10 * 60e3, STALE = 2 * 36e5;
+  var URL_ = "live/live-rad/rad.json", LSK = "osap-rad", EVERY = 10 * 60e3, STALE = 2 * 36e5;
   var COL = { none: "#9e9e9e", new: "#607d8b", usual: "#2e7d32", above: "#e65100" };
   var NAME = { none: "No open sensor within 100 km", new: "Sensors still learning their usual level", usual: "Readings at their usual level", above: "A sensor above its usual level" };
   var st = { on: false }, DATA = null, ERR = "", map = null, grp = null, timer = null, busy = false;

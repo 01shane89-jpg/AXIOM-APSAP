@@ -1819,7 +1819,7 @@
      Every METAR and TAF in the Aviation Weather Center's worldwide cache, filed by 10° map cell on the live-avwx branch by
      tools/refresh_avwx.mjs (.github/workflows/refresh-avwx.yml, every 20 minutes; aviationweather.gov has no CORS). The raw report
      is always shown: it is the issuing weather service's own text. The decoded line and the colour come from the AWC's decode. */
-  var AVWX = "https://raw.githubusercontent.com/01shane89-jpg/AXIOM-APSAP/live-avwx/", AVC = {}, AV_TTL = 10 * 60e3, AV_NEAR = 150, AV_FAR = 400;
+  var AVWX = "live/live-avwx/", AVC = {}, AV_TTL = 10 * 60e3, AV_NEAR = 150, AV_FAR = 400;
   function avCell(k) {
     var c = AVC[k];
     if (c && Date.now() - c.at < AV_TTL) return c.p;

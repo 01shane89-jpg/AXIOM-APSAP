@@ -21,7 +21,7 @@
 (function () {
   "use strict";
   var W = window, D = document;
-  var AIR = "https://raw.githubusercontent.com/01shane89-jpg/AXIOM-APSAP/live-air/";
+  var AIR = "live/live-air/";
   var SEA = "https://ais.openwaters.io/v1/vessels", SEA_RELAY = "/api/ships";
   var SOLD_OFF = "off in the paid version";
   var OW_CREDIT = "Vessel positions: Open Waters AIS (openwaters.io/ais/)";

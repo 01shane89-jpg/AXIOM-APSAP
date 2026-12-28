@@ -66,10 +66,10 @@ let mode = "ok";
 const asked = [];
 async function open(viewport) {
   const ctx = await browser.newContext({ serviceWorkers: "block", viewport, ...(viewport.width < 600 ? { isMobile: true, hasTouch: true, deviceScaleFactor: 2 } : {}) });
-  await ctx.route(/^https?:\/\/(?!127\.0\.0\.1)/, (r) => {
+  await ctx.route(/^https?:\/\/(?!127\.0\.0\.1)|\/live\/live-avwx\//, (r) => {
     const u = r.request().url(), h = new URL(u).host;
     if (/open-meteo\.com$/.test(h) && !/geocoding/.test(h)) return r.fulfill({ status: 200, contentType: "application/json", headers: { "access-control-allow-origin": "*" }, body: JSON.stringify(answer(u)) });
-    if (/raw\.githubusercontent\.com\/.*\/live-avwx\/c\//.test(u)) {
+    if (/\/live\/live-avwx\/c\//.test(u)) {
       asked.push(u.replace(/.*live-avwx\//, ""));
       if (mode === "fail") return r.fulfill({ status: 500, body: "boom", headers: { "access-control-allow-origin": "*" } });
       if (/\/10_100\.json$/.test(u)) return r.fulfill({ status: 200, contentType: "application/json", headers: { "access-control-allow-origin": "*" }, body: JSON.stringify(CELL) });

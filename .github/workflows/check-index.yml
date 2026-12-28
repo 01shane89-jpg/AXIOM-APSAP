@@ -280,6 +280,8 @@ jobs:
       # live air traffic relay for the area on screen (netlify/edge-functions/osap-air.js)
       - run: node tests/air_live.test.mjs
       - run: node tests/ships_relay.test.mjs
+      # the live layers on OSAP's own address (netlify/edge-functions/osap-live.js): listed public files only, signed in, never a locked one
+      - run: node tests/live_files.test.mjs
       - run: node tests/craftpic.test.mjs
       # outlet pictures through OSAP's server (netlify/edge-functions/osap-pic.js): outside hosts only, pictures only, nothing of the reader's passed on
       - run: node tests/picrelay.test.mjs
