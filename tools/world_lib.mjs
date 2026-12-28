@@ -7,6 +7,7 @@
 //   worldStories(built)  -> the World Story coverage file's body (data/live/stories/ww.js)
 //   worldNews(stories, newsOf, asof) -> the World news file's body (data/live/news/ww.js, window.ASAP_NEWS, items.ww)
 import { relevance } from "./topics_lib.mjs";
+import { stateOf } from "./voices_lib.mjs";
 // daily_lib imports this file too; words is only called inside functions, so the order they load in does not matter
 import { words } from "./daily_lib.mjs";
 
@@ -25,8 +26,14 @@ const ms = (d) => Date.parse(String(d || "").slice(0, 16) + "Z");
 //                 Finland intercepting a Russian missile (98) and the US chip export bill (61)
 export const skipInWorld = (s) => s.b === "state-only" || s.b === "outside-only";
 
+/** rows ([outlet, kind, home, outlet's country, ...]) counted as sources: state media of one government count once between them */
+export function sources(rows) {
+  const st = new Set(); let n = 0;
+  for (const r of rows || []) { const g = stateOf(r[1], r[3]); if (g && st.has(g)) continue; if (g) st.add(g); n++; }
+  return n;
+}
 // built: Map or [[cc, { stories, reports, outlets }]]; R: compiled relevance rules (tools/relevance.json), optional.
-// A story's rank: outlets that carried it, those in the last 24 hours counted twice, +3 when its headline is strong analyst
+// A story's rank: outlets that carried it (state media of one government count once), those in the last 24 hours counted twice, +3 when its headline is strong analyst
 // news (security, disaster, crisis words).
 // Two kinds of blindspot are left out (skipInWorld below). The same story filed under two countries (it names
 // both) is kept once, under the country with more outlets on it; at most PER_COUNTRY stories per country, so one country's
@@ -48,8 +55,9 @@ export function worldStories(built, opt = {}) {
       if (!isFinite(t) || now - t > hours * 36e5) continue;
       // outlets that filed in the last 24 hours count twice, so a story breaking now (the CIA breach, 24 Nov 2026: 26 outlets in
       // three hours) is not buried under three-day-old stories with more outlets in total
-      const fresh = (s.src || []).filter((r) => { const d = ms(r[4]); return isFinite(d) && now - d <= FRESH_H * 36e5; }).length;
-      cand.push({ s, cc, rank: (s.n || 0) + Math.min(fresh, s.n || 0) + (rel === "strong" ? 3 : 0), t });
+      const fresh = sources((s.src || []).filter((r) => { const d = ms(r[4]); return isFinite(d) && now - d <= FRESH_H * 36e5; }));
+      const n = Math.max(1, (s.n || 0) - ((s.src || []).length - sources(s.src)));
+      cand.push({ s, cc, rank: n + Math.min(fresh, n) + (rel === "strong" ? 3 : 0), t });
     }
   }
   moveOn(cand, now);
@@ -116,7 +124,7 @@ function moveOn(cand, now) {
       const src = x.s.src || [], c = new Map(), t = src.map((r) => ms(r[4])).filter(isFinite);
       for (const r of src) for (const w of new Set(words(r[6] || ""))) c.set(w, (c.get(w) || 0) + 1);
       const need = Math.max(2, src.length * 0.2);
-      return { x, w: new Set([...c].filter(([, n]) => n >= need).map(([w]) => w)), last: Math.max(...t), fresh: t.filter((d) => now - d <= FRESH_H * 36e5).length };
+      return { x, w: new Set([...c].filter(([, n]) => n >= need).map(([w]) => w)), last: Math.max(...t), fresh: sources(src.filter((r) => { const d = ms(r[4]); return isFinite(d) && now - d <= FRESH_H * 36e5; })) };
     });
     const df = new Map(); for (const a of S) for (const w of a.w) df.set(w, (df.get(w) || 0) + 1);
     const wt = (w) => Math.log((S.length + 1) / df.get(w)) ** 2, sum = (l) => l.reduce((n, w) => n + wt(w), 0);
