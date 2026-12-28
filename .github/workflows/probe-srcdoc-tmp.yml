@@ -10,7 +10,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - run: |
-          for q in 'Cuba AND collection:(DCPD)' 'Cuba AND collection:(CPD)' 'Cuba AND collection:CPD' 'Cuba AND collection:(USCODE)' 'Cuba AND docclass:dcpd' 'Cuba AND collection:(BILLS)' 'Venezuela AND collection:(CPD) AND publishdate:range(2026-01-01,2026-02-01)' 'Cuba AND collection:(CREC OR CHRG OR CPD)' 'Cuba AND collection:(CREC OR CHRG OR CPD OR USCODE)'; do
+          for q in 'Venezuela AND oil AND ((collection:CPD AND publishdate:range(2026-01-01,2026-12-31)) OR collection:USCODE)' 'Venezuela AND oil AND collection:(CPD OR USCODE) AND publishdate:range(2026-01-01,2026-12-31)' 'Cuba AND property AND collection:(CPD OR USCODE)' 'Cuba AND confiscated AND property AND collection:(USCODE)' 'Cuba AND property AND ((collection:(CPD) AND publishdate:range(2026-01-01,2026-12-31)) OR collection:(USCODE))'; do
             echo "== $q"
-            curl -sS -m 40 -D h.txt -X POST https://api.govinfo.gov/search -H x-api-key:DEMO_KEY -H content-type:application/json -d "{\"query\":\"$q\",\"pageSize\":3,\"offsetMark\":\"*\",\"sorts\":[{\"field\":\"relevancy\",\"sortOrder\":\"DESC\"}]}" | head -c 1100; echo; grep -i '^HTTP\|ratelimit' h.txt
+            curl -sS -m 40 -D h.txt -X POST https://api.govinfo.gov/search -H x-api-key:DEMO_KEY -H content-type:application/json -d "{\"query\":\"$q\",\"pageSize\":20,\"offsetMark\":\"*\",\"sorts\":[{\"field\":\"relevancy\",\"sortOrder\":\"DESC\"}]}" | python3 -c 'import json,sys;j=json.load(sys.stdin);print(j.get("count"),j.get("error"));[print(r["dateIssued"],r["packageId"],r["granuleId"],r["title"][:90]) for r in j.get("results",[])]'; grep -i '^HTTP\|ratelimit' h.txt
           done
