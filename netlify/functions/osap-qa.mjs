@@ -6,21 +6,29 @@
 //   GET  (Authorization: Bearer <QA_NOTES_TOKEN>, optional ?since=<ISO>)  server to server, for the team site's QA page:
 //        { features, notes } newest first. Unset or short token = 503 for everyone (fails closed); wrong token = 401.
 //   GET  ?shot=<note id> with the same token: that note's screenshot, as the image itself
-// POST needs an Identity sign-in whose account is owner, support or qa (tools/qa_notes.mjs qaRole); everyone else 403.
+// POST needs an Identity sign-in whose account is owner, support, qa or a beta tester (tools/qa_notes.mjs qaRole); everyone
+// else 403. A beta tester's note also keeps their code on for another 7 days (tools/codes.mjs stampTester).
 // Notes live in the Netlify Blobs store "osap-qa", append-only. Function logs carry the command, the role and the result
 // only: never a note's words, an email or a feature name.
+import { admin } from "@netlify/identity";
 import { getStore } from "@netlify/blobs";
 import { tokenOk, TOKEN_MIN } from "../../tools/ceo_metrics.mjs";
 import { QA_FEATURES } from "../../tools/qa_features.mjs";
 import { QaError, NOTES_PER_DAY, FEED_MAX, BODY_MAX, NOTE_ID, qaRole, makeNote, cleanShot, noteKey, dayKey, opKey, visibleNotes, since } from "../../tools/qa_notes.mjs";
 import { ownerStep } from "../../tools/stepup.mjs";
+import { TESTER_DAYS, stampTester, testerActive, testerEnded } from "../../tools/codes.mjs";
 
 const json = (o, status = 200) => Response.json(o, { status, headers: { "cache-control": "no-store" } });
 let storeFor = () => getStore({ name: "osap-qa", consistency: "strong" });
 /** tests only: a stand-in for Netlify Blobs */
 export function useStore(f) { storeFor = f; }
+let identity = () => admin;
+/** tests only: a stand-in for the Identity admin API */
+export function useIdentity(f) { identity = f; }
 const env = (k) => Netlify.env.get(k);
 const rand = () => Array.from(globalThis.crypto.getRandomValues(new Uint8Array(6)), (b) => b.toString(16).padStart(2, "0")).join("");
+
+const ENDED = "Your beta tester code has ended. A code ends after " + TESTER_DAYS + " days without a QA note. Ask for a new one to carry on.";
 
 async function readNotes(store, max) {
   const { blobs } = await store.list({ prefix: "n/" });
@@ -56,7 +64,7 @@ export default async (req) => {
   const me = await ownerStep(req, r && r.ok ? await r.json().catch(() => null) : null);
   if (!me || !me.id) return json({ error: "Sign in first." }, 401);
   const role = qaRole(me, env("OSAP_OWNERS"));
-  if (!role) { console.log("osap qa refused"); return json({ error: "Staff only." }, 403); }
+  if (!role) { console.log("osap qa refused"); return json({ error: testerEnded(me.app_metadata) ? ENDED : "Staff only." }, 403); }
   const who = { uid: me.id, email: me.email || "", role };
 
   const raw = await req.text();
@@ -75,6 +83,13 @@ export default async (req) => {
     const dk = dayKey(who.uid, now), n = ((await store.get(dk, { type: "json" })) || {}).n || 0;
     if (n >= NOTES_PER_DAY) throw new QaError(429, "That's " + NOTES_PER_DAY + " notes today. The limit resets at 00:00 Zulu.");
     const id = noteKey(now, rand()), note = makeNote(b, who, id.slice(2), now), shot = cleanShot(b.shot);
+    // a beta tester's days start again before the note is saved: if the account cannot be written nothing is saved, the tester
+    // is told, and the retry is clean. The other order could keep a note and still end the code.
+    if (testerActive(me.app_metadata, now)) {
+      let on;
+      try { on = await stampTester(identity(), who.uid, now); } catch (e) { throw new QaError(503, "The note did not save. Try again."); }
+      if (!on && role === "tester") throw new QaError(403, ENDED); // turned off a moment ago
+    }
     // the picture first, so a saved note never points at a picture that is not there
     if (shot) {
       await store.set("s/" + note.id, shot.buf, { metadata: { type: shot.type } });

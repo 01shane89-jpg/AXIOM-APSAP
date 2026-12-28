@@ -1,7 +1,8 @@
 // Beta tester codes (tools/codes.mjs). The owner makes, lists and turns off codes; any signed-in account uses one.
 //   GET                          owner: every code (note, last four characters, dates, who used it)
-//   POST {make:{for,note,until}} owner: a new code for one existing account (for = its email, picked from the Users list),
-//                                returned once
+//   POST {make:{for,note,until,tester}} owner: a new code for one existing account (for = its email, picked from the Users
+//                                list), returned once; tester: true makes a beta tester's code (Full and the QA button, ends
+//                                after TESTER_DAYS days without a QA note)
 //   POST {off:id}                owner: turns a code off, and takes Full away from the account that used it
 //   POST {use:code}              the account the code is for: Full until the code's end date
 // Records are in the Netlify Blobs store "osap-codes", keyed by the code's hash. Codes are never logged. The owner's make and
@@ -10,7 +11,7 @@ import { admin } from "@netlify/identity";
 import { getStore } from "@netlify/blobs";
 import { isOwner } from "../../tools/owner.mjs";
 import { ownerStep } from "../../tools/stepup.mjs";
-import { makeCode, findAccount, listCodes, redeemCode, turnOffCode, codeRow, codeDetail } from "../../tools/codes.mjs";
+import { makeCode, findAccount, listCodes, redeemCode, turnOffCode, codeRow, codeDetail, grantOf, testerGrants } from "../../tools/codes.mjs";
 import { auditRecord, auditKey } from "../../tools/support.mjs";
 
 const json = (o, status = 200) => Response.json(o, { status, headers: { "cache-control": "no-store" } });
@@ -42,7 +43,8 @@ export default async (req) => {
   const actor = { uid: me.id, email: me.email || "", role: owner ? "owner" : "user" };
   if (req.method === "GET") {
     if (!owner) return json({ error: "owner only" }, 403);
-    return json({ codes: (await listCodes(store)).map((c) => codeRow(c)) });
+    const recs = await listCodes(store), grants = await testerGrants(identity(), recs), now = Date.now();
+    return json({ codes: recs.map((c) => codeRow(c, now, grants)) });
   }
   if (req.method !== "POST") return json({ error: "method not allowed" }, 405);
   const raw = await req.text();
@@ -53,9 +55,9 @@ export default async (req) => {
     if (b.use != null) {
       const rec = await redeemCode(store, String(b.use), me);
       const fresh = await identity().getUser(me.id);
-      await identity().updateUser(me.id, { app_metadata: { ...(fresh.appMetadata || {}), osap_beta: { id: rec.id, until: rec.until, at: rec.usedAt } } });
+      await identity().updateUser(me.id, { app_metadata: { ...(fresh.appMetadata || {}), osap_beta: grantOf(rec) } });
       console.log("osap code used", rec.id.slice(0, 8), me.id);
-      return json({ ok: true, until: rec.until });
+      return json({ ok: true, until: rec.until, tester: !!rec.tester });
     }
     if (!owner) return json({ error: "owner only" }, 403);
     if (b.make) {

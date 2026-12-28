@@ -458,8 +458,10 @@
     } else {
       h += CFG.signedIn ? '<p>Signed in as <b>' + esc(CFG.email || "") + "</b>. Your plan: <b>" + esc(CFG.seat ? "Team" : name(me)) + "</b>" +
           (CFG.seat ? " (Full on a team seat" + (CFG.owner ? ", and you are the owner" : "") + ", paid through " + esc(String(CFG.seat.until).slice(0, 10)) + ")"
-            : CFG.owner ? " (owner)" : CFG.early ? " (early access)" : CFG.beta ? " (beta tester code" + (CFG.beta.until ? ", until " + esc(String(CFG.beta.until).slice(0, 10)) : "") + ")" : "") + ".</p>"
+            : CFG.owner ? " (owner)" : CFG.early ? " (early access)" : CFG.beta && CFG.beta.tester ? " (beta tester)" : CFG.beta ? " (beta tester code" + (CFG.beta.until ? ", until " + esc(String(CFG.beta.until).slice(0, 10)) : "") + ")" : "") + ".</p>"
         : '<p class="obs">You are using the Free plan. Sign in to use a plan you have paid for.</p>';
+      if (CFG.signedIn && CFG.beta && CFG.beta.tester) h += '<p class="trtester">' + testerLine() + "</p>";
+      if (CFG.signedIn && CFG.testerOver && !CFG.qa) h += '<p class="trtester">Your beta tester code ended on ' + fmt(CFG.testerOver) + ". A code ends after 7 days without a QA note. Ask for a new one to carry on testing.</p>";
       /* early access (tools/owner.mjs earlyAccess): every account has Full until paid plans open */
       if (CFG.signedIn && CFG.early && !CFG.owner) h += '<p class="trsoon" role="note"><b>Early access: Full is free for every account until paid plans open.</b> When they open, you can keep Full by choosing a plan, or carry on with Free.</p>';
       if (UI.sw && CFG.signedIn) h += switchHtml();
@@ -495,7 +497,7 @@
       if (CFG.signedIn && me !== "free" && !CFG.owner && !CFG.beta && !CFG.early && !CFG.seat && !STORE) h += '<p class="obs">To change your card, see invoices or cancel your plan: <a href="https://billing.stripe.com/p/login/28E3cx5XPbBF5PF36V7Re00" target="_blank" rel="noopener noreferrer">Manage or cancel plan</a>. Sign in there with the email you paid with.</p>';
       if (!STORE) h += teamPlansHtml();
       /* a beta tester code from the owner (tools/codes.mjs) */
-      if (CFG.signedIn && me !== "full") h += '<form data-tr-form="code" class="trcode"><label>Beta tester code<input name="code" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="OSAP-XXXX-XXXX-XXXX" required></label>' +
+      if (CFG.signedIn && me !== "full") h += '<form data-tr-form="code" class="trcode"><label>Beta tester code<input name="code" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="BETA-XXXX-XXXX-XXXX" required></label>' +
         '<div class="trbtns"><button type="submit" class="refresh"' + dis + ">Use code</button></div></form>";
     }
     /* shown reviews under the sign-in form (assets/osap-reviews.js) */
@@ -561,9 +563,9 @@
   var SORT_KEY = "osap.users.sort", PLAN_RANK = { full: 4, team: 3, mid: 2, free: 1 };
   var COLS = {
     users: [["email", "Email"], ["plan", "Plan"], ["lastSeen", "Last used"], ["lastSignIn", "Last sign-in"], ["joined", "Joined"], ["confirmed", "Confirmed"], ["terms", "Terms agreed"]],
-    codes: [["forEmail", "For"], ["note", "Note"], ["last4", "Code ends in"], ["made", "Made"], ["until", "Ends"], ["usedBy", "Used by"], ["state", "State"]]
+    codes: [["forEmail", "For"], ["note", "Note"], ["tester", "Kind"], ["last4", "Code ends in"], ["made", "Made"], ["until", "Ends"], ["usedBy", "Used by"], ["lastNote", "Last QA note"], ["runsOut", "Runs out"], ["state", "State"]]
   };
-  var CODE_STATE = { "in use": 4, "not used yet": 3, ended: 2, off: 1 };
+  var CODE_STATE = { "in use": 6, "not checked": 5, "not used yet": 4, expired: 3, ended: 2, off: 1 };
   function sortVal(t, k, r) {
     if (t === "users") {
       if (k === "email") return String(r.email || "").toLowerCase() || null;
@@ -573,6 +575,7 @@
     }
     if (k === "forEmail" || k === "note" || k === "usedBy" || k === "last4") return String(r[k] || "").toLowerCase() || null;
     if (k === "until") return r.until || "9999"; /* no end sorts as the latest end */
+    if (k === "tester") return r.tester ? 1 : 0;
     if (k === "state") return CODE_STATE[r.state] || 0;
     return r[k] || null;
   }
@@ -629,15 +632,18 @@
   }
   /* beta tester codes: made here, shown once, each works for one account; turning one off takes Full away again */
   function codesHtml() {
-    var c = UI.codes, h = "<h3>Beta tester codes</h3><p>A code gives one account Full, until the end date you pick (or until you turn it off). It works only for the account you pick, so the person creates an account first, then types the code in Settings &gt; Plan and sign-in.</p>" +
-      forHtml() + '<label>Note (optional, only you see this)<input name="note" maxlength="80" autocomplete="off"></label>' +
+    var c = UI.codes, h = "<h3>Beta tester codes</h3><p>A code works only for the account you pick, so the person creates an account first, then types the code in Settings &gt; Plan and sign-in.</p>" +
+      "<p><b>Beta tester</b>: Full and the QA button. It ends by itself after 7 days in a row without a QA note, which includes anyone who stops opening OSAP. <b>Full only</b>: no QA button, and it stays on until its end date or until you turn it off.</p>" +
+      "<p>An account already on Full has no box to type a code in. If it is on an older code, turn that one off first.</p>" +
+      forHtml() + '<label>Kind of code<select name="kind"><option value="tester">Beta tester (Full and the QA button)</option><option value="full"' + (UI.codeKind === "full" ? " selected" : "") + ">Full only</option></select></label>" + '<label>Note (optional, only you see this)<input name="note" maxlength="80" autocomplete="off"></label>' +
       '<label>Ends (leave empty for no end)<input type="date" name="until"></label><div class="trbtns"><button type="submit" class="refresh primary"' + (UI.busy ? " disabled" : "") + ">Make a code</button></div></form>";
     if (UI.newCode) h += '<div class="trnewcode"><p>New code, shown only now. Copy it and send it to your tester:</p><p><code>' + esc(UI.newCode) + '</code> <button type="button" class="refresh" data-tr="copy">Copy</button></p></div>';
     if (!c) return h + '<p class="obs">Loading the codes…</p>';
     if (!c.codes.length) return h + '<p class="obs">No codes yet.</p>';
     return h + '<div class="trusers"><table>' + headRow("codes", "<th></th>") + "<tbody>" +
       sorted("codes", c.codes).map(function (r) {
-        return "<tr><td>" + esc(r.forEmail || "any account") + "</td><td>" + esc(r.note || "") + "</td><td>…" + esc(r.last4) + "</td><td>" + fmt(r.made) + "</td><td>" + (r.until ? esc(String(r.until).slice(0, 10)) : "no end") + "</td><td>" + esc(r.usedBy || "") +
+        return "<tr><td>" + esc(r.forEmail || "any account") + "</td><td>" + esc(r.note || "") + "</td><td>" + (r.tester ? "Beta tester" : "Full only") + "</td><td>…" + esc(r.last4) + "</td><td>" + fmt(r.made) + "</td><td>" + (r.until ? esc(String(r.until).slice(0, 10)) : "no end") + "</td><td>" + esc(r.usedBy || "") +
+          "</td><td>" + (r.tester && r.usedBy ? (r.lastNote ? esc(String(r.lastNote).slice(0, 10)) : r.runsOut ? "none yet" : "") : "") + "</td><td>" + (r.runsOut ? fmt(r.runsOut) : "") +
           "</td><td>" + esc(r.state) + "</td><td>" + (r.state === "off" ? "" : '<button type="button" class="refresh" data-tr-off="' + esc(r.id) + '">Turn off</button>') + "</td></tr>";
       }).join("") + "</tbody></table></div>";
   }
@@ -684,6 +690,17 @@
     if (!ctx.view) ctx.view = String(D.title || "").slice(0, 60);
     return ctx;
   }
+  /* a beta tester's code (tools/codes.mjs): it ends 7 days after the last QA note, so the tester is told the day, and the
+     button counts down through the last two days */
+  function testerLine() {
+    var b = CFG.beta;
+    if (b.until && Date.parse(b.until) <= Date.parse(b.runsOut)) return "Your beta tester code ends on " + fmt(b.runsOut) + ".";
+    return (b.lastNote ? "Your last QA note was " + fmt(b.lastNote) + "." : "You have not sent a QA note yet.") + " Send one by <b>" + fmt(b.runsOut) + "</b> to keep your beta tester access. Each note gives you another 7 days.";
+  }
+  function fabText() {
+    var b = CFG && CFG.beta, d = b && b.tester ? Math.ceil((Date.parse(b.runsOut) - Date.now()) / 864e5) : 99;
+    return d >= 1 && d <= 2 ? "QA " + d + "d" : "QA";
+  }
   function qaVersion() {
     return (W.caches && caches.keys ? caches.keys() : Promise.resolve([])).then(function (ks) {
       var k = ks.filter(function (x) { return /^asap-shell-/.test(x); }).sort().pop(); return k ? k.slice(11) : "";
@@ -697,7 +714,7 @@
     var fab = D.getElementById("osap-qa-fab"); UI.qaBusy = true; if (fab) fab.textContent = "…";
     /* the picture is taken before the form covers the screen */
     qaCapture().then(function (r) {
-      UI.qaBusy = false; if (fab) fab.textContent = "QA";
+      UI.qaBusy = false; if (fab) fab.textContent = fabText();
       Q.shooting = false; if (r) { Q.shot = r.url; Q.lockedOut = r.lockedOut; }
       open("qa");
     });
@@ -711,7 +728,7 @@
       opts += '<option value="' + esc(f.id) + '"' + (Q.feature === f.id ? " selected" : "") + ">" + esc(f.name) + " (" + esc(name(f.tier)) + ")</option>";
     });
     if (area) opts += "</optgroup>";
-    var h = '<p class="obs">Goes to the private QA log on the team site. Customers never see this.</p>' +
+    var h = '<p class="obs">Goes to the private QA log on the team site. Customers never see this.</p>' + (CFG.beta && CFG.beta.tester ? '<p class="trtester">' + testerLine() + "</p>" : "") +
       '<p class="trqa">Where: <b>' + esc(c.screen || "Map") + "</b>" + (c.view ? " &middot; " + esc(c.view) : "") + " &middot; " + esc(c.device || "") + "</p>" +
       '<form data-tr-form="qanote"><label>Feature' + (Q.feats ? "" : " (loading the list…)") + '<select name="feature">' + opts + "</select></label>" +
       '<label>Kind<select name="kind">' + [["bug", "Bug: something is wrong"], ["ux", "Hard to use or unclear"], ["question", "Question"], ["works", "Checked: works"]].map(function (k) {
@@ -735,6 +752,8 @@
          confirmation that the note was submitted"; the popup closes after a note is sent). Tap QA again for the next note. */
       UI.busy = false; UI.qa = null; close();
       qaToast("QA note sent to the team's QA log");
+      /* a beta tester has another 7 days now */
+      if (CFG.beta && CFG.beta.tester) refreshPlan().then(function () { var b = D.getElementById("osap-qa-fab"); if (b) b.textContent = fabText(); }, function () {});
     }, function (err) {
       UI.busy = false; Q.sending = false; Q.err = String(err && err.message || err || "The QA log did not answer."); render(); /* Q.op is kept, so a retry cannot save it twice */
       var e = BOX && BOX.querySelector(".trqaerr"); if (e && e.scrollIntoView) e.scrollIntoView({ block: "center" });
@@ -869,7 +888,7 @@
   }
   function qaButton() {
     if (!CFG || !CFG.qa || D.getElementById("osap-qa-fab") || sGet(K_FABHIDE) === "1") return;
-    var b = D.createElement("button"); b.type = "button"; b.id = "osap-qa-fab"; b.textContent = "QA"; b.title = "QA note: tell the team what you found here. Drag to move it.";
+    var b = D.createElement("button"); b.type = "button"; b.id = "osap-qa-fab"; b.textContent = fabText(); b.title = "QA note: tell the team what you found here. Drag to move it.";
     b.setAttribute("aria-label", "QA note");
     b.addEventListener("click", function (e) { if (b.__dragged && Date.now() - b.__dragged < 600) { e.preventDefault(); return; } qaOpen(); });
     D.body.appendChild(b);
@@ -1335,11 +1354,13 @@
     if (k === "code") {
       UI.busy = true; say("Checking the code…");
       /* a new token after the code, so the gate (which keeps a token's plan for a minute) sees Full on the reload */
-      codesApi({ use: f.code.value }).then(function () {
+      var tester = false;
+      codesApi({ use: f.code.value }).then(function (j) {
+        tester = !!j.tester;
         var a = lGet(K_AUTH);
         return (a && a.refresh_token ? tokenGrant({ grant_type: "refresh_token", refresh_token: a.refresh_token }).catch(function () {}) : null);
       }).then(function () { return refreshPlan().catch(function () {}); /* Full's data rules kept for the reload */ })
-        .then(function () { say("Code accepted: Full is on. Reloading…"); setTimeout(function () { location.reload(); }, 800); }).catch(fail);
+        .then(function () { say("Code accepted: Full is on" + (tester ? ", with the QA button" : "") + ". Reloading…"); setTimeout(function () { location.reload(); }, 800); }).catch(fail);
       return;
     }
     if (k === "terms") {
@@ -1355,7 +1376,8 @@
     }
     if (k === "mkcode") {
       UI.busy = true; UI.newCode = null; say("Making a code…");
-      codesApi({ make: { for: f.for ? f.for.value : "", note: f.note.value, until: f.until.value } }).then(function (j) { UI.busy = false; UI.newCode = j.code; UI.msg = ""; loadCodes(); }).catch(fail);
+      UI.codeKind = f.kind.value;
+      codesApi({ make: { for: f.for ? f.for.value : "", note: f.note.value, until: f.until.value, tester: f.kind.value === "tester" } }).then(function (j) { UI.busy = false; UI.newCode = j.code; UI.msg = ""; loadCodes(); }).catch(fail);
       return;
     }
     UI.busy = true; say(k === "signup" ? "Creating your account…" : k === "newpw" ? "Saving your password…" : "Signing in…");
@@ -1572,7 +1594,7 @@
       "#tierdlg .trqaerr{background:#fff5f5;color:#a51111;border-left:3px solid #e03131;padding:6px 10px;margin:8px 0}" +
       "#osap-qa-toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:5100;width:max-content;max-width:min(420px,calc(100vw - 32px));box-sizing:border-box;background:#2b8a3e;color:#fff;font:600 15px/1.35 system-ui,sans-serif;padding:12px 16px;border-radius:8px;box-shadow:0 2px 10px rgba(0,0,0,.35)}" +
       "#tierdlg textarea{font:inherit;font-size:16px;padding:8px;width:100%;box-sizing:border-box}#tierdlg .trqa{font-size:13px;color:var(--muted)}" +
-      "#tierdlg form.trcode{margin-top:12px}#tierdlg .trlegal{margin:12px 0 0;font-size:12px;color:var(--muted)}";
+      "#tierdlg .trtester{border-left:3px solid #5f3dc4;padding-left:8px}#tierdlg form.trcode{margin-top:12px}#tierdlg .trlegal{margin:12px 0 0;font-size:12px;color:var(--muted)}";
     D.head.appendChild(s);
   }
 
