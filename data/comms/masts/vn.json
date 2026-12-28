@@ -1,4 +1,4 @@
-{"cc":"vn","at":"2026-11-29T03:54:21Z","base":"2026-11-29T03:52:36Z","m":[
+{"cc":"vn","at":"2026-12-28T03:46:56Z","base":"2026-12-28T03:45:18Z","m":[
 ["n10047549022",20.13304,107.72539,{"man_made":"tower","tower:type":"communication"}],
 ["n10104751591",11.12549,106.84855,{"communication:radio":"yes","man_made":"mast","tower:type":"communication"}],
 ["n10106031174",21.00224,105.76379,{"communication:radio":"yes","communication:television":"yes","height":"250","man_made":"tower","tower:construction":"lattice","tower:type":"communication"}],
@@ -274,6 +274,7 @@
 ["n13433851749",20.95258,105.99128,{"communication:radio":"yes","man_made":"mast","tower:type":"communication"}],
 ["n13437047710",20.95891,105.98808,{"communication:radio":"yes","man_made":"mast","tower:type":"communication"}],
 ["n13441273574",21.32099,105.41151,{"communication:radio":"yes","communication:television":"yes","man_made":"mast","tower:construction":"lattice","tower:type":"communication"}],
+["n13441273575",20.81656,105.34139,{"communication:radio":"yes","communication:television":"yes","man_made":"mast","tower:construction":"lattice","tower:type":"communication"}],
 ["n13441273584",21.30445,105.62372,{"communication:radio":"yes","communication:television":"yes","man_made":"mast","tower:construction":"dish","tower:type":"communication"}],
 ["n13441882344",20.72852,107.05026,{"man_made":"tower","tower:type":"communication"}],
 ["n13441882345",20.72948,107.04673,{"man_made":"tower","tower:type":"communication"}],
@@ -348,7 +349,7 @@
 ["n14333591553",21.26925,106.59699,{"communication:4g":"yes","communication:5g":"yes","communication:lte":"yes","communication:mobile_phone":"yes","height":"36","man_made":"mast","operator":"viettel","ref":"BGG0589","tower:type":"communication"}],
 ["n14333591554",21.26825,106.64488,{"communication:4g":"yes","communication:5g":"yes","communication:lte":"yes","communication:mobile_phone":"yes","height":"36","man_made":"mast","operator":"viettel","ref":"BGG0589-11","tower:type":"communication"}],
 ["n14333591555",21.26549,106.64861,{"communication:4g":"yes","communication:5g":"yes","communication:lte":"yes","communication:mobile_phone":"yes","height":"36","man_made":"mast","operator":"vnpt","tower:type":"communication"}],
-["n14333685425",21.2447,106.59491,{"communication:4g":"yes","communication:5g":"yes","communication:lte":"yes","communication:mobile_phone":"yes","height":"36","man_made":"mast","operator":"vnpt","tower:type":"communication"}],
+["n14333685425",21.2447,106.59491,{"communication:4g":"yes","communication:5g":"yes","communication:lte":"yes","communication:mobile_phone":"yes","height":"36","man_made":"mast","operator":"vnpt/viettel-bgg0720-12","tower:type":"communication"}],
 ["n14333685426",21.26289,106.57757,{"communication:4g":"yes","communication:5g":"yes","communication:lte":"yes","communication:mobile_phone":"yes","height":"36","man_made":"mast","operator":"vnpt","tower:type":"communication"}],
 ["n14333685427",21.26219,106.60739,{"communication:4g":"yes","communication:5g":"yes","communication:lte":"yes","communication:mobile_phone":"yes","height":"36","man_made":"mast","operator":"vnpt","tower:type":"communication"}],
 ["n14333685428",21.21671,106.61244,{"communication:4g":"yes","communication:5g":"yes","communication:lte":"yes","communication:mobile_phone":"yes","height":"36","man_made":"mast","operator":"vnpt","tower:type":"communication"}],
@@ -402,6 +403,7 @@
 ["n14335592114",21.24266,106.33929,{"communication:4g":"yes","communication:5g":"yes","communication:lte":"yes","communication:mobile_phone":"yes","height":"36","man_made":"mast","operator":"viettel","ref":"BGG0366","tower:type":"communication"}],
 ["n14335592115",21.25883,106.33247,{"communication:4g":"yes","communication:5g":"yes","communication:lte":"yes","communication:mobile_phone":"yes","height":"36","man_made":"mast","operator":"viettel","ref":"BGG0715","tower:type":"communication"}],
 ["n14335592116",21.27311,106.3333,{"communication:4g":"yes","communication:5g":"yes","communication:lte":"yes","communication:mobile_phone":"yes","height":"36","man_made":"mast","operator":"viettel","ref":"BGG0216","tower:type":"communication"}],
+["n14507833174",21.78773,105.20748,{"man_made":"tower","tower:type":"communication"}],
 ["n1769692356",10.78622,106.70246,{"man_made":"tower","tower:type":"communication"}],
 ["n1769692433",10.78672,106.70339,{"man_made":"tower","operator":"Ho Chi Minh City Television","tower:type":"communication"}],
 ["n2432339550",10.33603,107.07706,{"man_made":"tower","tower:construction":"lattice","tower:type":"communication"}],
