@@ -2,7 +2,7 @@
 // its country's page, whatever older stories have gathered over three days (owner 2026-12-28, the US strike on Havana).
 // Planted cases, no network. Run from the repo root: node tests/breaking.test.mjs
 import assert from "node:assert/strict";
-import { breaking, newLead, breakingFirst, burstWithin, live, BR_MIN } from "../tools/breaking_lib.mjs";
+import { breaking, newLead, breakingFirst, burstWithin, live, spreadBreaking, BR_MIN } from "../tools/breaking_lib.mjs";
 import { buildCountry } from "../tools/stories_lib.mjs";
 import { worldStories } from "../tools/world_lib.mjs";
 
@@ -61,4 +61,19 @@ assert.ok(later.stories.every((s) => !s.br), "read five hours later nothing is b
 const c10 = buildCountry("cu", reps, book, (t) => (/cuba|havana/i.test(t) ? ["cu"] : []), { end: END + 10 * 36e5 }), s10 = c10.stories.find((s) => /precision strike/.test(s.t));
 assert.ok(s10 && s10.b === "outside-only" && !s10.br && s10.wk, "marked not covered at home");
 assert.ok(worldStories(new Map([["cu", c10]]), { end: END + 10 * 36e5 }).stories.some((s) => /precision strike/.test(s.t)), "but World keeps it");
+
+// the United States page, 28 Dec 2026 12:18Z: most of its reports of the strike are the ones Cuba's story is made of
+{
+  const src = (us) => us.map((u) => ["O", "other", "out", "us", "", u, "", 0, 0]);
+  const L = (n, k) => Array.from({ length: n }, (_, i) => "https://" + k + i + ".test/"), cuba = L(40, "c"), br0 = { n: 40, d0: "2026-12-28T07:16", at: iso(END), w: ["cuba", "strike"], l: cuba };
+  const mk = (extra = {}) => new Map([["cu", { stories: [{ id: "cu1", t: "strike", n: 60, u: cuba[0], src: src(cuba), br: { ...br0 } }] }],
+    ["us", { stories: [{ id: "flights", t: "flights", n: 17, src: src(L(17, "f")) }, { id: "us1", t: "U.S. launches strikes", n: 14, src: src(cuba.slice(0, 10).concat(L(4, "u"))), ...extra }, { id: "few", t: "react", n: 9, src: src(cuba.slice(20, 23).concat(L(6, "r"))) }] }]]);
+  const b1 = mk(), u = () => b1.get("us").stories;
+  assert.equal(spreadBreaking(b1), 1, "one US story is mostly that event's reports");
+  assert.deepEqual(u().map((s) => s.id), ["us1", "flights", "few"], "and it leads the United States page, above a story with more outlets");
+  assert.ok(u()[0].br.from === "cu" && u()[0].br.n === 40 && u()[0].br.l.length === 44, "with Cuba's count and both countries' links");
+  assert.ok(!u()[2].br, "a story with only a third of its reports in it is not marked");
+  assert.equal(spreadBreaking(b1), 0, "a mark that came from another country does not travel on");
+  assert.equal(spreadBreaking(mk({ b: "state-only" })), 0, "never a story only state media carried");
+}
 console.log("breaking: all checks passed");
