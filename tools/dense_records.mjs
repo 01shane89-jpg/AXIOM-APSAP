@@ -13,8 +13,9 @@
 //   court-records     CourtListener / RECAP search feeds (Free Law Project, public domain) for each plant's watch terms
 // GAO bid-protest decisions are not here: gao.gov/legal answers 403 to automated readers (26 Nov 2026), so it is closed to OSAP.
 // To watch another plant, add it to PLANTS; nothing else needs to change.
-import { feed, run, rssItems, unhtml, UA } from "./dense_lib.mjs";
+import { feed, run, rssItems, unhtml } from "./dense_lib.mjs";
 import { ccsAt, withOki } from "./geo_cc.mjs";
+import { CLIENT } from "./client_name.mjs";
 
 // re: how the plant is named in records. echo: ECHO facility-name search. courts: CourtListener search phrases (only where an
 // investigation needs them, to keep court noise down).
@@ -108,7 +109,7 @@ export function samItems(rows) {
   });
 }
 run("sam-ammo", async () => {
-  const r = await fetch("https://s3.amazonaws.com/falextracts/Contract%20Opportunities/datagov/ContractOpportunitiesFullCSV.csv", { headers: { "user-agent": UA }, signal: AbortSignal.timeout(300000) });
+  const r = await fetch("https://s3.amazonaws.com/falextracts/Contract%20Opportunities/datagov/ContractOpportunitiesFullCSV.csv", { headers: { "user-agent": CLIENT }, signal: AbortSignal.timeout(300000) });
   if (!r.ok) throw new Error("HTTP " + r.status);
   let head = null, n = 0; const hits = [], keepIdx = [];
   const push = csvStream((f) => {

@@ -25,13 +25,13 @@ import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
 import { isSealed, open as openSealed } from "./seal_lib.mjs";
 import { loadOwnerPriv, OWNER_PUB } from "./seal_owner.mjs";
+import { clientFor } from "./client_name.mjs";
 
 const require = createRequire(import.meta.url);
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 export const LIB = require(path.join(HERE, "..", "assets", "osap-tipcue-lib.js"));
 export const SCHEMA = "osap-tipcue/1", STATE = "osap-tipcue-state/1", PROOF = "osap-tipcue-proof/1";
 export const KEEP_D = 7, MAX_ASK = 60, MAX_CUES = 300, RECHECK_MIN = 50, CONC = 4, TIMEOUT_MS = 30000;
-const UA = "AXIOM-OSAP/1.0 (situational awareness; tipcue-v1)";
 const SRCS = [
   { id: "s2", name: "Sentinel-2 L2A (Element 84 Earth Search)", credit: "Contains modified Copernicus Sentinel data" },
   { id: "ls", name: "Landsat 8/9 Collection 2 Level-2 (Microsoft Planetary Computer)", credit: "Landsat: courtesy of the U.S. Geological Survey" },
@@ -92,7 +92,7 @@ export function proof(fx, now) {
 }
 
 async function getJSON(r) {
-  const res = await fetch(r.url, { method: r.body ? "POST" : "GET", headers: { "user-agent": UA, ...(r.body ? { "content-type": "application/json" } : {}) },
+  const res = await fetch(r.url, { method: r.body ? "POST" : "GET", headers: { "user-agent": clientFor(r.url), ...(r.body ? { "content-type": "application/json" } : {}) },
     body: r.body ? JSON.stringify(r.body) : undefined, signal: AbortSignal.timeout(TIMEOUT_MS) });
   if (!res.ok) throw new Error("HTTP " + res.status);
   return res.json();
@@ -117,7 +117,7 @@ async function main() {
   const inputs = [];
   const read = async (name, branch, file) => {
     try {
-      const buf = FX ? fs.readFileSync(path.join(FX, file)) : Buffer.from(await (await (async () => { const r = await fetch(RAW + "/" + branch + "/" + file, { headers: { "user-agent": UA }, signal: AbortSignal.timeout(60000) }); if (!r.ok) throw new Error("HTTP " + r.status); return r; })()).arrayBuffer());
+      const buf = FX ? fs.readFileSync(path.join(FX, file)) : Buffer.from(await (await (async () => { const r = await fetch(RAW + "/" + branch + "/" + file, { headers: { "user-agent": clientFor(RAW + "/" + branch + "/" + file) }, signal: AbortSignal.timeout(60000) }); if (!r.ok) throw new Error("HTTP " + r.status); return r; })()).arrayBuffer());
       const j = JSON.parse((await plain(buf)).toString("utf8")); inputs.push({ name, ok: true }); return j;
     } catch (e) { inputs.push({ name, ok: false, error: String(e.message || e).slice(0, 120) }); return null; }
   };

@@ -17,12 +17,12 @@ import vm from "node:vm";
 import crypto from "node:crypto";
 import { COUNTRIES, ccsAt } from "./geo_cc.mjs";
 import { RULE, LEVELS, CATS, rate, km, latest, deathsFrom, outbreakEvents, hazardEvents, wbRows } from "./risk_lib.mjs";
+import { clientFor } from "./client_name.mjs";
 
 const OUT = process.env.RISK_OUT || "data/live/risk";
 const LIVE = process.env.RISK_LIVE || "data/live";
 const NOW = +(process.env.RISK_NOW_MS || Date.now()), STAMP = new Date(NOW).toISOString().slice(0, 16) + "Z", Y = new Date(NOW).getUTCFullYear();
 const ONLY = (process.env.RISK_ONLY || "").split(",").map((s) => s.trim().toLowerCase()).filter(Boolean);
-const UA = "AXIOM-OSAP risk ratings refresh (+https://osap.axiom-intelligence-systems.com/)";
 const DAY = 864e5, iso = (ms) => new Date(ms).toISOString().slice(0, 10);
 const log = (...a) => console.log(...a);
 fs.mkdirSync(OUT, { recursive: true });
@@ -32,7 +32,7 @@ function loadJs(file) {
 }
 async function getJson(url, ms = 180000) {
   const ac = new AbortController(), t = setTimeout(() => ac.abort(), ms);
-  try { const r = await fetch(url, { headers: { "user-agent": UA, accept: "application/json" }, signal: ac.signal }); if (!r.ok) throw new Error("HTTP " + r.status); return await r.json(); }
+  try { const r = await fetch(url, { headers: { "user-agent": clientFor(url), accept: "application/json" }, signal: ac.signal }); if (!r.ok) throw new Error("HTTP " + r.status); return await r.json(); }
   finally { clearTimeout(t); }
 }
 

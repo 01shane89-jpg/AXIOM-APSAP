@@ -13,8 +13,8 @@
 //   sites cannot use OSAP as a free picture relay;
 // - nothing from the reader goes on: no cookies, no referrer, no address; one plain user agent. Nothing is logged or kept, apart
 //   from the CDN keeping the public picture a day so each one is asked once, filed under its own address (Netlify-Vary: query=u).
+import { clientFor } from "../../tools/client_name.mjs";
 const MAX_OUT = 3 * 1024 * 1024, WAIT = 12000, HOPS = 3, MAX_URL = 2000;
-const UA = "AXIOM-OSAP picture relay (+https://osap.axiom-intelligence-systems.com)";
 
 /** Whether an address may be fetched: https, standard port, a real outside host name. */
 export function picAllowed(u) {
@@ -67,7 +67,7 @@ export default async (req) => {
   const deadline = AbortSignal.timeout(WAIT);
   let up = null;
   for (let hop = 0; hop <= HOPS; hop++) {
-    try { up = await fetch(u, { headers: { "user-agent": UA, accept: "image/avif,image/webp,image/png,image/jpeg,image/gif;q=0.9" }, redirect: "manual", signal: deadline }); }
+    try { up = await fetch(u, { headers: { "user-agent": clientFor(u), accept: "image/avif,image/webp,image/png,image/jpeg,image/gif;q=0.9" }, redirect: "manual", signal: deadline }); }
     catch { return plain("outlet unreachable", 502); }
     if (up.status < 300 || up.status > 399) break;
     const loc = up.headers.get("location");

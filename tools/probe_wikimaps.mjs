@@ -2,12 +2,12 @@
 // town markers tools/refresh_conflicts.mjs can read from each, and the legend lines (marker image -> side) each template shows.
 // Reads raw wikitext only (robots.txt allows /wiki/<page>?action=raw). Prints to the log; writes probe-out/wikimaps.json.
 import fs from "node:fs";
-const UA = "Mozilla/5.0 (AXIOM-OSAP conflict probe; +https://osap.axiom-intelligence-systems.com/)";
+import { clientFor } from "./client_name.mjs";
 const T = (process.env.WIKIMAPS || "").split("\n").map((s) => s.trim()).filter(Boolean);
 const titles = T.length ? T : JSON.parse(fs.readFileSync("tools/wikimap_candidates.json", "utf8"));
 async function raw(title) {
   const u = "https://en.wikipedia.org/wiki/" + encodeURIComponent(title.replace(/ /g, "_")).replace(/%3A/g, ":").replace(/%2F/g, "/") + "?action=raw";
-  const r = await fetch(u, { headers: { "user-agent": UA } }); if (!r.ok) throw new Error("HTTP " + r.status); return r.text();
+  const r = await fetch(u, { headers: { "user-agent": clientFor(u) } }); if (!r.ok) throw new Error("HTTP " + r.status); return r.text();
 }
 const out = [];
 for (const t of titles) {
