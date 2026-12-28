@@ -1964,6 +1964,14 @@
     });
     return g;
   }
+  /* no ground radar reaches the part of the map in view (QA note 28 Dec 2026, Ecuador: "nothing shows on the map"): the layer says so
+     and offers the two rain layers that do cover it. Checked again each time the map moves. */
+  function radarHere() { var b = map.getBounds(); return NAT_RADAR.some(function (r) { return b.intersects(r.b); }); }
+  function radarNote() { var t = radarHere() ? LBYK.radar.stamp : "No national ground radar covers this part of the map, so nothing is drawn. Use the satellite rain estimate or the rain forecast instead."; if (t !== NOTE.radar) note("radar", t); }
+  function radarAlt() {
+    var k = radarHere() ? [] : [["sprecip", "Show satellite rain estimate"], ["rain", "Show rain forecast"]].filter(function (x) { return !ON[x[0]]; });
+    return k.length ? '<div class="wxalt">' + k.map(function (x) { return '<button type="button" class="wxbtn" data-wxalt="' + x[0] + '">' + x[1] + "</button>"; }).join("") + "</div>" : "";
+  }
   /* legend swatches: [colour, label] */
   var LEG = {
     temp: { ramp: ["#6e40aa", "#3b5bd6", "#1ea6d6", "#2fcf9a", "#9bd44b", "#f2c230", "#f6862b", "#d93a2b", "#8e1a2a"], lo: "−20°C / −4°F", hi: "40°C / 104°F",
@@ -2021,7 +2029,7 @@
       legend: function () { return '<span class="wxrl"><span>Colors follow each national service: blue and green light rain, yellow and red heavy rain or hail.</span></span>'; },
       make: function (op) {
         this.stamp = "National radar networks (" + RADAR_NAMES.join(", ") + "), latest images " + zt(Date.now(), null, true) + "; refreshes every 10 minutes";
-        note("radar", this.stamp);
+        radarNote();
         return radarLayer(op);
       } },
     { k: "sprecip", name: "Satellite rain estimate", grp: "Rain", note: "NASA IMERG, 30-minute rain rate over land and sea, worldwide. Runs about 4 to 6 hours behind.", op: 0.8,
@@ -2516,7 +2524,8 @@
       else if (t.id === "wx-hour") { playSet(false); setHour(+t.value); }
     });
     box.addEventListener("click", function (e) {
-      if (e.target.id === "wx-play") { playSet(!PLAY.t); if (!gridOn()) note("grid", "Tick a model layer (rain, cloud, wind or temperature) to play the forecast."); return; }
+      /* Play with no model layer on plays the rain forecast (QA note 28 Dec 2026: Play with only Rain radar ticked "plays nothing") */
+      if (e.target.id === "wx-play") { if (!gridOn()) setLayer("rain", true); playSet(!PLAY.t); return; }
       var b = e.target.closest && e.target.closest("[data-wxopen]"), v = document.querySelector('#view-seg button[data-view="weather"]'); if (!b || !v) return;
       v.click(); document.dispatchEvent(new CustomEvent("osap:dsopen", { detail: "weather" }));
     });
@@ -2551,8 +2560,9 @@
     }
     var el = legCtl.getContainer(), open = !LS.legHidden;
     el.innerHTML = '<button type="button" class="wxlegb" aria-expanded="' + open + '">Weather legend</button>' + (open ? on.map(function (l) {
-      return '<div class="wxli"><b>' + esc(l.name) + "</b>" + (l.grid && NOTE.grid ? ' <span class="wxl">' + esc(NOTE.grid) + "</span>" : NOTE[l.k] ? ' <span class="wxl">' + esc(NOTE[l.k]) + "</span>" : "") + "<div>" + l.legend() + "</div></div>";
+      return '<div class="wxli"><b>' + esc(l.name) + "</b>" + (l.grid && NOTE.grid ? ' <span class="wxl">' + esc(NOTE.grid) + "</span>" : NOTE[l.k] ? ' <span class="wxl">' + esc(NOTE[l.k]) + "</span>" : "") + "<div>" + l.legend() + "</div>" + (l.k === "radar" ? radarAlt() : "") + "</div>";
     }).join("") : "");
+    Array.prototype.forEach.call(el.querySelectorAll("[data-wxalt]"), function (b) { b.onclick = function () { setLayer(b.getAttribute("data-wxalt"), true); }; });
     el.querySelector(".wxlegb").onclick = function () { LS.legHidden = !LS.legHidden; lsave(); legendDraw(); };
   }
 
@@ -2641,6 +2651,7 @@
       "#ml-wx .wxmodel{margin:2px 0 8px;padding:6px 8px;border:1px solid var(--line);border-radius:6px}#ml-wx .wxmodel label.mlop{display:block}#ml-wx .wxmodel select{display:block;width:100%;max-width:100%;box-sizing:border-box;font:inherit;margin-top:2px}#ml-wx .wxmodel>i{display:block;font-style:normal;margin:2px 0 4px}",
       "#ml-wx .wxtime{display:flex;flex-wrap:wrap;align-items:center;gap:2px 8px}#ml-wx .wxtime input{flex:1;min-width:0}#ml-wx .wxtime output{flex-basis:100%;font-weight:600}",
       "#ml-wx .wxbtn{font:inherit;font-size:12px;min-height:30px;min-width:34px;padding:2px 8px;border:1px solid var(--line);border-radius:6px;background:var(--surface);color:var(--ink);cursor:pointer}#ml-wx .wxbtn[aria-pressed=true]{background:var(--accent,#1b6);color:#fff;border-color:transparent}",
+      ".wxalt{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 2px}.wxlegend .wxalt .wxbtn{font:inherit;font-size:12px;min-height:30px;padding:2px 8px;border:1px solid var(--line);border-radius:6px;background:var(--surface);color:var(--ink);cursor:pointer}",
       "#ml-wx .wxmore .wxbtn{margin:4px 0}canvas.wxflow{position:absolute;left:0;top:0;pointer-events:none}",
       ".wxramp{display:block;height:9px;border-radius:2px;margin:3px 0 1px;min-width:140px}.wxrl{display:flex;justify-content:space-between;font-size:10.5px;gap:8px}",
       /* legend scale: ticks under the bar at the stops, values centred on each tick (the end ones pinned to the bar's edges) */
@@ -2678,7 +2689,7 @@
     mountSection(); mountPanel();
     /* weather layers start off, like every other map extra (the page switches them off on start and on each tab change);
        the analyst ticks the ones wanted in the Layers menu */
-    map.on("moveend", function () { if (gridOn()) gridSoon(); if (ON.warn && LYR.warn) { map.removeLayer(LYR.warn); LYR.warn = warnLayer(opOf("warn", 0.8)).addTo(map); } });
+    map.on("moveend", function () { if (ON.radar) radarNote(); if (gridOn()) gridSoon(); if (ON.warn && LYR.warn) { map.removeLayer(LYR.warn); LYR.warn = warnLayer(opOf("warn", 0.8)).addTo(map); } });
     setInterval(function () { if (ON.radar && LYR.radar) { map.removeLayer(LYR.radar); LYR.radar = LBYK.radar.make(opOf("radar", 0.75)).addTo(map); } }, 10 * 60 * 1000);
     legendDraw();
     W.OSAP_WX = { radarLayer: radarLayer, region: region,
