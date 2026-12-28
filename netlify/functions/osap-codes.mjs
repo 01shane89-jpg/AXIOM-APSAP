@@ -9,6 +9,7 @@
 import { admin } from "@netlify/identity";
 import { getStore } from "@netlify/blobs";
 import { isOwner } from "../../tools/owner.mjs";
+import { ownerStep } from "../../tools/stepup.mjs";
 import { makeCode, findAccount, listCodes, redeemCode, turnOffCode, codeRow, codeDetail } from "../../tools/codes.mjs";
 import { auditRecord, auditKey } from "../../tools/support.mjs";
 
@@ -35,7 +36,7 @@ export default async (req) => {
   const auth = req.headers.get("authorization");
   if (!auth || !/^Bearer\s+\S+$/.test(auth)) return json({ error: "Sign in first." }, 401);
   const r = await fetch(new URL("/.netlify/identity/user", req.url), { headers: { authorization: auth } }).catch(() => null);
-  const me = r && r.ok ? await r.json().catch(() => null) : null;
+  const me = await ownerStep(req, r && r.ok ? await r.json().catch(() => null) : null);
   if (!me) return json({ error: "Sign in first." }, 401);
   const owner = isOwner(me, Netlify.env.get("OSAP_OWNERS")), store = storeFor();
   const actor = { uid: me.id, email: me.email || "", role: owner ? "owner" : "user" };

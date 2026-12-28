@@ -12,6 +12,7 @@
 // owner's answer is never handed to anyone else.
 import { FIELDS, row } from "../../tools/air_rows.mjs";
 import { isOwner } from "../../tools/owner.mjs";
+import { ownerStep, stepKey } from "../../tools/stepup.mjs";
 
 const UA = "AXIOM-OSAP live air traffic (+https://osap.axiom-intelligence-systems.com)";
 const SRC = [
@@ -29,13 +30,14 @@ const seen = new Map();
 async function signedIn(req) {
   const m = /(?:^|;\s*)nf_jwt=([^;]+)/.exec(req.headers.get("cookie") || "");
   if (!m) return null;
-  const hit = seen.get(m[1]);
+  const kept = m[1] + stepKey(req);
+  const hit = seen.get(kept);
   if (hit && hit.until > Date.now()) return hit.v;
   const r = await fetch(new URL("/.netlify/identity/user", req.url), { headers: { authorization: "Bearer " + decodeURIComponent(m[1]) } }).catch(() => null);
-  const u = r && r.ok ? await r.json().catch(() => ({})) : null;
+  const u = await ownerStep(req, r && r.ok ? await r.json().catch(() => ({})) : null);
   const v = u ? { owner: isOwner(u, Netlify.env.get("OSAP_OWNERS")) } : null;
   if (seen.size > 500) seen.clear();
-  seen.set(m[1], { until: Date.now() + 60000, v });
+  seen.set(kept, { until: Date.now() + 60000, v });
   return v;
 }
 const reply = (obj, status) => new Response(typeof obj === "string" ? obj : JSON.stringify(obj), { status,
