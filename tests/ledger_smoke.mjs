@@ -91,7 +91,7 @@ const shot = async (p, name) => { if (OUT) { fs.mkdirSync(OUT, { recursive: true
   // How many voices, really (tools/voices_lib.mjs, voices-v1): the line beside Who repeated it is the ledger's own count
   const vt = await p.evaluate(() => { const h = [...document.querySelectorAll("#ldv h3")].find((x) => /How many voices, really/.test(x.textContent)); const sec = h && h.closest("section");
     return sec ? { head: (sec.querySelector(".ldvh b") || {}).textContent || "", note: sec.textContent } : null; });
-  ok(LG.v && LG.v.rules === "voices-v1" && LG.v.n >= 1 && LG.v.n <= LG.v.o, "the ledger carries a voices count no higher than its outlets (" + JSON.stringify(LG.v && [LG.v.n, LG.v.o]) + ")");
+  ok(LG.v && /^voices-v\d$/.test(LG.v.rules) && LG.v.n >= 1 && LG.v.n <= LG.v.o, "the ledger carries a voices count no higher than its outlets (" + JSON.stringify(LG.v && [LG.v.n, LG.v.o]) + ")");
   ok(vt && (LG.v.n < LG.v.o ? vt.head === "At most " + LG.v.n + " separate voice" + (LG.v.n === 1 ? "" : "s") + " behind " + LG.v.o + " outlets." : /^No fold found/.test(vt.head)) && /upper bound/.test(vt.note) && /Not a rating/.test(vt.note),
     "How many voices, really shows the count as an upper bound, never a rating " + JSON.stringify(vt && vt.head));
   // The paper behind the headline (tools/papers_lib.mjs, paper-v1): a ledger with a proposal shows Possible source documents

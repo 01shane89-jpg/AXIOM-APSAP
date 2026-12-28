@@ -234,7 +234,7 @@ function near(lead, side) {
 
 /** Build one country's stories. reps: reports filed under or naming cc; book: outletBook(); named(text) -> country ids in text. */
 function vOf(src, facts) {
-  const v = voices(src.map((r) => ({ outlet: r.outlet, kind: r.kind, ms: r.ms, link: r.link, title: r.title })), facts || null);
+  const v = voices(src.map((r) => ({ outlet: r.outlet, kind: r.kind, occ: r.occ, ms: r.ms, link: r.link, title: r.title })), facts || null);
   return { v: v.n, vs: v.st };
 }
 export function buildCountry(cc, reps, book, named, opt = {}) {
