@@ -70,7 +70,7 @@ const inWin = reps.filter((r) => { const t = Date.parse(r.date.slice(0, 16) + "Z
 const names = nameBook(inWin.map((r) => r.title));
 const built = new Map();
 const METHOD = "Headlines from the outlets OSAP reads, grouped into stories by their words. Many headlines are machine translated, so a story told in other words is missed: counts are a floor, and a blindspot means no matching headline was found, not that the story went unreported.";
-const WMETHOD = "The stories carried by the most outlets in every country OSAP reads, worldwide (outlets in the last 24 hours count twice, so breaking stories rise), each under its own country: at most " + PER_COUNTRY + " a country, sport and show business left out, a story filed under two countries kept once. " + METHOD;
+const WMETHOD = "The stories carried by the most outlets in every country OSAP reads, worldwide (outlets in the last 24 hours count twice, so breaking stories rise), each under its own country: at most " + PER_COUNTRY + " a country, sport and show business left out, a story filed under two countries kept once, and stories only state media carried or no outlet at home carried left to that country's Blindspots. " + METHOD;
 const TMETHOD = "Go deeper joins every headline that shares an event's distinctive words within a few days, sorts each into a part by its words, and lists the names outlets write with a capital letter. All of it is word matching by machine, not AI and not an analyst: a headline can be missed or wrongly joined, and two stories naming the same person are not shown to be linked. Officials' lines are their claims.";
 for (const cc of [...want].sort()) {
   // a country's own name is no connection ("United States" in every US thread)
