@@ -311,7 +311,7 @@
     var el = dlg(), b = el && el.querySelector("#w-phone"); if (!b) return;
     var here = /iPhone|Android.*Mobile/.test(navigator.userAgent) ? "phone" : /iPad|Android/.test(navigator.userAgent) ? "tablet" : "computer";
     var n = (LIST || []).filter(function (s) { return s.topic === topic() && !stale(s) && byId(s.id); }).length, st = prot() ? "prot" : webState();
-    var h = { prot: "<b>Alerts to this " + here + ": off.</b> Protected mode is on, and alerts would pass through an outside notification service that sees this device. To use them, turn Protected mode off in Settings, press Turn on alerts here, then send each alert again with Push to phone.",
+    var h = { prot: "<b>Alerts to this " + here + ": off.</b> Protected mode is on. Turn it off in Settings to use them.",
       on: n ? "<b>Alerts to this " + here + ": on.</b> " + n + " of your alerts " + (n === 1 ? "is" : "are") + ' sent here, even with OSAP closed.<br><button type="button" class="refresh" data-push-test>Send a test alert</button>'
         : "<b>Alerts to this " + here + ": nothing is sent yet.</b> " + (LIST_ERR ? esc(LIST_ERR) : LIM && !LIM.max ? esc(used()) : (window.OSAP_WATCH.list() || []).length ? "Press Push to phone on one of your alerts below." : "Set an alert first."),
       off: "<b>Alerts to this " + here + ': off.</b> They come only while OSAP is open.<br><button type="button" class="refresh primary" data-push-web>Turn on alerts</button>',
