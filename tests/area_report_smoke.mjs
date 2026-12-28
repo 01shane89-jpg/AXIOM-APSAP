@@ -1,6 +1,6 @@
 // Headless check of the printable Area report (assets/osap-areareport.js): draw an area over the Deep South, open the report
 // from the Area menu tool, the Reports menu and the Area summary panel, and check its maps (overview + one per section, drawn
-// area, NATO-style symbols, scale bar), its sections and rows (each with a source link or "Not mapped" and a SHA-256
+// area, map icons, scale bar), its sections and rows (each with a source link or "Not mapped" and a SHA-256
 // fingerprint), the report fingerprint, the period and base-map switches, and the AI summary (a mocked on-device model): it
 // carries the "AI generated" tag and drops a sentence that cites nothing. The report changes no record and no area.
 // Run from the repo root: node tests/area_report_smoke.mjs   (needs the playwright package and Chromium; OUT=dir saves screenshots)
@@ -58,7 +58,7 @@ ok(r.open, "report opens in the brief overlay");
 ok(r.maps >= 3, "overview map plus section maps (" + r.maps + ")");
 ok(r.secs.some((s) => /Overview map/.test(s)) && r.secs.some((s) => /Reported incidents/.test(s)) && r.secs.some((s) => /Other reports/.test(s)) && r.secs.some((s) => /Map objects/.test(s)), "sections: summary, overview, incidents, other reports, map objects");
 ok(r.area >= r.maps, "every map draws the area outline");
-ok(r.syms > 0, "NATO-style symbols on the maps (" + r.syms + ")");
+ok(r.syms > 0, "icons on the maps (" + r.syms + ")");
 ok(r.scale, "scale bar");
 ok(r.rowsI > 0 && r.rowsR > 0, "incident rows " + r.rowsI + ", other report rows " + r.rowsR);
 ok(r.rowsM > 0, "map object rows from the map's own layers (" + r.rowsM + ")");

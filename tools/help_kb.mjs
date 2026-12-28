@@ -1173,11 +1173,11 @@ export const KB = {
   {
    "id": "f:map-symbols",
    "src": "feature",
-   "title": "NATO 2525D symbols and event pins",
+   "title": "Map icons and event pins",
    "area": "Map screen",
    "tier": "free",
    "tools": [],
-   "text": "NATO 2525D symbols and event pins. Where: Map markers."
+   "text": "Map icons and event pins. Where: Map markers."
   },
   {
    "id": "f:map-heat",

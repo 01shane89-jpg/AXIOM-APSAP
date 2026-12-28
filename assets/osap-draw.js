@@ -8,12 +8,12 @@
      Callouts and labels: a callout box (owner 2026-12-28: "I also want to be able to make a call out box right there on the map"): tap
        a spot or an object, type in the box that opens beside it; a line joins the box to that spot. A text label
      Control measure points: checkpoint, rally point, contact point, start point, release point, linkup point, target reference
-       point (TRP), observation post; these are ordinary saved points carrying their NATO 2525D symbol (Point tool, My places)
+       point (TRP), observation post; these are ordinary saved points carrying their icon (Point tool, My places)
    Lines and areas: tap each corner, then Finish (or tap the last point again). Circles, rings, sectors and labels finish by
    themselves. Each item then opens its details: the name (after its fixed prefix, so "PL" + "RED" reads "PL RED"), one-tap colors,
    solid, dashed or dotted line, a note, ring distances or sector range, the grids of its points, Edit points (drag each corner, or
    the move handle to shift the whole item), Zoom to, Copy and Delete (with Undo). A tap on an item on the map opens it again.
-   The graphics follow MIL-STD-2525D / APP-6 tactical graphics in their plain form (shape, line style and the label letters); they
+   The graphics follow the usual tactical graphics in their plain form (shape, line style and the label letters); they
    are the analyst's own planning marks kept in this browser: never reports, never evidence, never sent anywhere unless the
    analyst exports or copies them.
    Each item is one record in localStorage "osap-draw" (a Workspace store in assets/osap-ws.js, so Workspace export, KML and GeoJSON
@@ -53,7 +53,7 @@
     text: { g: "text", lab: "Text label", col: "#212529", n: 1, grp: "labels", tip: "Tap where the label goes" }
   };
   var GROUPS = [["labels", "Callouts and labels"], ["lines", "Lines and arrows"], ["areas", "Areas"], ["ranges", "Ranges"]];
-  /* control measure points: 2525D symbol set 25 (control measures), friend, as ordinary saved points */
+  /* control measure points, as ordinary saved points; the code (MIL-STD-2525D, set 25) is what KML and ATAK exports carry, the map draws a plain icon */
   var CMPTS = [["cp", "Checkpoint", "130300"], ["rp", "Rally point", "131400"], ["ctp", "Contact point", "130500"], ["sp", "Start point", "131600"],
     ["rel", "Release point", "131500"], ["lu", "Linkup point", "131100"], ["trp", "Target reference point", "160300"], ["op", "Observation post", "160100"]];
   function sidcOf(code) { return "ms:1003250000" + code + "0000"; }
@@ -444,7 +444,7 @@
         return '<h4>' + esc(g[1]) + '</h4><div class="dwgrid">' + Object.keys(TYPES).filter(function (k) { return TYPES[k].grp === g[0]; }).map(function (k) {
           return '<button type="button" data-dw-t="' + k + '" title="' + esc(TYPES[k].lab + ": " + TYPES[k].tip) + '">' + ic(k) + "<span>" + esc(TYPES[k].lab) + "</span></button>"; }).join("") + "</div>";
       }).join("") +
-      (W.OSAP_ATAK && W.OSAP_ATAK.pts && W.OSAP_ATAK.pts.add ? '<h4>Control measure points (2525D)</h4><div class="dwgrid">' + CMPTS.map(function (c) {
+      (W.OSAP_ATAK && W.OSAP_ATAK.pts && W.OSAP_ATAK.pts.add ? '<h4>Control measure points</h4><div class="dwgrid">' + CMPTS.map(function (c) {
         return '<button type="button" data-dw-p="' + c[0] + '" title="' + esc(c[1]) + ': tap the map to place it">' + ic("pt") + "<span>" + esc(c[1]) + "</span></button>"; }).join("") + "</div>" : "") +
       "</div>" +
       '<p class="dwnote">' + (n ? n + " drawing" + (n === 1 ? "" : "s") + " on this map. Tap one to change or delete it. " : "") + "Kept in this browser; in My work &gt; My places with an on/off box." +
@@ -543,7 +543,7 @@
       else if ((e.key === "Backspace" || (e.key === "z" && (e.ctrlKey || e.metaKey))) && placing && placing.pts.length) { e.preventDefault(); placing.pts.pop(); placeUi(); }
     } else if (editing && e.key === "Escape") editEnd();
   });
-  /* a control measure point: an ordinary saved point with its 2525D symbol, opened in the point editor */
+  /* a control measure point: an ordinary saved point with its icon, opened in the point editor */
   function dropPoint(c, ll) {
     var A = W.OSAP_ATAK; if (!c || !A || !A.pts || !A.pts.add) return null;
     var n = 1, re = new RegExp("^" + c[1] + " (\\d+)$");

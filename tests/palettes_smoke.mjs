@@ -95,7 +95,7 @@ const sym = (p) => p.evaluate(() => (JSON.parse(localStorage.getItem("osap-atak-
   // reload: the palette file loads because a point needs it
   await p.click('#pt-ed .pt-foot [data-pe="x"]').catch(() => {});
   const r2 = await open(null, ctx);
-  ok(await r2.p.evaluate(() => !window.ms), "phone: after a reload milsymbol is not loaded for a palette icon");
+  ok(await r2.p.evaluate(() => !window.ms), "phone: no symbol library loads for a palette icon");
   await r2.p.waitForFunction(() => !!document.querySelector(".atk-pt.atk-sym svg text"), null, { timeout: 20000 }).catch(() => {});
   ok(await r2.p.evaluate(() => /IED/.test((document.querySelector(".atk-pt.atk-sym svg text") || {}).textContent || "")), "phone: after a reload the point still shows its IED marker");
   await r2.p.evaluate(() => { document.querySelector(".leaflet-atakpane-pane .atk-pt").dispatchEvent(new MouseEvent("click", { bubbles: true })); }); await r2.p.waitForTimeout(500);
@@ -128,8 +128,8 @@ const sym = (p) => p.evaluate(() => (JSON.parse(localStorage.getItem("osap-atak-
   ok((await sym(p)) === "ic:haz-rad:f76707", "desktop: the radiation hazard is saved");
   // the military tab still works next to the palettes
   await p.click('#pt-ed [data-pe="icon"]'); await p.click('#ms-pick [data-tab="mil"]');
-  await p.waitForFunction(() => document.querySelectorAll("#ms-pick .ms-fn").length > 0, null, { timeout: 20000 });
-  ok(await shown(p, '#ms-pick [data-mk="use"]') && !(await shown(p, "#ms-pick .ms-pal")), "desktop: the Military (2525D) tab still builds symbols");
+  await p.waitForFunction(() => document.querySelectorAll("#ms-pick .ms-c").length > 0, null, { timeout: 20000 });
+  ok(await shown(p, '#ms-pick [data-mk="use"]') && !(await shown(p, "#ms-pick .ms-pal")), "desktop: the Military and plans tab still offers its icons");
   ok(errors.length === 0, "desktop: no page errors " + errors.join(" | "));
   await ctx.close();
 }

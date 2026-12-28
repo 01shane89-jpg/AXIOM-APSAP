@@ -790,7 +790,7 @@
     if (S.show.feat) S.feats.forEach(function (f) {
       var c = CAT[f.kind]; if (!c) return;
       var fc = { bridge: "#5f3dc4", hazard: "#e67700", support: "#2b8a3e", air: "#0b7285", int: "#495057" }[c.g] || "#495057", SM = W.OSAP_SYM;
-      // NATO (2525D) symbol for the feature (installation, hazard event or point of interest), its group colour as the dot
+      // the symbol for the feature (installation, hazard event or point of interest), its group colour as the dot
       (SM && SM.mark ? SM.mark([f.lat, f.lon], c.g === "hazard" ? SM.classify(c.n, f.name) : SM.siteOf(c.n, f.name) || (c.g === "support" ? "g_supply" : c.g === "air" ? "i_air" : "g_poi"), { pane: "rtpvpane", badge: fc, scale: 0.55, fillColor: fc })
         : L.circleMarker([f.lat, f.lon], { pane: "rtpvpane", radius: 5, weight: 1.5, color: "#fff", fillOpacity: 0.95, fillColor: fc }))
         .bindTooltip(E(c.n + (f.name ? ": " + f.name : "") + (f.off > 150 ? " (" + dist(f.off) + " off the route)" : "")), { direction: "top" }).addTo(S.featL);
