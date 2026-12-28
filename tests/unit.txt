@@ -27,9 +27,11 @@ tests/warn_sachet.test.mjs
 # the WHO disease outbreak job asks for the fields it uses, not whole notices (WHO's server fails on those)
 tests/who_outbreaks.test.mjs
 tests/since.test.mjs
+# Find the place in a photo: a made-up town is found, another town and a blank picture give no match (docs/PHOTO_PLACE.md)
+tests/photoplace.test.mjs
 # count jumps: an official daily count well above its own recent normal (tools/count_jump_lib.mjs), replayed on 87 real days
 tests/count_jump.test.mjs
 # reporting regions and security ties: one region a country, a reason and a source a tie, and one list for an alert over several countries
 tests/regions.test.mjs
-# Find the place in a photo: a made-up town is found, another town and a blank picture give no match (docs/PHOTO_PLACE.md)
-tests/photoplace.test.mjs
+# breaking stories: one that many outlets have only just started to report leads, above bigger older ones (owner 2026-12-28)
+tests/breaking.test.mjs

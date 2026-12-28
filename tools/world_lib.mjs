@@ -10,6 +10,7 @@ import { relevance } from "./topics_lib.mjs";
 import { stateOf } from "./voices_lib.mjs";
 // daily_lib imports this file too; words is only called inside functions, so the order they load in does not matter
 import { words } from "./daily_lib.mjs";
+import { breakingFirst, live, BR_WORLD } from "./breaking_lib.mjs";
 
 export const WW = "ww", MAX_WORLD = 40, PER_COUNTRY = 4, MAX_SRC = 10, FRESH_H = 24;
 // sport and show business that can still reach a country's most-covered list through a word the filter keeps
@@ -33,6 +34,7 @@ export function sources(rows) {
   return n;
 }
 // built: Map or [[cc, { stories, reports, outlets }]]; R: compiled relevance rules (tools/relevance.json), optional.
+// Up to BR_WORLD stories breaking now come first (tools/breaking_lib.mjs), then the rest by rank.
 // A story's rank: outlets that carried it (state media of one government count once), those in the last 24 hours counted twice, +3 when its headline is strong analyst
 // news (security, disaster, crisis words).
 // Two kinds of blindspot are left out (skipInWorld below). The same story filed under two countries (it names
@@ -62,8 +64,10 @@ export function worldStories(built, opt = {}) {
   }
   moveOn(cand, now);
   cand.sort((a, b) => b.rank - a.rank || b.t - a.t || (a.cc < b.cc ? -1 : 1));
+  // a story breaking now leads, whatever the older ones have gathered over three days (tools/breaking_lib.mjs)
+  const first = breakingFirst(cand, (x) => live(x.s, now), BR_WORLD), leads = new Set(first.lead);
   const seenLink = new Set(), byCc = new Map(), out = [];
-  for (const x of cand) {
+  for (const x of first.list) {
     if (out.length >= max) break;
     const links = [x.s.u, ...(x.s.src || []).map((r) => r[5])].filter(Boolean);
     if (links.some((l) => seenLink.has(l))) continue;
@@ -77,8 +81,8 @@ export function worldStories(built, opt = {}) {
     const src = lead.concat(rest).slice(0, MAX_SRC), more = (x.s.src || []).length - src.length;
     // the blindspot mark is about one country's state media and the page lists marked stories only under Blindspots, which World
     // does not have, so it stays on the country's own Story coverage
-    const { b, ...story } = x.s;
-    out.push({ ...story, ...head, src, ...(more > 0 ? { srcMore: more } : {}), cc: x.cc });
+    const { b, br, ...story } = x.s;
+    out.push({ ...story, ...head, src, ...(more > 0 ? { srcMore: more } : {}), ...(leads.has(x) ? { br } : {}), cc: x.cc });
   }
   return { cc: WW, hours, reports, outlets, countries: byCc.size, stories: out };
 }
