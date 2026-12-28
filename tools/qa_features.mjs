@@ -773,10 +773,10 @@ export const QA_FEATURES = {
   {
    "id": "tool-draw",
    "area": "Map tools",
-   "name": "Draw planning graphics (lines, phase lines, range rings, labels)",
+   "name": "Draw planning graphics (callout boxes, lines, phase lines, range rings, labels)",
    "tier": "free",
    "where": "Toolbar > Draw",
-   "check": "Each graphic draws; styles and colors apply; saved with the workspace."
+   "check": "Each graphic draws; styles and colors apply; saved with the workspace. A callout box takes typing on the map, drags and resizes, and its line stays on its spot."
   },
   {
    "id": "tool-point",

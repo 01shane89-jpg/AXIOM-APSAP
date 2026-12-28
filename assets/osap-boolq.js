@@ -3,7 +3,7 @@
      AND, OR, NOT (capitals), "exact phrase", ( ), a leading - for NOT, | for OR, & for AND; commas also mean OR;
      words side by side mean AND. Every word or phrase matches at the start of a word, as watch words always have, so
      bomb also finds bombing, and a trailing * changes nothing.
-   Also here: the ready-made quick searches, and draft(), which turns a plain description into a Boolean string with fixed word
+   Also here: auto(), which writes the Boolean for plain words typed into a search box; the ready-made quick searches; and draft(), which turns a plain description into a Boolean string with fixed word
    rules. draft() is not a language model: GitHub Models does not answer from the refresh runners (see tools/daily_lib.mjs), and
    OSAP has no keys, so the draft is rules-built and labelled "Auto-drafted"; the user edits it before saving. */
 (function (root) {
@@ -117,7 +117,7 @@
       var tree = parse(s);
       if (!tree) throw new Error("no words");
       var terms = positives(tree, false, []);
-      r = { ok: true, q: show(tree, true), terms: terms,
+      r = { ok: true, q: show(tree, true), terms: terms, tree: tree,
         test: function (txt) { return ev(tree, txt); },
         which: function (txt) { if (!ev(tree, txt)) return ""; for (var i = 0; i < terms.length; i++) if (termRe(terms[i]).test(txt)) return terms[i]; return terms[0] || "match"; } };
     } catch (e) {
@@ -255,7 +255,83 @@
     return { q: c.q, parts: parts };
   }
 
-  var api = { compile: compile, isBool: isBool, draft: draft, presets: PRESETS, MAX_LEN: MAX_LEN };
+  /* ---------- plain words to a Boolean search (owner 2026-12-28, "have a search automatically apply Boolean") ----------
+     auto("Trump call Taiwan china") -> Trump AND (Taiwan OR Taipei) AND (China OR Chinese OR Beijing), with "call" only raising
+     the ranking. Fixed rules, no language model, and the caller shows the string so the user can change it:
+     - names, places and subject words are all required; a word with close variants below becomes an OR group of them;
+     - RANK words say how a thing was reported, not what it was: they never leave a headline out, only move it up;
+     - small words (the, of, about) are dropped; "phrases" and -words are kept as typed;
+     - text that already has AND, OR, NOT, brackets, | or & is used exactly as typed (auto: false). */
+  /* first the names that call a group up (split by /), then the forms it searches. A form that only adds an ending to an earlier
+     one (Iran, Iranian) is left out, because words match at their start. A capital typed by itself is not widened to its country. */
+  var SAME = ("china/chinese=China,Chinese,Beijing|taiwan/taiwanese=Taiwan,Taipei|us/u.s/u.s./usa/united states/america/american=US,U.S.,United States,American,Washington|" +
+    "uk/u.k/u.k./united kingdom/britain/british=UK,Britain,British,London|russia/russian=Russia,Moscow,Kremlin|ukraine/ukrainian=Ukrain,Kyiv|" +
+    "north korea/north korean/dprk=North Korea,DPRK,Pyongyang|south korea/south korean=South Korea,Seoul|japan/japanese=Japan,Tokyo|" +
+    "philippines/philippine/filipino=Philippine,Filipino,Manila|thailand/thai=Thai,Bangkok|vietnam/vietnamese=Vietnam,Hanoi|cambodia/cambodian=Cambodia,Phnom Penh|" +
+    "myanmar/burma/burmese=Myanmar,Burm,Naypyitaw|indonesia/indonesian=Indonesia,Jakarta|malaysia/malaysian=Malaysia,Kuala Lumpur|laos/lao=Laos,Laotian,Vientiane|" +
+    "india/indian=India,New Delhi|pakistan/pakistani=Pakistan,Islamabad|bangladesh/bangladeshi=Bangladesh,Dhaka|afghanistan/afghan=Afghan,Kabul,Taliban|" +
+    "iran/iranian=Iran,Tehran|iraq/iraqi=Iraq,Baghdad|israel/israeli=Israel,Jerusalem|syria/syrian=Syria,Damascus|lebanon/lebanese=Lebanon,Lebanese,Beirut|" +
+    "yemen/yemeni=Yemen,Sanaa,Houthi|saudi arabia/saudi=Saudi,Riyadh|uae/united arab emirates/emirati=UAE,Emirat,Abu Dhabi|qatar/qatari=Qatar,Doha|turkey/turkish/turkiye=Turkey,Turkiye,Turkish,Ankara|" +
+    "egypt/egyptian=Egypt,Cairo|sudan/sudanese=Sudan,Khartoum|ethiopia/ethiopian=Ethiopia,Addis Ababa|libya/libyan=Libya,Tripoli|" +
+    "france/french=France,French,Paris|germany/german=German,Berlin|spain/spanish=Spain,Spanish,Madrid|italy/italian=Italy,Italian,Rome|poland/polish=Poland,Polish,Warsaw|" +
+    "mexico/mexican=Mexic|brazil/brazilian=Brazil,Brasilia|venezuela/venezuelan=Venezuela,Caracas|cuba/cuban=Cuba,Havana|canada/canadian=Canad,Ottawa|" +
+    "australia/australian=Australia,Canberra|eu/european union=EU,European Union,Brussels|un/united nations=UN,United Nations|" +
+    "chip/microchip/semiconductor=chip,microchip,semiconductor|drone/uav=drone,UAV,unmanned aerial|earthquake/quake=earthquake,quake|ship/vessel=ship,vessel|" +
+    "plane/aircraft/airplane=plane,aircraft,airplane|coast guard/coastguard=coast guard,coastguard|cyberattack/cyber attack=cyberattack,cyber attack,hacked,hackers|" +
+    "outage/blackout=outage,blackout").split("|").map(function (l) { var p = l.split("="); return { on: p[0].split("/"), to: p[1].split(",") }; });
+  /* names of more than one word that are kept together; the page adds the countries' own names */
+  var TOGETHER = ("south china sea/east china sea/taiwan strait/red sea/black sea/baltic sea/middle east/west bank/white house/prime minister/foreign minister/" +
+    "supreme court/new york/hong kong/new zealand/sri lanka/south africa/south sudan/costa rica/el salvador/puerto rico/air force/world war/security council").split("/");
+  /* the words such a word stands for in a headline, looked for only to rank */
+  var CALL = ["call", "phone", "spoke", "talk"], RANK = {};
+  "call calls called phone talk talks talked talking speak speaks spoke".split(" ").forEach(function (w) { RANK[w] = CALL; });
+  ("say says said saying tell tells told discuss discusses discussed meeting remark remarks comment comments commented statement announce announces announced announcement " +
+    "response responds reaction reacts update updates latest breaking news report reports reported story stories today yesterday recent new").split(" ").forEach(function (w) { RANK[w] = [w]; });
+  var SMALL = {};
+  "a an the of in on at to for from by with about and or also is are was were be been has have had do does did will would can could i me my we our what when where which who whose why how that this it its as".split(" ").forEach(function (w) { SMALL[w] = 1; });
+
+  function sameAs(k) {
+    for (var i = 0; i < SAME.length; i++) if (SAME[i].on.indexOf(k) >= 0 || (/[a-z]{3}s$/.test(k) && SAME[i].on.indexOf(k.slice(0, -1)) >= 0)) return SAME[i].to;
+    return null;
+  }
+  function term(t) { return /[\s,|&()]/.test(t) || /^(AND|OR|NOT)$/.test(t) ? '"' + t + '"' : t; }
+  /* auto(text, { names: [country names] }) -> { auto, q, req: [{ t: as typed, alts: [...] }], rank: [{ t, alts }], not: [...] }; q "" when there is nothing to search */
+  function auto(text, o) {
+    var s = String(text || "").replace(/[\u0000-\u001f\u007f]/g, " ").replace(/\s+/g, " ").trim().slice(0, MAX_LEN);
+    if (/(^|[\s()"“”])(AND|OR|NOT)(?=$|[\s()"“”])|[()|&]/.test(s.replace(/["“”][^"“”]*["“”]/g, ' "" '))) return { auto: false, q: s, req: [], rank: [], not: [] };
+    var req = [], rank = [], not = [], ws = [], m, rx = /(-?)["“”]([^"“”]+)["“”]|([^\s"“”]+)/g;
+    var joined = TOGETHER.concat(((o || {}).names || []).map(function (n) { return String(n).toLowerCase(); }).filter(function (n) { return /^[\p{L}'.-]+( [\p{L}'.-]+){1,3}$/u.test(n); }));
+    SAME.forEach(function (g) { g.on.forEach(function (n) { if (n.indexOf(" ") > 0) joined.push(n); }); });
+    while ((m = rx.exec(s))) {
+      if (m[2]) { var ph = m[2].trim(); if (ph) { if (m[1]) not.push(ph); else ws.push({ t: ph, ph: true }); } continue; }
+      var w = m[3];
+      if (/^-[^-]/.test(w)) { w = w.slice(1).replace(/[*,;:?!]+$/, ""); if (w) not.push(w); continue; }
+      w = w.replace(/^[,;:?!'.]+|[*,;:?!']+$/g, "").replace(/['’]s$/, "").replace(/([^.]{2,})\.$/, "$1");
+      if (w && w !== "-") ws.push({ t: w });
+    }
+    for (var i = 0; i < ws.length; i++) {
+      var x = ws[i]; if (x.ph) { req.push({ t: x.t, alts: [x.t] }); continue; }
+      for (var n = 4; n > 1; n--) {
+        var run = ws.slice(i, i + n), k = run.map(function (y) { return y.ph ? "\u0000" : y.t; }).join(" ");
+        if (run.length === n && joined.indexOf(k.toLowerCase()) >= 0) { req.push({ t: k, alts: sameAs(k.toLowerCase()) || [k] }); i += n - 1; x = null; break; }
+      }
+      if (!x) continue;
+      var lw = x.t.toLowerCase();
+      if (SMALL[lw] && x.t !== "US") continue;
+      if (RANK[lw]) rank.push({ t: x.t, alts: RANK[lw] }); else req.push({ t: x.t, alts: sameAs(lw) || [x.t] });
+    }
+    /* only words such as "latest news" or "the who": they are all there is, so they are what is searched */
+    if (!req.length) { req = ws.map(function (y) { return { t: y.t, alts: [y.t] }; }); rank = []; }
+    /* the same group twice (China, Chinese) is one; at most 12 groups, so the string stays short enough to edit */
+    var seen = {}; req = req.filter(function (g) { var id = g.alts.join("|").toLowerCase(); return seen[id] ? false : (seen[id] = 1); });
+    seen = {}; rank = rank.filter(function (g) { var id = g.alts.join("|"); return seen[id] ? false : (seen[id] = 1); });
+    var many = req.length + (not.length ? 1 : 0) > 1;
+    var q = req.map(function (g) { var a = g.alts.map(term); return a.length > 1 && many ? "(" + a.join(" OR ") + ")" : a.join(" OR "); }).join(" AND ");
+    if (q && not.length) q += not.map(function (t) { return " NOT " + term(t); }).join("");
+    return { auto: true, q: q, req: req, rank: rank, not: not };
+  }
+
+  var api = { compile: compile, auto: auto, isBool: isBool, draft: draft, presets: PRESETS, MAX_LEN: MAX_LEN };
   if (typeof module === "object" && module.exports) module.exports = api;
   else root.OSAP_BOOLQ = api;
 })(this);

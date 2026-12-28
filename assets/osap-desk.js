@@ -94,7 +94,7 @@
     "#deskl .dktree.dklock .dklk{display:block}#deskl .dktree.dklock #desk-tree,#deskl .dktree.dklock [data-dk=newf]{display:none}#deskl .dktree.dklock{flex:0 0 auto}" +
     "#deskl .dkflash{animation:dkflash 1.2s ease-out 1}@keyframes dkflash{0%{box-shadow:inset 0 0 0 3px var(--accent)}100%{box-shadow:inset 0 0 0 3px transparent}}" +
     /* owner 13 Dec 2026: "a clean UI. no extra words or buttons that don't do anything" */
-    "#deskl #plc.plnone [data-pl=all1],#deskl #plc.plnone [data-pl=all0],#deskl #plc.plnone #plc-q,#deskl #plc.plnone .plio{display:none}" +
+    "#deskl #plc.plnone [data-pl=all1],#deskl #plc.plnone [data-pl=all0],#deskl #plc.plnone [data-pl=labels],#deskl #plc.plnone #plc-q,#deskl #plc.plnone .plio{display:none}" +
     "#deskl #desk-ds .dsclear:disabled{display:none}" +
     /* the satellite pictures are listed with the map layers in this layout; their ticks and opacity in the data set list are hidden here */
     "#deskl #desk-ds .dsx,#deskl #desk-ds .dsxop{display:none}" +
