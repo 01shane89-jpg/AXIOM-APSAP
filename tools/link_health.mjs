@@ -20,9 +20,9 @@ export function privateAddr(a) {
   a = String(a || "").toLowerCase();
   const m4 = /^(?:::ffff:)?(\d+)\.(\d+)\.(\d+)\.(\d+)$/.exec(a);
   if (m4) {
-    const [x, y] = [+m4[1], +m4[2]];
+    const [x, y, z] = [+m4[1], +m4[2], +m4[3]];   // of 192.0.x.x only two blocks are reserved: whitehouse.gov and many news sites sit in 192.0.64.0 and up
     return x === 0 || x === 10 || x === 127 || x >= 224 || (x === 100 && y >= 64 && y <= 127) || (x === 169 && y === 254) ||
-      (x === 172 && y >= 16 && y <= 31) || (x === 192 && y === 168) || (x === 192 && y === 0) || (x === 198 && (y === 18 || y === 19));
+      (x === 172 && y >= 16 && y <= 31) || (x === 192 && y === 168) || (x === 192 && y === 0 && (z === 0 || z === 2)) || (x === 198 && (y === 18 || y === 19));
   }
   if (isIP(a) === 6) return a === "::" || a === "::1" || /^f[cd]/.test(a) || /^fe[89ab]/.test(a) || /^ff/.test(a) || /^::ffff:/.test(a) || /^64:ff9b:/.test(a) || /^2001:db8:/.test(a);
   return true;
