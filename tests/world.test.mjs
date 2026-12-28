@@ -61,6 +61,23 @@ ok(T.includes("Ground stop ordered for all airports nationwide"), "other countri
   ok(w2[0] === "Story new" && w2[1] === "Story old", "a story with 26 outlets today ranks above one with 40 outlets two days ago");
 }
 
+{
+  // a story that turned (27 Dec 2026: "Trump to sign" the chip bill, then "won't sign"): the newer telling takes the older one's place
+  const tell = (id, rows, extra) => { const src = rows.map(([title, d], i) => ["Outlet " + id + i, "other", "out", "", d, `https://${id}/${i}`, title, 0, 0]);
+    return { ...st(id, rows[rows.length - 1][0], rows.length, rows[rows.length - 1][1], src.map((r) => r[5]), extra), u: src[src.length - 1][5], src }; };
+  const rep = (n, title, d) => Array.from({ length: n }, () => [title, d]);
+  const OLD = "Trump to sign bill restricting China access to chips, Beijing threatens retaliation", DAY2 = "2026-11-13T06:00", NOW = "2026-11-15T01:00";
+  const other = tell("mid", rep(20, "Flood in Guangdong forces thousands from homes", DAY2));
+  const turned = tell("new", [...rep(3, "Beijing threatens retaliation as Trump to sign chips bill", DAY2), ...rep(4, "Trump says he will not sign China chips bill, fears Beijing retaliation", NOW)]);
+  const run = (...s) => worldStories(new Map([["cn", { stories: s }]]), { end: END }).stories.map((x) => x.t);
+  const got = run(tell("old", rep(40, OLD, DAY2)), other, turned);
+  ok(got.length === 2 && got[0] === turned.t && got[1] === other.t, "a story that turned: World shows the newer telling, in the older one's place");
+  const still = run(tell("old", [...rep(40, OLD, DAY2), ...rep(2, OLD, NOW)]), other, turned);
+  ok(still.length === 3 && still[0] === OLD, "an older telling that outlets are still picking up stays");
+  const diff = run(tell("old", rep(40, OLD, DAY2)), tell("dif", rep(5, "Beijing police arrest forty in Trump mask fraud ring", NOW)));
+  ok(diff.length === 2 && diff[0] === OLD, "a fresh story about something else in the same country replaces nothing");
+}
+
 const news = worldNews(W, (cc) => cc === "ir" ? [{ title: "دو نفتکش", title_en: "Two supertankers explode", link: "https://x/1", date: "2026-11-15T01:00", outlet: "Mehr", geo: { n: "Hormuz", la: 26.5, lo: 56.3 } }] : [], "2026-11-15 03:00Z");
 const I = news.items[WW];
 ok(Object.keys(news.items).length === 1 && I.length === W.stories.length, "one World headline per world story, under items.ww");

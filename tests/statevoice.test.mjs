@@ -54,6 +54,15 @@ const W = worldStories(new Map([["cn", { stories: [story("s1", "Planted: patrol 
   ["ph", { stories: [story("s2", "Planted: ferry sinks", [["Bb", "other", "ph"], ["Cc", "other", "ph"], ["Dd", "other", "sg"]])] }]]), { end: now });
 ok(W.stories[0].id === "s2" && W.stories.length === 2, "three separate outlets outrank one state's four plus one");
 
+// a newer telling carried only by one state's outlets does not replace an older story (moveOn)
+{
+  const tell = (id, title, outs, d) => ({ id, t: title, u: "https://" + id + ".example/", d, n: outs.length, src: outs.map(([o, k, cc], i) => [o, k, "out", cc, d, "https://" + id + i + ".example/", title, 0, 0]) });
+  const old = tell("old", "Manila says patrol boat rammed near disputed Scarborough shoal", ["A1", "A2", "A3"].map((o) => [o, "other", "ph"]), "2026-12-26T10:00"), title = "Manila patrol boat rammed near disputed Scarborough shoal, Beijing denies";
+  const ids = (outs) => worldStories(new Map([["ph", { stories: [old, tell("new", title, outs, "2026-12-27T20:00"), tell("x1", "Typhoon floods Luzon rice farms", [["B1", "other", "ph"], ["B2", "other", "ph"]], "2026-12-27T20:00")] }]]), { end: now }).stories.map((s) => s.id);
+  ok(!ids(["C1", "C2", "C3"].map((o) => [o, "other", "ph"])).includes("old"), "control: three separate outlets' newer telling takes the older one's place");
+  ok(ids([["Xinhua", "state", "cn"], ["CGTN", "state", "cn"], ["China Daily", "state", "cn"]]).includes("old"), "one state's three outlets do not");
+}
+
 // the table is current with the lists it is built from
 const now2 = table(), book = outletBook(JSON.parse(readFileSync("tools/news_feeds.json", "utf8")).feeds, JSON.parse(readFileSync("tools/outlet_owners.json", "utf8")), null);
 const miss = Object.entries(now2.names).flatMap(([cc, l]) => l.filter((k) => S.govOf(k) !== cc));
