@@ -10479,7 +10479,7 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
     function wPradio() { return wEl.querySelector('[name="w-area"][value="place"]'); }
     function wPshow() {
       if (!WPLACE) { wPmsg.textContent = "Type a city, town or grid and press Find, or use My location."; return; }
-      var n = 0; try { n = wMatches({ area: wPlaceArea(), layers: [], kw: [], minSev: 1 }).length; } catch (e) {}
+      var n = 0; try { n = wStories({ area: wPlaceArea(), layers: [], kw: [], minSev: 1 }); } catch (e) {}
       var gr = wGrid(WPLACE.lat, WPLACE.lon);
       wPmsg.textContent = "Chosen: " + wPlaceLabel() + " (" + (WPLACE.name.indexOf(gr) < 0 ? gr + ", " : "") + WPLACE.src + "). " + n + " report" + (n === 1 ? "" : "s") + " on this map from the last " + W_RECENT_DAYS +
         " days fall inside it now; those are noted, not announced. Only " + C.name + " reports are checked: near a border, add the neighbor to this map first.";
