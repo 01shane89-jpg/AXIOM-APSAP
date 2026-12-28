@@ -480,6 +480,8 @@ tests/ugf_smoke.mjs
 tests/today_start_smoke.mjs
 # every map info box has a set size and scrolls inside itself, title pinned, close button in view, map does not zoom (owner 2026-12-07)
 tests/popup_size_smoke.mjs
+# a map item's detail box drags and resizes, with a line to the item (assets/osap-popmove.js; owner 2026-12-28)
+tests/popup_move_smoke.mjs
 # the help chat: bottom right on a desktop, ? in the list sheet bar on a phone (beside the toolbar when the map is full screen), answers as text, buttons only point or open, no data changed (assets/osap-help.js)
 tests/help_smoke.mjs
 # the desktop layout: folder tree, Map layers and Data sets in a left column; folder boxes; locked layers never listed (owner 2026-12-13)
@@ -523,5 +525,5 @@ tests/my_alerts_smoke.mjs
 tests/stepup_smoke.mjs
 # A sign-in that ran out is renewed before the app starts, so OSAP starts once and on the last country (owner 2026-12-28)
 tests/renew_first_smoke.mjs
-# a map item's detail box drags and resizes, with a line to the item (assets/osap-popmove.js; owner 2026-12-28)
-tests/popup_move_smoke.mjs
+# Breaking stories lead Today's Top stories, on World and on a country (owner 2026-12-28)
+tests/today_breaking_smoke.mjs

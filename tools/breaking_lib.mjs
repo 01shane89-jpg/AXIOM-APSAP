@@ -1,0 +1,84 @@
+// Breaking stories (rules breaking-v1): which of a country's stories many outlets have only just started to carry. Pure (no
+// files, no network); used by tools/stories_lib.mjs, tools/world_lib.mjs and tools/news_stories.mjs, tests/breaking.test.mjs.
+// Owner, 28 Dec 2026, on the US strike on Havana: "How do we get big stories like that at the top of our feed right away??"
+// Story coverage ranks by the outlets of three days, so 40 minutes after the first report the strike (40 outlets) sat under a story
+// about lawmakers warning against it (152 over three days), and Cuba's own outlets had not filed yet, so it was marked a blindspot
+// and left out of World.
+// A story is breaking when, in the last BR_HOURS hours,
+//   - BR_MIN or more outlets reported it (state media of one government count once between them), and
+//   - that is at least BR_TIMES as many as in its busiest 3 hours of the BR_BACK hours before, so a story that has simply been big
+//     all day is not breaking, and
+//   - at least BR_ABOUT of those reports name the country or come from an outlet there, so a story filed under the wrong country is not.
+// It says how fast a story is spreading, never that it is true: the page shows it as reports, with its outlets.
+// Replayed on 23 moments of 15 to 28 Dec 2026 (tests/breaking.test.mjs holds planted cases): one or two stories at a time, among them
+// a North Korean missile launch, a prisoner swap, a helicopter crash in Nepal and a building collapse in Germany.
+import { stateOf } from "./voices_lib.mjs";
+import { words } from "./daily_lib.mjs";
+
+export const BRULES = "breaking-v1", BR_HOURS = 3, BR_BACK = 21, BR_MIN = 10, BR_TIMES = 2, BR_ABOUT = 0.5, BR_WORLD = 3, BR_LINKS = 60, BR_NEAR = 1;
+const H = 36e5;
+
+/** outlets among reports ({ outlet, kind, occ }); state media of one government count once between them */
+function outletsOf(l) {
+  const s = new Set();
+  for (const r of l) { const g = stateOf(r.kind, r.occ); s.add(g ? "state:" + g : String(r.outlet).toLowerCase()); }
+  return s.size;
+}
+// a feed that gives only a day reads as 00:00, which says nothing about the hour
+const timed = (r) => Number.isFinite(r.ms) && !/T00:00/.test(String(r.date || ""));
+
+/** items: every report of one story ({ ms, date, outlet, kind, occ, home, about, link, title, orig }).
+ *  Returns null, or { n: outlets in the last BR_HOURS hours, d0: the earliest of those reports, items: them, oldest first }. */
+export function breaking(items, end) {
+  const L = (items || []).filter(timed), now = L.filter((r) => r.ms > end - BR_HOURS * H && r.ms <= end);
+  const n = outletsOf(now);
+  if (n < BR_MIN) return null;
+  for (let t = end - BR_HOURS * H; t > end - (BR_HOURS + BR_BACK) * H; t -= BR_HOURS * H)
+    if (outletsOf(L.filter((r) => r.ms > t - BR_HOURS * H && r.ms <= t)) * BR_TIMES > n) return null;
+  if (now.filter((r) => r.about || r.home === "dom").length < now.length * BR_ABOUT) return null;
+  now.sort((a, b) => a.ms - b.ms);
+  return { n, d0: now[0].date, items: now };
+}
+
+/** The headline that stands for the new reports: the one sharing the most words with the others', in the outlet's own words
+ *  (never a machine translation) and not from state media while there is another. One outlet's own headline and link, as ever. */
+export function newLead(items) {
+  const W = new Map(items.map((r) => [r, new Set(words(r.title))]));
+  const own = items.filter((r) => !r.orig && r.kind !== "state"), pick = own.length ? own : items.filter((r) => r.kind !== "state");
+  const c = new Map(); for (const w of W.values()) for (const x of w) c.set(x, (c.get(x) || 0) + 1);
+  const score = (r) => { let n = 0; for (const x of W.get(r)) n += c.get(x) - 1; return n / Math.sqrt(W.get(r).size || 1); };
+  let best = null, top = -1;
+  for (const r of pick.length ? pick : items) { const s = score(r); if (s > top) { best = r; top = s; } }
+  return best;
+}
+
+/** the words a third or more of a breaking story's new headlines use */
+export function core(items) {
+  const c = new Map();
+  for (const r of items) for (const x of new Set(words(r.title))) c.set(x, (c.get(x) || 0) + 1);
+  return [...c].filter(([, n]) => n >= items.length / 3).map(([x]) => x).sort();
+}
+/** Two breaking stories are one event filed twice when they share three main words (the Havana strike under Cuba and the United
+ *  States), or, in one country, two main words with their first new reports within BR_NEAR hours: in the build of 07:40Z the strike was
+ *  still two stories, "precision strike against Cuba" (17 outlets) and "attacks Havana shipyard" (15). a, b: marks (br). */
+export function sameEvent(a, b, sameCountry) {
+  const B = new Set(b.w || []), n = (a.w || []).filter((x) => B.has(x)).length;
+  return n >= 3 || (!!sameCountry && n >= 2 && Math.abs(Date.parse(a.d0 + "Z") - Date.parse(b.d0 + "Z")) <= BR_NEAR * H);
+}
+
+/** Breaking stories first, the event with the most new outlets first; then the rest in the order given. Of one event filed twice
+ *  only the bigger story leads, with its own count; the other keeps its ordinary place, and its outlets count only toward the order.
+ *  brOf(x) gives a story's mark (its br) or null; x.cc, where the list holds several countries, its country. */
+export function breakingFirst(list, brOf, max = Infinity) {
+  const ev = [];
+  for (const x of list.filter(brOf).sort((a, b) => brOf(b).n - brOf(a).n)) {
+    const e = ev.find((y) => sameEvent(brOf(y.x), brOf(x), y.x.cc === x.cc));
+    // the same outlets file under two countries, so only a country's own second story adds to the size
+    if (!e) ev.push({ x, size: brOf(x).n }); else if (e.x.cc === x.cc) e.size += brOf(x).n;
+  }
+  const lead = ev.sort((a, b) => b.size - a.size).slice(0, max).map((e) => e.x), S = new Set(lead);
+  return { list: lead.concat(list.filter((x) => !S.has(x))), lead };
+}
+
+/** a mark counts only near the moment it was made: a story file read hours later is not breaking news */
+export const live = (s, now) => (s && s.br && Math.abs(now - Date.parse(s.br.at + "Z")) <= BR_HOURS * H ? s.br : null);
