@@ -78,6 +78,22 @@ ok(T.includes("Ground stop ordered for all airports nationwide"), "other countri
   ok(diff.length === 2 && diff[0] === OLD, "a fresh story about something else in the same country replaces nothing");
 }
 
+{
+  // the headline of a story that moved on (28 Dec 2026: the chip bill led with a report from before Trump refused to sign it)
+  const row = (o, title, d, kind = "other", mt = 0) => ["Outlet " + o, kind, "out", "", d, "https://hd/" + o, title, mt, 0];
+  const make = (late) => { const src = [row("a", "Trump signals China chip curbs, Beijing vows to retaliate", "2026-11-13T02:00"), row("b", "Trump to sign China chip bill", "2026-11-13T03:00"), ...late];
+    return { ...st("hd", src[0][6], src.length, src[src.length - 1][4], src.map((r) => r[5])), u: src[0][5], s: src[0][0], src }; };
+  const top = (late) => worldStories(new Map([["cn", { stories: [make(late)] }]]), { end: END }).stories[0];
+  const D = "2026-11-15T01:00";
+  const late = [row("c", "Trump refuses to sign China chip bill", D, "state"), row("d", "Trump will not sign China chip export bill", D), row("e", "Trump will not sign chip bill on China", D, "other", 1), row("f", "Laos leader visits China summit", D)];
+  const s = top(late);
+  ok(s.t === "Trump will not sign China chip export bill" && s.s === "Outlet d" && s.u === "https://hd/d" && s.src[0][5] === s.u, "a lead over a day old gives way to the headline most of the new outlets agree on, with its own outlet and link");
+  ok(s.n === 6 && s.src.length === 6, "outlet count and list stay the same");
+  ok(top(late.slice(0, 2)).u === "https://hd/a", "fewer than three new outlets change nothing");
+  ok(top(["g", "h", "i"].map((o) => row(o, "Trump will not sign China chip bill", D, "other", 1))).u === "https://hd/a", "a machine translated headline never takes the lead");
+  ok(top([1, 2, 3].map((i) => row("x" + i, "Laos leader visits China summit " + i, D))).u === "https://hd/a", "new headlines about something else change nothing");
+}
+
 const news = worldNews(W, (cc) => cc === "ir" ? [{ title: "دو نفتکش", title_en: "Two supertankers explode", link: "https://x/1", date: "2026-11-15T01:00", outlet: "Mehr", geo: { n: "Hormuz", la: 26.5, lo: 56.3 } }] : [], "2026-11-15 03:00Z");
 const I = news.items[WW];
 ok(Object.keys(news.items).length === 1 && I.length === W.stories.length, "one World headline per world story, under items.ww");
