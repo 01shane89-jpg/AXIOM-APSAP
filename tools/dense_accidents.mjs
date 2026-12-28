@@ -92,7 +92,9 @@ export function atsbItem(id, c) {
   return {
     title: c.title,
     detail: "ATSB investigation " + (f["Investigation number"] || id.toUpperCase()) + ". " + [cls && "Class: " + cls, injury && "highest injury: " + injury.toLowerCase(),
-      f["Aviation occurrence category"] && "category: " + f["Aviation occurrence category"], ac && "aircraft: " + ac + (f.Registration ? " (" + f.Registration + ")" : ""),
+      f["Aviation occurrence category"] && "category: " + f["Aviation occurrence category"],
+      // the page lists each aircraft's details in turn; with two aircraft the title already names both, so only one aircraft is described
+      ac && !(f.Registration && c.title.includes(f.Registration) && (c.title.match(/\b[A-Z0-9]{1,2}-[A-Z0-9]{3,5}\b/g) || []).length > 1) && "aircraft: " + ac + (f.Registration ? " (" + f.Registration + ")" : ""),
       f["Investigation status"] && "status: " + f["Investigation status"].toLowerCase() + (f["Investigation phase"] ? ", " + f["Investigation phase"].toLowerCase() : "")].filter(Boolean).join("; ")
       + ". The findings are the ATSB's; an investigation still open has no finding of cause. Source: Australian Transport Safety Bureau, CC BY 4.0.",
     date: dmy(f["Occurrence date"]), url: "https://www.atsb.gov.au/investigations/" + id,

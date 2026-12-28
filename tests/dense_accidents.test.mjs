@@ -45,5 +45,10 @@ const fatal = atsbItem("ao-2026-090", { title: "Collision with terrain involving
 ok(fatal && fatal.sev === 2, "a fatal accident is marked more serious");
 ok(atsbItem("ao-1", { title: "", f: {} }) === null && atsbItem("ao-1", null) === null, "a page that did not parse gives no item");
 
+const two = atsbItem("ao-2026-107", { title: "Taxiing proximity event involving Embraer ERJ 190, VH-UYB, and Airbus A220, VH-X4C, at Brisbane Airport, Queensland, on 12 December 2026",
+  f: { "Occurrence date": "12/12/2026", Manufacturer: "Airbus", Model: "A220-300", Registration: "VH-X4C", "Occurrence class": "Serious Incident" } });
+ok(two && !/aircraft:/.test(two.detail), "with two aircraft the detail does not describe only one of them");
+ok(atsbItem("ao-2026-108", c).detail.includes("aircraft: Cessna"), "with one aircraft it is described");
+
 if (bad) { console.error(bad + " failed"); process.exit(1); }
 console.log("dense accidents tests passed");
