@@ -17,6 +17,10 @@ tests/paid_path_smoke.mjs
 tests/push_server_smoke.mjs
 # count jumps through the real push job and page: a planted jump sends one alert, a quiet day none (tools/count_jump_lib.mjs)
 tests/count_jump_smoke.mjs
+# an alert that covers a region: the form's countries with reasons and sources, one saved alert, the other countries checked (owner 2026-12-28)
+tests/region_alert_smoke.mjs
+# the same alert through the real push job: one alert per story however many of its countries carry it
+tests/region_push_smoke.mjs
 # a push alert all the way to a device's screen, a sign-up for alerts that ended or changed, and stopping alerts when a watch is deleted
 tests/push_device_smoke.mjs
 # a tapped alert opens its story, or My alerts on that alert, with OSAP open or closed (owner 2026-12-28)
