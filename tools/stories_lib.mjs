@@ -13,6 +13,7 @@ import crypto from "node:crypto";
 import { words, unent } from "./daily_lib.mjs";
 import { buildThreads } from "./threads_lib.mjs";
 import { voices } from "./voices_lib.mjs";
+import { breaking, newLead, core, breakingFirst, BR_LINKS } from "./breaking_lib.mjs";
 
 export const SCHEMA = "osap-stories/1";
 export const HOURS = 72, MAX_STORIES = 40, MAX_BLIND = 15, MIN_BLIND = 3;
@@ -278,16 +279,23 @@ export function buildCountry(cc, reps, book, named, opt = {}) {
     src.forEach((r) => { k[r.kind]++; o[r.home]++; });
     // the lead: the country's own outlet in its own words if one carried it (its national news should read as such), else a
     // headline that names the country, in English if there is one, earliest first
-    const lead = src.find((r) => r.home === "dom" && !r.orig) || src.find((r) => r.about && !r.orig) || src.find((r) => !r.orig) || src[0];
+    let lead = src.find((r) => r.home === "dom" && !r.orig) || src.find((r) => r.about && !r.orig) || src.find((r) => !r.orig) || src[0];
     const ownState = src.filter((r) => r.kind === "state" && r.home !== "out").length;
     // one blindspot a story: no outlet at home at all says more than no state outlet, so it is tested first
     let b;
     if (k.state === src.length) b = "state-only";
     else if (o.out >= MIN_BLIND && !o.dom && !o.unk && active.home && src.some((r) => r.about) && !near(lead.title, homeSide)) b = "outside-only";
     else if (src.length - k.state >= MIN_BLIND && !ownState && active.state && !near(lead.title, stateSide)) b = "state-silent";
+    // breaking now (tools/breaking_lib.mjs): led by a headline of the new reports, not one from before the event. That a side has
+    // not carried it says nothing yet, so it is no blindspot until it has stopped breaking
+    const br = b === "state-only" ? null : breaking(g.items, end);
+    if (br) { b = undefined; if (!br.items.includes(lead)) lead = newLead(br.items); }
     const links = src.map((r) => r.link).sort();
     out.push({ id: sha(links.join("\n")).slice(0, 12), t: lead.title, u: lead.link, s: lead.outlet, d0: g.items[0].date, d: g.items[g.items.length - 1].date,
       n: src.length, k, o, b, fp: sha(JSON.stringify(links)),
+      // n: outlets that reported it in the last 3 hours, d0: the earliest of those reports, at: when this was worked out, w: the
+      // words most of them share, l: their links
+      ...(br ? { br: { n: br.n, d0: br.d0, at: new Date(end).toISOString().slice(0, 16), w: core(br.items), l: br.items.map((r) => r.link).slice(-BR_LINKS) } } : {}),
       // how many separate voices can sit behind those outlets (tools/voices_lib.mjs, an upper bound): v = at most this many,
       // vs of them state media. Today's coverage bar shows it beside the outlet count (owner 2026-12-21, Today step two).
       ...vOf(src, opt.facts),
@@ -297,9 +305,9 @@ export function buildCountry(cc, reps, book, named, opt = {}) {
   const last = (s) => s.d;
   const rank = (a, b) => b.n - a.n || (last(b) > last(a) ? 1 : last(b) < last(a) ? -1 : 0);
   const top = out.filter((s) => !s.b || s.n >= MIN_BLIND || s.b === "state-only").sort(rank);
-  const stories = top.filter((s) => !s.b).slice(0, MAX_STORIES);
+  const stories = breakingFirst(top.filter((s) => !s.b), (s) => s.br).list.slice(0, MAX_STORIES);
   const blind = ["state-only", "state-silent", "outside-only"].flatMap((t) => top.filter((s) => s.b === t).slice(0, MAX_BLIND));
-  const all = [...stories, ...blind].sort(rank).map((s) => { if (!s.b) delete s.b; return s; });
+  const all = breakingFirst([...stories, ...blind].sort(rank), (s) => s.br).list.map((s) => { if (!s.b) delete s.b; return s; });
   return { cc, hours: opt.hours || HOURS, reports: R.length, outlets: outletsOf(R),
     sides: { state: outletsOf(stateRows), stateReports: stateRows.length, stateRead: [...new Set(stateRead.map((r) => r.outlet))].sort(), home: outletsOf(homeRows),
       homeReports: homeRows.length, active },
