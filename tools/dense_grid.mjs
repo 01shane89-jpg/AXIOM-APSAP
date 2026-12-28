@@ -36,7 +36,10 @@ export function gridSummary(j) {
   const side = (R, id) => avg(R.map((r) => r.values[id]).filter((v) => typeof v === "number"));
   const links = ids.map((id) => ({ id, name: NAME(id), now: r1(side(A, id)), before: r1(side(B, id)),
     allZero: A.every((r) => r.values[id] === 0) })).filter((l) => l.now != null && l.before != null);
-  return { from: A[0].timestamp, to: A[A.length - 1].timestamp, left: rows.length - 1 - end, net: r1(side(A, "sum")), net7: r1(side(B, "sum")), days: Math.round(B.length / 96), links };
+  // how much a 24-hour average usually moves here: the spread of the daily averages of the days before
+  const daily = []; for (let k = B.length; k >= 96; k -= 96) daily.push(side(B.slice(k - 96, k), "sum"));
+  const m = avg(daily), sd = Math.sqrt(avg(daily.map((v) => (v - m) ** 2)));
+  return { from: A[0].timestamp, to: A[A.length - 1].timestamp, left: rows.length - 1 - end, net: r1(side(A, "sum")), net7: r1(side(B, "sum")), sd: r1(sd), days: Math.round(B.length / 96), links };
 }
 
 /** A summary -> items: one when the net flow moved a lot, one per link that carried power before and shows none now. */
@@ -44,12 +47,14 @@ export function gridItems(cc, s, cname) {
   if (!s) return [];
   const out = [], where = cname || cc.toUpperCase(), url = "https://energy-charts.info/charts/import_export/chart.htm?l=en&c=" + cc.toUpperCase() + "&interval=week";
   const caveat = " Weather, prices, maintenance and late reporting move these flows far more often than damage does; this is a change in the numbers, not a finding about its cause. 15-minute physical flows from the transmission operators via ENTSO-E. Source: energy-charts.info (Fraunhofer ISE), CC BY 4.0.";
-  const d = s.net - s.net7, big = Math.abs(d) >= Math.max(1, 0.5 * Math.abs(s.net7));
+  // flagged only when the shift is at least 1 GW and three times the usual day-to-day spread of this country's daily averages
+  // (28 Dec 2026 run: a flat 1 GW rule flagged 5 of 10 countries on an ordinary holiday weekend)
+  const d = s.net - s.net7, big = Math.abs(d) >= Math.max(1, 3 * (s.sd || 0));
   if (big) {
     const moved = s.links.map((l) => ({ ...l, ch: l.now - l.before })).sort((a, b) => Math.abs(b.ch) - Math.abs(a.ch)).slice(0, 3)
       .map((l) => l.name + " " + (l.ch >= 0 ? "+" : "") + l.ch.toFixed(1) + " GW").join(", ");
     out.push({ title: where + " net power flow: " + gw(s.net) + " over the last 24 hours, against " + gw(s.net7) + " on average the " + s.days + " days before",
-      detail: "A shift of " + Math.abs(d).toFixed(1) + " GW toward " + (d >= 0 ? "imports" : "exports") + ". Largest moves by neighbour: " + moved + ". Window " + s.from.slice(0, 16) + " to " + s.to.slice(0, 16) + " local time." + caveat,
+      detail: "A shift of " + Math.abs(d).toFixed(1) + " GW toward " + (d >= 0 ? "imports" : "exports") + ", against a usual day-to-day spread of " + (s.sd || 0).toFixed(1) + " GW. Largest moves by neighbour: " + moved + ". Window " + s.from.slice(0, 16) + " to " + s.to.slice(0, 16) + " local time." + caveat,
       date: s.to, url, sev: 1, kind: "Cross-border power flow change" , ccs: [cc] });
   }
   for (const l of s.links) if (l.allZero && Math.abs(l.before) >= 0.3)

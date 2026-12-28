@@ -33,6 +33,10 @@ ok(/^Ukraine to Poland: no power reported on the link for 24 hours/.test(it[1].t
 ok(it.every((x) => /not a finding about its cause/.test(x.detail) && /CC BY 4\.0/.test(x.detail) && x.ccs.join() === "ua" && /energy-charts\.info/.test(x.url)), "every item: no cause claimed, licence, country, source link");
 
 ok(gridItems("ua", gridSummary(answer()), "Ukraine").length === 0, "an ordinary day flags nothing");
+// a country whose daily averages swing by about 2 GW: a 1.5 GW shift is within its usual spread and is not flagged
+const swing = (i, n) => { const day = Math.floor((n - 1 - 24 - i) / 96); /* 24 h blocks counted back from the window end */ return i >= n - 96 - 24 ? { hungary: 1.6, poland: 0.5, romania: -0.4, russia: 0, belarus: 0 } : { hungary: day % 2 ? 2.1 : -1.9, poland: 0.5, romania: -0.4, russia: 0, belarus: 0 }; };
+const sw = gridSummary(answer({ last: swing }));
+ok(sw && sw.sd >= 1.9 && gridItems("ua", sw, "Ukraine").length === 0, "a shift inside the usual day-to-day spread is not flagged (spread " + (sw && sw.sd) + ")");
 ok(gridSummary(answer({ lic: "restricted to private and internal use" })) === null, "a response not under CC BY 4.0 is not used");
 ok(gridSummary({ license: LIC, series: [{ id: "sum" }], data: [] }) === null && gridSummary(null) === null, "too little data gives no summary");
 
