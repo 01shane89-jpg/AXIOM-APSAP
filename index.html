@@ -37,17 +37,38 @@ tests/signin_first_smoke.mjs */(function () {
       dark = g === "1" || (g !== "0" && site);
     }
   } catch (e) { /* no storage: the page starts as before */ }
-  if (!dark) return;
-  W.OSAP_SIGNIN_ONLY = true;
+  /* signed in, but the sign-in ran out while OSAP was closed (it lasts an hour): renew it first, and only then start the app
+     (owner 2026-12-28, "OSAP take way too long to open the app"). The whole app used to start with the run-out sign-in, have every
+     data file refused (401), renew, and then start all over again: 11 s on a phone instead of 5, and as the refused files hold the
+     countries, the second start could open on Thailand instead of the country it was left on. Now this page is only the loading
+     cover and assets/osap-tier.js, which renews and loads the page again (its RENEW_FIRST). Once per start: the mark in
+     sessionStorage is taken off by the page that follows, which starts normally whatever came of the renewal. Plain opens only: a
+     link that carries something (an email link, #panic, a checkout) starts as before. tests/renew_first_smoke.mjs */
+  var renew = false;
+  try {
+    if (sessionStorage.getItem("osap-renew")) sessionStorage.removeItem("osap-renew");
+    else if (!dark && navigator.onLine !== false && !location.search && /^(#([a-z]{2,3}\/)?[a-z0-9-]*)?$/.test(location.hash) && location.hash !== "#panic") {
+      var au = JSON.parse(localStorage.getItem("osap-auth") || "null");
+      if (au && au.access_token && au.refresh_token && !(au.until - Date.now() > 15000)) { sessionStorage.setItem("osap-renew", "1"); renew = sessionStorage.getItem("osap-renew") === "1"; }
+    }
+  } catch (e) { renew = false; /* no storage: the page starts as before */ }
+  if (!dark && !renew) return;
+  W.OSAP_SIGNIN_ONLY = true; W.OSAP_RENEW_FIRST = renew;
   D.title = "AXIOM OSAP";
   try { var th = localStorage.getItem("tfw-theme"); if (th === "grey" || th === "dark") D.documentElement.setAttribute("data-map", th); } catch (e) {}
   D.write('<template id="osap-signin-rest">');
-  ["assets/osap-datagate.js", "assets/osap-press.js", "assets/osap-hold.js", "assets/osap-shared.js", "assets/osap-tier.js", "assets/osap-reviews.js"].forEach(function (src) {
+  (renew ? ["assets/osap-tier.js"] : ["assets/osap-datagate.js", "assets/osap-press.js", "assets/osap-hold.js", "assets/osap-shared.js", "assets/osap-tier.js", "assets/osap-reviews.js"]).forEach(function (src) {
     var s = D.createElement("script"); s.src = src; s.async = false; D.head.appendChild(s);
   });
   D.addEventListener("DOMContentLoaded", function () {
     var t = D.getElementById("osap-signin-rest");
     if (t && t.content) Array.prototype.forEach.call(t.content.querySelectorAll('style, link[rel="stylesheet"]'), function (x) { D.head.appendChild(x.cloneNode(true)); });
+    if (renew) {
+      var c = t && t.content && t.content.querySelector("#osap-boot"); if (c) D.body.appendChild(c.cloneNode(true));
+      /* the renewal's file did not come, or it takes too long: start the app anyway, with this device's saved copies */
+      setTimeout(function () { location.reload(); }, 8000);
+      return;
+    }
     /* the sign-in screen did not come up (no connection, or its files did not load): say so, with a way to try again */
     setTimeout(function () {
       var b = D.getElementById("tierdlg"); if (b && !b.hidden && b.firstChild) return;
@@ -200,6 +221,8 @@ tests/signin_first_smoke.mjs */(function () {
       "data/live/ucdp.js"].concat(th ? ["data/live/deepsouth.js"] : [])
   };
   window.OSAP_TH = th;
+  /* where this start was meant to open; assets/osap-tier.js goes back to it when it has to start again after a run-out sign-in */
+  window.OSAP_START_HASH = location.hash;
   L.th.forEach(function (s) {
     if (window.OSAP_DATA && !window.OSAP_DATA.ok(s)) return;
     var l = document.createElement("link"); l.rel = "preload"; l.as = "script"; l.href = s; document.head.appendChild(l);
@@ -3995,8 +4018,10 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
   window.OSAP_COUNTRIES = PLACES;
   var HASH = (location.hash || "").replace("#", "").split("/");
   var CC = HASH.length > 1 && CBY[HASH[0]] ? HASH[0] : "th", C = CBY[CC], TH = CC === "th";
-  /* a country code the list does not know opens Thailand: start again as Thailand, so its flood files load (OSAP_TH, near the top) */
-  if (TH && window.OSAP_TH === false) { location.replace("#" + HASH.slice(1).join("/")); location.reload(); }
+  /* a country code the list does not know opens Thailand: start again as Thailand, so its flood files load (OSAP_TH, near the top).
+     Not when the sign-in had run out: the country is unknown only because its file was refused, and assets/osap-tier.js starts
+     again once it is renewed. Going to Thailand here lost the person's country (owner 2026-12-28; tests/renew_first_smoke.mjs) */
+  if (TH && window.OSAP_TH === false && !(window.OSAP_DATA && window.OSAP_DATA.late && window.OSAP_DATA.late())) { location.replace("#" + HASH.slice(1).join("/")); location.reload(); }
   /* an open US state (see SUB-AREAS above): the same country, shown under the state's name and box */
   var SUB = window.OSAP_SUB && window.OSAP_SUBAREA && window.OSAP_SUB.cc === CC && window.OSAP_SUBAREA.code === window.OSAP_SUB.code ? window.OSAP_SUBAREA : null;
   if (SUB) C = { id: C.id, name: SUB.name, parent: C.name, region: C.region, ne: C.ne, a3: C.a3, bounds: SUB.b, world: C.world, sub: SUB.code };

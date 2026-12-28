@@ -12,7 +12,7 @@
    - Live feeds (ThaiWater, GISTDA) are never cached here; the page handles their failure itself.
    - Map tiles from other hosts: cached as they are viewed, capped at MAX_TILES entries. Tiles a person saved for offline use
      (assets/osap-offline.js) live in their own cache, OFFLINE, which is read first and never trimmed. */
-const VERSION = "8b2c954fe9fc";
+const VERSION = "65e4d2db2c35";
 const SHELL = "asap-shell-" + VERSION, TILES = "asap-tiles", MAX_TILES = 1500, OFFLINE = "osap-offline";
 // A phone on a slow connection opens from its saved copies rather than waiting: feed files wait at most DATA_WAIT ms and the
 // page itself PAGE_WAIT ms for the network; the network copy keeps downloading and is used on the next open.
@@ -743,14 +743,23 @@ const store = (u) => (isData(u) ? DATA : SHELL);
 // releases (their warm-up stopped before it finished, as iOS does) got the OLDEST saved page with this release's scripts: the
 // header came up untidied, with the raw Period, Credits, Country brief and Light/Gray/Dark buttons (owner, 10 Dec 2026, airplane
 // mode). tests/sw_offline_shell_smoke.mjs
+// ignoreSearch makes the browser read every entry of the cache to find one file (27 Dec 2026, a PC with 1,139 saved data files: 159 ms
+// for one data file, 43 ms for one app file, against under 1 ms by plain address). At a start some 45 data files and 150 app files each
+// asked that way, one after another, and the page waited for them all. Copies are kept under the plain address, so that is asked
+// first; only an app file or page not found there is looked for the slow way (activate drops data copies kept with a query).
+async function find(cache, req) {
+  const url = typeof req === "string" ? req : req.url, u = new URL(url, self.registration.scope);
+  const hit = await cache.match(u.origin + u.pathname, { ignoreVary: true });
+  return hit || (isData(url) ? undefined : cache.match(url, { ignoreSearch: true, ignoreVary: true }));
+}
 async function saved(req) {
   // ignoreVary: one copy is kept per address, so the request headers it was saved with (Vary: Accept-Encoding from the host)
   // must not hide it from a request whose headers differ (a page script versus this worker's own install request)
-  const u = typeof req === "string" ? req : req.url, opt = { ignoreSearch: true, ignoreVary: true };
-  const own = await caches.open(store(u)).then((c) => c.match(req, opt)).catch(() => null);
+  const u = typeof req === "string" ? req : req.url;
+  const own = await caches.open(store(u)).then((c) => find(c, req)).catch(() => null);
   if (own) return own;
   const older = (await caches.keys()).filter((k) => k.startsWith("asap-shell-") && k !== SHELL).reverse();   // keys() lists oldest first
-  for (const k of older) { const r = await caches.open(k).then((c) => c.match(req, opt)).catch(() => null); if (r) return r; }
+  for (const k of older) { const r = await caches.open(k).then((c) => find(c, req)).catch(() => null); if (r) return r; }
   return undefined;
 }
 // A data copy that cannot be kept (the device's storage for this site is full) is tried once more after the map tile cache is
@@ -841,7 +850,7 @@ function warm(plan) {
   if (warming) return warming;
   warming = (async () => {
     const todo = [];
-    for (const u of PRECACHE) if (u !== "./" && !locked(u, plan) && !(await caches.open(store(u)).then((c) => c.match(home(u), { ignoreSearch: true })))) todo.push(u);
+    for (const u of PRECACHE) if (u !== "./" && !locked(u, plan) && !(await caches.open(store(u)).then((c) => find(c, home(u))))) todo.push(u);
     // the app's own files (fonts, pictures, the rest of the shell) before the data files, so a phone that stops the worker part
     // way through still has the whole look of this release; older releases are dropped as soon as that part is saved
     const shell = todo.filter((u) => !isData(u)), data = todo.filter((u) => isData(u));
@@ -931,11 +940,13 @@ self.addEventListener("fetch", (e) => {
     // A data file is kept once, under its plain address: the page adds ?t=<10 minutes> to some of them, and one saved copy
     // per value used to pile up, so a slow load (served with ignoreSearch) got the OLDEST copy, days out of date.
     const key = /\/data\//.test(url.pathname) ? url.origin + url.pathname : req.url;
+    // The page gets the network copy as it comes; it used to wait until the copy was also written to this device's storage.
+    let keeping = null;
     const net = fetch(req.url, { cache: "no-cache", credentials: "same-origin" }).then((res) => {
-      if (res.ok) return save(key, res.clone()).then(() => res);
+      if (res.ok) keeping = save(key, res.clone());
       return res;
     });
-    e.waitUntil(net.catch(() => {}));
+    e.waitUntil(net.then(() => keeping).catch(() => {}));
     // With no network and no saved copy, only a page load gets the saved page; a script or data file gets a plain network
     // error (handled by the page as a missing file) rather than the page's HTML, which threw "Unexpected token '<'" offline.
     const fallback = () => saved(req).then((r) => r || (req.mode === "navigate" ? saved(home("index.html")) : null)).then((r) => r || Response.error());
@@ -952,7 +963,7 @@ self.addEventListener("fetch", (e) => {
   }
   if (url.origin === location.origin) {
     // App files: this version's copy first, then the network; an older version's copy only when the network fails.
-    e.respondWith(caches.open(isData(req.url) ? DATA : SHELL).then((c) => c.match(req, { ignoreSearch: true, ignoreVary: true })).then((hit) => hit || fetch(req).then((res) => {
+    e.respondWith(caches.open(isData(req.url) ? DATA : SHELL).then((c) => find(c, req)).then((hit) => hit || fetch(req).then((res) => {
       if (res.ok) e.waitUntil(save(req, res.clone()));
       return res;
     }).catch(() => saved(req).then((r) => r || Promise.reject(new TypeError("offline"))))));
