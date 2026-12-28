@@ -9987,7 +9987,9 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
   /* Alerts pushed to this device while OSAP was closed (sw.js keeps each one in the "osap-alerts" cache) are moved into the same list
      as the hits found here, so My alerts shows everything that arrived. The cache exists only where push was set up and saved work is
      not locked (assets/osap-vault.js drops it); a report already in the list is not added twice. Resolves to how many were added. */
-  function hitsDrain() {
+  var DRAIN = null;   /* one at a time: a second caller gets the same answer, once the list is saved */
+  function hitsDrain() { return DRAIN || (DRAIN = hitsDrain1().then(function (n) { DRAIN = null; return n; })); }
+  function hitsDrain1() {
     if (SCAN || !window.caches || !lsGet("asap-push-topic", "")) return Promise.resolve(0);
     return caches.open("osap-alerts").then(function (c) {
       return c.keys().then(function (ks) {
@@ -10006,7 +10008,60 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
       lsSet(WH_KEY, hs.slice(-300)); return n;
     }).catch(function () { return 0; });
   }
-  function hitsTake() { return hitsDrain().then(function (n) { if (n) { wBadge(); if (wHome()) wOpen(); } }); }
+  /* A tapped notification (sw.js notificationclick). The service worker tells an open page, and leaves the tap in the "osap-tap"
+     cache for a page that opens or comes forward without its address, as an iPhone can do. Each tap is taken once. */
+  var TAP_FRESH = 2 * 60e3, tapN = 0;
+  function tapDrop() { return SCAN || !window.caches ? Promise.resolve() : caches.has("osap-tap").then(function (h) { return h ? caches.delete("osap-tap") : null; }).catch(function () {}); }
+  function tapPick() {
+    if (SCAN || !window.caches) return Promise.resolve(false);
+    return caches.has("osap-tap").then(function (h) { return h ? caches.match(new URL("osap-tap", location.href.split(/[?#]/)[0]).href, { cacheName: "osap-tap" }) : null; })
+      .then(function (r) { return r ? r.json() : null; }).then(function (t) {
+        if (!t) return false;
+        return tapDrop().then(function () { return Date.now() - t.n < TAP_FRESH && tapOpen(t); });
+      }).catch(function () { return false; });
+  }
+  function tapOpen(t) {
+    if (!t || !t.u || t.n === tapN) return false;
+    tapN = t.n; window.dispatchEvent(new Event("osap-tapped"));
+    var u = String(t.u), q = new URLSearchParams(u.split("#")[0].split("?")[1] || ""), k = q.get("wopen"), cc = (/#([a-z]{2,4})\//.exec(u) || [])[1] || "th";
+    if (wToastEl) wToastEl.hidden = true;
+    if (q.get("ldopen")) { location.href = u; return true; }
+    hitsDrain().then(function () { if (k) wOpenHit(k, cc, null); else wShowAlert(+t.at); });
+    return true;
+  }
+  /* My alerts with one alert picked out: by the time it came, or by its story's key */
+  function wShowAlert(at, k, why) {
+    var hs = hitsLoad(), h = hs.filter(function (x) { return k ? x.k === k : x.push && x.at === at; }).pop();
+    if (h) { h.read = true; lsSet(WH_KEY, hs); wBadge(); }
+    wOpen();
+    if (!h) return;
+    var row = Array.prototype.filter.call(wEl.querySelectorAll(".whits .tlrow"), function (b) { return k ? b.getAttribute("data-w-openhit") === k : b.getAttribute("data-w-seen") === String(at); })[0];
+    if (!row) return;
+    var more = row.closest("details"); if (more) more.open = true;
+    row.classList.add("wtapped");
+    if (why) { var p = document.createElement("p"); p.className = "note"; p.setAttribute("role", "status"); p.textContent = why; row.parentNode.insertBefore(p, row); }
+    row.scrollIntoView({ block: "center" }); try { row.focus({ preventScroll: true }); } catch (e) {}
+  }
+  /* an alert whose story has left the feed */
+  function noStory(k) {
+    if (hitsLoad().some(function (h) { return h.k === k; })) wShowAlert(0, k, "The report behind this alert is no longer in OSAP's feed. What the alert said is kept here.");
+    else alert("That report is no longer in this build (it may have dropped out of the feed). The watch hit is kept in the list.");
+  }
+  /* OSAP just opened or came forward: what arrived meanwhile, and the alert that was tapped. When something came in the last minutes
+     and no tap reached the page, say so with an Open button, because a phone may bring OSAP forward without saying what was tapped. */
+  function wArrive() {
+    return tapPick().then(function (tapped) {
+      if (tapped) return;   /* it takes what arrived itself */
+      return hitsTake().then(function (n) {
+        if (!n) return;
+        setTimeout(function () {
+          var h = hitsLoad().filter(function (x) { return x.push && !x.read; }).sort(function (a, b) { return b.at - a.at; })[0];
+          if (h && Date.now() - tapN > 10e3 && wEl.hidden && Date.now() - h.at < 15 * 60e3) wToastSay("<b>Alert</b> " + esc(h.t + (h.b ? ": " + h.b.split("\n")[0].slice(0, 120) : "")), h.k, h.cc, h.at);
+        }, 2000);
+      });
+    });
+  }
+  function hitsTake() { return hitsDrain().then(function (n) { if (n) { wBadge(); if (wHome()) wOpen(); } return n; }); }
   var W_RECENT_DAYS = 7;
   /* ready-made Thailand watch: Deep South (insurgency layer) reports of bombs, IEDs or official warnings */
   /* The Deep South IED watch pushes only what owner's rules call confirmed: a live report the refresh job marked (an official source,
@@ -10178,10 +10233,13 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
   var wToastEl = null;
   function wToast(fresh) {
     if (!fresh.length) return;
-    if (!wToastEl) { wToastEl = document.createElement("div"); wToastEl.id = "wtoast"; wToastEl.setAttribute("role", "status"); document.body.appendChild(wToastEl); }
     var h = wNewest(fresh), cn = (CBY[h.cc] || {}).name || h.cc;
-    wToastEl.innerHTML = '<b>' + fresh.length + " new alert" + (fresh.length === 1 ? "" : "s") + "</b> " + esc(h.wn + " (" + cn + "): " + h.t) +
-      ' <button type="button" class="refresh" data-w-openhit="' + esc(h.k) + '" data-w-cc="' + esc(h.cc) + '">Open</button> <button type="button" class="refresh" data-w-panel>My alerts</button>' +
+    wToastSay('<b>' + fresh.length + " new alert" + (fresh.length === 1 ? "" : "s") + "</b> " + esc(h.wn + " (" + cn + "): " + h.t), h.k, h.cc);
+  }
+  function wToastSay(html, k, cc, at) {
+    if (!wToastEl) { wToastEl = document.createElement("div"); wToastEl.id = "wtoast"; wToastEl.setAttribute("role", "status"); document.body.appendChild(wToastEl); }
+    wToastEl.innerHTML = html +
+      ' <button type="button" class="refresh" ' + (k ? 'data-w-openhit="' + esc(k) + '" data-w-cc="' + esc(cc) + '"' : 'data-w-alert="' + (+at) + '"') + '>Open</button> <button type="button" class="refresh" data-w-panel>My alerts</button>' +
       ' <button type="button" class="x" aria-label="Dismiss">×</button>';
     wToastEl.hidden = false;
   }
@@ -10206,8 +10264,8 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
       wClose(); wLeaveToday();
       if (r) { setView("timeline"); var v = EV_ON ? evView(shown)[r.id] : null; if (v) evOpen(v, "tl-pkg"); else select(r.id, true); return; }
       /* not in the first load: an older story arrives with the feed history, after the page is up */
-      if (!histDone) { histWait(function () { r = findByKey(k, th); if (r) { setView("timeline"); var v = EV_ON ? evView(shown)[r.id] : null; if (v) evOpen(v, "tl-pkg"); else select(r.id, true); } else alert("That report is no longer in this build (it may have dropped out of the feed). The watch hit is kept in the list."); }); return; }
-      alert("That report is no longer in this build (it may have dropped out of the feed). The watch hit is kept in the list.");
+      if (!histDone) { histWait(function () { r = findByKey(k, th); if (r) { setView("timeline"); var v = EV_ON ? evView(shown)[r.id] : null; if (v) evOpen(v, "tl-pkg"); else select(r.id, true); } else noStory(k); }); return; }
+      noStory(k);
       return;
     }
     if (window.OSAP_BOOT) window.OSAP_BOOT.show(cc, "", cName(cc));
@@ -10520,6 +10578,7 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
     if (b) { if (wToastEl) wToastEl.hidden = true; wOpenHit(b.getAttribute("data-w-openhit"), b.getAttribute("data-w-cc")); return; }
     if (e.target.closest && e.target.closest("[data-w-panel]")) { if (wToastEl) wToastEl.hidden = true; wOpen(); return; }
     if (wToastEl && e.target.closest && e.target.closest("#wtoast .x")) wToastEl.hidden = true;
+    var ta = e.target.closest && e.target.closest("#wtoast [data-w-alert]"); if (ta) { wToastEl.hidden = true; wShowAlert(+ta.getAttribute("data-w-alert")); }
   });
   document.addEventListener("keydown", function (e) { if (e.key === "Escape" && !wEl.hidden) wClose(); });
   /* a watch's area outlined on the map (not a filter; Draw area stays the filter) */
@@ -10591,10 +10650,18 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
       return;
     }
     var fresh = wRun(); if (fresh.length) { wNotify(fresh); wToast(fresh); }
-    wBadge(); hitsTake();
-    if (navigator.serviceWorker && navigator.serviceWorker.addEventListener) navigator.serviceWorker.addEventListener("message", function (e) { if (e.data && e.data.osapAlert) hitsTake(); });
-    document.addEventListener("visibilitychange", function () { if (document.visibilityState === "visible") hitsTake(); });
-    var q = new URLSearchParams(location.search), ok = q.get("wopen"), ws = q.get("wshow"), th = q.get("t");
+    var q = new URLSearchParams(location.search), ok = q.get("wopen"), ws = q.get("wshow"), th = q.get("t"), wa = q.get("walert");
+    wBadge();
+    if (ok || wa || q.get("ldopen")) { window.dispatchEvent(new Event("osap-tapped")); tapDrop(); hitsTake(); } else wArrive();
+    if (navigator.serviceWorker && navigator.serviceWorker.addEventListener) navigator.serviceWorker.addEventListener("message", function (e) { 
+      if (e.data && e.data.osapAlert) hitsTake();
+      /* signed out, there is no story to show: not answered, so the address opens and waits for the sign-in (below) */
+      if (e.data && e.data.osapTap && !(window.OSAP_TIER && window.OSAP_TIER.on && window.OSAP_TIER.on() && !window.OSAP_TIER.signedIn())) {
+        if (e.ports && e.ports[0]) e.ports[0].postMessage(1);
+        tapDrop(); tapOpen(e.data.osapTap);
+      }
+    });
+    document.addEventListener("visibilitychange", function () { if (document.visibilityState === "visible") wArrive(); });
     /* Set a new alert, for a country picked in the form; the plan is asked first, as at every other door */
     if (q.get("wnew")) (window.OSAP_TIER && window.OSAP_TIER.ready ? window.OSAP_TIER.ready : Promise.resolve()).then(function () {
       try { history.replaceState(null, "", location.pathname + location.hash); } catch (e) {}
@@ -10602,11 +10669,12 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
     });
     /* signed out, the server gives out no data, so no story could be found: the address keeps the link and the story opens after
        signing in (owner 2026-12-23: a shared link said its story had "dropped out" to someone who was only signed out) */
-    if (ok || ws) (window.OSAP_TIER && window.OSAP_TIER.ready ? window.OSAP_TIER.ready : Promise.resolve()).then(function () {
+    if (ok || ws || wa) (window.OSAP_TIER && window.OSAP_TIER.ready ? window.OSAP_TIER.ready : Promise.resolve()).then(function () {
       if (window.OSAP_TIER && window.OSAP_TIER.on() && !window.OSAP_TIER.signedIn()) return;
       try { history.replaceState(null, "", location.pathname + location.hash); } catch (e) {}
       if (ok && window.OSAP_SHARED) window.OSAP_SHARED.opened();
-      if (ok) wOpenHit(ok, CC, th && /^[a-z0-9]{2,20}$/.test(th) ? th : null);
+      if (ok) hitsDrain().then(function () { wOpenHit(ok, CC, th && /^[a-z0-9]{2,20}$/.test(th) ? th : null); });
+      if (wa) hitsDrain().then(function () { wShowAlert(+wa); });
       if (ws) wShowArea(wLoad().filter(function (w) { return w.id === ws; })[0]);
     });
     /* the page's own country was just checked with what it loaded; the other watched countries are checked shortly after */
@@ -10661,7 +10729,7 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
       ".wplist{display:flex;flex-direction:column;gap:4px}.wplist:empty{display:none}.wplist .wpick{text-align:left;display:block;width:100%;min-height:40px}.wplist .wpick .obs{font-size:11.5px}" +
       ".wdraw{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:2px 0}.wpushnext{align-items:flex-start!important}" +
       ".wpreset{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:0 0 8px}.wrow{display:flex;gap:10px;justify-content:space-between;align-items:flex-start;padding:8px 0;border-top:1px solid var(--line-soft)}" +
-      ".wbtns{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}.whits{display:flex;flex-direction:column}.tlrow.new .tln{font-weight:600}" +
+      ".wbtns{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}.whits{display:flex;flex-direction:column}.tlrow.new .tln{font-weight:600}.whits .tlrow.wtapped{outline:2px solid var(--accent);outline-offset:2px}" +
       ".wctl button .abadge{margin-left:4px}#wtoast{position:fixed;left:50%;transform:translateX(-50%);bottom:16px;z-index:99999;max-width:min(560px,calc(100vw - 32px));" +
       "background:var(--surface);color:var(--ink);border:1px solid var(--accent);border-radius:8px;padding:10px 12px;box-shadow:0 6px 24px rgba(0,0,0,.3);font-size:13px;line-height:1.4}" +
       "#wtoast .x{background:none;border:none;color:var(--ink);font-size:20px;cursor:pointer;float:right;margin:-6px -4px 0 6px}.wlbl{font-size:11px;font-weight:600}";
@@ -11540,5 +11608,5 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
 <!-- open at a section when the Analyst Workstation asks (?ax=today|geoint|imint|elint|masint); locked sections only if their file was sent -->
 <script src="assets/osap-axopen.js"></script>
 <!-- a new deploy reloads the page at once only if it has not been touched yet; otherwise when it is next put away, never under a finger -->
-<script>if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol)) window.addEventListener("load", function () { var had = !!navigator.serviceWorker.controller, reloaded = false, used = false, t0 = Date.now(), early = false; ["pointerdown", "keydown"].forEach(function (k) { window.addEventListener(k, function () { used = true; }, { capture: true, once: true }); }); function reload(fresh) { if (!reloaded) { reloaded = true; /* a new release taking over during a fresh open: the start-up that chose this open's country ran from the old release's saved copy, and a plain reload keeps its choice (same tab, same address), so an old release that put the person on Thailand kept them there until the app was closed and opened again (owner 2026-12-03). The reload goes back to the address the app was opened at and counts as a fresh open again, so the new release's start-up chooses (assets/osap-start.js, tests/home_country_smoke.mjs section 13). A link that carried anything else (a sign-in, team or route link, already taken off the address) or the Erase this device link (#panic) is left as it is. */ var at = window.OSAP_OPENED_AT; if (fresh && typeof at === "string" && /^#?([a-z][a-z0-9-]{0,30}(\/[a-z0-9-]{0,31})?)?$/.test(at) && !/panic/.test(at)) try { sessionStorage.removeItem("osap-today"); sessionStorage.removeItem("osap-loc-go"); history.replaceState(null, "", location.pathname + location.search + at); } catch (e) { /* plain reload */ } /* covered until the new copy replaces this one, so a tap meanwhile is not lost to it */ if (window.OSAP_BOOT && document.visibilityState !== "hidden") window.OSAP_BOOT.show(); location.reload(); } } function changed() { if (!had) return; if (!used && (early || Date.now() - t0 < 8000)) reload(true); else document.addEventListener("visibilitychange", function () { if (document.visibilityState === "hidden") reload(); }); } navigator.serviceWorker.addEventListener("controllerchange", changed); /* a new release that took over while the page was still loading, before this listener was here (its files were already saved, so it installed at once): the page still runs the older release's scripts, so it is the same case */ if (had && window.OSAP_SW0 && navigator.serviceWorker.controller !== window.OSAP_SW0) changed(); navigator.serviceWorker.register("sw.js", { updateViaCache: "none" }).then(function (reg) { /* a new release found by the first 8 seconds (often while the page was still loading, when the browser checks on opening) counts as part of this open even when the switch to it comes later: the old copy finishes what it is doing first, which has taken up to about 10 s after the load (tests/start_reload_smoke.mjs) */ if (reg.installing || reg.waiting) early = true; reg.addEventListener("updatefound", function () { if (Date.now() - t0 < 8000) early = true; }); /* the browser can leave such a release waiting until a page here loads another page (on a country, a hidden watch check happens to do that; World has none), so one still waiting a few seconds after it installed gets a tiny hidden frame load, which makes the browser hand over; the switch then reloads this page as above (tests/start_reload_smoke.mjs) */ var since = 0, polls = 0; (function stuck() { if (reloaded || polls++ > 15) return; var w = reg.waiting; since = w && w.state === "installed" ? since || Date.now() : 0; if (early && since && Date.now() - since >= 4000) { since = 0; var f = document.createElement("iframe"); f.setAttribute("aria-hidden", "true"); f.tabIndex = -1; f.title = "update check"; f.style.cssText = "position:fixed;left:-10000px;top:0;width:1px;height:1px;border:0;visibility:hidden"; f.src = "assets/update-check.html?handover=1"; /* an empty page: a frame on the manifest, which the site sends as a plain file, saved it to the person's downloads (owner 2026-12-25) */ f.onload = function () { setTimeout(function () { if (f.parentNode) f.parentNode.removeChild(f); }, 1000); }; document.body.appendChild(f); } setTimeout(stuck, 2000); })(); reg.update().catch(function () {}); navigator.serviceWorker.ready.then(function (r) { /* the offline copy is saved once the first map has filled in and the phone is idle, so it never competes with the map's pictures */ setTimeout(function () { (window.requestIdleCallback || setTimeout)(function () { if (r.active) r.active.postMessage(window.OSAP_DATA && OSAP_DATA.plan() ? { warm: OSAP_DATA.plan() } : "warm"); }, { timeout: 10000 }); }, 10000); }); document.addEventListener("visibilitychange", function () { if (document.visibilityState === "visible") reg.update().catch(function () {}); }); }).catch(function () {}); });</script>
+<script>if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol)) window.addEventListener("load", function () { var had = !!navigator.serviceWorker.controller, reloaded = false, used = false, t0 = Date.now(), early = false; ["pointerdown", "keydown", "osap-tapped" /* a tapped alert is on screen: a reload would lose it */].forEach(function (k) { window.addEventListener(k, function () { used = true; }, { capture: true, once: true }); }); function reload(fresh) { if (!reloaded) { reloaded = true; /* a new release taking over during a fresh open: the start-up that chose this open's country ran from the old release's saved copy, and a plain reload keeps its choice (same tab, same address), so an old release that put the person on Thailand kept them there until the app was closed and opened again (owner 2026-12-03). The reload goes back to the address the app was opened at and counts as a fresh open again, so the new release's start-up chooses (assets/osap-start.js, tests/home_country_smoke.mjs section 13). A link that carried anything else (a sign-in, team or route link, already taken off the address) or the Erase this device link (#panic) is left as it is. */ var at = window.OSAP_OPENED_AT; if (fresh && typeof at === "string" && /^#?([a-z][a-z0-9-]{0,30}(\/[a-z0-9-]{0,31})?)?$/.test(at) && !/panic/.test(at)) try { sessionStorage.removeItem("osap-today"); sessionStorage.removeItem("osap-loc-go"); history.replaceState(null, "", location.pathname + location.search + at); } catch (e) { /* plain reload */ } /* covered until the new copy replaces this one, so a tap meanwhile is not lost to it */ if (window.OSAP_BOOT && document.visibilityState !== "hidden") window.OSAP_BOOT.show(); location.reload(); } } function changed() { if (!had) return; if (!used && (early || Date.now() - t0 < 8000)) reload(true); else document.addEventListener("visibilitychange", function () { if (document.visibilityState === "hidden") reload(); }); } navigator.serviceWorker.addEventListener("controllerchange", changed); /* a new release that took over while the page was still loading, before this listener was here (its files were already saved, so it installed at once): the page still runs the older release's scripts, so it is the same case */ if (had && window.OSAP_SW0 && navigator.serviceWorker.controller !== window.OSAP_SW0) changed(); navigator.serviceWorker.register("sw.js", { updateViaCache: "none" }).then(function (reg) { /* a new release found by the first 8 seconds (often while the page was still loading, when the browser checks on opening) counts as part of this open even when the switch to it comes later: the old copy finishes what it is doing first, which has taken up to about 10 s after the load (tests/start_reload_smoke.mjs) */ if (reg.installing || reg.waiting) early = true; reg.addEventListener("updatefound", function () { if (Date.now() - t0 < 8000) early = true; }); /* the browser can leave such a release waiting until a page here loads another page (on a country, a hidden watch check happens to do that; World has none), so one still waiting a few seconds after it installed gets a tiny hidden frame load, which makes the browser hand over; the switch then reloads this page as above (tests/start_reload_smoke.mjs) */ var since = 0, polls = 0; (function stuck() { if (reloaded || polls++ > 15) return; var w = reg.waiting; since = w && w.state === "installed" ? since || Date.now() : 0; if (early && since && Date.now() - since >= 4000) { since = 0; var f = document.createElement("iframe"); f.setAttribute("aria-hidden", "true"); f.tabIndex = -1; f.title = "update check"; f.style.cssText = "position:fixed;left:-10000px;top:0;width:1px;height:1px;border:0;visibility:hidden"; f.src = "assets/update-check.html?handover=1"; /* an empty page: a frame on the manifest, which the site sends as a plain file, saved it to the person's downloads (owner 2026-12-25) */ f.onload = function () { setTimeout(function () { if (f.parentNode) f.parentNode.removeChild(f); }, 1000); }; document.body.appendChild(f); } setTimeout(stuck, 2000); })(); reg.update().catch(function () {}); navigator.serviceWorker.ready.then(function (r) { /* the offline copy is saved once the first map has filled in and the phone is idle, so it never competes with the map's pictures */ setTimeout(function () { (window.requestIdleCallback || setTimeout)(function () { if (r.active) r.active.postMessage(window.OSAP_DATA && OSAP_DATA.plan() ? { warm: OSAP_DATA.plan() } : "warm"); }, { timeout: 10000 }); }, 10000); }); document.addEventListener("visibilitychange", function () { if (document.visibilityState === "visible") reg.update().catch(function () {}); }); }).catch(function () {}); });</script>
 </body></html>
