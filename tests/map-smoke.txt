@@ -39,6 +39,8 @@ tests/locked_ahead_smoke.mjs
 tests/sync_signin_smoke.mjs
 # opening the app never shows Today and then loads again over a tap on Go to map (run-out sign-in, new release)
 tests/start_reload_smoke.mjs
+# OSAP updates itself while it stays open: a new release and newer news, never over work in progress (owner 2026-12-28)
+tests/self_update_smoke.mjs
 # the first open on a device starts on World; returning users keep their last country (owner 2026-11-15)
 tests/world_start_smoke.mjs
 tests/home_country_smoke.mjs
@@ -529,5 +531,3 @@ tests/stepup_smoke.mjs
 tests/renew_first_smoke.mjs
 # Breaking stories lead Today's Top stories, on World and on a country (owner 2026-12-28)
 tests/today_breaking_smoke.mjs
-# OSAP updates itself while it stays open: a new release and newer news, never over work in progress (owner 2026-12-28)
-tests/self_update_smoke.mjs
