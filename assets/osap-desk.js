@@ -76,6 +76,8 @@
     "#deskl #plc .plr .plk{display:none}#deskl #plc .plr .plk.plalso{display:inline}" +
     /* with a mouse, a row's buttons and menu show when it is pointed at or has focus; a touch screen keeps them showing */
     "@media (hover:hover){#deskl #plc .plr>button,#deskl #plc .plr>select{display:none}#deskl #plc .plr:hover>button,#deskl #plc .plr:hover>select,#deskl #plc .plr:focus-within>button,#deskl #plc .plr:focus-within>select{display:inline-flex}}" +
+    /* All on / All off stays in view on the main folders; on the ones inside, it comes with the row's other buttons */
+    "#deskl #plc .pltree>ul>.plf>.plr>button.plsubs{display:inline-flex}" +
     "#deskl #plc .plr>button.plfold{display:inline-flex;align-items:center;justify-content:center}#deskl #plc .pli>.plr.dim>.pln{opacity:.85}" +
     "#deskl #plc .plr>select{max-width:64px}#deskl #plc .plr>button{padding:1px 6px;font-size:11.5px;min-height:26px}" +
     "#deskl #plc .plempty{padding:4px 0 4px 26px}#deskl #plc .plempty button{border:0;background:none;padding:0;min-height:0;color:var(--accent);text-decoration:underline;font-size:12px}" +
