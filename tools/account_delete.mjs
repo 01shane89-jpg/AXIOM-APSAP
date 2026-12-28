@@ -9,7 +9,8 @@
 //   - membership of shared cases (leave them first, tools/cases.mjs)
 // Otherwise, in this order, each step safe to repeat if a later one fails:
 //   1. the person's own Mid or Full plan is canceled and the unused days refunded (tools/stripe.mjs retireForDeletion)
-//      then the person's own decisions about names in reports are deleted (tools/entity_decisions.mjs)
+//      then the person's own decisions about names in reports are deleted (tools/entity_decisions.mjs),
+//      and so is their answer to the one question (tools/why_ask.mjs)
 //   2. the Identity account is deleted: the email, password, plan and every app_metadata field go with it
 //   3. a deletion record is written to the Netlify Blobs store "osap-deletions": d/<hash of account id> holding when, and
 //      what was canceled. No email, no name: it shows a deletion happened without keeping who it was.
