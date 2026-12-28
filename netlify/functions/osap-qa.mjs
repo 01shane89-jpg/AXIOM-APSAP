@@ -13,6 +13,7 @@ import { getStore } from "@netlify/blobs";
 import { tokenOk, TOKEN_MIN } from "../../tools/ceo_metrics.mjs";
 import { QA_FEATURES } from "../../tools/qa_features.mjs";
 import { QaError, NOTES_PER_DAY, FEED_MAX, BODY_MAX, NOTE_ID, qaRole, makeNote, cleanShot, noteKey, dayKey, opKey, visibleNotes, since } from "../../tools/qa_notes.mjs";
+import { ownerStep } from "../../tools/stepup.mjs";
 
 const json = (o, status = 200) => Response.json(o, { status, headers: { "cache-control": "no-store" } });
 let storeFor = () => getStore({ name: "osap-qa", consistency: "strong" });
@@ -52,7 +53,7 @@ export default async (req) => {
   const auth = req.headers.get("authorization");
   if (!auth || !/^Bearer\s+\S+$/.test(auth)) return json({ error: "Sign in first." }, 401);
   const r = await fetch(new URL("/.netlify/identity/user", req.url), { headers: { authorization: auth } }).catch(() => null);
-  const me = r && r.ok ? await r.json().catch(() => null) : null;
+  const me = await ownerStep(req, r && r.ok ? await r.json().catch(() => null) : null);
   if (!me || !me.id) return json({ error: "Sign in first." }, 401);
   const role = qaRole(me, env("OSAP_OWNERS"));
   if (!role) { console.log("osap qa refused"); return json({ error: "Staff only." }, 403); }
