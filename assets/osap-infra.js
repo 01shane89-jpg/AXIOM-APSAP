@@ -78,16 +78,17 @@
      assets/osap-symbols.js (keys i_*). Power plants carry the fuel modifier where the standard has one (coal, gas, oil, hydro,
      geothermal, nuclear) and a dot in the fuel's colour, so the fuel filter and its colours still read on the map. */
   var SYM = { "af:L": "i_air", "af:M": "i_air", "af:S": "i_air", "af:W": "i_air", "af:H": "i_heli",
-    "port:M": "i_port", "port:P": "i_port", "port:O": "i_port", "port:F": "i_ferry", "dam:D": "i_dam", "lp:C": "i_telecom", "stn:S": "i_rail",
+    "port:M": "i_port", "port:P": "i_port", "port:O": "i_port", "port:F": "i_ferry", "dam:D": "i_dam", "lp:C": "i_cable", "stn:S": "i_rail",
     "br:H": "i_bridge", "br:P": "i_bridge", "br:R": "i_bridge", "br:B": "i_bridge", "tn:H": "i_tunnel", "tn:P": "i_tunnel", "tn:R": "i_tunnel", "tn:B": "i_tunnel",
     "wat:W": "i_watert", "wat:D": "i_water", "wat:S": "i_sewage", "tx:E": "i_phone",
     "gov:M": "i_gov", "gov:E": "i_govlead", "gov:L": "i_gov", "gov:C": "i_gov", "gov:J": "i_prison", "gov:X": "i_customs", "emg:P": "i_police", "emg:F": "i_fire",
     "fuel:R": "i_petrol", "fuel:L": "i_natgas", "fuel:T": "i_pol", "fuel:G": "i_pol",
-    "plant:coal": "i_coal", "plant:gas": "i_gas", "plant:oil": "i_oil", "plant:nuclear": "i_nuclear", "plant:hydro": "i_hydro", "plant:pumped": "i_hydro", "plant:geo": "i_geo" };
+    "plant:coal": "i_coal", "plant:gas": "i_gas", "plant:oil": "i_oil", "plant:nuclear": "i_nuclear", "plant:hydro": "i_hydro", "plant:pumped": "i_hydro", "plant:geo": "i_geo",
+    "plant:solar": "i_solar", "plant:wind": "i_wind", "plant:windoff": "i_wind", "plant:bio": "i_bio", "plant:battery": "i_battery", "plant:tidal": "i_water" };
   function symOf(t) { return SYM[t] || (/^plant:/.test(t) ? "i_gen" : null); }
   function haveSym(t) { var k = symOf(t); return !!(k && W.OSAP_SYM && W.OSAP_SYM.d[k] && W.OSAP_SYM.mark); }
   /* the fuel dot on a power plant's symbol */
-  function badgeOf(t) { return /^plant:/.test(t) ? TYPE[t][1] : null; }
+  function badgeOf(t) { return null; }
   var MINZ = 8, FEW = 600;
 
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
