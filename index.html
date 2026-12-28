@@ -10063,11 +10063,12 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
       /* a warning that touches the watched area is its own alert: grouped with a warning for somewhere else, it would be taken as already sent */
       var k = rk(r), v = EV_ON && !(w.area && r.rings) ? evOfRec(r) : null, sk = storyKey(r);
       /* for flash alerts (tools/flash_lib.mjs): how many different sources carry the event, and whether one of them is an
-         official statement or an instrument reading rather than news or social media (an outlet's own social account is media) */
+         official statement or an instrument reading rather than news or social media (an outlet's own social account is media)
+         State media of one government count as one source (assets/osap-statevoice.js) */
       var mem = v ? v.m : [r], off = mem.some(function (x) { return (x.type === "claim" || x.type === "observation") && !x.news && !x.social; }) ? 1 : 0;
       out.push({ k: k, gk: v ? v.id : sk ? "s:" + sk : k, sk: sk, t: (v ? v.head.title : r.title).slice(0, 200), rt: String(r.title || "").slice(0, 200), rsrc: r.src ? r.src.name : "", word: wWordsWhich(w, r), ts: r.issued || r.ts, sev: v ? v.sev : r.sev, layer: r.layer,
         src: v ? evSrcTxt(v) : r.src.name, st: (STATE[r.type] || [r.type])[0], url: r.url || "", grp: v ? v.m.length : 0, place: r.place || "",
-        ns: v ? v.srcs.length : 1, off: off, wx: wWx(mem), t0: v ? v.t0.ms : (r.__t && r.__t.ms) || null, t0d: (v ? v.t0.day : r.__t && r.__t.day) ? 1 : 0 });
+        ns: v ? (window.OSAP_STATEVOICE ? OSAP_STATEVOICE.count(v.srcs) : v.srcs.length) : 1, off: off, wx: wWx(mem), t0: v ? v.t0.ms : (r.__t && r.__t.ms) || null, t0d: (v ? v.t0.day : r.__t && r.__t.day) ? 1 : 0 });
     });
     return out;
   }
@@ -11272,6 +11273,7 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
 <!-- Follow the trail on every report, and every source document in one place (assets/osap-followtrail.js) -->
 <script src="assets/osap-followtrail.js"></script>
 <script src="assets/osap-outletfacts.js"></script>
+<script src="assets/osap-statevoice.js"></script>
 <!-- in-app reader for open-licence articles (The Conversation, GOV.UK), data/live/fulltext/ from tools/refresh_fulltext.mjs -->
 <script src="assets/osap-reader.js"></script>
 <script src="assets/osap-coverage.js"></script>
