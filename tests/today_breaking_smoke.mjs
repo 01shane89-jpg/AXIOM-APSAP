@@ -11,7 +11,7 @@ const TYPES = { ".html": "text/html", ".js": "text/javascript", ".json": "applic
 const root = process.cwd();
 const iso = (ms) => new Date(ms).toISOString().slice(0, 16);
 const br = (t, n, x = {}) => ({ t, u: "https://breaking.test/" + n, s: "Outlet " + n, mt: 0, st: 0, n, d0: iso(Date.now() - 40 * 6e4), l: ["https://breaking.test/" + n], ...x });
-const planted = { schema: "breaking-v1", asof: new Date().toISOString().slice(0, 16) + "Z", areas: { us: [br("Planted strike on a harbour", 17), br("Planted building collapse", 19, { mt: 1 })], ww: [br("Planted strike on a harbour", 17, { cc: "us" })] } };
+const planted = { schema: "breaking-v2", asof: new Date().toISOString().slice(0, 16) + "Z", areas: { us: [br("Planted strike on a harbour", 17), br("Planted building collapse", 19, { mt: 1 })], ww: [br("Planted strike on a harbour", 17, { cc: "us" })] } };
 const server = createServer(async (req, res) => {
   const path = normalize(decodeURIComponent(new URL(req.url, "http://x").pathname)).replace(/^([/\\])+/, "") || "index.html";
   // Story coverage's file never comes: the page then groups reports by itself, and the breaking story shares one link of several with such a

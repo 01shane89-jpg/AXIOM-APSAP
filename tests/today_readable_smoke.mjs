@@ -22,6 +22,8 @@ function ok(c, m) { console.log((c ? "PASS " : "FAIL ") + m); if (!c) fails++; }
 
 const ctx = await browser.newContext({ serviceWorkers: "block", viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
 await ctx.route(/^https?:\/\/(?!127\.0\.0\.1)/, (r) => r.abort());
+// a real story breaking today would lead the planted ones (tests/today_breaking_smoke.mjs checks that)
+await ctx.route(/\/data\/live\/breaking\.js/, (r) => r.fulfill({ status: 404, body: "" }));
 await ctx.addInitScript(() => { try { localStorage.setItem("osap-home", "today"); } catch (e) {} });
 const p = await ctx.newPage(); const errors = []; p.on("pageerror", (e) => errors.push(e.message));
 await p.goto(base + "#us/timeline", { waitUntil: "domcontentloaded" });

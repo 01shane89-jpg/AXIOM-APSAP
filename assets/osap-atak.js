@@ -543,7 +543,10 @@
   }
   function ptDraw() {
     ptLayer.clearLayers();
-    ptsHere().forEach(function (p) {
+    /* this country's points, and those in a ticked My places folder whatever country is open */
+    var c = cc(), PL = W.OSAP_PLACES;
+    ptsAll().forEach(function (p) {
+      if (p.cc !== c && !(PL && PL.anywhere("pt:" + p.id))) return;
       /* a point hidden in My places (its own box, or a folder above it, unticked: assets/osap-places.js) is not drawn */
       if (W.OSAP_PLACES && !W.OSAP_PLACES.shown("pt:" + p.id)) return;
       /* the point's own icon (assets/osap-milsym.js: a military symbol, a shape or a pin); the teal diamond otherwise */
@@ -555,7 +558,7 @@
         var an = ic.options.iconAnchor;
         ic.options.html = '<b class="atk-az" style="left:' + (an[0] - 30) + "px;top:" + (an[1] - 30) + 'px" aria-hidden="true"><svg viewBox="0 0 60 60" width="60" height="60" style="transform:rotate(' + Math.round(p.az) + 'deg)"><path d="M30 30 L22 3 A28 28 0 0 1 38 3 Z" fill="rgba(11,114,133,.35)" stroke="#0b7285" stroke-width="1.5"/></svg></b>' + ic.options.html;
       }
-      var m = L.marker([p.lat, p.lon], { pane: "atakpane", keyboard: false, title: p.n,
+      var m = L.marker([p.lat, p.lon + (PL ? PL.turn(p.lon) : 0)], { pane: "atakpane", keyboard: false, title: p.n,
         icon: ic });
       m.bindPopup(function () {
         var d = D.createElement("div"); d.setAttribute("data-keep-pop", ""); d.className = "atk-ptpop";
@@ -580,6 +583,7 @@
       m.addTo(ptLayer);
     });
   }
+  D.addEventListener("osap:turn", ptDraw);
   function ptAdd(ll, name) {
     var a = ptsAll(), c = cc(), n = 1;
     a.forEach(function (p) { var m = /^P(\d+)$/.exec(p.n || ""); if (p.cc === c && m) n = Math.max(n, +m[1] + 1); });

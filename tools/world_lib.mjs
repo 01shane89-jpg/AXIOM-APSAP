@@ -25,7 +25,8 @@ const ms = (d) => Date.parse(String(d || "").slice(0, 16) + "Z");
 //   state-silent  KEPT: three or more other outlets carried it and only that country's state media did not. That says nothing
 //                 against the story. Until 28 Dec 2026 it was left out too, so World missed a US warship off Cuba (125 outlets),
 //                 Finland intercepting a Russian missile (98) and the US chip export bill (61)
-export const skipInWorld = (s) => s.b === "state-only" || s.b === "outside-only";
+// (wk: it burst in the last day under headlines that name the country, so it is that country's news: the strike on Havana, 28 Dec 2026)
+export const skipInWorld = (s) => s.b === "state-only" || (s.b === "outside-only" && !s.wk);
 
 /** rows ([outlet, kind, home, outlet's country, ...]) counted as sources: state media of one government count once between them */
 export function sources(rows) {
@@ -34,7 +35,7 @@ export function sources(rows) {
   return n;
 }
 // built: Map or [[cc, { stories, reports, outlets }]]; R: compiled relevance rules (tools/relevance.json), optional.
-// Up to BR_WORLD stories breaking now come first (tools/breaking_lib.mjs), then the rest by rank.
+// Up to BR_WORLD stories breaking now come first, one a country (tools/breaking_lib.mjs), then the rest by rank.
 // A story's rank: outlets that carried it (state media of one government count once), those in the last 24 hours counted twice, +3 when its headline is strong analyst
 // news (security, disaster, crisis words).
 // Two kinds of blindspot are left out (skipInWorld below). The same story filed under two countries (it names
@@ -65,7 +66,7 @@ export function worldStories(built, opt = {}) {
   moveOn(cand, now);
   cand.sort((a, b) => b.rank - a.rank || b.t - a.t || (a.cc < b.cc ? -1 : 1));
   // a story breaking now leads, whatever the older ones have gathered over three days (tools/breaking_lib.mjs)
-  const first = breakingFirst(cand, (x) => live(x.s, now), BR_WORLD), leads = new Set(first.lead);
+  const first = breakingFirst(cand, (x) => live(x.s, now), BR_WORLD, true), leads = new Set(first.lead);
   const seenLink = new Set(), byCc = new Map(), out = [];
   for (const x of first.list) {
     if (out.length >= max) break;

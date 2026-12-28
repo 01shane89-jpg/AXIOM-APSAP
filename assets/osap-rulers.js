@@ -100,6 +100,8 @@
   /* above the report dots and pins (up to 662) so a ruler and its label answer a tap; below the drawn area (668) and place labels */
   if (!map.getPane("rulpane")) { map.createPane("rulpane"); map.getPane("rulpane").style.zIndex = 664; }
   var layer = L.layerGroup().addTo(map), svg = L.svg({ pane: "rulpane" });
+  /* on another country's map: only while filed in a My places folder (shown() says whether it is ticked) */
+  function away(r) { return !!(r.cc && cc() && r.cc !== cc()) && !(W.OSAP_PLACES && W.OSAP_PLACES.anywhere("ru:" + r.id)); }
   function shown(r) { return !(W.OSAP_PLACES && !W.OSAP_PLACES.shown("ru:" + r.id)); }
   function line(r) {
     var g = legs(r), out = [];
@@ -112,10 +114,11 @@
   }
   function draw() {
     layer.clearLayers();
-    var here = cc(), u = unit();
+    var u = unit(), PL = W.OSAP_PLACES;
     all().forEach(function (r) {
-      if ((r.cc && here && r.cc !== here) || !shown(r)) return;
+      if (away(r) || !shown(r)) return;
       var ln = line(r); if (ln.length < 2) return;
+      var by = PL ? PL.turn(ln[0][1]) : 0; if (by) ln = PL.turned(ln, by);
       /* a folder colour in My places (assets/osap-places.js) wins over the ruler's own */
       var fc = W.OSAP_PLACES && W.OSAP_PLACES.colorOf && W.OSAP_PLACES.colorOf("ru:" + r.id); if (fc) r = Object.assign({}, r, { col: fc });
       var g = legs(r), lbl = G.fmtDist(total(r), u) + (g.length === 1 ? " · " + deg(g[0].t) + "T" : "");
@@ -123,7 +126,7 @@
       var pl = L.polyline(ln, { pane: "rulpane", renderer: svg, color: r.col, weight: 4, opacity: 1 }).addTo(layer);
       pl.on("click", function (e) { if (e.originalEvent) L.DomEvent.stop(e.originalEvent); open(r.id); });
       [r.pts[0], r.pts[r.pts.length - 1]].forEach(function (p) {
-        L.circleMarker(p, { pane: "rulpane", renderer: svg, radius: 5, color: "#fff", weight: 2, fillColor: r.col, fillOpacity: 1, interactive: false }).addTo(layer);
+        L.circleMarker(by ? PL.turned(p, by) : p, { pane: "rulpane", renderer: svg, radius: 5, color: "#fff", weight: 2, fillColor: r.col, fillOpacity: 1, interactive: false }).addTo(layer);
       });
       L.marker(ln[Math.floor(ln.length / 2)], { pane: "rulpane", keyboard: false, interactive: true,
         icon: L.divIcon({ className: "rulk", html: '<span class="rulbl" data-rul="' + esc(r.id) + '" style="background:' + r.col + '" title="' + esc(r.name) + '">' + esc(lbl) + "</span>", iconSize: [0, 0] }) }).addTo(layer);
@@ -152,7 +155,7 @@
   function open(id) {
     var r = get(id); if (!r) { close(); return; }
     ensure(); cur = r.id;
-    var g = legs(r), u = unit(), P = r.pts, one = g.length === 1, away = r.cc && cc() && r.cc !== cc();
+    var g = legs(r), u = unit(), P = r.pts, one = g.length === 1;
     el.innerHTML = '<div class="cbox"><div class="chead"><h2 id="rul-h">Ruler details</h2><button type="button" class="x" aria-label="Close" data-rx="close">&times;</button></div>' +
       '<div class="rulname"><label for="rul-name">Name</label><input id="rul-name" maxlength="60" value="' + esc(r.name) + '"><span class="rulcol" style="background:' + r.col + '"></span></div>' +
       '<div class="rulsw" role="group" aria-label="Color">' + SWATCH.map(function (c) { return '<button type="button" data-rsw="' + c[0] + '" style="background:' + c[0] + '" aria-label="' + c[1] + '" title="' + c[1] + '" aria-pressed="' + (r.col === c[0]) + '"></button>'; }).join("") + "</div>" +
@@ -161,7 +164,7 @@
       (one ? row("Bearing", esc(deg(g[0].t)) + " T<small>" + esc(deg(g[0].mag)) + " M · " + esc(mil(g[0].t)) + " · back " + esc(deg(g[0].back)) + " T</small>", "rr") : row("Legs", String(g.length), "rr")) + "</div>" +
       (one ? "" : '<table class="rullegs"><thead><tr><th>Leg</th><th>Distance</th><th>True</th><th>Mag</th><th>Mils</th></tr></thead><tbody>' +
         g.map(function (x) { return "<tr><td>" + (x.i + 1) + "–" + (x.j + 1) + "</td><td>" + esc(G.fmtDist(x.m, u)) + "</td><td>" + esc(deg(x.t)) + "</td><td>" + esc(deg(x.mag)) + "</td><td>" + esc(mil(x.t)) + "</td></tr>"; }).join("") + "</tbody></table>") +
-      (away ? '<p class="obs">Saved on the ' + esc(String(r.cc).toUpperCase()) + " map; choose that country to see it.</p>" : "") +
+      (away(r) ? '<p class="obs">Saved on the ' + esc(String(r.cc).toUpperCase()) + " map; choose that country to see it.</p>" : "") +
       '<div class="rulbtns"><button type="button" data-rx="share" class="pri">Share</button><button type="button" data-rx="copy">Copy</button><button type="button" data-rx="zoom">Zoom to</button>' +
       (W.OSAP_MEASURE && W.OSAP_MEASURE.set ? '<button type="button" data-rx="measure" title="Open these points in Measure to change them; Save there keeps a new ruler">Open in Measure</button>' : "") +
       '<button type="button" data-rx="remove" class="del">Remove</button></div>' +
@@ -218,6 +221,7 @@
   D.head.appendChild(st);
 
   D.addEventListener("osap:places", draw);
+  D.addEventListener("osap:turn", draw);
   D.addEventListener("osap:view", function () { setTimeout(draw, 0); });
   W.addEventListener("osap-meas-unit", function () { draw(); if (cur && el && !el.hidden) open(cur); });
   W.addEventListener("storage", function (e) { if (e.key === KEY) draw(); });

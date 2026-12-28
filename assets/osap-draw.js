@@ -212,10 +212,13 @@
   /* above saved rulers (664) and the report dots, below the drawn area (668) and the Measure line (675) */
   if (!map.getPane("dwpane")) { map.createPane("dwpane"); map.getPane("dwpane").style.zIndex = 665; }
   var layer = L.layerGroup().addTo(map), tmp = L.layerGroup().addTo(map), svg = L.svg({ pane: "dwpane" });
+  /* on another country's map: only while filed in a My places folder (shown() says whether it is ticked) */
+  function away(r) { return !!(r.cc && cc() && r.cc !== cc()) && !(W.OSAP_PLACES && W.OSAP_PLACES.anywhere("dw:" + r.id)); }
   function shown(r) { return !(W.OSAP_PLACES && W.OSAP_PLACES.shown && !W.OSAP_PLACES.shown("dw:" + r.id)); }
   function render(r, into, live) {
-    var T = TYPES[r.t], S = shapes(r), w = zw(r.w), white = r.col === "#ffffff", halo = white ? "#212529" : "#fff", ds = dashOf(r.dash, w);
+    var T = TYPES[r.t], PL = W.OSAP_PLACES, by = PL && !live && r.pts[0] ? PL.turn(r.pts[0][1]) : 0, S = shapes(r), w = zw(r.w), white = r.col === "#ffffff", halo = white ? "#212529" : "#fff", ds = dashOf(r.dash, w);
     var hit = function (lyr) { if (live) return; lyr.on("click", function (e) { if (e.originalEvent) L.DomEvent.stop(e.originalEvent); if (!placing) open(r.id); }); };
+    if (by) { ["fills", "lines", "solid"].forEach(function (k) { S[k] = PL.turned(S[k], by); }); S.labels.forEach(function (lb) { lb[0] = PL.turned(lb[0], by); }); }
     S.fills.forEach(function (f) { L.polygon(f, { pane: "dwpane", renderer: svg, stroke: false, fillColor: r.col, fillOpacity: T.fill || (T.g === "fan" ? 0.12 : T.head === "axis" ? 0.15 : 0.1), interactive: false }).addTo(into); });
     S.lines.forEach(function (ln) {
       L.polyline(ln, { pane: "dwpane", renderer: svg, color: halo, weight: w + 2.5, opacity: 0.8, interactive: false, lineJoin: "round" }).addTo(into);
@@ -231,8 +234,7 @@
   }
   function draw() {
     layer.clearLayers();
-    var here = cc();
-    all().forEach(function (r) { if ((r.cc && here && r.cc !== here) || !shown(r) || r.id === editing) return; try { render(r, layer, false); } catch (e) {} });
+    all().forEach(function (r) { if (away(r) || !shown(r) || r.id === editing) return; try { render(r, layer, false); } catch (e) {} });
     if (editing) editPaint();
   }
   /* a tap on a label opens its details; caught on the window first so a report dot under it does not take the tap */
@@ -469,7 +471,7 @@
   function open(id) {
     var r = get(id); if (!r) { close(); return; }
     ensure(); cur = r.id;
-    var T = TYPES[r.t], away = r.cc && cc() && r.cc !== cc(), u = unit();
+    var T = TYPES[r.t], u = unit();
     el.innerHTML = '<div class="cbox"><div class="chead"><h2 id="dw-h">' + esc(T.lab) + '</h2><button type="button" class="x" aria-label="Close" data-dx="close">&times;</button></div>' +
       '<div class="dwname"><label for="dw-name">' + (T.g === "text" ? "Text" : "Name") + "</label>" + (T.pre ? '<b class="dwpre">' + esc(T.pre) + "</b>" : "") +
       '<input id="dw-name" data-df="name" maxlength="60" value="' + esc(r.name) + '"><span class="dwcol" style="background:' + r.col + '"></span></div>' +
@@ -484,7 +486,7 @@
       '<label class="dwfield">Note<textarea data-df="note" rows="2" maxlength="1000">' + esc(r.note) + "</textarea></label>" +
       /* which My places folder it is in (assets/osap-places.js); picking one files it there */
       (W.OSAP_PLACES && W.OSAP_PLACES.folderOptions ? '<label class="dwfield">Folder in My places<select data-df="fold">' + W.OSAP_PLACES.folderOptions(W.OSAP_PLACES.folderOf("dw:" + r.id)) + "</select></label>" : "") +
-      (away ? '<p class="obs">Saved on the ' + esc(String(r.cc).toUpperCase()) + " map; choose that country to see it.</p>" : "") +
+      (away(r) ? '<p class="obs">Saved on the ' + esc(String(r.cc).toUpperCase()) + " map; choose that country to see it.</p>" : "") +
       '<div class="dwact"><button type="button" class="pri" data-dx="edit">Edit points</button><button type="button" data-dx="zoom">Zoom to</button><button type="button" data-dx="copy">Copy</button><button type="button" class="del" data-dx="remove">Delete</button><button type="button" data-dx="close">Done</button></div>' +
       '<p class="obs">Your own planning graphic, kept in this browser: not a report. In My work &gt; My places with an on/off box; exported with KML and GeoJSON. Distances in ' + esc((G.UNITS[u] || {}).name || u) + ".</p></div>";
     el.hidden = false;
@@ -590,6 +592,7 @@
 
   W.matchMedia("(max-width: 700px)").addEventListener && W.matchMedia("(max-width: 700px)").addEventListener("change", function () { if (!card.hidden) place(); });
   D.addEventListener("osap:places", draw);
+  D.addEventListener("osap:turn", draw);
   D.addEventListener("osap:view", function () { setTimeout(draw, 0); });
   D.addEventListener("osap:country", function () { if (placing) stop(true); if (editing) { editing = ""; edLayer.clearLayers(); tmp.clearLayers(); card.hidden = true; } draw(); });
   W.addEventListener("osap-meas-unit", function () { draw(); if (cur && el && !el.hidden) open(cur); });
