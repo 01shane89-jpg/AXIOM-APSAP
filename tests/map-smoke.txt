@@ -527,3 +527,5 @@ tests/stepup_smoke.mjs
 tests/renew_first_smoke.mjs
 # Breaking stories lead Today's Top stories, on World and on a country (owner 2026-12-28)
 tests/today_breaking_smoke.mjs
+# OSAP updates itself while it stays open: a new release and newer news, never over work in progress (owner 2026-12-28)
+tests/self_update_smoke.mjs
