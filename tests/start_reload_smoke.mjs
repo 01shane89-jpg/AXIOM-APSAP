@@ -5,7 +5,8 @@
 // (the service worker takes over and the page reloads, index.html). On a 412 px phone:
 //   1. run-out sign-in: the loading cover stays up until the second load (Today is never seen on the first), Today shows
 //      once after it, and Go to map then stays on the map with no further load;
-//   2. run-out sign-in that cannot be renewed: no second load, and the cover still lifts at once (not after its 15 s cap);
+//   2. run-out sign-in the account service refuses to renew: the page that asked is replaced once, by the sign-in screen, and by
+//      nothing after it (before 28 Dec 2026 the app had already started behind it; index.html now renews first);
 //   3. new release: the cover is back up before the reload, and after it Go to map stays on the map; also when the release
 //      is found while the page is still loading;
 //   5. new release while the person is already using the app: no reload, and the hidden frame that hands over to it saves
@@ -104,15 +105,16 @@ async function signedIn(state) {
   ok(!errors.length, "run-out sign-in: no page errors " + errors.slice(0, 3).join(" | "));
   await ctx.close();
 }
-// 2. run-out sign-in that cannot be renewed: no second load, the cover still lifts promptly
+// 2. run-out sign-in that is refused: one more load, which is the sign-in screen
 {
   const { ctx, p, errors } = await signedIn("fail");
   await p.goto(base);
   await p.waitForSelector("#today:not([hidden]) #td-head [data-go=\"map\"]", { timeout: 30000 }).catch(() => {});
   await p.waitForTimeout(2500);
   const L = await log(p), n = await loads(p);
-  ok(n === 1, "renewal refused: no second load (" + n + " loads)");
-  ok(L[1] && L[1].todaySeen && L[1].liftedAt < 14000, "renewal refused: the cover lifts before its 15 s cap " + JSON.stringify(L[1]));
+  ok(n === 2 && L[1] && !L[1].todaySeen && L[1].coverAtLeave, "renewal refused: one more load, from behind the cover (" + n + " loads) " + JSON.stringify(L[1]));
+  const wall = await p.evaluate(() => ({ up: !!document.querySelector("#tierdlg:not([hidden]) input[name=password]"), auth: !!localStorage.getItem("osap-auth"), cover: (() => { const b = document.getElementById("osap-boot"); return !!(b && !b.hidden && !b.classList.contains("gone")); })() }));
+  ok(wall.up && !wall.auth && !wall.cover, "renewal refused: the sign-in screen is up, with no cover over it " + JSON.stringify(wall));
   ok(!errors.length, "renewal refused: no page errors " + errors.slice(0, 3).join(" | "));
   await ctx.close();
 }

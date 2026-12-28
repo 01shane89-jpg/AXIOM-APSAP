@@ -511,3 +511,5 @@ tests/fires_grouped_smoke.mjs
 tests/my_alerts_smoke.mjs
 # the owner's passkey step with real passkeys on a virtual authenticator: set-up, on, stolen password, lost devices, off
 tests/stepup_smoke.mjs
+# A sign-in that ran out is renewed before the app starts, so OSAP starts once and on the last country (owner 2026-12-28)
+tests/renew_first_smoke.mjs
