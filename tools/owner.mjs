@@ -1,6 +1,6 @@
 // Who is the owner (owner 2026-10-18: "As the owner I want to see who is using the app"): an Identity account holding the
 // "owner" role (set in Netlify > Identity > the user > Roles), or whose confirmed email is listed in the Netlify environment
-// variable OSAP_OWNERS (comma-separated). Only the owner can list accounts (netlify/functions/osap-users.mjs).
+// variable OSAP_OWNERS (comma-separated), or whose account id is there as "id:<account id>". Only the owner can list accounts (netlify/functions/osap-users.mjs).
 import { betaActive } from "./codes.mjs";
 import { termsAccepted } from "./terms.mjs";
 
@@ -15,11 +15,14 @@ export function compActive(m, now = Date.now()) {
   const c = m && m.osap_comp;
   return !!(c && (c.tier === "mid" || c.tier === "full") && (!c.until || Date.parse(c.until) > now));
 }
+/** Marks the owner's account on a request that has not passed the second step (tools/stepup.mjs): not the owner until it has. */
+export const HELD = Symbol("osap.held");
 export function isOwner(u, ownersCsv) {
-  if (!u) return false;
+  if (!u || u[HELD]) return false;
   const roles = [].concat((u.app_metadata || u.appMetadata || {}).roles || []);
   if (roles.includes("owner")) return true;
   const list = String(ownersCsv || "").split(",").map((s) => s.trim().toLowerCase()).filter(Boolean);
+  if (u.id && list.includes("id:" + String(u.id).toLowerCase())) return true; // "id:<account id>": the account itself, whatever its email
   return !!(u.email && (u.confirmed_at || u.confirmedAt) && list.includes(String(u.email).toLowerCase()));
 }
 /** Early access (owner 2026-11-14, "Early access: Full free"): until paid plans open, every signed-in account has Full.
@@ -36,7 +39,7 @@ export function earlyAccess(get) {
     while early access is on (`early`, from earlyAccess()). */
 export function planOf(u, ownersCsv, tierOfRoles, early = false) {
   if (!u) return "free";
-  if (isOwner(u, ownersCsv)) return "full";
+  if (u[HELD] || isOwner(u, ownersCsv)) return "full"; // held: the owner without the second step keeps an ordinary Full account
   if (early) return "full";
   const m = u.app_metadata || u.appMetadata || {};
   if (betaActive(m)) return "full"; // a beta tester code (tools/codes.mjs)

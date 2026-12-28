@@ -3,7 +3,8 @@
 // repository itself, checked with GitHub. Every refusal says why in one word: "signin", "owner", "pr" or "check".
 // The token itself never passes through here; the live page hands it to the preview only after this says yes.
 import { isOwner } from "../../tools/owner.mjs";
-import { REPO, trustedPr } from "../../tools/preview_pass.mjs";
+import { mintStep, ownerStep, stepOn, PREVIEW_MS } from "../../tools/stepup.mjs";
+import { REPO, previewOrigin, trustedPr } from "../../tools/preview_pass.mjs";
 
 let fetchFn = (...a) => fetch(...a);
 let getEnv = (k) => Netlify.env.get(k);
@@ -32,7 +33,7 @@ export default async (req) => {
   const auth = req.headers.get("authorization");
   if (!auth || !/^Bearer\s+\S+$/.test(auth)) return say(401, { ok: false, why: "signin" });
   const r = await fetchFn(new URL("/.netlify/identity/user", req.url), { headers: { authorization: auth } }).catch(() => null);
-  const u = r && r.ok ? await r.json().catch(() => null) : null;
+  const u = await ownerStep(req, r && r.ok ? await r.json().catch(() => null) : null, getEnv);
   if (!u) return say(401, { ok: false, why: "signin" });
   if (!isOwner(u, getEnv("OSAP_OWNERS"))) return say(403, { ok: false, why: "owner" });
   const b = await req.json().catch(() => ({}));
@@ -42,7 +43,9 @@ export default async (req) => {
   // the access log (Netlify function logs): account id and pull request, never the email or a token
   console.log(JSON.stringify({ event: "preview.pass", pr: n, account: u.id || null, result: ok === true ? "ok" : ok === false ? "refused" : "unchecked" }));
   if (ok === null) return say(503, { ok: false, why: "check" });
-  return ok ? say(200, { ok: true }) : say(403, { ok: false, why: "pr" });
+  // the owner's second step (tools/stepup.mjs) goes along for an hour, good on that preview's address only
+  const step = ok && stepOn(getEnv) ? await mintStep({ uid: u.id, host: new URL(previewOrigin(n)).host, ms: PREVIEW_MS }, getEnv) : null;
+  return ok ? say(200, step ? { ok: true, step } : { ok: true }) : say(403, { ok: false, why: "pr" });
 };
 
 export const config = { path: "/api/osap-preview-pass" };
