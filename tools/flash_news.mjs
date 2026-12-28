@@ -24,6 +24,7 @@ import { placeIn } from "./gazetteer.mjs";
 import { stripOutletText } from "./outlet_text.mjs";
 import { dedupeStories, storyLink } from "./news_dedupe.mjs";
 import { serious } from "./flash_lib.mjs";
+import { feedId } from "./feed_ids.mjs";
 import { clientFor } from "./client_name.mjs";
 
 export const FRESH_H = 3, BURST_FRESH_H = 1, MIN_S = 60, MAX_S = 300, HOST_GAP = 20e3, BURST_EVERY = 10 * 60e3, BURST_MAX = 12;
@@ -162,7 +163,7 @@ export class FastNews {
       this.failures++; s.fails++;
       // a site that refuses OSAP's plain name (tools/client_name.mjs) is left to the news lane for the rest of the run (no other client is tried)
       if (s.wide && /HTTP (401|403|410)\b/.test(String(e.message)) && s.fails >= 2) { s.next = Infinity; this.refused = (this.refused || 0) + 1; return []; }
-      if (!s.burst) { s.next = now + nextGap(this.baseOf(s, now), maxAge, s.fails); if (!s.wide && (s.fails === 1 || s.fails % 10 === 0)) this.log(`fast news ${s.f.cc} ${this.hostOf(s.f.url)} failed (${String(e.message || e).slice(0, 60)}), ${s.fails} in a row`); }
+      if (!s.burst) { s.next = now + nextGap(this.baseOf(s, now), maxAge, s.fails); if (!s.wide && (s.fails === 1 || s.fails % 10 === 0)) this.log(`fast news ${s.f.cc} ${feedId(s.f.url, s.f.cc)} failed (${String(e.message || e).slice(0, 60)}), ${s.fails} in a row`); }
       return [];
     }
     if (!s.burst) s.next = now + nextGap(this.baseOf(s, now), maxAge, 0);

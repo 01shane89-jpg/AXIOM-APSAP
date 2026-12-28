@@ -22,6 +22,7 @@ import { dedupeStories } from "./news_dedupe.mjs";
 import { itemDate, bingDate, isBing, firstItems } from "./news_date.mjs";
 import { US_STATES, stateQuery } from "./us_states.mjs";
 import { itemLang } from "./conflict_lib.mjs";
+import { publicSource, feedId } from "./feed_ids.mjs";
 import { clientFor } from "./client_name.mjs";
 
 // The run's own clock. The workflow stops this step at 14 minutes, and everything is written at the very end: on 23-24 Dec 2026,
@@ -376,6 +377,8 @@ if (!status.some((s) => s.ok)) { console.error("every news source failed"); proc
 // headline, link and what OSAP derived only: the outlet's summary is dropped before anything is written (tools/outlet_text.mjs)
 { const R = await loadRelevance(); for (const i of all) stripOutletText(i, R); }
 fs.mkdirSync("data/live", { recursive: true });
+// the published source lines and the log name a feed by its id, never its address (tools/feed_ids.mjs)
+const pub = (s) => publicSource(s, s.st ? "us-" + s.st.toLowerCase() : s.cc);
 // US state news: one file per state (the page loads only the open state's), taken out of the national snapshot
 {
   fs.mkdirSync("data/live/news/us-states", { recursive: true });
@@ -383,14 +386,14 @@ fs.mkdirSync("data/live", { recursive: true });
   const stItems = Object.fromEntries(US_STATES.map(([code]) => ["us:" + code, items["us:" + code] || []]));
   try { await updateHistory("news", stItems, stamp); } catch (e) { console.error("state history not updated:", e.message); }
   for (const [code] of US_STATES) {
-    const k = "us:" + code, part = { asof: stamp, st: code, sources: status.filter((s) => s.st === code), items: items[k] || [] };
+    const k = "us:" + code, part = { asof: stamp, st: code, sources: status.filter((s) => s.st === code).map(pub), items: items[k] || [] };
     fs.writeFileSync("data/live/news/us-states/" + code.toLowerCase() + ".js", "window.ASAP_NEWS_ST=" + JSON.stringify(part).replace(/<\//g, "<\\/") + ";\n");
     delete items[k];
   }
 }
-fs.writeFileSync("data/live/news.js", "window.ASAP_NEWS=" + JSON.stringify({ asof: stamp, sources: status.filter((s) => !s.st), coverage, items }).replace(/<\//g, "<\\/") + ";\n");
+fs.writeFileSync("data/live/news.js", "window.ASAP_NEWS=" + JSON.stringify({ asof: stamp, sources: status.filter((s) => !s.st).map(pub), coverage, items }).replace(/<\//g, "<\\/") + ";\n");
 splitByCountry("data/live/news.js", "ASAP_NEWS"); // one small file per country for the page (tools/split_country.mjs)
 try { await updateHistory("news", items, stamp, Object.fromEntries(Object.entries(focus).map(([cc, v]) => [cc, v.history]).filter((e) => e[1]))); } catch (e) { console.error("history not updated:", e.message); }
-status.forEach((s) => console.log(s.ok ? "ok  " : "FAIL", s.cc, s.source, s.ok ? s.n + " items" : s.error));
+status.forEach((s) => console.log(s.ok ? "ok  " : "FAIL", s.cc, s.url ? feedId(s.url, s.st || s.cc) : s.source, s.ok ? s.n + " items" : s.error));
 console.log("items with a picture:", Object.entries(items).map(([cc, l]) => cc + " " + l.filter((i) => i.img).length + "/" + l.length).join(", "));
 console.log("timing: whole run", ((Date.now() - START) / 1000).toFixed(0) + " s");
