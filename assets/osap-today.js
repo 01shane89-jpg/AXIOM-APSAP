@@ -294,7 +294,7 @@
 
   /* ---------- top stories ---------- */
   function events() {
-    try { return window.OSAP_EVENTS && window.OSAP_EVENTS.list ? window.OSAP_EVENTS.list() : []; } catch (e) { return []; }
+    try { var E = window.OSAP_EVENTS; return E && E.lines ? E.lines() : E && E.list ? E.list() : []; } catch (e) { return []; }
   }
   /* the first record with each link, indexed once for the record list as it stands (it only grows or is replaced) */
   var BYU = { R: null, n: -1, m: null };
@@ -366,9 +366,12 @@
     events().forEach(function (ev) {
       /* a grouped story leads only while it is current: its latest report within EV_FRESH (a 4-day-old incident with 15
          outlets had headed Thailand's list on 14 Nov 2026, above that morning's news) */
+      if (ev.all && isFinite(ev.to) && now - ev.to <= EV_FRESH) ev.all.forEach(function (u) { used[u] = 1; });
       if (!ev.reports || ev.reports.length < 2 || !isFinite(ev.to) || now - ev.to > EV_FRESH) return;
       /* a story none of whose reports is in English yet has only "de report from ZDF heute, not translated yet" as its line: it leads
          under Story coverage's headline for it, and without one it waits for its translation */
+      /* the report whose headline leads comes first, so the line's link, picture, place and coverage bar are of that headline */
+      if (ev.url) ev.reports.sort(function (a, b) { return (b.url === ev.url ? 1 : 0) - (a.url === ev.url ? 1 : 0); });
       var links = ev.reports.map(function (x) { return x.url; }), cv = ev.untr ? covOf({ links: links }) : null, title = ev.untr ? cv && cv.t : ev.title;
       if (!title) return;
       var r0 = null; for (var i = 0; i < ev.reports.length && !r0; i++) r0 = recByUrl(ev.reports[i].url);
@@ -388,7 +391,8 @@
         status: ev.reports.every(function (r) { return r.status === "Observed"; }) ? "observation" : "event", sev: ev.sev || 1 });
     });
     out.sort(function (a, b) { return b.n - a.n || b.ms - a.ms; });
-    out = out.slice(0, 3);
+    var one = new Set();
+    out = out.filter(function (s) { var c = covOf(s); if (!c) return true; if (one.has(c)) return false; one.add(c); return true; }).slice(0, 3);
     var here = null; try { here = new RegExp("\\b(" + countryName().replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + (CAPS[CC] ? "|" + CAPS[CC][0] : "") + ")\\b", "i"); } catch (e) {}
     var news = recs().filter(function (r) { return r.news && !used[r.url] && !ROUTINE.test(r.title || "") && aboutHere(r); })
       .map(function (r) { var ms = recMs(r), t = r.title || "";
@@ -458,7 +462,9 @@
   }
   function covOf(s) {
     var m = covMap(); if (!m) return null;
-    var L = s.links || [s.url], best = null;
+    var L = s.links || [s.url], best = null, own = !s.brk && s.url && m.get(s.url);
+    /* the story its headline belongs to, before any other story one of its reports is in */
+    if (own) return own;
     for (var i = 0; i < L.length; i++) { var st = L[i] && m.get(L[i]); if (st && (!best || st.n > best.n)) best = st; }
     return best;
   }
@@ -468,7 +474,9 @@
      own source count; ties go to more separate voices, then the newest first order. A story breaking now comes before all of them */
   function covSort(out) {
     out.forEach(function (s, i) { s.i = i; s.cov = covOf(s); s.covN = s.cov ? s.cov.n : (s.n || 1); s.covV = s.cov && s.cov.v > 0 ? s.cov.v : s.covN; });
-    return out.sort(function (a, b) { return (a.brk ? a.brkAt : 99) - (b.brk ? b.brkAt : 99) || b.covN - a.covN || b.covV - a.covV || a.i - b.i; });
+    out.sort(function (a, b) { return (a.brk ? a.brkAt : 99) - (b.brk ? b.brkAt : 99) || b.covN - a.covN || b.covV - a.covV || a.i - b.i; });
+    /* two lines Story coverage counts as one story are listed once */
+    var seen = new Set(); return out.filter(function (s) { if (!s.cov) return true; if (seen.has(s.cov)) return false; seen.add(s.cov); return true; });
   }
   function covHtml(c) {
     var k = c.k || {}, n = c.n, parts = [], h = '<span class="tdcov"><span class="tdcovb" aria-hidden="true">';

@@ -66,7 +66,7 @@ export function worldStories(built, opt = {}) {
   moveOn(cand, now);
   cand.sort((a, b) => b.rank - a.rank || b.t - a.t || (a.cc < b.cc ? -1 : 1));
   // a story breaking now leads, whatever the older ones have gathered over three days (tools/breaking_lib.mjs)
-  const first = breakingFirst(cand, (x) => live(x.s, now), BR_WORLD, true), leads = new Set(first.lead);
+  const first = breakingFirst(cand, (x) => (x.s.br && x.s.br.from ? null : live(x.s, now)), BR_WORLD, true), leads = new Set(first.lead);
   const seenLink = new Set(), byCc = new Map(), out = [];
   for (const x of first.list) {
     if (out.length >= max) break;

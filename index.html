@@ -9744,7 +9744,7 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
       list.push(ev); e.m.forEach(function (r) { byRec[r.id] = ev; });
       /* how many of the other reports each one shares wording with: the headline is the most typical report */
       e.m.forEach(function (r) { r.__cen = 0; });
-      if (e.m.length <= 80) e.m.forEach(function (r, i) { for (var j = i + 1; j < e.m.length; j++) if (evSame(r, e.m[j])) { r.__cen++; e.m[j].__cen++; } });
+      if (e.m.length <= 300) e.m.forEach(function (r, i) { for (var j = i + 1; j < e.m.length; j++) if (evSame(r, e.m[j])) { r.__cen++; e.m[j].__cen++; } });
     });
     EVC = { sig: sig, byRec: byRec, list: list };
     return EVC;
@@ -11047,11 +11047,39 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
     key.innerHTML = '<span class="actdot act2"></span> high and <span class="actdot act1"></span> raised recent activity: an automatic count from worldwide feeds (disaster alerts, conflict events, emergencies, strong quakes, cyclones, warnings), not a threat rating. Point at a dot for the reasons.';
     cseg.appendChild(key);
   })();
-  window.OSAP_EVENTS = { country: CC, neighbours: NB, list: function () {
-    return evBuild().list.map(function (ev) { var v = evMake(ev, ev.m);
-      return { id: v.id, title: v.head.title, untr: v.head.untr || undefined, countries: [CC].concat(v.xcc), crossBorder: v.xcc.length > 0, lat: v.loc ? v.loc.lat : null, lon: v.loc ? v.loc.lon : null,
-        from: v.t0.ms, to: v.t1.ms, sev: v.sev, layer: v.layer, reports: v.m.map(function (r) { return { key: rk(r), cc: r.xcc || CC, title: r.title, source: r.src.name, url: r.url, ts: r.issued || r.ts, status: (STATE[r.type] || [r.type])[0] }; }) }; });
-  } };
+  /* Today's Top stories: an event chains reports pair by pair, so in a busy week one event can hold several stories (28 Dec 2026: 103
+     US reports ran from a killing in Lebanon through the warship and Congress to the strike on Havana, under the Lebanon headline
+     and a picture of Havana). For Today each event is cut into lines: the headline that shares wording with the most of the
+     reports still left, with those reports, then again on what is left. So every report on a line matches its headline. */
+  function evLines(ev) {
+    if (ev.lines) return ev.lines;
+    var m = ev.m, n = m.length, to = m.map(function () { return []; }), left = m.map(function () { return true; }), out = [], i, j;
+    for (i = 0; i < n; i++) for (j = i + 1; j < n; j++) if (evSame(m[i], m[j]) || evPair(m[i], m[j])) { to[i].push(j); to[j].push(i); }
+    for (;;) {
+      var best = -1, bk = null;
+      for (i = 0; i < n; i++) if (left[i]) {
+        var c = to[i].filter(function (x) { return left[x]; }).length; if (!c) continue;
+        var k = [m[i].untr ? 0 : 1, m[i].xcc ? 0 : 1, c, m[i].type === "claim" || m[i].type === "observation" ? 1 : 0, m[i].__t.ms];
+        for (j = 0; bk && j < k.length && k[j] === bk[j]; j++);
+        if (!bk || (j < k.length && k[j] > bk[j])) { best = i; bk = k; }
+      }
+      if (best < 0) break;
+      var mine = [m[best]].concat(to[best].filter(function (x) { return left[x]; }).map(function (x) { return m[x]; }));
+      left[best] = false; to[best].forEach(function (x) { left[x] = false; });
+      if (mine.some(function (r) { return !r.xcc; })) out.push({ head: m[best], m: mine });
+    }
+    return (ev.lines = out);
+  }
+  window.OSAP_EVENTS = { country: CC, neighbours: NB, lines: function () {
+    var out = []; evBuild().list.forEach(function (ev) {
+      /* all: every report of the whole event, so one that matches no line's headline is not listed again as a story of its own */
+      evLines(ev).forEach(function (l, i) { var o = evOut(evMake(ev, l.m), l.head); if (!i) o.all = ev.m.map(function (r) { return r.url; }); out.push(o); });
+    }); return out;
+  }, list: function () { return evBuild().list.map(function (ev) { var v = evMake(ev, ev.m); return evOut(v, v.head); }); } };
+  function evOut(v, head) {
+      return { id: v.id, title: head.title, url: head.url, untr: head.untr || undefined, countries: [CC].concat(v.xcc), crossBorder: v.xcc.length > 0, lat: v.loc ? v.loc.lat : null, lon: v.loc ? v.loc.lon : null,
+        from: v.t0.ms, to: v.t1.ms, sev: v.sev, layer: v.layer, reports: v.m.map(function (r) { return { key: rk(r), cc: r.xcc || CC, title: r.title, source: r.src.name, url: r.url, ts: r.issued || r.ts, status: (STATE[r.type] || [r.type])[0] }; }) };
+  }
   /* the list is drawn once, here; when the app opens on Today (assets/osap-start.js set this tab's "osap-today" to "1"), the
      list is hidden behind Today, so it is drawn just after Today is on screen rather than before (about 1.2 s on a phone,
      tests/speed_budget.mjs), or at once when Today closes (window.OSAP_LISTUP, assets/osap-today.js hide) */

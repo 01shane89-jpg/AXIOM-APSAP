@@ -531,3 +531,5 @@ tests/stepup_smoke.mjs
 tests/renew_first_smoke.mjs
 # Breaking stories lead Today's Top stories, on World and on a country (owner 2026-12-28)
 tests/today_breaking_smoke.mjs
+# a Top story's headline, picture and reports are of one event, and breaking stories lead for Free and Mid accounts (owner 2026-12-28)
+tests/today_headline_smoke.mjs
