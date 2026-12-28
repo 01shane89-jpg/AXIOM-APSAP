@@ -28,10 +28,24 @@ ok(T[0] === "Two supertankers explode in Strait of Hormuz" && W.stories[0].cc ==
 ok(!T.some((t) => /Tankers explode in Hormuz, oil/.test(t)), "a story filed under two countries (shared link) is kept once");
 ok(!T.some((t) => /Messi/.test(t)), "sport is left out of the world list");
 ok(!T.some((t) => /Old story/.test(t)), "a story older than the window is left out");
-ok(!T.some((t) => /Blindspot/.test(t)), "blindspots (one country's own outlets) are left out");
+ok(!T.some((t) => /Blindspot/.test(t)), "a story only state media carried is left out");
 ok(!T.some((t) => /never from ww/.test(t)) && W.reports === 150, "the World list is never built from itself");
 ok(W.stories.filter((s) => s.cc === "ir").length === 4, "at most 4 stories a country");
 ok(T.includes("Ground stop ordered for all airports nationwide"), "other countries' stories fill the list");
+{
+  // a planted story the country's own state media did not carry (the chip export bill, 27 Dec 2026: 61 outlets, marked
+  // "state-silent" under China) is World news like any other; the two other blindspot kinds stay out
+  const b1 = new Map([
+    ["cn", { stories: [st("m", "Planted: chip export bill", 61, "2026-11-15T01:00", ["https://m/1", "https://m/2"], { b: "state-silent" }),
+      st("o", "Planted: only state media", 70, "2026-11-15T01:00", ["https://o/1", "https://o/2"], { b: "state-only" }),
+      st("q", "Planted: not covered at home", 65, "2026-11-15T01:00", ["https://q/1", "https://q/2"], { b: "outside-only" })] }],
+    ["ir", { stories: [st("r", "Planted: smaller story", 30, "2026-11-15T01:00", ["https://r/1", "https://r/2"])] }]]);
+  const w1 = worldStories(b1, { end: END }).stories;
+  ok(w1.length === 2 && w1[0].t === "Planted: chip export bill" && w1[0].cc === "cn", "a big story state media stayed silent on is in World, by its outlets");
+  ok(!("b" in w1[0]), "World drops the blindspot mark, or the page would hide the story (Most covered lists unmarked stories only)");
+  ok(b1.get("cn").stories[0].b === "state-silent", "the country's own story keeps its mark");
+  ok(!w1.some((s) => /only state media|not covered at home/.test(s.t)), "state-only and outside-only stories stay out of World");
+}
 {
   const big = new Map([["ir", { stories: [st("k", "Big story", 30, "2026-11-15T01:00", Array.from({ length: 30 }, (_, i) => "https://k/" + i))] }]]);
   const k = worldStories(big, { end: END }).stories[0];
