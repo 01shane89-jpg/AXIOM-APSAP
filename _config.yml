@@ -48,3 +48,6 @@ exclude:
   - assets/osap-ownerfree.js
   - assets/osap-seis.js
   - assets/osap-trackday.js
+  - assets/osap-photoplace.js
+  - assets/osap-photoplace-lib.js
+  - assets/osap-photoplace-worker.js
