@@ -10,9 +10,9 @@
 //      ONLY=id,id rebuilds just those sources)
 import { readFileSync, writeFileSync, mkdirSync, existsSync } from "node:fs";
 import { join } from "node:path";
+import { clientFor } from "./client_name.mjs";
 
 const OUT = process.argv[2] || "data/cams";
-const UA = { "User-Agent": "Mozilla/5.0 (compatible; OSAP camera list builder; +https://osap.axiom-intelligence-systems.com/)" };
 const r5 = (v) => Math.round(+v * 1e5) / 1e5;
 const pause = (ms) => new Promise((ok) => setTimeout(ok, ms));
 const tidy = (s) => String(s == null ? "" : s).replace(/\s+/g, " ").trim().slice(0, 140);
@@ -21,7 +21,7 @@ async function get(u, as = "json", headers = {}) {
   let last;
   for (let i = 0; i < 3; i++) {
     try {
-      const r = await fetch(u, { headers: { ...UA, ...headers }, signal: AbortSignal.timeout(60000) });
+      const r = await fetch(u, { headers: { "User-Agent": clientFor(u), ...headers }, signal: AbortSignal.timeout(60000) });
       if (!r.ok) throw Object.assign(new Error(`HTTP ${r.status} from ${u.slice(0, 80)}`), { wait: r.status === 429 ? Math.min(90, +r.headers.get("retry-after") || 30) * 1000 : 0 });
       return as === "json" ? await r.json() : await r.text();
     } catch (e) { last = e; await pause(e.wait || 3000 * (i + 1)); }
@@ -32,7 +32,7 @@ async function post(u, body) {
   let last;
   for (let i = 0; i < 3; i++) {
     try {
-      const r = await fetch(u, { method: "POST", headers: { ...UA, "Content-Type": "application/json" }, body: JSON.stringify(body), signal: AbortSignal.timeout(60000) });
+      const r = await fetch(u, { method: "POST", headers: { "User-Agent": clientFor(u), "Content-Type": "application/json" }, body: JSON.stringify(body), signal: AbortSignal.timeout(60000) });
       if (!r.ok) throw new Error(`HTTP ${r.status} from ${u.slice(0, 80)}`);
       return await r.json();
     } catch (e) { last = e; await pause(3000 * (i + 1)); }
@@ -533,7 +533,7 @@ async function checkImages(cams) {
   for (const c of pick) {
     const u = Array.isArray(c[4]) ? c[4][0] : c[4];
     try {
-      const r = await fetch(u, { headers: UA, signal: AbortSignal.timeout(30000) });
+      const r = await fetch(u, { headers: { "User-Agent": clientFor(u) }, signal: AbortSignal.timeout(30000) });
       const b = Buffer.from(await r.arrayBuffer()), ct = r.headers.get("content-type") || "";
       if (r.ok && /image/.test(ct) && b.length > 1000) { good++; hashes.add(createHash("sha1").update(b).digest("hex")); }
       res.push(`${r.status} ${ct.split(";")[0]} ${b.length}B`);

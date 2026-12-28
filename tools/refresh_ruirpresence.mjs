@@ -16,10 +16,10 @@ import { execFileSync } from "node:child_process";
 import { join } from "node:path";
 import { ccsAt, ccFromA2, COUNTRIES } from "./geo_cc.mjs";
 import { CURATED_SOURCE, curatedItems, applyOverrides } from "./presence_curated.mjs";
+import { clientFor } from "./client_name.mjs";
 
 const OUT_ROOT = process.env.RIP_OUT || "data", DEBUG = !!process.env.RIP_DEBUG;
 const TMP = process.env.RUNNER_TEMP || "/tmp";
-const UA = "Mozilla/5.0 (X11; Linux x86_64) AXIOM-OSAP Russian and Iranian presence snapshot (+https://osap.axiom-intelligence-systems.com/)";
 const log = (...a) => console.log(...a);
 const dbg = (...a) => DEBUG && console.log("  ·", ...a);
 const fp = (...p) => createHash("sha256").update(p.join("|")).digest("hex");
@@ -33,7 +33,7 @@ const LISTED = "Listing by the U.S. government; a listing is a U.S. legal design
 async function get(url, opt = {}, ms = 300000) {
   const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), ms);
   try {
-    const r = await fetch(url, { ...opt, signal: ctl.signal, headers: { "user-agent": UA, accept: "*/*", ...(opt.headers || {}) } });
+    const r = await fetch(url, { ...opt, signal: ctl.signal, headers: { "user-agent": clientFor(url), accept: "*/*", ...(opt.headers || {}) } });
     if (!r.ok) throw new Error("HTTP " + r.status + " " + url);
     return opt.buffer ? Buffer.from(await r.arrayBuffer()) : await r.text();
   } finally { clearTimeout(t); }

@@ -2,10 +2,10 @@
 // candidate (and its host's robots.txt) once and saves the status and the first part of the body to probe-out/et/.
 // Writes nothing in data/.
 import fs from "node:fs";
+import { clientFor } from "./client_name.mjs";
 
 const OUT = "probe-out/et";
 fs.mkdirSync(OUT, { recursive: true });
-const UA = "Mozilla/5.0 (compatible; AXIOM-OSAP research probe; +https://osap.axiom-intelligence-systems.com/)";
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const WD = "SELECT ?i ?iLabel ?d ?c ?cc WHERE { ?i wdt:P31/wdt:P279* wd:Q1134556 . OPTIONAL { ?i wdt:P585 ?d } OPTIONAL { ?i wdt:P625 ?c } OPTIONAL { ?i wdt:P17/wdt:P297 ?cc } SERVICE wikibase:label { bd:serviceParam wikibase:language \"en\" } } LIMIT 2000";
 const C = [
@@ -56,12 +56,12 @@ const robots = {}, log = [];
 for (const [id, url] of C) {
   const host = new URL(url).origin;
   if (!(host in robots)) {
-    try { const r = await fetch(host + "/robots.txt", { headers: { "user-agent": UA }, signal: AbortSignal.timeout(20000) }); robots[host] = r.status + "\n" + (await r.text()).slice(0, 4000); }
+    try { const r = await fetch(host + "/robots.txt", { headers: { "user-agent": clientFor(host + "/robots.txt") }, signal: AbortSignal.timeout(20000) }); robots[host] = r.status + "\n" + (await r.text()).slice(0, 4000); }
     catch (e) { robots[host] = "ERR " + e.message; }
   }
   const t0 = Date.now();
   try {
-    const r = await fetch(url, { headers: { "user-agent": UA, accept: "*/*" }, signal: AbortSignal.timeout(40000) });
+    const r = await fetch(url, { headers: { "user-agent": clientFor(url), accept: "*/*" }, signal: AbortSignal.timeout(40000) });
     const body = await r.text();
     fs.writeFileSync(`${OUT}/${id}.txt`, body.slice(0, 200000));
     log.push({ id, url, status: r.status, type: r.headers.get("content-type"), bytes: body.length, ms: Date.now() - t0, final: r.url });

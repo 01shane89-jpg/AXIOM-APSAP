@@ -19,11 +19,11 @@ import zlib from "node:zlib";
 import { Readable } from "node:stream";
 import { checkable, privateAddr } from "./link_health.mjs";
 import { SEC_UA } from "./sec_ua.mjs";
+import { CLIENT } from "./client_name.mjs";
 
 export const RULES = "srcdoc-v1";
 export const MAX_Q = 120, PER = 8, SEARCH_MS = 9000, READ_MS = 15000, MAX_DOC = 25 * 1024 * 1024, MAX_HOPS = 4;
 export const MAX_PASSAGES = 30, SPAN = 320, MAX_PASSAGE = 1400;
-const UA = "Mozilla/5.0 (compatible; OSAP-source-check/1.0)";
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 
 /* ---------- words ---------- */
@@ -236,7 +236,7 @@ async function committees(o, get) {
   for (const h of Object.keys(COMMITTEE_PAGES)) asks.push([h, h === "oversight.house.gov" ? `https://${h}/?s=${q}&feed=rss2` : `https://${h}/search?q=${q}`]);
   const bad = new Set(), seen = new Set(), items = [];
   await Promise.all(asks.map(async ([h, u]) => {
-    try { const r = await get(u, { headers: { ...(COMMITTEES[h] ? J : {}), "user-agent": UA }, signal: AbortSignal.timeout(SEARCH_MS) }); if (!r.ok) throw 0; const j = COMMITTEES[h] ? await r.json() : committeeRows(h, await r.text()); if (!Array.isArray(j)) throw 0; items.push(...committeeItems(h, j)); } catch { bad.add(h); }
+    try { const r = await get(u, { headers: { ...(COMMITTEES[h] ? J : {}), "user-agent": CLIENT }, signal: AbortSignal.timeout(SEARCH_MS) }); if (!r.ok) throw 0; const j = COMMITTEES[h] ? await r.json() : committeeRows(h, await r.text()); if (!Array.isArray(j)) throw 0; items.push(...committeeItems(h, j)); } catch { bad.add(h); }
   }));
   if (bad.size === COMMITTEE_COUNT) return { fail: true };
   const list = items.filter((x) => inRange(x.date, o) && !seen.has(x.u) && seen.add(x.u));
@@ -261,7 +261,7 @@ async function houseDocs(o, get, now) {
   await Promise.all(codes.map(async (c) => {
     let m = houseMem.get(c);
     if (!m || now - m.at > 36e5) try {
-      const r = await get(`https://docs.house.gov/Committee/RSS.ashx?Code=${c}00`, { headers: { "user-agent": UA }, signal: AbortSignal.timeout(SEARCH_MS) }), l = r.ok ? houseMeetings(await r.text()) : null; if (!l) throw 0;
+      const r = await get(`https://docs.house.gov/Committee/RSS.ashx?Code=${c}00`, { headers: { "user-agent": CLIENT }, signal: AbortSignal.timeout(SEARCH_MS) }), l = r.ok ? houseMeetings(await r.text()) : null; if (!l) throw 0;
       m = { at: now, l }; houseMem.set(c, m);
     } catch { bad.push(HOUSE[c]); return; }
     for (const x of m.l) all.push([hits(x.title + " " + x.part, o.words), { title: x.title, kind: "House committee meeting", who: "House " + HOUSE[c] + (/subcommittee/i.test(x.part) ? ", " + x.part : ""), date: x.day, u: x.u, read: x.u, note: "Open it for the witness statements and other papers posted for the meeting. It may have been moved or canceled." }]);
@@ -278,7 +278,7 @@ export function transcriptList(xml) {
 }
 async function transcripts(o, get, now) {
   if (!tpList || now - tpAt > 36e5) {
-    const r = await get(TP, { headers: { "user-agent": UA }, signal: AbortSignal.timeout(SEARCH_MS) }); if (!r.ok) return { fail: true };
+    const r = await get(TP, { headers: { "user-agent": CLIENT }, signal: AbortSignal.timeout(SEARCH_MS) }); if (!r.ok) return { fail: true };
     const l = transcriptList(await r.text()); if (!l.length) return { fail: true }; tpList = l; tpAt = now;
   }
   const list = tpList.map((x) => [hits(x.title, o.words), x]).filter((x) => x[0]).sort((a, b) => b[0] - a[0] || (a[1].day < b[1].day ? 1 : -1));
@@ -301,7 +301,7 @@ export function justiceItems(j, words) {
 }
 async function justice(o, get) {
   const p = new URLSearchParams({ "parameters[title]": asQuery(o.words).replace(/"/g, ""), pagesize: String(DOJ_MAX), sort: "date", direction: "DESC", fields: "title,url,date" });
-  const r = await get(DOJ + p, { headers: { ...J, "user-agent": UA }, signal: AbortSignal.timeout(SEARCH_MS) }); if (!r.ok) return { fail: true };
+  const r = await get(DOJ + p, { headers: { ...J, "user-agent": CLIENT }, signal: AbortSignal.timeout(SEARCH_MS) }); if (!r.ok) return { fail: true };
   const j = await r.json(); if (!j || !Array.isArray(j.results)) return { fail: true };
   // the search ignores a filter it does not know and answers with every release: that is a failure, not "nothing found"
   if (j.results.length && !j.results.some((r) => titled(txt(r && r.title), o.words))) return { fail: true };
@@ -315,10 +315,10 @@ export const COLLECTIONS = {
     request: ({ words, from, to }) => ["https://efts.sec.gov/LATEST/search-index?" + new URLSearchParams({ q: asQuery(words), ...(from || to ? { dateRange: "custom", startdt: from || "2001-01-01", enddt: to || "2100-01-01" } : {}) }), { headers: { ...J, "user-agent": SEC_UA } }],
     parse: (j) => ({ items: edgarItems(j), total: +((j.hits && j.hits.total && j.hits.total.value) || 0) }) },
   fedreg: { name: "U.S. rules and notices (Federal Register)", covers: "Rules, trade blacklist additions, notices and presidential documents since 1994",
-    request: ({ words, from, to }) => { const p = new URLSearchParams({ "conditions[term]": asQuery(words), per_page: "20", order: "relevance" }); if (from) p.set("conditions[publication_date][gte]", from); if (to) p.set("conditions[publication_date][lte]", to); return ["https://www.federalregister.gov/api/v1/documents.json?" + p, { headers: { ...J, "user-agent": UA } }]; },
+    request: ({ words, from, to }) => { const p = new URLSearchParams({ "conditions[term]": asQuery(words), per_page: "20", order: "relevance" }); if (from) p.set("conditions[publication_date][gte]", from); if (to) p.set("conditions[publication_date][lte]", to); return ["https://www.federalregister.gov/api/v1/documents.json?" + p, { headers: { ...J, "user-agent": CLIENT } }]; },
     parse: (j) => ({ items: fedregItems(j), total: +j.count || 0 }) },
   congress: { name: "U.S. Congress (GovInfo)", covers: "The Congressional Record, published hearing transcripts, committee reports and prints, and bills. A hearing transcript is often published months after the hearing",
-    request: ({ words, from, to, key }) => ["https://api.govinfo.gov/search", { method: "POST", headers: { ...J, "content-type": "application/json", "x-api-key": key || "DEMO_KEY", "user-agent": UA },
+    request: ({ words, from, to, key }) => ["https://api.govinfo.gov/search", { method: "POST", headers: { ...J, "content-type": "application/json", "x-api-key": key || "DEMO_KEY", "user-agent": CLIENT },
       body: JSON.stringify({ query: asQuery(words) + (from || to ? ` AND publishdate:range(${from || "1994-01-01"},${to || "2100-01-01"})` : "") + " AND collection:(" + Object.keys(GI).join(" OR ") + ")", pageSize: 20, offsetMark: "*", sorts: [{ field: "relevancy", sortOrder: "DESC" }] }) }],
     parse: (j) => ({ items: govinfoItems(j), total: +j.count || 0 }) },
   committees: { name: "Congress committees' own sites", covers: "Letters, testimony, interview transcripts and pages posted by " + COMMITTEE_COUNT + " of the House and Senate committee sites; the others have no search OSAP can use. A document is found by its title, a page by its text",
@@ -327,7 +327,7 @@ export const COLLECTIONS = {
   justice: { name: "U.S. Justice Department", covers: "National press releases on charges, pleas and settlements, found by the words in their title (all of yours). District offices' releases are not searched", run: justice },
   transcripts: { name: "Hearing transcripts by others (Tech Policy Press)", covers: "Unofficial transcripts of hearings and speeches on technology, found by the words in their title. All dates are searched", run: transcripts },
   hansard: { name: "UK Parliament (Hansard)", covers: "What was said in the Commons and the Lords, and written statements and answers",
-    request: ({ words, from, to }) => { const p = new URLSearchParams({ "queryParameters.searchTerm": asQuery(words), "queryParameters.take": "20" }); if (from) p.set("queryParameters.startDate", from); if (to) p.set("queryParameters.endDate", to); return ["https://hansard-api.parliament.uk/search.json?" + p, { headers: { ...J, "user-agent": UA } }]; },
+    request: ({ words, from, to }) => { const p = new URLSearchParams({ "queryParameters.searchTerm": asQuery(words), "queryParameters.take": "20" }); if (from) p.set("queryParameters.startDate", from); if (to) p.set("queryParameters.endDate", to); return ["https://hansard-api.parliament.uk/search.json?" + p, { headers: { ...J, "user-agent": CLIENT } }]; },
     parse: (j) => ({ items: hansardItems(j), total: (+j.TotalContributions || 0) + (+j.TotalWrittenStatements || 0) + (+j.TotalWrittenAnswers || 0) }) },
 };
 /** One collection searched: { id, name, covers, state: "ok"|"failed"|"busy", total, items, why? }. A failure is said, never shown as "none". */
@@ -401,7 +401,7 @@ export async function readDoc(u, deps = {}) {
     let ad; try { ad = await lookup(url.hostname); } catch { return no("The site could not be found."); }
     if (!ad || !ad.length || ad.some((x) => closedAddr(x.address || x))) return no(CLOSED);
     const sec = /(^|\.)sec\.gov$/i.test(url.hostname);
-    let r; try { r = await get(url.href, { redirect: "manual", headers: { "user-agent": sec ? SEC_UA : UA, accept: "text/html,application/pdf,application/json,text/plain,*/*;q=0.5" }, signal }); }
+    let r; try { r = await get(url.href, { redirect: "manual", headers: { "user-agent": sec ? SEC_UA : CLIENT, accept: "text/html,application/pdf,application/json,text/plain,*/*;q=0.5" }, signal }); }
     catch (e) { return no(e && e.code === "ECLOSED" ? CLOSED : "The site did not answer in time."); }
     const code = r.status, drop = () => { try { r.body && r.body.cancel(); } catch {} };
     if (code >= 300 && code < 400) { const loc = r.headers.get("location"); drop(); let n; try { n = new URL(loc, url); } catch { return no("The site sent a bad redirect.", { code }); } url = checkable(n.href); if (!url) return no("The page moved to an address OSAP does not open.", { code }); continue; }

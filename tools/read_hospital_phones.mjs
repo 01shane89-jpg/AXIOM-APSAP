@@ -12,10 +12,10 @@
 import fs from "node:fs";
 import path from "node:path";
 import { execFileSync } from "node:child_process";
+import { clientFor, isUs } from "./client_name.mjs";
 
 const CC = (process.argv[2] || "th").toLowerCase(), OUT = process.argv[3] || "hospital-phones-out";
 const MAX_CONTACT = 3, MAX_BYTES = 2_500_000, TIMEOUT = 15000, CONC = 8;
-const UA = "OSAP-hospital-phones/1 (+https://osap.axiom-intelligence-systems.com/)";
 const LISTS = { th: [
   { id: "au-embassy-bkk", kind: "embassy_list", name: "Australian Embassy Thailand: Hospital List (August 2025)", url: "https://thailand.embassy.gov.au/files/bkok/Hospital%20List%20(August%202025).pdf", page: "https://thailand.embassy.gov.au/" }
 ] };
@@ -59,7 +59,7 @@ function text(html) {
 async function get(url, binary) {
   const ac = new AbortController(), tm = setTimeout(() => ac.abort(), TIMEOUT);
   try {
-    const r = await fetch(url, { signal: ac.signal, redirect: "follow", headers: { "user-agent": UA, accept: binary ? "*/*" : "text/html,*/*;q=0.5", "accept-language": "en,th;q=0.8" } });
+    const r = await fetch(url, { signal: ac.signal, redirect: "follow", headers: { "user-agent": clientFor(url), accept: binary ? "*/*" : "text/html,*/*;q=0.5", "accept-language": "en,th;q=0.8" } });
     const ct = r.headers.get("content-type") || "";
     if (!r.ok) return { url, status: r.status };
     if (!binary && !/html|text\/plain/i.test(ct)) return { url, status: r.status, skip: ct.slice(0, 40) };
@@ -82,7 +82,7 @@ async function allowed(u) {
     let on = false;
     for (const line of r.html.split(/\r?\n/)) {
       const m = /^\s*(user-agent|disallow)\s*:\s*(.*?)\s*(#.*)?$/i.exec(line); if (!m) continue;
-      if (/user-agent/i.test(m[1])) on = m[2] === "*" || /osap/i.test(m[2]);
+      if (/user-agent/i.test(m[1])) on = isUs(m[2]);
       else if (on && m[2]) dis.push(m[2]);
     }
     return dis;

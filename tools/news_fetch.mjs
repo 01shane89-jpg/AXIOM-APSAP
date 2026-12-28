@@ -1,14 +1,12 @@
 // Fetch helpers shared by the news job (tools/refresh_news.mjs) and the data-set job (tools/refresh_topics.mjs):
 // one feed read with a timeout, the robots.txt check every news search goes through, and Bing's click-through unwrapping.
 import { charsetOf } from "./feedparse.mjs";
+import { clientFor, isUs } from "./client_name.mjs";
 const FEED_TIMEOUT = 20000;
-const UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/128.0 Safari/537.36 (AXIOM-ASAP hourly refresh)";
-// plainUa: a few outlets (FAZ, 13 Nov 2026) send a browser-like client to a consent redirect and answer OSAP's plain name with the feed
-const PLAIN_UA = "AXIOM-OSAP/1.0 (open-source situational awareness; +https://osap.axiom-intelligence-systems.com/)";
-export async function getFeed(url, plainUa = false) {
+export async function getFeed(url) {
   const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), FEED_TIMEOUT);
   try {
-    const r = await fetch(url, { signal: ctl.signal, headers: { "user-agent": plainUa ? PLAIN_UA : UA, accept: "application/rss+xml, application/xml, text/xml, */*" } });
+    const r = await fetch(url, { signal: ctl.signal, headers: { "user-agent": clientFor(url), accept: "application/rss+xml, application/xml, text/xml, */*" } });
     if (!r.ok) throw new Error("HTTP " + r.status);
     return decodeBody(r.headers.get("content-type"), Buffer.from(await r.arrayBuffer()));
   } finally { clearTimeout(t); }
@@ -19,7 +17,7 @@ export async function getFeed(url, plainUa = false) {
 export function decodeBody(ctype, buf) {
   return new TextDecoder(charsetOf(ctype, buf)).decode(buf);
 }
-// Search-engine fallbacks are read only when the site's robots.txt allows the path for every user agent.
+// Search-engine fallbacks are read only when the site's robots.txt allows the path for every user agent (and for OSAP, when a site names it).
 const robotsCache = {};
 export async function robotsAllow(url) {
   const u = new URL(url);
@@ -31,7 +29,7 @@ export async function robotsAllow(url) {
   for (const raw of txt.split(/\r?\n/)) {
     const line = raw.replace(/#.*/, "").trim(), m = line.match(/^([a-z-]+)\s*:\s*(.*)$/i); if (!m) continue;
     const k = m[1].toLowerCase(), v = m[2].trim();
-    if (k === "user-agent") { on = v === "*"; continue; }
+    if (k === "user-agent") { on = isUs(v); continue; }
     if (!on || (k !== "allow" && k !== "disallow") || !v) continue;
     const re = new RegExp("^" + v.replace(/[.+?^${}()|[\]\\]/g, "\\$&").replace(/\*/g, ".*").replace(/\\\$$/, "$"));
     if (re.test(path) && v.length > best.len) best = { len: v.length, allow: k === "allow" };

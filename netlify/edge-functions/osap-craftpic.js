@@ -9,8 +9,8 @@
 // Asked through OSAP's server, so Commons never sees who is looking at which craft; signed-in pages only (as /api/ships), no
 // key needed, nothing about the user is passed on, nothing logged; each answer is kept a day so one craft is asked once.
 //   GET /api/craft-photo?imo=9321483    GET /api/craft-photo?reg=G-EUPT
+import { clientFor } from "../../tools/client_name.mjs";
 const API = "https://commons.wikimedia.org/w/api.php";
-const UA = "AXIOM-OSAP/1.0 (craft picture in map info boxes; +https://osap.axiom-intelligence-systems.com)";
 const KEEP = 864e5, KEEP_MISS = 6 * 36e5, WAIT = 12000, WIDTH = 640;
 const cache = new Map();
 
@@ -69,7 +69,7 @@ export function pick(page) {
 }
 async function commons(params) {
   const u = API + "?" + new URLSearchParams({ format: "json", formatversion: "2", maxlag: "5", ...params });
-  const r = await fetch(u, { headers: { "user-agent": UA, accept: "application/json" }, signal: AbortSignal.timeout(WAIT) });
+  const r = await fetch(u, { headers: { "user-agent": clientFor(u), accept: "application/json" }, signal: AbortSignal.timeout(WAIT) });
   if (!r.ok) throw new Error("Commons HTTP " + r.status);
   return r.json();
 }

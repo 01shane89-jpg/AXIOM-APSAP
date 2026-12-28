@@ -1,7 +1,7 @@
 # NISAR possible L-band emitters (tools/refresh_nisar.py, rules nisar-v1): the rules on synthetic frame records, no network.
 # Run from the repo root: python3 tests/nisar.test.py
 import importlib.util, os, sys, time
-spec = importlib.util.spec_from_file_location("rn", "tools/refresh_nisar.py"); rn = importlib.util.module_from_spec(spec); spec.loader.exec_module(rn)
+sys.path.insert(0, "tools"); spec = importlib.util.spec_from_file_location("rn", "tools/refresh_nisar.py"); rn = importlib.util.module_from_spec(spec); spec.loader.exec_module(rn)
 fails = 0
 def ok(c, m):
     global fails

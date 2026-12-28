@@ -23,6 +23,7 @@ import { itemDate, bingDate, isBing, firstItems } from "./news_date.mjs";
 import { US_STATES, stateQuery } from "./us_states.mjs";
 import { itemLang } from "./conflict_lib.mjs";
 import { publicSource, feedId } from "./feed_ids.mjs";
+import { clientFor } from "./client_name.mjs";
 
 // The run's own clock. The workflow stops this step at 14 minutes, and everything is written at the very end: on 23-24 Dec 2026,
 // 12 of 58 runs were stopped seconds before that, so the news they had read was lost and Local news waited for the next run.
@@ -41,15 +42,10 @@ const LANG = { English: "en", Thai: "th", Vietnamese: "vi", Khmer: "km", Lao: "l
   Korean: "ko", Japanese: "ja", Mongolian: "mn", Hindi: "hi", Urdu: "ur", Nepali: "ne", Bengali: "bn", Sinhala: "si", Sinhalese: "si", Tamil: "ta",
   Tagalog: "tl", Filipino: "tl", Dhivehi: "dv", Tetum: "tet", Marathi: "mr", Telugu: "te", Malayalam: "ml", Gujarati: "gu", Punjabi: "pa", Kannada: "kn", Russian: "ru", French: "fr", Spanish: "es", Portuguese: "pt" };
 
-// The Guardian turns away the browser-style user agent from a data-centre address (HTTP 403) but serves OSAP's plain,
-// honest name; seen in the 16 Dec 2026 SITREP gaps. Other sites keep the line they already answer.
-const UA_BROWSERLIKE = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/128.0 Safari/537.36 (AXIOM-ASAP hourly refresh)";
-const UA_PLAIN = "AXIOM-ASAP hourly refresh (+https://osap.axiom-intelligence-systems.com/)";
-const uaFor = (url) => { try { return /(^|\.)theguardian\.com$/i.test(new URL(url).hostname) ? UA_PLAIN : UA_BROWSERLIKE; } catch (e) { return UA_BROWSERLIKE; } };
 async function get(url, asText) {
   const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), TIMEOUT);
   try {
-    const r = await fetch(url, { signal: ctl.signal, headers: { "user-agent": uaFor(url), accept: "application/rss+xml, application/xml, application/json, text/xml, */*" } });
+    const r = await fetch(url, { signal: ctl.signal, headers: { "user-agent": clientFor(url), accept: "application/rss+xml, application/xml, application/json, text/xml, */*" } });
     if (!r.ok) throw new Error("HTTP " + r.status);
     if (!asText) return await r.json();
     // Pages in a legacy Chinese encoding (the Taiwan Affairs Office serves gb2312) are decoded by the charset the server
@@ -114,7 +110,7 @@ const bodies = {}, failed = new Set();   // one fetch per address a run (a regio
 async function readFeed(f) {
   try {
     if (f.search && !(await robotsAllow(f.url))) throw new Error("robots.txt does not allow this search");
-    const body = await (bodies[f.url] = bodies[f.url] || getFeed(f.url, !!f.plainUa));
+    const body = await (bodies[f.url] = bodies[f.url] || getFeed(f.url));
     // html: an agency's news list on a web page (links matching f.match), read like a feed
     const found = f.html ? parseList(body, f.url, f.match) : parseFeed(body, { image: true });
     // a page that answers but holds no link of the kind this outlet's stories have was redesigned: it read "ok, 0 items" for as long

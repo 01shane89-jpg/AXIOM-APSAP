@@ -12,17 +12,17 @@ import path from "node:path";
 import os from "node:os";
 import { translateAll, saveCache, decodeEntities, forget } from "./translate.mjs";
 import { parseFeed } from "./feedparse.mjs";
+import { clientFor, isUs } from "./client_name.mjs";
 
 const PROBE = process.env.PROBE === "1", TIMEOUT = 20000, KEEP_DAYS = 1095, CAP = 4000, OUT = "data/live/deepsouth.js";
 const stamp = new Date().toISOString().slice(0, 16).replace("T", " ") + "Z";
-const UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/128.0 Safari/537.36 (AXIOM-OSAP Deep South refresh)";
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const iso = (d) => { const t = new Date(d); return isNaN(t) ? "" : t.toISOString().slice(0, 16); };
 
 async function get(url, accept) {
   const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), TIMEOUT);
   try {
-    const r = await fetch(url, { signal: ctl.signal, redirect: "follow", headers: { "user-agent": UA, accept: accept || "application/rss+xml, application/xml, text/xml, */*" } });
+    const r = await fetch(url, { signal: ctl.signal, redirect: "follow", headers: { "user-agent": clientFor(url), accept: accept || "application/rss+xml, application/xml, text/xml, */*" } });
     if (!r.ok) throw new Error("HTTP " + r.status);
     return await r.text();
   } finally { clearTimeout(t); }
@@ -50,7 +50,7 @@ async function robotsAllow(url) {
   for (const raw of txt.split(/\r?\n/)) {
     const line = raw.replace(/#.*/, "").trim(), m = line.match(/^([a-z-]+)\s*:\s*(.*)$/i); if (!m) continue;
     const k = m[1].toLowerCase(), v = m[2].trim();
-    if (k === "user-agent") { on = v === "*"; continue; }
+    if (k === "user-agent") { on = isUs(v); continue; }
     if (!on || (k !== "allow" && k !== "disallow") || !v) continue;
     const re = new RegExp("^" + v.replace(/[.+?^${}()|[\]\\]/g, "\\$&").replace(/\*/g, ".*").replace(/\\\$$/, "$"));
     if (re.test(path) && v.length > best.len) best = { len: v.length, allow: k === "allow" };

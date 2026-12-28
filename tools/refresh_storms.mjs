@@ -7,13 +7,14 @@
 // Every position and forecast is the issuing agency's product, kept with its agency and issue time; the page shows them as claims.
 // Writes data/live/storms.js (ASAP_STORMS) and data/live/wx-forecast.js (ASAP_WXF). A source that fails is listed with its error.
 import fs from "node:fs";
+import { clientFor } from "./client_name.mjs";
 
-const TIMEOUT = 30000, UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/128.0 Safari/537.36 (AXIOM-ASAP hourly refresh)";
+const TIMEOUT = 30000;
 const stamp = new Date().toISOString().slice(0, 16).replace("T", " ") + "Z";
 async function get(url, json) {
   const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), TIMEOUT);
   try {
-    const r = await fetch(url, { signal: ctl.signal, headers: { "user-agent": UA } });
+    const r = await fetch(url, { signal: ctl.signal, headers: { "user-agent": clientFor(url) } });
     if (!r.ok) throw new Error("HTTP " + r.status);
     return json ? await r.json() : await r.text();
   } catch (e) { throw new Error(e.name === "AbortError" ? "timed out" : e.message); } finally { clearTimeout(t); }

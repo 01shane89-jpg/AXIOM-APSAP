@@ -1,7 +1,7 @@
 // Diagnostic: fetch each candidate open-data feed once and record status, size, type and a short sample.
 // Writes probe-out/dense.json (uploaded as a run artifact); commits nothing. Run: only=probe-dense.
 import fs from "node:fs";
-const UA = "AXIOM-OSAP/1.0 (open-source situational awareness; probe)";
+import { clientFor } from "./client_name.mjs";
 const today = new Date().toISOString().slice(0, 10), yday = new Date(Date.now() - 864e5).toISOString().slice(0, 10);
 const C = [
   // weather and hazards
@@ -141,7 +141,7 @@ const out = [];
 async function one([id, url]) {
   const t0 = Date.now(), ctl = new AbortController(), to = setTimeout(() => ctl.abort(), 40000);
   try {
-    const r = await fetch(url, { signal: ctl.signal, headers: { "user-agent": UA, accept: "*/*" } });
+    const r = await fetch(url, { signal: ctl.signal, headers: { "user-agent": clientFor(url), accept: "*/*" } });
     const buf = Buffer.from(await r.arrayBuffer());
     const txt = buf.slice(0, 400).toString("utf8").replace(/\s+/g, " ");
     out.push({ id, url, status: r.status, type: r.headers.get("content-type"), bytes: buf.length, ms: Date.now() - t0, sample: txt });
