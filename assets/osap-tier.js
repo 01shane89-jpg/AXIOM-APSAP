@@ -71,6 +71,9 @@
     if (/^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/.test(ptok) && pexp > 60) {
       var pa = keep({ access_token: ptok, expires_in: Math.min(pexp, 3600) });
       if (pa) { pa.pass = 1; lSet(K_AUTH, pa); }
+      /* the owner's second step (tools/stepup.mjs), good for an hour and on this preview's address only */
+      var pst = hp.get("osap-step") || "";
+      if (/^v1\.\d{13}\.[A-Za-z0-9_-]{43}$/.test(pst)) D.cookie = "__Host-osap_step=" + pst + "; path=/; secure; samesite=strict; max-age=3600";
       location.reload(); return; /* start again signed in, so every data file is asked for with the token */
     }
     PASS_WHY = hp.get("osap-why") || "error";
@@ -155,6 +158,14 @@
       return a.until > Date.now() ? a : null;
     }).then(function (r) { renewing = null; return r; });
     return renewing;
+  }
+
+  /* RENEW_FIRST: this page is only the loading cover (index.html, first head script), shown because the sign-in ran out while
+     OSAP was closed. Renew it, then load the page again, which starts the app once, signed in. Refused: session() has signed out,
+     so the next page is the sign-in screen. Not reached: the next page starts with this device's saved copies, as before. */
+  if (W.OSAP_RENEW_FIRST) {
+    var again = function () { location.reload(); };
+    session().then(again, again); return;
   }
 
   /* ---------- the sync code kept with the account, locked with the password ---------- */
@@ -254,7 +265,7 @@
         .then(function (r) { return r.json().catch(function () { return {}; }); })
         .then(function (j) {
           if (!j || j.ok !== true) throw { why: (j && j.why) || "check" };
-          go("osap-pass=" + encodeURIComponent(a.access_token) + "&osap-exp=" + Math.floor((a.until - Date.now()) / 1000));
+          go("osap-pass=" + encodeURIComponent(a.access_token) + "&osap-exp=" + Math.floor((a.until - Date.now()) / 1000) + (j.step ? "&osap-step=" + encodeURIComponent(j.step) : ""));
         });
     }).catch(function (e) { go("osap-pass=&osap-why=" + encodeURIComponent((e && e.why) || "check")); });
   }
@@ -478,7 +489,8 @@
       }
       h += '<div class="trbtns">' + (CFG.signedIn ? '<button type="button" class="refresh" data-tr="newpw"' + dis + ">Change password</button>" +
           '<button type="button" class="refresh" data-tr="signout"' + dis + ">Sign out</button>" +
-          (CFG.owner ? "" : '<button type="button" class="refresh" data-tr="delete"' + dis + ">Delete my account</button>")
+          (CFG.step ? '<button type="button" class="refresh" data-tr="passkeys"' + dis + ">Owner passkeys</button>" : "") +
+          (CFG.owner || CFG.step ? "" : '<button type="button" class="refresh" data-tr="delete"' + dis + ">Delete my account</button>")
         : '<button type="button" class="refresh primary" data-tr="signin">Sign in</button><button type="button" class="refresh" data-tr="signup">Create an account</button>') + "</div>";
       if (CFG.signedIn && me !== "free" && !CFG.owner && !CFG.beta && !CFG.early && !CFG.seat && !STORE) h += '<p class="obs">To change your card, see invoices or cancel your plan: <a href="https://billing.stripe.com/p/login/28E3cx5XPbBF5PF36V7Re00" target="_blank" rel="noopener noreferrer">Manage or cancel plan</a>. Sign in there with the email you paid with.</p>';
       if (!STORE) h += teamPlansHtml();
@@ -1445,6 +1457,7 @@
       var typed = BOX.querySelector('input[name="email"]'); if (typed && typed.value) UI.email = typed.value.trim();
       UI.mode = k; say(""); return;
     }
+    if (k === "passkeys") { close(); stepUp().then(function (s) { s.open(); }, function (x) { open("plans", x.message); }); return; }
     if (k === "users") { UI.msg = ""; UI.newCode = null; loadUsers(); return; }
     if (k === "suplog") { loadSupLog(false); return; }
     if (k === "team") { UI.mode = "team"; UI.msg = ""; TM.data = null; TM.cases = null; render(); if (CFG.signedIn) loadTeam(); return; }
@@ -1465,6 +1478,7 @@
     }
     if (k === "signout") {
       var bye = function () {
+        if (CFG.step && W.OSAP_STEPUP) W.OSAP_STEPUP.end(); /* this browser owes the passkey again */
         var a = lGet(K_AUTH); forget(); sSet(K_NEWPW, null); UI.recover = false;
         return a ? fetch(ID + "/logout", { method: "POST", headers: { authorization: "Bearer " + a.access_token } }).catch(function () {}) : null;
       };
@@ -1562,6 +1576,21 @@
     D.head.appendChild(s);
   }
 
+  /* the owner's second step (assets/osap-stepup.js): CFG.step is only ever set for the owner's own account, so nobody else asks
+     for that file */
+  function stepUp() {
+    if (W.OSAP_STEPUP) return Promise.resolve(W.OSAP_STEPUP);
+    return new Promise(function (res, rej) {
+      var sc = D.createElement("script"); sc.src = new URL("assets/osap-stepup.js", D.baseURI).href;
+      sc.onload = function () {
+        W.OSAP_STEPUP.start({ on: CFG.step.on, held: CFG.step.held, token: function () { return session().then(function (a) { return a ? a.access_token : null; }); } });
+        res(W.OSAP_STEPUP);
+      };
+      sc.onerror = function () { rej(new Error("The passkey screen did not load. Check your connection, then try again.")); };
+      (D.head || D.documentElement).appendChild(sc);
+    });
+  }
+
   /* settled once the plan is known, or once it is clear this is not the Netlify site (OSAP_TIER.ready) */
   var readyDone, READY = new Promise(function (r) { readyDone = r; });
   function start() {
@@ -1570,6 +1599,7 @@
       if (W.OSAP_DATA && W.OSAP_DATA.site) W.OSAP_DATA.site(true);
       STARTED_OUT = !CFG.signedIn;
       css(); draw(); qaButton();
+      if (CFG.step && CFG.step.on) stepUp().catch(function () { /* owner tools stay locked; Plan and sign-in > Owner passkeys tries again */ });
       D.addEventListener("click", guard, true);
       D.addEventListener("change", function (e) { var r = e.target.closest && e.target.closest(".dsrow[data-tier-need]"); if (r && e.target.type === "checkbox") e.target.checked = false; }, true);
       new MutationObserver(drawSoon).observe(D.body, { childList: true, subtree: true });
@@ -1612,6 +1642,8 @@
         if (sessionStorage.getItem(K_RELOAD) !== "1" && ((gate && gate.late && gate.late() && CFG.signedIn) || (gate && gate.skipped().some(opens)) || (tier() !== "free" && W.performance && performance.getEntriesByType &&
           performance.getEntriesByType("resource").some(function (r) { return /\/data\//.test(r.name) && r.responseStatus === 402 && opens(r.name); })))) {
           /* behind the loading cover (still held for a run-out sign-in), so nothing on the page is tapped and then lost */
+          /* the refused files hold the countries, so this start may have fallen back to Thailand and rewritten the address */
+          if (gate && gate.late && gate.late() && typeof W.OSAP_START_HASH === "string") history.replaceState(null, "", location.pathname + location.search + W.OSAP_START_HASH);
           sessionStorage.setItem(K_RELOAD, "1"); if (W.OSAP_BOOT) W.OSAP_BOOT.show(); location.reload(); return;
         } else sessionStorage.removeItem(K_RELOAD);
       } catch (e) { /* no reload */ }

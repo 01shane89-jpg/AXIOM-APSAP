@@ -1,4 +1,4 @@
-{"cc":"kp","at":"2026-11-29T04:28:35Z","base":"2026-11-29T04:27:04Z","m":[
+{"cc":"kp","at":"2026-12-28T03:51:59Z","base":"2026-12-28T03:50:27Z","m":[
 ["n10056187217",38.15957,125.22262,{"man_made":"tower","tower:type":"communication"}],
 ["n10056632506",39.36536,126.05275,{"man_made":"tower","tower:type":"communication"}],
 ["n10162695460",39.02417,125.77899,{"man_made":"tower","tower:type":"communication"}],
@@ -177,6 +177,7 @@
 ["n14184105437",38.59681,127.35702,{"man_made":"communications_tower","tower:type":"communication"}],
 ["n14235274068",39.96099,124.31505,{"man_made":"mast","tower:type":"communication"}],
 ["n14337285954",38.76729,125.79448,{"man_made":"tower","tower:type":"communication"}],
+["n14521778500",38.76535,125.63598,{"man_made":"tower","tower:type":"communication"}],
 ["n2171058304",41.08289,128.89741,{"man_made":"tower","tower:type":"communication"}],
 ["n2445601059",40.05629,124.4535,{"man_made":"tower","tower:type":"communication"}],
 ["n2500910408",38.57966,127.33539,{"man_made":"communications_tower","tower:type":"communication"}],
@@ -394,6 +395,8 @@
 ["w1562011607",41.90521,128.95318,{"man_made":"communications_tower","tower:type":"communication"}],
 ["w1562011609",41.89378,128.9914,{"man_made":"communications_tower","tower:type":"communication"}],
 ["w1563858496",40.69216,128.87026,{"man_made":"communications_tower","tower:type":"communication"}],
+["w1594307186",38.09867,125.30309,{"man_made":"communications_tower","tower:type":"communication"}],
+["w1594892201",39.11643,125.39895,{"man_made":"communications_tower","tower:type":"communication"}],
 ["w177317402",39.05004,125.75876,{"man_made":"communications_tower","name":"평양텔레비죤탑","name:en":"Pyongyang Television Tower","tower:type":"communication"}],
 ["w506322178",39.09064,127.41855,{"man_made":"tower","tower:type":"communication"}],
 ["w800865064",38.68641,127.51575,{"man_made":"tower","tower:type":"communication"}],

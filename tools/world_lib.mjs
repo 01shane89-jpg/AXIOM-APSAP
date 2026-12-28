@@ -64,14 +64,38 @@ export function worldStories(built, opt = {}) {
     byCc.set(x.cc, (byCc.get(x.cc) || 0) + 1);
     // where each outlet is based is told against the story's own country (o.dom = based there). "Who carried it" keeps the
     // lead and the first outlets (srcMore: how many more the country's own Story coverage lists), so World stays light to load
-    const lead = (x.s.src || []).filter((r) => r[5] === x.s.u), rest = (x.s.src || []).filter((r) => r[5] !== x.s.u);
+    const head = headNow(x.s, now), u = head.u || x.s.u;
+    const lead = (x.s.src || []).filter((r) => r[5] === u), rest = (x.s.src || []).filter((r) => r[5] !== u);
     const src = lead.concat(rest).slice(0, MAX_SRC), more = (x.s.src || []).length - src.length;
     // the blindspot mark is about one country's state media and the page lists marked stories only under Blindspots, which World
     // does not have, so it stays on the country's own Story coverage
     const { b, ...story } = x.s;
-    out.push({ ...story, src, ...(more > 0 ? { srcMore: more } : {}), cc: x.cc });
+    out.push({ ...story, ...head, src, ...(more > 0 ? { srcMore: more } : {}), cc: x.cc });
   }
   return { cc: WW, hours, reports, outlets, countries: byCc.size, stories: out };
+}
+
+// The headline World shows. A country's story leads with its earliest headline at home, which can be days old: on 28 Dec 2026 the
+// chip bill story led with a report from before Trump refused to sign it. When the lead is more than 24 hours old and NEW_FRESH or
+// more outlets joined since, World leads with the headline, of those outlets', that shares the most words with the others' (the
+// newest on a tie). It is still one outlet's own headline and link. Returns the
+// fields to replace, or {} to keep the lead.
+export const HEAD_WORDS = 2;
+export function headNow(s, now) {
+  const src = s.src || [], at = (r) => ms(r[4]), isNew = (r) => now - at(r) <= FRESH_H * 36e5;
+  const old = src.find((r) => r[5] === s.u);
+  if (!old || !isFinite(at(old)) || isNew(old)) return {};
+  const fresh = src.filter((r) => isNew(r) && r[5] && r[6]);
+  if (fresh.length < NEW_FRESH) return {};
+  const W = new Map(fresh.map((r) => [r, new Set(words(r[6]))]));
+  // never a machine translation (on 28 Dec 2026 one read "US withdraws forces from Cuba", the opposite of the reports), and about
+  // the same thing as the lead (HEAD_WORDS shared words), so a side story in the group never takes over. Never state
+  // media either: its line is a claim
+  const was = new Set(words(s.t || "")), pick = fresh.filter((r) => !r[7] && r[1] !== "state" && [...W.get(r)].filter((w) => was.has(w)).length >= HEAD_WORDS);
+  if (!pick.length) return {};
+  const score = (r) => { let n = 0; for (const o of fresh) if (o !== r) for (const w of W.get(o)) if (W.get(r).has(w)) n++; return n / Math.sqrt(W.get(r).size || 1); };
+  const best = pick.map((r) => [r, score(r)]).sort((a, b) => b[1] - a[1] || at(b[0]) - at(a[0]))[0][0];
+  return { t: best[6], u: best[5], s: best[0] };
 }
 
 // A story can turn while the outlets are still counted on its old telling: 27 Dec 2026, "Trump to sign bill" on chip exports (46

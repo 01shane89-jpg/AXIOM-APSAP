@@ -6,20 +6,22 @@
 // Under /api/, so the service worker never saves a lesson (sw.js) and the headers in netlify.toml say no-store.
 import { tierOfRoles } from "../../tools/tiers.mjs";
 import { earlyAccess, planOf, isOwner } from "../../tools/owner.mjs";
+import { ownerStep, stepKey } from "../../tools/stepup.mjs";
 import { courseAnswer, COURSE_ORIGIN } from "../../tools/course.mjs";
 
 const seen = new Map();
 async function whoIs(req, fresh) {
   const m = /(?:^|;\s*)nf_jwt=([^;]+)/.exec(req.headers.get("cookie") || "");
   if (!m) return { tier: "free", signedIn: false, owner: false };
-  const hit = seen.get(m[1]);
+  const kept = m[1] + stepKey(req);
+  const hit = seen.get(kept);
   if (!fresh && hit && hit.until > Date.now()) return { ...hit.v, kept: true };
   const r = await fetch(new URL("/.netlify/identity/user", req.url), { headers: { authorization: "Bearer " + decodeURIComponent(m[1]) } }).catch(() => null);
-  const u = r && r.ok ? await r.json().catch(() => null) : null;
+  const u = await ownerStep(req, r && r.ok ? await r.json().catch(() => null) : null);
   const owners = Netlify.env.get("OSAP_OWNERS");
   const v = { tier: planOf(u, owners, tierOfRoles, earlyAccess((k) => Netlify.env.get(k))), signedIn: !!u, owner: isOwner(u, owners) };
   if (seen.size > 500) seen.clear();
-  if (v.signedIn) seen.set(m[1], { until: Date.now() + 60000, v });
+  if (v.signedIn) seen.set(kept, { until: Date.now() + 60000, v });
   return v;
 }
 

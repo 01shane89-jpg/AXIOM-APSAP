@@ -27,6 +27,7 @@
 //   GET /api/news-archive?check=<url>          same sign-in and plan: is a report's original page still there? { link: ok|gone|unknown,
 //                                              why, code } (tools/link_health.mjs; public addresses only, the address is not logged)
 import { planOf, earlyAccess, isOwner } from "../../tools/owner.mjs";
+import { ownerStep } from "../../tools/stepup.mjs";
 import { tierOfRoles, allows, FEATURES } from "../../tools/tiers.mjs";
 import { parseOpts, planDays, matches, shownTo, resultOf, openDay, assetName, MANIFEST_DIR, COLLECTIONS, GDELT_CITE } from "../../tools/news_archive_lib.mjs";
 import { parseQuery as wixQuery, openShard, needs, evaluate, not2, clip, monthCounts, hasPhrase, phrasesHold, RULES as WIX_RULES } from "../../tools/news_wix_lib.mjs";
@@ -210,7 +211,7 @@ export default async (req) => {
   const about = m ? { first: m.first, last: m.last, days: m.days.length, n: m.n, collections: m.cols } : null;
   if (p.has("check")) {
     // is a report's original page still there? (tools/link_health.mjs) Same sign-in and plan as a search; the address is not logged
-    const me = await deps.who(req);
+    const me = await ownerStep(req, await deps.who(req));
     if (!me) return json({ error: "Sign in to search the archive.", need: FEATURES.archive }, 401);
     if (!allows(planOf(me, env("OSAP_OWNERS"), tierOfRoles, earlyAccess(env)), FEATURES.archive)) return json({ error: "Searching the archive needs the " + FEATURES.archive + " plan.", need: FEATURES.archive }, 402);
     const h = await deps.linkHealth(p.get("check"));
@@ -218,7 +219,7 @@ export default async (req) => {
     return Response.json({ rules: LINK_RULES, ...h, checked_at: new Date(deps.now()).toISOString() }, { headers: { "cache-control": "private, max-age=3600" } });
   }
   if (!p.get("q")) return json({ on: !!(m && m.days.length), need: FEATURES.archive, ...(about || {}) });
-  const me = await deps.who(req);
+  const me = await ownerStep(req, await deps.who(req));
   if (!me) return json({ error: "Sign in to search the archive.", need: FEATURES.archive }, 401);
   const plan = planOf(me, env("OSAP_OWNERS"), tierOfRoles, earlyAccess(env));
   if (!allows(plan, FEATURES.archive)) return json({ error: "Searching the archive needs the " + FEATURES.archive + " plan.", need: FEATURES.archive }, 402);
