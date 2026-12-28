@@ -10,7 +10,7 @@ import { parseFeed, parseList } from "./feedparse.mjs";
 import { loadPics, savePics, fillPics, readPage, dropSharedPics } from "./news_pics.mjs";
 import { loadDates, saveDates, fillPageDates, indexSearchRows } from "./news_pagedate.mjs";
 import { ADAPTERS, ADAPTER_V } from "./news_adapters.mjs";
-import { getFeed, robotsAllow, unwrap } from "./news_fetch.mjs";
+import { getFeed, landed, robotsAllow, unwrap } from "./news_fetch.mjs";
 import { charsetOf } from "./feedparse.mjs";
 import { loadRelevance, itemRelevance, kept, preTranslation } from "./topics_lib.mjs";
 import { loadGazetteer, placeIn } from "./gazetteer.mjs";
@@ -112,7 +112,7 @@ async function readFeed(f) {
     if (f.search && !(await robotsAllow(f.url))) throw new Error("robots.txt does not allow this search");
     const body = await (bodies[f.url] = bodies[f.url] || getFeed(f.url));
     // html: an agency's news list on a web page (links matching f.match), read like a feed
-    const found = f.html ? parseList(body, f.url, f.match) : parseFeed(body, { image: true });
+    const found = f.html ? parseList(body, f.url, f.match, landed(f.url)) : parseFeed(body, { image: true });
     // a page that answers but holds no link of the kind this outlet's stories have was redesigned: it read "ok, 0 items" for as long
     // as nobody looked (Al Ittihad and Vaterland, found 26 Dec 2026), so it is listed as failed
     if (f.html && !found.length) throw new Error("the page has no story links OSAP knows: its layout may have changed");
