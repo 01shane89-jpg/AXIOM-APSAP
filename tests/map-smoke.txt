@@ -61,6 +61,8 @@ tests/area_shapes_smoke.mjs
 tests/area_pick_smoke.mjs
 tests/draw_style_rulers_smoke.mjs
 tests/draw_planning_smoke.mjs
+# callout boxes made on the map: typed, dragged, resized, with a line to their spot (owner 2026-12-28)
+tests/callout_box_smoke.mjs
 tests/area_report_smoke.mjs
 # the report builder: map snip with its sources, SITREP, QC check before export (assets/osap-rb.js)
 tests/report_builder_smoke.mjs

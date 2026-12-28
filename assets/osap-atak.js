@@ -322,7 +322,7 @@
       [null, "Weather"],
       ["wxbrief", "Weather brief", !!(W.OSAP_WX && W.OSAP_WX.brief)],
       [null, "Map drawing"],
-      ["draw", "Draw planning graphics (lines, areas, range rings, labels)", !!W.OSAP_DRAW, !!(W.OSAP_DRAW && W.OSAP_DRAW.isOpen())]
+      ["draw", "Draw planning graphics (callout boxes, lines, areas, range rings, labels)", !!W.OSAP_DRAW, !!(W.OSAP_DRAW && W.OSAP_DRAW.isOpen())]
     ].filter(function (x) { return x[0] === null || (x[2] && !menuHid(x[0])); });
   }
   /* one of the Area menu's choices, from the menu or from the Area card in the Details panel / phone sheet (assets/osap-areafeat.js) */
@@ -705,7 +705,7 @@
   /* a tenth button, Clear, only while a map tool has something on the map */
   function radNow() { return clrDrawn().length ? RAD.concat([["clear", "Clear", I.x]]) : RAD; }
   function plansOpen(r, ll) {
-    var items = (W.OSAP_MEDPLAN ? [["medplan", "Med plan from here"]] : []).concat(W.OSAP_MEDPLAN && W.OSAP_MEDPLAN.hospital ? [["hosp", "Hospital assessment here"]] : [], [["evac", "Evacuate from here"], ["dzso", "DZSO sheet here"], ["survey", "Site survey here"], ["dive", "Dive plan here"], ["dwrings", "Range rings here"]].filter(function (x) { return !menuHid(x[0]); }), W.OSAP_WX && W.OSAP_WX.briefAt ? [["wxbrief", "Weather brief here"]] : []);
+    var items = (W.OSAP_MEDPLAN ? [["medplan", "Med plan from here"]] : []).concat(W.OSAP_MEDPLAN && W.OSAP_MEDPLAN.hospital ? [["hosp", "Hospital assessment here"]] : [], [["evac", "Evacuate from here"], ["dzso", "DZSO sheet here"], ["survey", "Site survey here"], ["dive", "Dive plan here"], ["dwbox", "Callout box here"], ["dwrings", "Range rings here"]].filter(function (x) { return !menuHid(x[0]); }), W.OSAP_WX && W.OSAP_WX.briefAt ? [["wxbrief", "Weather brief here"]] : []);
     pop.innerHTML = items.map(function (it) { return '<button type="button" role="menuitem" data-pk="' + it[0] + '">' + esc(it[1]) + "</button>"; }).join("");
     pop.hidden = false; pop._for = "plans"; pop._ll = ll;
     /* under the Plans button, kept inside the map */
@@ -754,6 +754,8 @@
     else if (k === "pin") ptAdd(ll);
     /* Draw (assets/osap-draw.js): range rings centered on the long-pressed spot, sized to the view, opened to set the distances */
     else if (k === "dwrings") { if (W.OSAP_DRAW) { var dw = W.OSAP_DRAW.add("rings", [P]); if (dw) W.OSAP_DRAW.open(dw); } }
+    /* a callout box pointing at the spot, open for typing */
+    else if (k === "dwbox") { if (W.OSAP_DRAW && W.OSAP_DRAW.callout) W.OSAP_DRAW.callout(P); }
     else if (k === "lz") lzLoad(function (Z) { Z.at(P); });
     /* Terrain analysis (assets/osap-terrain.js): a short list at the point, Viewshed from here, Elevation here, and tools other modules add */
     else if (k === "terrain") { if (W.OSAP_TERRAIN_ANALYSIS) W.OSAP_TERRAIN_ANALYSIS.menu(P); else toast("Terrain analysis is still loading. Try again in a moment."); }
@@ -802,7 +804,7 @@
   var lp = null, swallow = false;
   mapEl.addEventListener("pointerdown", function (e) {
     if (e.pointerType === "mouse" || !e.isPrimary) { if (lp) { clearTimeout(lp.t); lp = null; } return; }
-    if (e.target.closest(".leaflet-control, .leaflet-popup, #atk-ring, #atk-bar, #atk-tools, #atk-om, #atk-pop")) return;
+    if (e.target.closest(".leaflet-control, .leaflet-popup, .cobox, #atk-ring, #atk-bar, #atk-tools, #atk-om, #atk-pop")) return;
     if (busy()) return;
     var x = e.clientX, y = e.clientY;
     lp = { x: x, y: y, t: setTimeout(function () {
@@ -818,7 +820,7 @@
   mapEl.addEventListener("click", function (e) { if (swallow && e.isTrusted && !e.target.closest("#atk-ring, #pt-ed")) { swallow = false; e.stopPropagation(); e.preventDefault(); } }, true);
   mapEl.addEventListener("contextmenu", function (e) {
     if (!root.classList.contains("atak")) return;
-    if (e.target.closest(".leaflet-control, #atk-ring, #atk-bar, #atk-tools")) return;
+    if (e.target.closest(".leaflet-control, .cobox, #atk-ring, #atk-bar, #atk-tools")) return;
     e.preventDefault();
     if (e.pointerType === "touch" || busy() || swallow) return;
     var r = mapEl.getBoundingClientRect(); ringOpen(map.containerPointToLatLng([e.clientX - r.left, e.clientY - r.top]));
