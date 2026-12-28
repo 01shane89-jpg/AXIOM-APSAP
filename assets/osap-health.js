@@ -20,6 +20,9 @@
     ".ohp .hk,.ohp .ohl.down{color:var(--bad,#C0392B)}.ohp .ha,.ohp .ohl.amber{color:var(--warn,#B7800F)}" +
     ".ohb .ohx{text-transform:none;letter-spacing:0;font-weight:500;max-width:46vw;overflow:hidden;text-overflow:ellipsis}" +
     "@media (max-width:1599px){#osap-health .ohx{display:none}}.ohp p{margin:6px 0}.ohp a{color:inherit}.ohp .obs{color:var(--muted);font-size:11.5px}" +
+    /* Today's title block narrows beside the header buttons: the badge narrows with it and cuts a long feed name with "…"
+       (the pop-up has it in full), instead of running under Go to map (owner 2026-12-28) */
+    ".tdbrand .ohw,.tdbrand .ohb{max-width:100%;min-width:0;box-sizing:border-box}.tdbrand .ohb>span:not(.ohx){flex:none}.tdbrand .ohx{min-width:0}" +
     "header.ohp-on{z-index:1250}" +
     ".ohp{max-height:calc(100vh - 120px);overflow-y:auto;overscroll-behavior:contain}.ohq{margin:6px 0}" +
     ".ohq summary{cursor:pointer;padding:6px 0;min-height:24px}.ohq summary .obs{font-weight:400}";

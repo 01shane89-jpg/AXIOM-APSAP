@@ -621,7 +621,7 @@ function main() {
     S.marks.clearLayers();
     S.wps.forEach(function (w, i) {
       var m = L.marker([w.lat, w.lon], { pane: "routewppane", draggable: true, keyboard: true, title: wpName(i) + ": drag to move",
-        // NATO (2525D) start point, waypoint and release point, each with its letter
+        // the start point, waypoint and release point, each with its letter
         icon: W.OSAP_SYM && W.OSAP_SYM.tag ? W.OSAP_SYM.tag(i === 0 ? "g_start" : i === S.wps.length - 1 ? "g_release" : "g_waypoint", LET.charAt(i), { cls: "rtv" + (i === 0 ? " s" : i === S.wps.length - 1 ? " e" : ""), scale: 0.8 })
           : L.divIcon({ className: "rtv" + (i === 0 ? " s" : i === S.wps.length - 1 ? " e" : ""), html: "<span>" + LET.charAt(i) + "</span>", iconSize: [26, 26], iconAnchor: [13, 13] }) });
       var pop = D.createElement("div"); pop.setAttribute("data-keep-pop", "1");

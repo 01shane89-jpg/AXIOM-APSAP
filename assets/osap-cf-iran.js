@@ -18,7 +18,7 @@
   var SIDE = { us: { name: "US, Israel and partners", col: "#2F6FB5" }, ir: { name: "Iran and aligned groups", col: "#B3261E" }, neutral: { name: "Neutral, other or not stated", col: "#6B7785" } };
   var AREA_COL = { exclusion: "#B3261E", blockade: "#2F6FB5", threat: "#C2792B", "strike-zone": "#8A1C7C" };
   var AREA_LBL = { exclusion: "Announced exclusion zone", blockade: "Blockade", threat: "Shipping threat area", "strike-zone": "Reported strike zone" };
-  /* NATO map symbols (assets/osap-symbols.js) for the kinds of place, when that file loaded */
+  /* map icons (assets/osap-symbols.js) for the kinds of place, when that file loaded */
   function sym() { return !!(W.OSAP_SYM && W.OSAP_SYM.mark && W.OSAP_SYM.classify); }
   var SYMK = { base: "milbase", "naval-base": "ms_naval", airbase: "ms_air", nuclear: "ms_nuclear", oil: "i_pol", port: "seaport", chokepoint: "keyterrain",
     island: "keyterrain", city: "g_poi", facility: "milbase" };
@@ -228,7 +228,7 @@
             /* a strait or sea area (prec "area"): the whole area, shaded and dashed, never a point; its unlocated reports are in its popup */
             if (p.prec === "area") return L.circle([p.lat, p.lon], { pane: "cfarea", radius: (+p.r > 0 ? +p.r : 100) * 1000, color: "#1D5A86", weight: 1.5, dashArray: "6 5", fillColor: "#1D5A86", fillOpacity: 0.08 })
               .bindTooltip(esc(p.name) + " (area)", { sticky: true }).bindPopup(function () { return placeHtml(p, recs); }, { maxWidth: 340, maxHeight: 420 });
-            /* NATO symbol of the kind of site (unknown frame: the source's report); the side the source gives is the dot */
+            /* the icon of the kind of site; the side the source gives is the dot */
             return (sym() ? W.OSAP_SYM.mark([p.lat, p.lon], SYMK[p.kind] || "milbase", L.extend(po, { badge: c, scale: 0.75 })) : L.circleMarker([p.lat, p.lon], po))
               .bindPopup(function () { return placeHtml(p, recs); }, { maxWidth: 340, maxHeight: 420 });
           }));
@@ -266,7 +266,7 @@
         function row(col, txt, ring) { return '<div class="lg"><span class="sw round" style="background:' + (ring ? "transparent;border:2px solid " + col : col) + '"></span><div>' + esc(txt) + "</div></div>"; }
         if (on("places") || on("hist")) h += "<h3>" + (on("places") ? "Bases, facilities" + (on("hist") ? " and earlier reports" : "") : "Earlier reports") + ", by side</h3>" +
           row(SIDE.us.col, SIDE.us.name) + row(SIDE.ir.col, SIDE.ir.name) + row(SIDE.neutral.col, SIDE.neutral.name) +
-          (sym() ? '<div class="lg"><div><span class="d">NATO map symbols show the kind of site or event; the dot on each is the side the source gives.</span></div></div>' : "");
+          (sym() ? '<div class="lg"><div><span class="d">Map icons show the kind of site or event; the dot on each is the side the source gives.</span></div></div>' : "");
         if (on("navw")) h += "<h3>Navigational warnings</h3>" + '<div class="lg"><span class="sw" style="background:rgba(29,90,134,.12);border:1px solid #1D5A86"></span><div>Warning area (NGA)</div></div>';
         W.OSAP_LEGEND.set("cf-iran", h, box);
       }

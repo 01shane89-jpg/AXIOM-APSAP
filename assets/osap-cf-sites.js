@@ -9,8 +9,8 @@
      missile, drone or shelling and whose headline names a military target (base, airfield, depot, radar, air defence ...). Drawn at
      the place the report names, which is often the town, not the target.
    Every item is "Reported, not verified", with its source link and SHA-256 fingerprint. Statements by any party are claims. All
-   symbols use the UNKNOWN frame: OSAP never marks a side as hostile or friendly. The one exception is the user's own choice: a
-   site in a country the user marked in Country sides (assets/osap-sides.js) takes that side's frame. Markers go in pane "cfpane".
+   icons show no side: OSAP never marks a side as hostile or friendly. The one exception is the user's own choice: a
+   site in a country the user marked in Country sides (assets/osap-sides.js) takes that side's edge color. Markers go in pane "cfpane".
    Hooks into assets/osap-conflicts.js through window.OSAP_CF_HOOKS (render, clear). */
 (function () {
   "use strict";
@@ -36,7 +36,7 @@
   function save() { try { localStorage.setItem("osap-cf-sites", JSON.stringify({ on: on, s: strikesOn, n: onlyNamed, g: grp })); } catch (e) {} }
 
   var id = null, data = null, map = null, lyr = null, bound = false, pending = {}, S = null, used = [];
-  // the frame follows the side the user marked for the site's country (Country sides); unknown when nothing is marked
+  // the icon's edge follows the side the user marked for the site's country (Country sides); plain when nothing is marked
   function symKey(k, cc) { return W.OSAP_SIDES ? W.OSAP_SIDES.symKey(k, cc) : k; }
   D.addEventListener("osap:sides", function () { if (id && lyr) draw(); });
   function sites() { return ((W.OSAP_CF_SITES || {})[id] || {}).sites || []; }
@@ -113,7 +113,7 @@
     if (S && S.d) h += keys.filter(function (k, i) { return keys.indexOf(k) === i; }).map(function (k) { return '<div class="lg msyml"><span class="msw">' + S.d[k][0] + "</span><div>" + esc(S.m[k][0]) + "</div></div>"; }).join("");
     if (on) h += '<div class="lg"><span class="sw round" style="background:transparent;border:2.5px solid #c62828"></span><div>Named in a report in this period</div></div>';
     if (strikesOn && S && S.d) h += '<div class="lg msyml"><span class="msw">' + S.d.strike[0] + "</span><div>Reported strike on a military target (" + num(nStrikes) + ")</div></div>";
-    h += '<div class="lg"><div><span class="d">Sites as Wikidata and OpenStreetMap record them; strikes as reports claim them. Reported, not verified. Yellow frame: side not known or not verified.' + (used.length ? " Other frames: the side you marked for the site's country (Country sides, in Layers), your own judgment." : "") + "</span></div></div>";
+    h += '<div class="lg"><div><span class="d">Sites as Wikidata and OpenStreetMap record them; strikes as reports claim them. Reported, not verified.' + (used.length ? " Colored edge: the side you marked for the site's country (Country sides, in Layers), your own judgment." : "") + "</span></div></div>";
     W.OSAP_LEGEND.set("cf-sites", h, rail());
   }
 
@@ -130,12 +130,12 @@
       '<div class="cfm">' + esc(m.o) + " · " + day(m.d) + (m.st ? ' <span class="tag claim" title="A party to the conflict said this">Claim</span>' : "") + "</div>" +
       (m.fp ? '<div class="fp" title="SHA-256 fingerprint of this report: ' + esc(m.fp) + '">SHA-256 ' + esc(m.fp.slice(0, 16)) + "…</div>" : "") + "</li>";
   }
-  // the frame's meaning when the user marked the site's country
+  // the edge's meaning when the user marked the site's country
   function sideLine(s) {
     var sd = W.OSAP_SIDES, k = KS[s.k] || "milbase";
     if (!sd || !s.cc || sd.symKey(k, s.cc) === k) return "";
     var c = (W.OSAP_COUNTRIES || []).filter(function (x) { return x.id === s.cc; })[0];
-    return '<div class="cfm">Frame: you marked ' + esc(c ? c.name : s.cc.toUpperCase()) + " " + esc(sd.name(sd.get(s.cc)).toLowerCase()) +
+    return '<div class="cfm">Icon edge: you marked ' + esc(c ? c.name : s.cc.toUpperCase()) + " " + esc(sd.name(sd.get(s.cc)).toLowerCase()) +
       " (Country sides). Your judgment on this device, not the source's, and not a statement about who operates this site.</div>";
   }
   function sitePop(s, ix) {

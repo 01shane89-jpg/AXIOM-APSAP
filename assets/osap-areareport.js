@@ -12,7 +12,7 @@
    - the Automatic summary (fixed rules, from assets/osap-areasum.js) and, on request, an AI summary from the same on-device
      writers as the Area summary, labelled "AI generated" and dropped sentence by sentence where it cites nothing.
    Every row keeps its source link and a SHA-256 fingerprint; a report fingerprint covers them all. Map marks use the
-   NATO-style symbols in assets/osap-symbols.js. Figures are the sources' claims (government figures included), never added up.
+   map icons in assets/osap-symbols.js. Figures are the sources' claims (government figures included), never added up.
    Nothing here changes a record, the area or a claim status, and nothing is sent anywhere except tile requests for the maps. */
 (function () {
   "use strict";
@@ -228,7 +228,7 @@
     var tz = Math.min(BASES[base()].max, Math.ceil(F.z - 1e-6)), nn = 256 * Math.pow(2, F.z), x = F.x0 + F.w / 2, y = F.y0 + F.h / 2;
     return I.svgLine(u, Math.atan(Math.sinh(Math.PI * (1 - 2 * y / nn))) * 180 / Math.PI, x / nn * 360 - 180, tz, F.w - 4, F.h - 16, { fs: 9.5, fill: "#1b232b", stroke: "#fff" });
   }
-  /* the key under a map: each NATO-style symbol on it, in plain words */
+  /* the key under a map: each icon on it, in plain words */
   var INC_LBL = { clash: "Shooting, clash or attack (reported)", strike: "Explosion: bomb, IED, shelling or strike (reported)", landmine: "Landmine or unexploded ordnance (reported)",
     maritime: "Incident at sea (reported)", civilian: "Civilian harm, abduction or displacement (reported)", diplomatic: "Talks or meeting (reported)" };
   function legendHtml(keys, dots) {
@@ -238,7 +238,7 @@
     return '<ul class="arpleg">' + rows.join("") + "</ul>";
   }
 
-  /* one item as a map mark: its NATO-style symbol where it has one, else a dot */
+  /* one item as a map mark: its icon where it has one, else a dot */
   function markOf(it) { return { lat: it.lat, lon: it.lon, sym: it.obj ? it.sym : (INC_KEYS[it.ik] || it.ik === "diplomatic" ? it.ik : ""), no: it.no, kind: it.kind }; }
   /* the report builder's map snip (assets/osap-rb.js): one map of area P with the given marks on base b, drawn by the same code
      as this report's maps, with its key. Symbols the library does not have are drawn as dots, and the key says so. */
@@ -364,7 +364,7 @@
         return order.map(function (gname, i) { return '<div class="arpgrp">' + esc(gname) + " (" + groups[gname].length + ")</div>" + table(groups[gname], objRow, "<b>Table " + (3 + i) + ".</b> " + esc(gname), "Symbol"); }).join("");
       });
     html += '<footer class="tlrf">Report fingerprint (SHA-256 over the row fingerprints above, in order): <span class="mg" id="arp-fp">computing…</span><br>' +
-      "Built in the browser from what OSAP holds and shows for this area; nothing was changed. Sources are linked, not stored. Base maps: " + esc(BASES[base()].attr) + "; borders: Natural Earth (public domain). Symbols: NATO-style (APP-6) from milsymbol (MIT); OSAP never marks anyone as hostile or friendly.</footer></article>";
+      "Built in the browser from what OSAP holds and shows for this area; nothing was changed. Sources are linked, not stored. Base maps: " + esc(BASES[base()].attr) + "; borders: Natural Earth (public domain). Icons: Phosphor Icons (MIT), Maki and Temaki (CC0); they show the kind of thing, and OSAP never marks anyone as hostile or friendly.</footer></article>";
     return html;
   }
   function fingerprints() {
