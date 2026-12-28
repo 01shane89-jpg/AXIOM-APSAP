@@ -73,7 +73,7 @@ ok(st.panel, "the Military sites panel is on the conflict tab");
 ok(st.sites === 4, "four sites draw as symbols in pane cfpane (" + st.sites + ")");
 ok(st.hit === 1, "only the site named in a report in the period has the red ring (" + st.hit + ")");
 ok(st.strike >= 1 && st.strikeT, "the placed report naming an airfield draws as a reported strike (" + st.strike + " in the past 30 days)");
-ok(!st.hostile, "no symbol uses the hostile frame");
+ok(!st.hostile, "no icon carries the hostile edge");
 ok(/\(1\)/.test(st.named), "the list of sites named in reports holds one site: " + st.named);
 ok(/osm:ua/.test(st.bad), "a source that failed is named: " + st.bad);
 ok(st.legend, "the map legend has a Military sites section");

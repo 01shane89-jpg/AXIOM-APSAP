@@ -111,11 +111,15 @@ const LOCKED_FILES = new Set(LOCKED_ASSETS.map((a) => a.replace(/^\//, "")));
   // sign in: the page starts again as the full app, behind the "please wait" cover until it has loaded
   await p.fill('#tierdlg input[name="email"]', "free@test"); await p.fill('#tierdlg input[name="password"]', "password1");
   reset();
+  // the cover lifts 150 ms after the load event, so what it was at that event is noted by the page itself: asked from here, a busy
+  // runner's answer could come after the lift (map-smoke shard 2, PR #1488, 28 Dec 2026)
+  await ctx.addInitScript(() => window.addEventListener("load", () => { const c = document.getElementById("osap-boot"); window.__coverAtLoad = !!c && !c.hidden && !c.classList.contains("gone"); }));
   await Promise.all([p.waitForEvent("domcontentloaded", { timeout: 20000 }).catch(() => null), p.click('#tierdlg button[type="submit"]')]);
   const early = await p.evaluate(() => { const c = document.getElementById("osap-boot"); return { text: document.getElementById("osap-boot-t").textContent, up: !c.hidden && !c.classList.contains("gone"), state: document.readyState }; });
   ok(/Please wait while your data loads/.test(early.text) && early.up, "signed in: the cover reads Please wait while your data loads " + JSON.stringify(early));
   await p.waitForFunction(() => document.readyState === "complete", null, { timeout: 30000 });
-  const atLoad = await p.evaluate(() => { const c = document.getElementById("osap-boot"); return !c.hidden && !c.classList.contains("gone"); });
+  await p.waitForFunction(() => window.__coverAtLoad !== undefined, null, { timeout: 5000 });
+  const atLoad = await p.evaluate(() => window.__coverAtLoad);
   ok(atLoad, "signed in: the cover is still up when the page has just loaded");
   await p.waitForFunction(() => { const c = document.getElementById("osap-boot"); return c.hidden || c.classList.contains("gone"); }, null, { timeout: 20000 });
   await p.waitForTimeout(2000);

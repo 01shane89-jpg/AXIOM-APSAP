@@ -50,7 +50,7 @@
       if (!r.on || r.la == null) return;
       var al = X.alerts, what = E(r.en + ": air-raid alert" + (r.standing ? " (standing since " + r.since.slice(0, 10) + ")" : r.since ? " since " + ago(r.since) + " ago" : " (start time not given by the source)"));
       var ao = { pane: pane, radius: r.standing ? 7 : 11, color: r.standing ? "#8a8a8a" : "#c62828", weight: 2, fillColor: r.standing ? "#8a8a8a" : "#c62828", fillOpacity: r.standing ? 0.15 : 0.35 };
-      // NATO (2525D) emergency-incident symbol, red dot = alert now, grey and faded = standing alert
+      // the emergency-incident symbol, red dot = alert now, grey and faded = standing alert
       (sym() ? window.OSAP_SYM.mark([r.la, r.lo], "a_emerg", { pane: pane, scale: r.standing ? 0.6 : 0.8, badge: ao.color, opacity: r.standing ? 0.6 : 1 }) : L.circleMarker([r.la, r.lo], ao))
         .bindTooltip(what, { direction: "top" })
         .bindPopup("<b>" + what + "</b><br><small>" + E(al.claim) + "<br>" + A(al.home, al.source) + (al.read ? ", read " + T(al.read) : "") + FP(al.sha256, "this alert reading") + "</small>", { maxWidth: 320 })

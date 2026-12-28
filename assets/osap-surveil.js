@@ -71,7 +71,7 @@
   function icon(kind, dir) {
     var col = TYPES[kind].col;
     var cone = dir == null ? "" : '<path d="' + sector(18, 18, 16, dir - 27, dir + 27) + '" fill="' + col + '" fill-opacity="0.3" stroke="' + col + '" stroke-opacity="0.6" stroke-width="0.6"/>';
-    // NATO (2525D) sensor symbol over the cone, the camera type's colour as the dot
+    // the sensor symbol over the cone, the camera type's colour as the dot
     if (W.OSAP_SYM && W.OSAP_SYM.icon) {
       var ic = W.OSAP_SYM.icon("g_sensor", { cls: "sv-ic", badge: col, scale: 0.6 });
       if (cone) ic.options.html = '<svg width="36" height="36" viewBox="0 0 36 36" aria-hidden="true" style="position:absolute;left:-18px;top:-18px;pointer-events:none">' + cone + "</svg>" + ic.options.html;

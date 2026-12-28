@@ -39,6 +39,8 @@ tests/locked_ahead_smoke.mjs
 tests/sync_signin_smoke.mjs
 # opening the app never shows Today and then loads again over a tap on Go to map (run-out sign-in, new release)
 tests/start_reload_smoke.mjs
+# OSAP updates itself while it stays open: a new release and newer news, never over work in progress (owner 2026-12-28)
+tests/self_update_smoke.mjs
 # the first open on a device starts on World; returning users keep their last country (owner 2026-11-15)
 tests/world_start_smoke.mjs
 tests/home_country_smoke.mjs
@@ -59,6 +61,8 @@ tests/area_shapes_smoke.mjs
 tests/area_pick_smoke.mjs
 tests/draw_style_rulers_smoke.mjs
 tests/draw_planning_smoke.mjs
+# callout boxes made on the map: typed, dragged, resized, with a line to their spot (owner 2026-12-28)
+tests/callout_box_smoke.mjs
 tests/area_report_smoke.mjs
 # the report builder: map snip with its sources, SITREP, QC check before export (assets/osap-rb.js)
 tests/report_builder_smoke.mjs
@@ -96,6 +100,8 @@ tests/places_delete_smoke.mjs
 tests/places_scope_smoke.mjs
 # a ticked folder shows its items in any country, an unticked one shows nothing, map layers included (owner 2026-12-28)
 tests/places_anywhere_smoke.mjs
+# a ticked folder's map layers come on together and are still on after a reload (assets/osap-places.js)
+tests/places_layers_on_smoke.mjs
 # My work side panel on the left of the map, holding My places and saved reports (assets/osap-work.js #mywk)
 tests/mywork_panel_smoke.mjs
 # Map overlays find box, section chips and folding headings; Settings headings (assets/osap-mlfold.js, assets/osap-tidy.js)
@@ -256,6 +262,8 @@ tests/news_search_smoke.mjs
 tests/news_wide_smoke.mjs
 tests/news_near_smoke.mjs
 tests/news_own_smoke.mjs
+# plain words are written out as a Boolean search that can be edited; a typed one is followed exactly (owner 2026-12-28)
+tests/news_bool_smoke.mjs
 # the archive in news search: older reports past the index, further back, earliest report OSAP holds first, Full plan only
 tests/news_archive_smoke.mjs
 tests/archive_section_smoke.mjs
@@ -484,6 +492,8 @@ tests/ugf_smoke.mjs
 tests/today_start_smoke.mjs
 # every map info box has a set size and scrolls inside itself, title pinned, close button in view, map does not zoom (owner 2026-12-07)
 tests/popup_size_smoke.mjs
+# a map item's detail box drags and resizes, with a line to the item (assets/osap-popmove.js; owner 2026-12-28)
+tests/popup_move_smoke.mjs
 # the help chat: bottom right on a desktop, ? in the list sheet bar on a phone (beside the toolbar when the map is full screen), answers as text, buttons only point or open, no data changed (assets/osap-help.js)
 tests/help_smoke.mjs
 # the desktop layout: folder tree, Map layers and Data sets in a left column; folder boxes; locked layers never listed (owner 2026-12-13)
@@ -529,3 +539,5 @@ tests/stepup_smoke.mjs
 tests/renew_first_smoke.mjs
 # Breaking stories lead Today's Top stories, on World and on a country (owner 2026-12-28)
 tests/today_breaking_smoke.mjs
+# a Top story's headline, picture and reports are of one event, and breaking stories lead for Free and Mid accounts (owner 2026-12-28)
+tests/today_headline_smoke.mjs

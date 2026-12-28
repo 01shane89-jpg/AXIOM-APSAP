@@ -80,7 +80,7 @@
     if (st.line && f) {
       g.push(L.polyline(f.border.line.map(function (p) { return [p[1], p[0]]; }), { pane: "dsbpane", color: "#212121", weight: 3, opacity: 0.85, dashArray: "8 5", interactive: false }));
       f.crossings.forEach(function (x, ix) {
-        // NATO (2525D) border-crossing (checkpoint) symbol; ferries and boat crossings their installation symbol; the name shows when zoomed in
+        // the border-crossing (checkpoint) symbol; ferries and boat crossings their installation symbol; the name shows when zoomed in
         var ic = window.OSAP_SYM && window.OSAP_SYM.tag ? window.OSAP_SYM.tag({ ferry: "i_ferry", sea: "i_port" }[x.kind] || "crossing", x.name.split(" (")[0], { cls: "dsb-cx", scale: 0.6 }) : L.divIcon({ className: "dsb-cx", html: '<span class="dsb-sq dsb-' + esc(x.kind) + '"></span><span class="dsb-lb">' + esc(x.name.split(" (")[0]) + "</span>", iconSize: [14, 14], iconAnchor: [7, 7] });
         var mk = L.marker([x.lat, x.lon], { pane: "cfpane", icon: ic, keyboard: false, zIndexOffset: 300 });
         mk.bindTooltip(esc(x.name) + " · " + esc(KIND[x.kind] || "Crossing"), { direction: "top" });
