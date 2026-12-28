@@ -114,7 +114,7 @@
     ["weather", "Weather", I.cloud, "Weather: radar, cloud, wind, warnings, cyclones and forecasts"],
     ["overlays", "Overlays", I.layers, "Map overlays: flooding, terrain, roads, aircraft, your marks"],
     ["basemap", "Base map", I.globe, "Choose the base map: gray, streets, topographic, satellite and more"],
-    ["view", "View", I.view, "View: grid lines, crosshair, 3D, compass, map and list layout, full screen"],
+    ["view", "View", I.view, "View: grid lines, crosshair, labels, 3D, compass, map and list layout, full screen"],
     ["measure", "Measure", I.ruler, "Measure distance, bearing and area"],
     ["route", "Route", I.route, "Plan a route on roads or in a straight line"],
     ["area", "Area", I.area, "Draw an area to filter the map, summarize it or save it as an NAI/TAI"],
@@ -272,6 +272,8 @@
   function viewItems() {
     var it = [[null, "Map"]];
     if (q("#atk-tools [data-ogrid=lines]")) it.push(["lines", "Grid lines (MGRS)", pressed("#atk-tools [data-ogrid=lines]")], ["cross", "Crosshair", pressed("#atk-tools [data-ogrid=cross]")]);
+    /* the names beside saved points, routes, drawings and rulers (assets/osap-display.js keeps the choice) */
+    if (W.OSAP_DISPLAY) it.push(["labels", "Labels on map items", W.OSAP_DISPLAY.get("ptlab")]);
     if (q("#atk-tools [data-o3d]")) it.push(["3d", "3D terrain"]);
     if (W.OSAP_COMPASS && W.OSAP_COMPASS.open) it.push(["compass", "Compass and bearings", !!(W.OSAP_COMPASS.isOpen && W.OSAP_COMPASS.isOpen())]);
     var lay = bar.querySelector('[data-atk="layout"]');
@@ -287,6 +289,7 @@
   }
   function viewRun(k) {
     if (k === "lines" || k === "cross") press('#atk-tools [data-ogrid="' + k + '"]');
+    else if (k === "labels") { var lb = !W.OSAP_DISPLAY.get("ptlab"); W.OSAP_DISPLAY.set("ptlab", lb); toast(lb ? "Labels on." : "Labels off. Tap an item to see what it is."); }
     else if (k === "3d") press("#atk-tools [data-o3d]");
     else if (k === "compass") { if (W.OSAP_COMPASS.isOpen && W.OSAP_COMPASS.isOpen()) W.OSAP_COMPASS.close(); else W.OSAP_COMPASS.open(); }
     else if (k === "map" || k === "split" || k === "list") press('#rv-seg [data-rv-mode="' + k + '"]');
@@ -529,7 +532,7 @@
   function gridCls() { D.documentElement.classList.toggle("osap-ptgrid", ptGrid()); }
   function setGrid(v) { lsSet(K_PTG, v ? "1" : null); gridCls(); ptDraw(); D.dispatchEvent(new Event("osap:ptgrid")); }
   gridCls();
-  /* the label beside a point: its name and photo count (.atk-pn, hidden by Map display > Names on my saved points off),
+  /* the label beside a point: its name and photo count (.atk-pn, hidden by Map display > Labels on map items off),
      and its MGRS (.atk-pg) when the grid is on */
   function ptLab(p) { return '<b class="atk-pn">' + esc(p.n) + (p.ph ? CAM + p.ph : "") + "</b>" + (ptGrid() ? '<b class="atk-pg">' + esc(fmtPt(p.lat, p.lon, "mgrs")) + "</b>" : ""); }
   /* a point with no chosen icon: the NATO (2525D) point-of-interest symbol; the teal diamond if the symbols did not load */
