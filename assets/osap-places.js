@@ -77,7 +77,7 @@
 
   /* ---------- the store: checked on every read, so a bad copy cannot break the page ---------- */
   function read() {
-    var s = obj(jget(KEY, {})), seen = {}, out = { v: 1, folders: [], of: {}, off: {}, hide: {}, open: {}, scope: {} };
+    var s = obj(jget(KEY, {})), seen = {}, out = { v: 1, folders: [], of: {}, off: {}, hide: {}, open: {}, scope: {}, lit: {} };
     (Array.isArray(s.folders) ? s.folders : []).forEach(function (f) {
       if (!f || !/^f[a-z0-9]{4,24}$/.test(f.id || "") || seen[f.id] || out.folders.length >= MAX_FOLDERS) return;
       seen[f.id] = 1; var g = { id: f.id, name: String(f.name || "Folder").slice(0, 60), parent: typeof f.parent === "string" ? f.parent : "" };
@@ -99,6 +99,11 @@
     var sc = obj(s.scope); Object.keys(sc).forEach(function (k) {
       if (scopable(k) && Array.isArray(sc[k])) out.scope[k] = sc[k].filter(function (f, i, a) { return a.indexOf(f) === i && (out.of[k] || []).indexOf(f) >= 0; });
     });
+    /* the folders each layer is on from, so a ticked folder's layers come back after a reload (relight) */
+    var lt = obj(s.lit); Object.keys(lt).forEach(function (k) {
+      if (!/^ly:/.test(k) || !Array.isArray(lt[k])) return;
+      var l = lt[k].filter(function (f, i, a) { return a.indexOf(f) === i && (out.of[k] || []).indexOf(f) >= 0; }); if (l.length) out.lit[k] = l;
+    });
     return out;
   }
   /* the same, for looking only (never changed by the caller): read once per change, since every item drawn asks */
@@ -110,7 +115,7 @@
   }
   function loops(list, f) { var by = {}, n = 0, p = f.parent; list.forEach(function (x) { by[x.id] = x; }); while (p && n++ < 50) { if (p === f.id) return true; p = by[p] ? by[p].parent : ""; } return n >= 50; }
   /* one folder is written as a plain id, as v1 did; more as a list */
-  function pack(s) { var o = {}; Object.keys(s.of).forEach(function (k) { var l = s.of[k]; if (l && l.length) o[k] = l.length === 1 ? l[0] : l.slice(); }); return { v: 2, folders: s.folders, of: o, off: s.off, hide: s.hide, open: s.open, scope: s.scope }; }
+  function pack(s) { var o = {}; Object.keys(s.of).forEach(function (k) { var l = s.of[k]; if (l && l.length) o[k] = l.length === 1 ? l[0] : l.slice(); }); return { v: 2, folders: s.folders, of: o, off: s.off, hide: s.hide, open: s.open, scope: s.scope, lit: s.lit }; }
   function write(s) { var ok = jset(KEY, pack(s)); if (!ok) toast("Not saved: this browser's storage for OSAP is full."); changed(); return ok; }
   /* the map tools redraw (points, routes here and in the Route tab), and anything listing places hears of it */
   function changed() { drawRoutes(); if (W.OSAP_ATAK && W.OSAP_ATAK.pts) { W.OSAP_ATAK.pts.draw(); W.OSAP_ATAK.pts.paint(); } D.dispatchEvent(new Event("osap:places")); }
@@ -256,9 +261,9 @@
   /* switch a filed layer or data set on or off with its own control (the module's own listener does the rest) */
   /* a Map overlays switch (not Weather, not the flood and fire pictures of the data set list) needs the Overlays plan, like the
      toolbar's Overlays button: the tree asks before turning one on */
-  function lyPaid(el) {
+  function lyPaid(el, quiet) {
     if (!el || !el.closest("#ml-panel") || el.closest("#ml-extra, #ml-wx, #ml-ds")) return true;
-    return !(W.OSAP_TIER && W.OSAP_TIER.tool) || W.OSAP_TIER.tool("overlays");
+    return !(W.OSAP_TIER && W.OSAP_TIER.tool) || W.OSAP_TIER.tool("overlays", quiet);
   }
   function setRef(x, on, fid) {
     if (x.kind === "ly" && on && !lyPaid(x.el)) return;
@@ -340,8 +345,11 @@
   function setLy(x, on, fid) {
     var i = x.el; if (!i || !i.isConnected || i.disabled) return;
     var s = read(), sc = s.scope[x.key] && s.scope[x.key].filter(function (f) { return folderOn(s, f) || f === fid; });
+    var lt = (s.lit[x.key] || []).filter(function (f) { return f !== fid; });
+    if (on && fid) lt.push(fid);
+    if (lt.length && fid) s.lit[x.key] = lt; else delete s.lit[x.key];
     if (on) {
-      if (i.checked && !sc) return;                               /* already on everywhere */
+      if (i.checked && !sc) { jset(KEY, pack(s)); return; }       /* already on everywhere */
       if (scopable(x.key) && fid && mine() && regionOf(s, fid)) s.scope[x.key] = (i.checked && sc ? sc : []).filter(function (f) { return f !== fid; }).concat(fid);
       else delete s.scope[x.key];
     } else {
@@ -356,9 +364,9 @@
   /* a layer switched by its own box in Map overlays is the worldwide one: it lets go of the folders' areas */
   D.addEventListener("change", function (e) {
     var i = e.target; if (setting || !i || i.type !== "checkbox" || !i.closest || !i.closest("#ml-panel, #ml-extra, #ml-wx")) return;
-    var s = read(); if (!Object.keys(s.scope).length) return;
-    var x = layerRows().filter(function (r) { return r.el === i; })[0]; if (!x || !s.scope[x.key]) return;
-    delete s.scope[x.key]; jset(KEY, pack(s)); setTimeout(scopeChanged, 0);
+    var s = read(); if (!Object.keys(s.scope).length && !Object.keys(s.lit).length) return;
+    var x = layerRows().filter(function (r) { return r.el === i; })[0]; if (!x || !(s.scope[x.key] || s.lit[x.key])) return;
+    delete s.scope[x.key]; delete s.lit[x.key]; jset(KEY, pack(s)); setTimeout(scopeChanged, 0);
   }, true);
   var clipped = {}, scLayer = L.layerGroup().addTo(map);
   if (!map.getPane("scopepane")) { map.createPane("scopepane"); map.getPane("scopepane").style.zIndex = 454; map.getPane("scopepane").style.pointerEvents = "none"; }
@@ -397,43 +405,86 @@
   }
   var scQ = 0;
   function scopeSoon() { clearTimeout(scQ); scQ = setTimeout(function () { clipPanes(); drawScopes(); }, 80); }
-  function scopeChanged() { clipPanes(); D.dispatchEvent(new Event("osap:scope")); scopeSoon(); }
+  var batch = false, batchCh = false;
+  function scopeChanged() { if (batch) { batchCh = true; return; } clipPanes(); D.dispatchEvent(new Event("osap:scope")); scopeSoon(); }
   map.on("zoomend viewreset", clipPanes);
   map.on("moveend", function () { if (Object.keys(read().scope).length) scopeSoon(); });
   /* a layer's pane can be made after its switch (the picture stack makes one when the first picture arrives) */
   map.on("layeradd", function (e) { if (!e.layer || !e.layer.options || !e.layer.options.pane || e.layer.options.pane === "scopepane") return; if (e.layer._osapStk || e.layer instanceof L.GridLayer || e.layer instanceof L.Renderer) scopeSoon(); });
   D.addEventListener("osap:places", scopeChanged);
 
-  /* a folder's box sets every layer and data set filed in it and in its sub-folders, one at a time so the map stays usable.
+  /* a folder's box sets every layer and data set filed in it and in its sub-folders, a few at a time so the map stays usable.
      A sub-folder that is unticked stays off when the one above it is ticked. Each is worked out when its turn comes, and a second
-     folder joins the queue: ticking quickly down a list used to drop what was left of the folder before. */
-  var applyT = 0, applyQ = [], applyIts = {};
-  function applyFolder(fid) {
-    var s = read(), want = [];
+     folder joins the queue: ticking quickly down a list used to drop what was left of the folder before. The tree is painted
+     once, when the queue is done: painting it after every layer made a folder of 18 take most of a minute (owner 28 Dec 2026). */
+  var applyT = 0, applyQ = [], applyIts = {}, SLICE = 40;
+  function filedUnder(s, fid) {
+    var want = [];
     (function walk(id) {
       Object.keys(s.of).forEach(function (k) { if (/^(ly|ds):/.test(k) && s.of[k].indexOf(id) >= 0) want.push([k, id]); });
       s.folders.forEach(function (f) { if (f.parent === id) walk(f.id); });
     })(fid);
-    if (!want.length) return;
+    return want;
+  }
+  function queue(want) {
     want.forEach(function (w) { if (!applyQ.some(function (q) { return q[0] === w[0] && q[1] === w[1]; })) applyQ.push(w); });
     applyIts = {}; refItems().forEach(function (x) { applyIts[x.key] = x; });
     if (!applyT) applyNext();
   }
+  function applyFolder(fid) {
+    var s = read(), want = filedUnder(s, fid);
+    if (!want.length) return;
+    /* what was asked for is kept first, so a reload half way, or a layer whose part of the page is still loading, loses nothing */
+    want.forEach(function (w) {
+      if (!/^ly:/.test(w[0])) return;
+      var l = (s.lit[w[0]] || []).filter(function (f) { return f !== w[1]; }); if (folderOn(s, w[1])) l.push(w[1]);
+      if (l.length) s.lit[w[0]] = l; else delete s.lit[w[0]];
+      delete litDone[w[0] + " " + w[1]];
+    });
+    jset(KEY, pack(s));
+    queue(want); relightSoon();
+  }
   function applyNext() {
     applyT = 0;
-    var s = read(), ds = {}; dataSets().forEach(function (x) { ds["ds:" + x.id] = !!x.on; });
-    while (applyQ.length) {
-      var w = applyQ.shift(), x = applyIts[w[0]], on = folderOn(s, w[1]);
-      if (!x || lyOn(s, w[0], x.kind === "ly" ? x.el.checked : ds[w[0]], w[1]) === on) continue;
-      /* a data set, or a layer that cannot be kept to an area, stays on while another ticked folder holds it */
-      if (!on && !scopable(w[0]) && refOn(s, w[0])) continue;
-      setRef(x, on, w[1]);
-      applyT = setTimeout(applyNext, 120); return;
-    }
-    paintSoon();
+    var t0 = Date.now(), ds = {}; dataSets().forEach(function (x) { ds["ds:" + x.id] = !!x.on; });
+    batch = true;
+    try {
+      while (applyQ.length && Date.now() - t0 < SLICE) {
+        var s = peek(), w = applyQ.shift(), x = applyIts[w[0]], on = folderOn(s, w[1]);
+        /* the data set list is drawn again after each switch, and the satellite pictures' ticks sit in it: find the new one */
+        if (x && x.kind === "ly" && !x.el.isConnected) { refItems().forEach(function (y) { applyIts[y.key] = y; }); x = applyIts[w[0]]; }
+        if (!x || lyOn(s, w[0], x.kind === "ly" ? x.el.checked : ds[w[0]], w[1]) === on) continue;
+        /* a data set, or a layer that cannot be kept to an area, stays on while another ticked folder holds it */
+        if (!on && !scopable(w[0]) && refOn(s, w[0])) continue;
+        setRef(x, on, w[1]);
+        if (x.kind === "ds") ds[w[0]] = on;
+      }
+    } finally { batch = false; }
+    if (batchCh) { batchCh = false; scopeChanged(); }
+    if (applyQ.length) applyT = setTimeout(applyNext, 30); else paintSoon();
   }
+  /* the layers that were on from a folder when the page was left come back on, each as soon as its switch is on the page. Tried for
+     half a minute, since some parts of the page load late; each is switched once, so one turned off by hand stays off */
+  var litT = 0, litN = 0, litDone = {};
+  function relight() {
+    litT = 0;
+    var s = peek(), keys = Object.keys(s.lit), left = 0, want = [], rows = {};
+    if (!keys.length) return;
+    if (mine()) layerRows().forEach(function (x) { rows[x.key] = x; });
+    keys.forEach(function (k) {
+      s.lit[k].forEach(function (f) {
+        if (litDone[k + " " + f] || !folderOn(s, f)) return;
+        var x = rows[k]; if (!x || x.el.disabled || !lyPaid(x.el, true)) { left++; return; }
+        litDone[k + " " + f] = 1; if (!lyOn(s, k, x.el.checked, f)) want.push([k, f]);
+      });
+    });
+    if (want.length) queue(want);
+    if (left && ++litN < 30) litT = setTimeout(relight, 1000);
+  }
+  function relightSoon() { litN = 0; if (!litT) litT = setTimeout(relight, 1000); }
+  relightSoon();
   var paintQ = 0;
-  function paintSoon() { if (paintQ) return; paintQ = setTimeout(function () { paintQ = 0; if (el && !ui.edit && (isOpen() || docked())) paintTree(); }, 60); }
+  function paintSoon() { if (paintQ) return; paintQ = setTimeout(function () { paintQ = 0; if (applyT) return; if (el && !ui.edit && (isOpen() || docked())) paintTree(); }, 60); }
 
   /* ---------- saved routes on the other tabs (the Route tab draws its own) ---------- */
   if (!map.getPane("plcpane")) { map.createPane("plcpane"); map.getPane("plcpane").style.zIndex = 455; }
@@ -514,7 +565,7 @@
     "#plc.pldock{position:static;inset:auto;z-index:auto;background:none;overflow:visible;padding:0}#plc.pldock .cbox{max-width:none;margin:0;padding:0;border-radius:0;background:none}" +
     "#plc.pldock .plbar input{min-width:100px}#plc.pldock .plr{flex-wrap:nowrap;gap:5px}#plc.pldock .pln{min-width:0}#plc.pldock .plr select{max-width:96px;flex:none}#plc.pldock .plr select.plact{max-width:74px}" +
     "#plc.pldock .plr button{flex:none;padding:3px 7px}#plc.pldock ul ul{margin-left:10px;padding-left:5px}#plc.pldock .plempty{padding-left:24px}" +
-    "@media (max-width:700px){#plc.pldock .plr select{max-width:72px}#plc.pldock .plr select.plact{max-width:62px}#plc.pldock .plf>.plr [data-pl=newf]{padding:3px 5px}}" +
+    "@media (max-width:700px){#plc.pldock .plr.plhs{flex-wrap:wrap;justify-content:flex-end}#plc.pldock .plr.plhs>.pln{min-width:calc(100% - 96px)}#plc.pldock .plr select{max-width:72px}#plc.pldock .plr select.plact{max-width:62px}#plc.pldock .plf>.plr [data-pl=newf]{padding:3px 5px}}" +
     "@media (max-width:700px){#plc{padding:6px}#plc .cbox{padding:8px 10px 12px}#plc .plr select{max-width:96px}#plc .plr select.plact{max-width:74px}#plc ul ul{margin-left:10px}}";
   function ensure() {
     if (el) return el;
@@ -578,14 +629,16 @@
   function folderOpts(s, cur, pfx) {
     pfx = pfx || "";
     var o = '<option value="' + pfx + '"' + (cur === "" ? " selected" : "") + ">My places (top)</option>";
+    var kids = {}; s.folders.forEach(function (f) { (kids[f.parent] = kids[f.parent] || []).push(f); });
     (function walk(pid, pre) {
-      s.folders.filter(function (f) { return f.parent === pid; }).sort(byName).forEach(function (f) {
+      (kids[pid] || []).sort(byName).forEach(function (f) {
         o += '<option value="' + pfx + esc(f.id) + '"' + (f.id === cur ? " selected" : "") + ">" + pre + esc(f.name) + "</option>"; walk(f.id, pre + "\u00a0\u00a0");
       });
     })("", "\u00a0\u00a0");
     return o;
   }
-  function byName(a, b) { return a.name.localeCompare(b.name, undefined, { numeric: true, sensitivity: "base" }); }
+  var COLL = new Intl.Collator(undefined, { numeric: true, sensitivity: "base" });
+  function byName(a, b) { return COLL.compare(a.name, b.name); }
   function paintTree() {
     if (!el) return;
     var s = read(), all = items(), box = el.querySelector(".pltree"), here = cc(), q = ui.q, inDesk = !!el.closest("#deskl");
@@ -631,13 +684,21 @@
       (function walk(id) { (inF[id] || []).forEach(function (x) { var v = visOf(x, id); if (v === true) seen.t++; else if (v === false) seen.f++; }); s.folders.forEach(function (g) { if (g.parent === id) walk(g.id); }); })(fid);
       return seen.t > 0 && seen.f > 0;
     }
+    /* a folder that holds folders: one button for every folder under it, on while any of them is off */
+    function subsBtn(f, on) {
+      var l = subsOf(s, f.id); if (!l.length) return "";
+      var up = !on || l.some(function (id) { return s.off[id]; });
+      return '<button type="button" class="plsubs" data-plsubs="' + esc(f.id) + '" data-plto="' + (up ? 1 : 0) + '" title="' + (up ? "Turn on every folder inside " + esc(f.name) + ", with the items, map layers and data sets in them" : "Turn off every folder inside " + esc(f.name)) +
+        '" aria-label="' + (up ? "Turn on all " : "Turn off all ") + l.length + " folders inside " + esc(f.name) + '">' + (up ? "All on" : "All off") + "</button>";
+    }
     function folderHtml(f, upOn) {
       if (q && f.name.toLowerCase().indexOf(q) < 0 && !anyMatch(f.id)) return "";
       var on = upOn && !s.off[f.id], open = !!s.open[f.id] || !!q, n = count(f.id), nm;
       if (ui.edit === f.id) nm = '<input class="plnm" data-fid="' + esc(f.id) + '" maxlength="60" value="' + esc(f.name) + '" aria-label="Folder name">';
       else nm = (inDesk ? '<span class="plfsw" style="background:' + (folderCol(s, f.id) || "#B7791F") + '" aria-hidden="true"></span>' : f.col ? '<span class="plsw" style="background:' + f.col + '" title="Items in this folder take this colour on the map"></span>' : "") + '<span class="pln">' + esc(f.name) + ' <span class="obs">(' + n + ")</span></span>";
-      return '<li class="plf' + (open ? " plopen" : "") + '" data-f="' + esc(f.id) + '"><div class="plr' + (on ? "" : " dim") + '"><button type="button" class="plfold" data-plfold="' + esc(f.id) + '" aria-expanded="' + open + '" aria-label="' + (open ? "Close " : "Open ") + esc(f.name) + '">' + (open ? "▾" : "▸") + "</button>" +
+      return '<li class="plf' + (open ? " plopen" : "") + '" data-f="' + esc(f.id) + '"><div class="plr' + (on ? "" : " dim") + (subsOf(s, f.id).length ? " plhs" : "") + '"><button type="button" class="plfold" data-plfold="' + esc(f.id) + '" aria-expanded="' + open + '" aria-label="' + (open ? "Close " : "Open ") + esc(f.name) + '">' + (open ? "▾" : "▸") + "</button>" +
         '<input type="checkbox" data-plf="' + esc(f.id) + '"' + (s.off[f.id] ? "" : " checked") + (!s.off[f.id] && mixed(f.id) ? " data-plmixed" : "") + ' aria-label="Show everything in ' + esc(f.name) + ' on the map">' + nm +
+        subsBtn(f, on) +
         '<button type="button" data-pladd="' + esc(f.id) + '" title="Add map layers, data sets or saved reports to ' + esc(f.name) + '">+ Add</button>' +
         (depth(s, f.id) < MAX_DEPTH ? '<button type="button" data-pl="newf" data-fid="' + esc(f.id) + '" title="New folder inside ' + esc(f.name) + '">+ Folder</button>' : "") +
         /* one compact menu for the rest, so a folder stays one line on a phone */
@@ -761,6 +822,19 @@
   D.addEventListener("osap:labels", function () { var b = el && el.querySelector('[data-pl="labels"]'); if (b) b.outerHTML = labBtn(); });
   /* Show all ticks every folder and every item's own box; Hide all unticks every item (folders keep their boxes, so Show all
      or one item's box brings things back one at a time). Nothing is deleted either way. */
+  function subsOf(s, fid) { var out = []; (function walk(id, n) { if (n > 50) return; s.folders.forEach(function (f) { if (f.parent === id) { out.push(f.id); walk(f.id, n + 1); } }); })(fid, 0); return out; }
+  /* All on / All off beside a folder that holds folders (owner 28 Dec 2026, "an option to turn on all subfolders from the main
+     folder"). The folder's own box still leaves an unticked sub-folder alone; this is the deliberate way to tick them all. On also
+     shows the items inside that were hidden one by one; off unticks the sub-folders and leaves the folder's own things showing. */
+  function setSubs(fid, on) {
+    var s = read(), l = subsOf(s, fid), top = ""; if (!l.length) return;
+    if (on) {
+      delete s.off[fid]; top = showAbove(s, fid);
+      l.forEach(function (id) { delete s.off[id]; });
+      Object.keys(s.hide).forEach(function (k) { if (refs(s, k).some(function (f) { return f === fid || l.indexOf(f) >= 0; })) delete s.hide[k]; });
+    } else l.forEach(function (id) { s.off[id] = 1; });
+    write(s); paintTree(); applyFolder(top || fid);
+  }
   function setAll(on) {
     var s = read(), all = items();
     if (on) { s.off = {}; s.hide = {}; } else all.forEach(function (x) { if (HIDE_RE.test(x.key)) s.hide[x.key] = 1; });
@@ -774,6 +848,17 @@
     paintTree();
   }
   /* going to an item in a hidden folder turns that folder (and the ones above it) back on */
+  /* ticking a folder inside an unticked one ticks the ones above it as well, or nothing would show; what else they hold in
+     folders stays off, since only this one was asked for. Returns the highest folder it ticked */
+  function showAbove(s, fid) {
+    var by = byId(s), n = 0, top = "", c = by[fid];
+    while (c && c.parent && by[c.parent] && n++ < 50) {
+      var p = c.parent;
+      if (s.off[p]) { delete s.off[p]; top = p; s.folders.forEach(function (g) { if (g.parent === p && g.id !== c.id) s.off[g.id] = 1; }); }
+      c = by[p];
+    }
+    return top;
+  }
   function showChain(s, fid) { var by = byId(s), n = 0; while (fid && by[fid] && n++ < 50) { delete s.off[fid]; fid = by[fid].parent; } }
   /* a full window hides the map: close it so the place is in view. Split view keeps it open beside the map. */
   function closeIfFull() {
@@ -840,6 +925,7 @@
     else if (k === "all1" || k === "all0") setAll(k === "all1");
     else if (k === "labels") W.OSAP_DISPLAY.set("ptlab", !W.OSAP_DISPLAY.get("ptlab"));
     else if (k === "xkml" || k === "xjson") { exportTree(k === "xjson" ? "json" : "kml"); say((k === "xjson" ? "JSON" : "KML") + " saved to your downloads."); }
+    else if ((k = b.getAttribute("data-plsubs")) != null) setSubs(k, b.getAttribute("data-plto") === "1");
     else if ((k = b.getAttribute("data-plfold")) != null) { var s = read(); if (s.open[k]) delete s.open[k]; else s.open[k] = 1; jset(KEY, pack(s)); paintTree(); }
     else if ((k = b.getAttribute("data-plgo")) != null) goTo(k);
     else if ((k = b.getAttribute("data-pldel")) != null) delItem(k);
@@ -852,7 +938,7 @@
   function onChange(e) {
     var t = e.target, k, s;
     if (t.hasAttribute && t.hasAttribute("data-plimp")) { var fl = t.files && t.files[0]; t.value = ""; importTree(fl).then(function (m) { paintTree(); say(m); }); return; }
-    if ((k = t.getAttribute("data-plf")) != null) { s = read(); if (t.checked) delete s.off[k]; else s.off[k] = 1; write(s); paintTree(); applyFolder(k); }
+    if ((k = t.getAttribute("data-plf")) != null) { s = read(); if (t.checked) delete s.off[k]; else s.off[k] = 1; var top = t.checked ? showAbove(s, k) : ""; write(s); paintTree(); applyFolder(top || k); }
     else if ((k = t.getAttribute("data-pli")) != null) {
       /* ticking a layer in a folder that is not ticked ticks the folder too, or nothing would show */
       if (/^(ly|ds):/.test(k) && t.checked && (s = read(), !folderOn(s, t.getAttribute("data-plin") || ""))) { showChain(s, t.getAttribute("data-plin")); write(s); }
