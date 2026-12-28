@@ -18,7 +18,7 @@ import { ccsInText } from "./geo_cc.mjs";
 import { compileRelevance } from "./topics_lib.mjs";
 import { WW, PER_COUNTRY, worldStories, worldNews } from "./world_lib.mjs";
 import { dayTrail } from "./trail_day.mjs";
-import { breakingFirst, BRULES, BR_WORLD } from "./breaking_lib.mjs";
+import { breakingFirst, spreadBreaking, BRULES, BR_WORLD } from "./breaking_lib.mjs";
 import { loadPics, cachedPic } from "./news_pics.mjs";
 
 const IX = process.env.STORIES_IX || "data/live/news-index", OUT = process.env.STORIES_OUT || "data/live/stories";
@@ -84,6 +84,8 @@ for (const cc of [...want].sort()) {
   ix[cc] = [c.stories.length, b, c.threads.length];
   built.set(cc, c);
 }
+// a story breaking in one country leads the other countries' pages that carry the same reports (tools/breaking_lib.mjs)
+console.log(`stories: ${spreadBreaking(built)} stories marked breaking from another country's reports`);
 // connections: every headline in the window that names one of a thread's names, in any country, newest first
 const all = [], linkAt = new Map();
 for (const r of inWin) { if (linkAt.has(r.link)) continue; linkAt.set(r.link, all.length); all.push({ cc: r.ccs[0] || "", title: r.title, outlet: r.outlet, link: r.link, date: r.date, ms: Date.parse(r.date.slice(0, 16) + "Z"), thread: "" }); }
