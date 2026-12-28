@@ -10,6 +10,7 @@
 // never in the public repository. Logs carry counts and statuses only: never keys, station positions or ship identities.
 import { getStore } from "@netlify/blobs";
 import { isOwner } from "../../tools/owner.mjs";
+import { ownerStep } from "../../tools/stepup.mjs";
 import { LIMITS, StationError, credentials, authStation, sameSecret, emptyLive, ingest, health, exportFeatures, command, listStations } from "../../tools/ais_stations.mjs";
 
 const json = (o, status = 200, h = {}) => Response.json(o, { status, headers: { "cache-control": "no-store", ...h } });
@@ -107,7 +108,7 @@ export default async (req) => {
       return json({ id: st.id, label: st.label, area: st.area, health: h });
     }
     kind = "owner";
-    const u = await whoFor(req);
+    const u = await ownerStep(req, await whoFor(req));
     if (!u || !u.id || !isOwner(u, ownersCsv())) return notFound();
     if (req.method === "GET") return json(await listStations(store, clock()));
     if (req.method !== "POST") return json({ error: "method not allowed" }, 405);

@@ -4,7 +4,8 @@
 //   /locked/<branch>/<file>   a locked job's output on a live-* branch, fetched from GitHub and opened with the owner key
 //   the locked app files      (LOCKED_ASSETS) passed through for the owner only; a sealed app file is opened the same way
 // Identity itself checks the token (signature and expiry); only what it returns is trusted, never the token's own claims.
-import { isOwner } from "../../tools/owner.mjs";
+import { HELD, isOwner } from "../../tools/owner.mjs";
+import { ownerStep, stepKey } from "../../tools/stepup.mjs";
 import { lockedLive, lockedAsset, featureOf, grantsOf } from "../../tools/locked.mjs";
 import { loadTierKey, openForTier, isSealed } from "../../tools/tier_open.mjs";
 
@@ -19,14 +20,15 @@ export async function accessOf(req) {
   const bearer = /^Bearer\s+(\S+)$/.exec(req.headers.get("authorization") || "");
   const tok = bearer ? bearer[1] : m ? decodeURIComponent(m[1]) : null;
   if (!tok) return none;
-  const hit = seen.get(tok);
+  const kept = tok + stepKey(req);
+  const hit = seen.get(kept);
   if (hit && hit.until > Date.now()) return hit.v;
   const r = await fetch(new URL("/.netlify/identity/user", req.url), { headers: { authorization: "Bearer " + tok } }).catch(() => null);
-  const u = r && r.ok ? await r.json().catch(() => null) : null;
+  const u = await ownerStep(req, r && r.ok ? await r.json().catch(() => null) : null);
   const owner = isOwner(u, Netlify.env.get("OSAP_OWNERS"));
-  const v = u ? { owner, grants: owner ? new Set() : grantsOf(u, Netlify.env.get("OSAP_LOCKED_GRANTS")), id: u.id || null } : none;
+  const v = u ? { owner, grants: owner || u[HELD] ? new Set() : grantsOf(u, Netlify.env.get("OSAP_LOCKED_GRANTS")), id: u.id || null } : none;
   if (seen.size > 200) seen.clear();
-  seen.set(tok, { until: Date.now() + 60000, v });
+  seen.set(kept, { until: Date.now() + 60000, v });
   return v;
 }
 export async function ownerOf(req) { return (await accessOf(req)).owner; }

@@ -8,6 +8,7 @@
 // Starting a job needs OSAP_GH_DISPATCH_TOKEN (a fine-grained GitHub token for this repository, Actions read and write); without
 // it the answer says so (503). Logs carry the command and the status only: never places, times or scene ids.
 import { isOwner } from "../../tools/owner.mjs";
+import { ownerStep } from "../../tools/stepup.mjs";
 import { checkRequest, RequestError } from "../../tools/satpass_req.mjs";
 
 const REPO = "01shane89-jpg/AXIOM-APSAP", WF = "satpass-request.yml", GH = "https://api.github.com/repos/" + REPO + "/actions/workflows/" + WF;
@@ -35,7 +36,7 @@ export function stateOf(run) {
 }
 
 export default async (req) => {
-  const u = await whoFor(req);
+  const u = await ownerStep(req, await whoFor(req));
   if (!u || !u.id || !isOwner(u, ownersCsv())) return json({ error: "Not found." }, 404);
   const tok = tokenFor();
   let cmd = req.method;

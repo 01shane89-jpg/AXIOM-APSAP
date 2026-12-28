@@ -13,6 +13,7 @@ import { admin } from "@netlify/identity";
 import { getStore } from "@netlify/blobs";
 import { tierOfRoles } from "../../tools/tiers.mjs";
 import { earlyAccess, planOf } from "../../tools/owner.mjs";
+import { ownerStep } from "../../tools/stepup.mjs";
 import {
   SupportError, LOOKUPS_PER_DAY, staffRole, authorize, cleanLookupEmail, cleanReason, lookupRow, stateOf, nextMeta,
   auditRecord, auditKey, opKey, dayKey, visibleLog,
@@ -52,7 +53,7 @@ export default async (req) => {
   const auth = req.headers.get("authorization");
   if (!auth || !/^Bearer\s+\S+$/.test(auth)) return json({ error: "Sign in first." }, 401);
   const r = await fetch(new URL("/.netlify/identity/user", req.url), { headers: { authorization: auth } }).catch(() => null);
-  const me = r && r.ok ? await r.json().catch(() => null) : null;
+  const me = await ownerStep(req, r && r.ok ? await r.json().catch(() => null) : null);
   if (!me || !me.id) return json({ error: "Sign in first." }, 401);
   const owners = env("OSAP_OWNERS"), role = staffRole(me, owners);
   if (!role) return json({ error: "Staff only." }, 403);

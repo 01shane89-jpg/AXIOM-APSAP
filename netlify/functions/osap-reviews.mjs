@@ -9,6 +9,7 @@
 // Records are in the Netlify Blobs store "osap-reviews". The words are never logged.
 import { getStore } from "@netlify/blobs";
 import { isOwner } from "../../tools/owner.mjs";
+import { ownerStep } from "../../tools/stepup.mjs";
 import { readPublic, getMine, mineOf, saveReview, listAll, ownerRow, setStatus, removeReview, reviewId } from "../../tools/reviews.mjs";
 
 const json = (o, status = 200) => Response.json(o, { status, headers: { "cache-control": "no-store" } });
@@ -24,7 +25,7 @@ async function who(req) {
 }
 
 export default async (req) => {
-  const me = await who(req), store = storeFor();
+  const me = await ownerStep(req, await who(req)), store = storeFor();
   const owner = !!me && isOwner(me, Netlify.env.get("OSAP_OWNERS"));
   try {
     if (req.method === "GET") {
