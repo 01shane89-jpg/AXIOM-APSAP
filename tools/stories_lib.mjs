@@ -119,9 +119,26 @@ export function group(items) {
 // One pass only: a joined group's words are never compared again, so joining cannot run on from story to story. Checked on
 // 14 Nov 2026 against 26 large countries' top stories: the FAA ground stop went from 6 foreign outlets to 47 with 11 American.
 export const EVENT_SIM = 0.25, EVENT_WORDS = 3, EVENT_HOURS = 12, EVENT_RARE = 0.02;
+//
+// The test sits on an edge for a big story: its own headlines make its words common, so "bill" was rare at 02:00Z on 28 Dec 2026
+// and not at 02:30Z, and "Trump won't sign the chip bill" left and rejoined the story it reversed from one refresh to the next.
+// opt.prev (link -> story in the replay before, steadyEvents) gives those groups back their story: a group of KEEP_REPORTS or more
+// reports the last replay had in one story stays in it while its words still match the rest of that story (the words in a
+// tenth of its other headlines) by at least KEEP_SIM (cosine). It is compared with the story and not with one other group, so a
+// single headline about two events cannot chain them together, and its own words never vouch for it.
+export const KEEP_SIM = 0.3, KEEP_REPORTS = 3;
 export function joinEvents(groups, opt = {}) {
+  const prev = opt.prev || null;
+  // the story that held most of a group's reports in the replay before (KEEP_REPORTS or more of them), or null
+  const was = (g) => {
+    if (!prev) return null;
+    const c = new Map(); let n = 0;
+    for (const i of g.items) { const s = prev.get(i.link); if (s != null) { c.set(s, (c.get(s) || 0) + 1); n++; } }
+    for (const [s, k] of c) if (k * 2 > n && k >= KEEP_REPORTS) return s;
+    return null;
+  };
   const sim = opt.sim || EVENT_SIM, need = opt.words || EVENT_WORDS, gap = (opt.hours || EVENT_HOURS) * 36e5;
-  const G = groups.map((g) => { const t = g.items.map((i) => i.ms).filter(Number.isFinite); return { g, t0: Math.min(...t), t1: Math.max(...t) }; });
+  const G = groups.map((g) => { const t = g.items.map((i) => i.ms).filter(Number.isFinite); return { g, p: was(g), t0: Math.min(...t), t1: Math.max(...t) }; });
   const N = G.length, df = new Map();
   G.forEach(({ g }) => g.w.forEach((x) => df.set(x, (df.get(x) || 0) + 1)));
   const cut = Math.max(3, N * EVENT_RARE), idf = (x) => Math.log((N + 1) / (df.get(x) || 1));
@@ -141,6 +158,28 @@ export function joinEvents(groups, opt = {}) {
       if (sh / (norm[i] * norm[j]) >= sim) up[root(j)] = root(i);
     }
   });
+  if (prev) {
+    const back = new Map();
+    G.forEach(({ p }, k) => { if (p != null) { if (!back.has(p)) back.set(p, []); back.get(p).push(k); } });
+    // how many headlines use each word, and the words in at least `share` of n headlines
+    const count = (items) => { const c = new Map(); for (const i of items) for (const x of new Set(words(i.title))) c.set(x, (c.get(x) || 0) + 1); return c; };
+    const size = (w) => { let s = 0; w.forEach((x) => { s += idf(x) ** 2; }); return Math.sqrt(s) || 1; };
+    for (const l of back.values()) {
+      if (l.length < 2) continue;
+      const all = new Map(), own = l.map((k) => count(G[k].g.items)), N1 = l.reduce((n, k) => n + G[k].g.items.length, 0);
+      own.forEach((c) => c.forEach((n, x) => all.set(x, (all.get(x) || 0) + n)));
+      let first = -1;
+      l.forEach((k, q) => {
+        // the rest of the story, without this group: its own words must not vouch for it
+        const n = G[k].g.items.length, rest = new Set(), w = new Set();
+        all.forEach((c, x) => { if (c - (own[q].get(x) || 0) >= Math.max(2, (N1 - n) * 0.1)) rest.add(x); });
+        own[q].forEach((c, x) => { if (c >= n * 0.2) w.add(x); });
+        let sh = 0; w.forEach((x) => { if (rest.has(x)) sh += idf(x) ** 2; });
+        if (sh / (size(rest) * size(w)) < (opt.keep || KEEP_SIM)) return;
+        if (first < 0) first = k; else up[root(k)] = root(first);
+      });
+    }
+  }
   const by = new Map();
   G.forEach(({ g }, k) => {
     const r = root(k);
@@ -152,6 +191,27 @@ export function joinEvents(groups, opt = {}) {
   const out = [...by.values()];
   out.forEach((m) => m.items.sort((x, y) => x.ms - y.ms));
   return out;
+}
+
+// The country's stories at `end`, steady from one refresh to the next: the grouping is replayed from the pool at the last
+// STEADY_STEPS even hours (UTC, so refreshes minutes apart replay the same moments), each replay keeping together what the one
+// before it joined. Nothing is saved between builds: the same pool and the same end always give the same stories.
+// rows: reports with ms, oldest first, reaching STEADY_STEPS * STEADY_HOURS further back than the window; groups: group() of the
+// window itself. Replayed on 28 Dec 2026, 00:00Z to 04:00Z: the chip bill's reversal stayed in its story at every half hour (88 to
+// 95 outlets), where one pass moved it between stories of 15 and 78. It does not stop every change of shape: stories of 20+ outlets
+// that changed between two half hours went from 5.4% to 4.5% on 28 Dec, 8.8% to 8.7% on 26 Dec and 9.6% to 10.3% on 23 Dec. A KEEP_SIM
+// of 0.25 changed less but kept the Pope's Christmas message in the Ukraine truce story.
+export const STEADY_STEPS = 6, STEADY_HOURS = 2;
+export function steadyEvents(rows, groups, end, hours = HOURS, opt = {}) {
+  const step = STEADY_HOURS * 36e5, last = Math.floor((end - 1) / step) * step;
+  let prev = null;
+  for (let i = STEADY_STEPS - 1; i >= 0; i--) {
+    const t = last - i * step;
+    const J = joinEvents(group(rows.filter((r) => r.ms >= t - hours * 36e5 && r.ms <= t)), { ...opt, prev });
+    prev = new Map();
+    J.forEach((g, n) => g.items.forEach((r) => prev.set(r.link, n)));
+  }
+  return joinEvents(groups, { ...opt, prev });
 }
 
 const sha = (s) => crypto.createHash("sha256").update(s).digest("hex");
@@ -200,8 +260,16 @@ export function buildCountry(cc, reps, book, named, opt = {}) {
   const stateRead = stateRows.filter((r) => /g/.test(r.flags));
   const active = { state: stateRead.length >= ACTIVE_STATE, home: homeRows.length >= ACTIVE_HOME };
   const stateSide = silentSide(stateRows), homeSide = silentSide(homeRows);
+  // the window's reports and those just before it, for the replays (steadyEvents)
+  const early = from - STEADY_STEPS * STEADY_HOURS * 36e5, seenOld = new Set(), old = [];
+  for (const r of reps) {
+    const t = ms(r.date);
+    if (!(t >= early && t < from) || !r.link || !r.title || seenLink.has(r.link) || seenOld.has(r.link)) continue;
+    seenOld.add(r.link); old.push({ link: r.link, title: r.title, ms: t });
+  }
+  old.sort((a, b) => a.ms - b.ms);
   const out = [], groups = group(R);
-  for (const g of joinEvents(groups)) {
+  for (const g of steadyEvents(old.concat(R), groups, end, opt.hours || HOURS)) {
     const by = new Map();
     for (const r of g.items) if (!by.has(r.outlet)) by.set(r.outlet, r);
     const src = [...by.values()];

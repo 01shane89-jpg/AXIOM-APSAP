@@ -8,6 +8,8 @@ tests/bundle_merge.test.mjs
 tests/news_index_resort.test.mjs
 # every language a news feed is tagged with has an English name on the page, not a code ("fr report from ...")
 tests/lang_names.test.mjs
+# state media of one government never confirm each other: flash alerts, separate voices, World order; planted cases
+tests/statevoice.test.mjs
 # the area each US weather warning covers (tools/warn_areas.mjs)
 tests/warn_areas.test.mjs
 # Japan's and Taiwan's weather warnings and the areas they cover (tools/warn_coded.mjs)
@@ -21,5 +23,5 @@ tests/warn_sachet.test.mjs
 # the WHO disease outbreak job asks for the fields it uses, not whole notices (WHO's server fails on those)
 tests/who_outbreaks.test.mjs
 tests/since.test.mjs
-# state media of one government never confirm each other: flash alerts, separate voices, World order; planted cases
-tests/statevoice.test.mjs
+# count jumps: an official daily count well above its own recent normal (tools/count_jump_lib.mjs), replayed on 87 real days
+tests/count_jump.test.mjs
