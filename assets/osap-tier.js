@@ -661,6 +661,7 @@
     return "op-" + Array.prototype.map.call(b, function (x) { return ("0" + x.toString(16)).slice(-2); }).join("");
   }
   var STAFF = { owner: "Owner", support: "Support" };
+  var SUPCMD = { lookup: "Look up", confirm: "Confirm email", reset: "Password reset email", comp: "Give free plan", uncomp: "End free plan", staff: "Support access" };
 
   /* ---------- QA note (staff testers; tools/qa_notes.mjs decides who, netlify/functions/osap-qa.mjs saves) ----------
      owner 2026-12-06: testers leave a note on any feature as they check it. The note keeps where the tester was (the screen,
@@ -907,25 +908,29 @@
     if (a) {
       var row = function (k, v) { return "<tr><th>" + k + "</th><td>" + v + "</td></tr>"; };
       var sub = a.subscription ? esc(name(a.subscription.tier || "free")) + ", " + esc(String(a.subscription.status || "unknown").replace(/_/g, " ")) + " (changed " + fmt(a.subscription.changed) + ")" : "none";
+      var staffT = !!a.staff && !(own && a.staff === "support"), canAct = a.staff !== "owner" && !(staffT && !own);
       var comp = a.comp ? esc(name(a.comp.tier)) + (a.comp.until ? " until " + fmt(a.comp.until) : ", no end") + " (by " + esc(a.comp.byRole || "?") + ")" : "none";
-      h += '<div class="trusers"><table><tbody>' + row("Email", esc(a.email) + (a.staff ? " <i>" + esc(STAFF[a.staff] || a.staff) + "</i>" : "")) +
-        row("Plan", esc(name(a.plan)) + " <span class=\"obs\">from: " + esc(a.planFrom) + "</span>") + row("Paid subscription", sub) + row("Comp", comp) +
+      /* first, the question a support mail is usually about; a free plan does not answer it (a reviewer's account was given one, stayed
+         unconfirmed and could not get in for four days, Dec 2026) */
+      h += '<p class="trsup ' + (a.confirmed ? "ok" : "no") + '" role="status">' + (a.confirmed ? "<b>This account can sign in.</b> Its email is confirmed. If they still can\u2019t get in, send a password reset email."
+        : "<b>This account can\u2019t sign in yet.</b> Its email isn\u2019t confirmed." + (canAct ? " Use \u201cConfirm email\u201d below. A free plan doesn\u2019t change this." : "")) + "</p>";
+      h += '<div class="trusers trsupt"><table><tbody>' + row("Email", esc(a.email) + (a.staff ? " <i>" + esc(STAFF[a.staff] || a.staff) + "</i>" : "")) +
+        row("Plan", esc(name(a.plan)) + " <span class=\"obs\">from: " + esc(String(a.planFrom || "").replace(/\bcomp (mid|full)\b/, "free plan given")) + "</span>") + row("Paid subscription", sub) + row("Free plan given", comp) +
         row("Email confirmed", a.confirmed ? "yes, " + fmt(a.confirmedAt) : "<b>no</b>" + (a.confirmationSent ? " (confirmation sent " + fmt(a.confirmationSent) + ")" : "")) +
         row("Signs in with", esc(a.signIn)) + row("Last sign-in", fmtSignIn(a.lastSignIn)) + row("Last used", fmt(a.lastSeen)) +
         row("Reset email last sent", fmt(a.recoverySent)) + row("Joined", fmt(a.joined)) + "</tbody></table></div>";
-      var staffT = !!a.staff && !(own && a.staff === "support");
       if (a.staff === "owner") h += '<p class="obs">This is the owner\'s account. Nothing can be changed here.</p>';
       else if (staffT && !own) h += '<p class="obs">This is a staff account. Ask the owner for changes.</p>';
       else {
         h += '<form data-tr-form="supact"><label>Why (goes in the audit log)<input name="reason" maxlength="300" autocomplete="off" required placeholder="e.g. user emailed support: no confirmation email"></label>' +
-          '<div class="trbtns">' + (a.confirmed ? "" : '<button type="submit" class="refresh" data-sup="confirm"' + dis + ">Confirm email by hand</button>") +
+          '<div class="trbtns">' + (a.confirmed ? "" : '<button type="submit" class="refresh primary" data-sup="confirm"' + dis + ">Confirm email</button>") +
           '<button type="submit" class="refresh" data-sup="reset"' + dis + ">Send password reset email</button>" +
-          (a.comp && (own || a.comp.byRole !== "owner") ? '<button type="submit" class="refresh" data-sup="uncomp"' + dis + ">End comp</button>" : "") +
+          (a.comp && (own || a.comp.byRole !== "owner") ? '<button type="submit" class="refresh" data-sup="uncomp"' + dis + ">End free plan</button>" : "") +
           (own ? '<button type="submit" class="refresh" data-sup="staff"' + dis + ">" + (a.staff === "support" ? "Take support access" : "Give support access") + "</button>" : "") + "</div>" +
-          '<fieldset class="trcomp"><legend>Comp a plan</legend><label>Plan<select name="tier"><option value="full">Full</option><option value="mid">Mid</option></select></label>' +
+          '<fieldset class="trcomp"><legend>Give a free plan</legend><label>Plan<select name="tier"><option value="full">Full</option><option value="mid">Mid</option></select></label>' +
           '<label>Days (' + (own ? "1 to 731" : "1 to 30") + ')<input type="number" name="days" min="1" max="' + (own ? 731 : 30) + '" value="7"></label>' +
           (own ? '<label class="tpchk"><input type="checkbox" name="noend"> No end date</label>' : "") +
-          '<div class="trbtns"><button type="submit" class="refresh primary" data-sup="comp"' + dis + ">Give comp</button></div></fieldset></form>";
+          '<div class="trbtns"><button type="submit" class="refresh" data-sup="comp"' + dis + ">Give free plan</button></div></fieldset></form>";
       }
     }
     if (S.log) {
@@ -936,7 +941,7 @@
       if (!shown.length) h += '<p class="obs">Nothing yet.</p>';
       else h += '<div class="trusers"><table><thead><tr><th>When (Z)</th><th>Who</th><th>What</th><th>Account</th><th>Why</th><th>Result</th></tr></thead><tbody>' +
         shown.map(function (r) {
-          return "<tr><td>" + fmt(r.at) + "</td><td>" + esc((r.actor && r.actor.email) || "") + " <i>" + esc((r.actor && r.actor.role) || "") + "</i></td><td>" + esc(r.cmd) + (r.detail ? " (" + esc(r.detail) + ")" : "") +
+          return "<tr><td>" + fmt(r.at) + "</td><td>" + esc((r.actor && r.actor.email) || "") + " <i>" + esc((r.actor && r.actor.role) || "") + "</i></td><td>" + esc(SUPCMD[r.cmd] || r.cmd) + (r.detail ? " (" + esc(r.detail) + ")" : "") +
             "</td><td>" + esc((r.target && r.target.email) || "") + "</td><td>" + esc(r.reason || "") + "</td><td>" + esc(r.result || "") + "</td></tr>";
         }).join("") + "</tbody></table></div>";
     }
@@ -951,14 +956,14 @@
     var body = { cmd: cmd, uid: a.uid, reason: f.reason.value, op: opId() };
     if (cmd === "comp") { body.tier = f.tier.value; body.days = f.noend && f.noend.checked ? null : Number(f.days.value); }
     if (cmd === "staff") body.on = a.staff !== "support";
-    var ask = { confirm: "Confirm " + a.email + " by hand?", reset: "Send a password reset email to " + a.email + "?", uncomp: "End the comp on " + a.email + "?",
+    var ask = { confirm: "Confirm the email " + a.email + "? They can then sign in.", reset: "Send a password reset email to " + a.email + "?", uncomp: "End the free plan on " + a.email + "?",
       staff: (body.on ? "Give support access to " : "Take support access from ") + a.email + "?",
-      comp: "Comp " + a.email + " " + name(body.tier || "full") + (body.days == null ? " with no end date" : " for " + body.days + " days") + "?" }[cmd];
+      comp: "Give " + a.email + " " + name(body.tier || "full") + " free" + (body.days == null ? " with no end date" : " for " + body.days + " days") + "?" + (a.confirmed ? "" : " This won\u2019t let them sign in: their email still isn\u2019t confirmed.") }[cmd];
     if (ask && !W.confirm(ask)) return;
     UI.busy = true; say("Working…");
     adminApi(body).then(function (j) {
       UI.busy = false; S.acct = j.account; if (S.log) loadSupLog(true);
-      say({ confirm: "Email confirmed.", reset: "Reset email sent. Tell them to open it on the device they use OSAP on.", comp: "Comp given.", uncomp: "Comp ended.", staff: body.on ? "Support access given." : "Support access taken away." }[cmd] || "Done.");
+      say({ confirm: "Email confirmed. They can sign in now.", reset: "Reset email sent. Tell them to open it on the device they use OSAP on.", comp: "Free plan given." + (j.account && !j.account.confirmed ? " They still can\u2019t sign in: their email isn\u2019t confirmed." : ""), uncomp: "Free plan ended.", staff: body.on ? "Support access given." : "Support access taken away." }[cmd] || "Done.");
     }).catch(fail);
   }
   /* quiet: refresh an open log after an action without replacing the action's message */
@@ -1552,6 +1557,7 @@
       "#tierdlg .cbox{max-width:560px;margin:0 auto;background:var(--surface);color:var(--ink);border-radius:8px;padding:14px 18px 18px;font-size:13px;line-height:1.45;box-shadow:0 6px 24px rgba(0,0,0,.3)}" +
       "#tierdlg .chead{display:flex;align-items:center;gap:8px}#tierdlg .chead h2{margin:0;font-size:18px;flex:1}" +
       "#tierdlg .chead .x{font-size:26px;min-width:44px;min-height:44px;background:none;border:none;color:var(--ink);cursor:pointer}#tierdlg .obs{color:var(--muted)}" +
+      "#tierdlg .trsupt td{white-space:normal;overflow-wrap:anywhere}#tierdlg .trsup{margin:10px 0;padding:8px 10px;border:1px solid var(--line);border-left:4px solid #2e7d32;border-radius:6px}#tierdlg .trsup.no{border-left-color:#c62828}" +
       "#tierdlg .trbtns{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 2px}#tierdlg .trbtns>*{min-height:40px}" +
       "#tierdlg .trmsg{background:var(--surface2);border-left:3px solid #1c7ed6;padding:6px 10px;margin:8px 0}" +
       "#tierdlg .trplans{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin:10px 0}" +
