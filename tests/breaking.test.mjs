@@ -1,8 +1,8 @@
-// Breaking stories (tools/breaking_lib.mjs, rules breaking-v1): a story many outlets have only just started to report leads World and
+// Breaking stories (tools/breaking_lib.mjs, rules breaking-v2): a story many outlets have only just started to report leads World and
 // its country's page, whatever older stories have gathered over three days (owner 2026-12-28, the US strike on Havana).
 // Planted cases, no network. Run from the repo root: node tests/breaking.test.mjs
 import assert from "node:assert/strict";
-import { breaking, newLead, breakingFirst, live, BR_MIN } from "../tools/breaking_lib.mjs";
+import { breaking, newLead, breakingFirst, burstWithin, live, BR_MIN } from "../tools/breaking_lib.mjs";
 import { buildCountry } from "../tools/stories_lib.mjs";
 import { worldStories } from "../tools/world_lib.mjs";
 
@@ -14,7 +14,13 @@ const now = breaking(many(20, 5, "US launches strike on Havana"), END);
 assert.equal(now.n, 20, "20 outlets in the last half hour and none before: breaking");
 assert.equal(now.d0, iso(END - 24 * 6e4), "it says when the first of them came");
 assert.equal(breaking(many(BR_MIN - 1, 5, "US launches strike on Havana"), END), null, "a few outlets are not enough");
-assert.equal(breaking([...many(20, 5, "Talks go on"), ...many(15, 6 * 60, "Talks go on")], END), null, "a story that has been big all day is not breaking");
+assert.equal(breaking([5, 180, 360, 540, 720, 900, 1080, 1260, 1440, 1620, 1800].flatMap((m) => many(m === 5 ? 20 : 15, m, "Talks go on")), END), null, "a story that has been big all day is not breaking");
+// the burst becomes "the busiest 3 hours before" once it is 3 hours old (the real strike at 10:50Z): it must keep its mark for 6 hours
+const aged = [...many(50, 200, "US strikes Havana"), ...many(40, 30, "US strikes Havana")];
+assert.ok(breaking(aged, END), "3.5 hours after its burst, with 40 outlets still reporting, it is still breaking");
+assert.equal(breaking([...many(50, 9.5 * 60, "US strikes Havana"), ...many(20, 30, "US strikes Havana")], END), null, "9 hours after, it is not");
+assert.equal(breaking([...many(50, 200, "US strikes Havana"), ...many(5, 30, "US strikes Havana")], END), null, "nor when outlets have stopped reporting it");
+assert.ok(burstWithin(aged, END, 24) && !burstWithin(many(20, 28 * 60, "x"), END, 24), "World remembers a burst for a day");
 assert.ok(breaking([...many(40, 5, "US strikes Havana"), ...many(15, 6 * 60, "US may strike Havana")], END), "but one that suddenly spreads much faster is");
 assert.equal(breaking(many(20, 5, "Strike", { kind: "state", occ: "ru" }), END), null, "state media of one government count once, so they cannot make a story breaking on their own");
 assert.equal(breaking(many(20, 5, "Ebola toll rises", { about: false }), END), null, "a story filed under a country its headlines do not name is not breaking there");
@@ -30,6 +36,9 @@ const split = [M("de", "de", 19, ["building", "collapses", "germany"], "2026-12-
 assert.deepEqual(breakingFirst(split, (x) => x.br).lead.map((x) => x.id), ["cu1", "de"], "one country's event still split in two stories leads once, sized by both");
 split[2].br.d0 = "2026-12-28T05:00";
 assert.equal(breakingFirst(split, (x) => x.br).lead.length, 3, "two shared words alone, hours apart, are two events");
+split.push(M("cu3", "cu", 13, ["kremlin", "aggression", "unprovoked"], "2026-12-28T07:46"));
+assert.deepEqual(breakingFirst(split, (x) => x.br, 3, true).lead.map((x) => x.id), ["de", "cu1"], "on World a country takes one place, so reactions to an event do not fill the top");
+assert.equal(breakingFirst(split, (x) => x.br, 3).lead.length, 3, "its own page still leads with each");
 assert.equal(live({ br: { n: 20, at: "2026-12-28T07:40" } }, END + 4 * 36e5), null, "a mark hours old no longer counts");
 
 // the Havana case, planted: three days of "may strike" from 60 outlets, the strike from 20 outlets abroad, 20 headlines by outlets at home
@@ -48,4 +57,8 @@ assert.match(w.stories[0].t, /precision strike/, "it leads World too");
 assert.ok(w.stories[0].br && w.stories.slice(1).every((s) => !s.br), "World marks only the story that leads");
 const later = worldStories(new Map([["cu", c]]), { end: END + 5 * 36e5 });
 assert.ok(later.stories.every((s) => !s.br), "read five hours later nothing is breaking");
+// ten hours on, with still no outlet at home on it: no longer breaking, a blindspot on the country's page, and still on World
+const c10 = buildCountry("cu", reps, book, (t) => (/cuba|havana/i.test(t) ? ["cu"] : []), { end: END + 10 * 36e5 }), s10 = c10.stories.find((s) => /precision strike/.test(s.t));
+assert.ok(s10 && s10.b === "outside-only" && !s10.br && s10.wk, "marked not covered at home");
+assert.ok(worldStories(new Map([["cu", c10]]), { end: END + 10 * 36e5 }).stories.some((s) => /precision strike/.test(s.t)), "but World keeps it");
 console.log("breaking: all checks passed");
