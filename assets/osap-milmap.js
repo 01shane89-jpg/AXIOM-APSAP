@@ -4,8 +4,8 @@
    weekly by tools/refresh_milref.mjs from Wikidata, CC0): air bases, naval bases, depots, headquarters, barracks and ranges
    recorded for the country, with a position where Wikidata gives one. Read only when the switch is turned on.
    Every site is a source claim: what Wikidata's editors record, not checked by OSAP or an analyst, and the list is not complete.
-   Symbols are the MIL-STD-2525D / APP-6 installation symbols of the conflict tabs' military sites, in the unknown frame (yellow),
-   or the frame of the side the user marked for this country on their device (Country sides). Each popup keeps the Wikidata link,
+   Icons are those of the conflict tabs' military sites, with an edge in the color
+   of the side the user marked for this country on their device (Country sides). Each popup keeps the Wikidata link,
    licence, position with MGRS and the record's SHA-256 fingerprint. Nothing here changes a record.
    window.OSAP_MILMAP {set, state, kind}. */
 (function () {
@@ -28,7 +28,7 @@
   function fileOf(c) { c = String(c || "").toLowerCase(); if (c === "oki") c = "jp"; return /^[a-z]{2}$/.test(c) ? "data/live/milref/" + c + ".json" : ""; }
   function wdUrl(q) { return /^Q\d+$/.test(String(q || "")) ? "https://www.wikidata.org/wiki/" + q : ""; }
   function kindOf(s) { return ONE[s.k] ? s.k : "base"; }
-  /* the frame follows the side the user marked for this country (Country sides); unknown when nothing is marked */
+  /* the icon's edge follows the side the user marked for this country (Country sides); plain when nothing is marked */
   function symKey(k) { var c = String(cc()).toLowerCase() === "oki" ? "jp" : cc(); return W.OSAP_SIDES ? W.OSAP_SIDES.symKey(k, c) : k; }
   function haveSym() { return !!(W.OSAP_SYM && W.OSAP_SYM.mark && W.OSAP_SYM.d.milbase); }
   function sites() { var f = S.file; return (f && f.wd && f.wd.inst) || []; }
@@ -69,7 +69,7 @@
       "<h3>" + esc(s.n || ONE[k]) + "</h3>" + (rows ? "<dl>" + rows + "</dl>" : "") +
       '<p class="obs"><span class="mmtag" title="What the source publishes, not checked by OSAP or an analyst">Source claim</span> ' +
       "As Wikidata's editors record it; not verified, and the list is not complete.</p>" +
-      (side ? '<p class="obs">Frame: you marked this country ' + esc(sd.name(side).toLowerCase()) + " (Country sides). Your judgment on this device, not the source's.</p>" : "") +
+      (side ? '<p class="obs">Icon edge: you marked this country ' + esc(sd.name(side).toLowerCase()) + " (Country sides). Your judgment on this device, not the source's.</p>" : "") +
       '<p class="obs">' + (u ? '<a href="' + esc(u) + '" target="_blank" rel="noopener noreferrer">Wikidata record</a> · ' : "") + "Wikidata (CC0)" +
       "<br>" + esc((+s.la).toFixed(4) + ", " + (+s.lo).toFixed(4)) + (W.MGRS_OF ? " · MGRS " + esc(W.MGRS_OF(+s.la, +s.lo)) : "") + ", as the source gives it" +
       (s.fp ? '<br>Fingerprint <code class="fp" title="SHA-256 fingerprint of this record: ' + esc(s.fp) + '">' + esc(String(s.fp).slice(0, 16)) + "…</code>" : "") +
@@ -121,7 +121,7 @@
       '<label class="mlrow"><input type="checkbox" data-mm="on"><span><b>Military installations</b><i>Air and naval bases, depots, headquarters, barracks and ranges recorded in Wikidata for this country. Source claims, not verified; absence means nothing</i></span></label>' +
       "<div data-mmkinds></div>" +
       '<p class="mlkey pwr-m" data-mmmsg aria-live="polite" hidden></p>' +
-      '<p class="mlkey pwr-m">Wikidata (CC0). Map symbols in the unknown frame (yellow), or the side you marked for this country.</p>';
+      '<p class="mlkey pwr-m">Wikidata (CC0). The edge of an icon is colored only if you marked a side for this country.</p>';
   }
   function paint() {
     if (!sec) return;
@@ -140,7 +140,7 @@
       h += haveSym() ? '<div class="lg msyml">' + W.OSAP_SYM.sw(key) + "<div>" + esc(lbl) + "</div></div>"
         : '<div class="lg"><span class="sw" style="background:#e6b800;border-radius:50%;width:10px;height:10px;border:1.5px solid #fff"></span><div>' + esc(lbl) + "</div></div>";
     });
-    h += '<div class="lg"><div><span class="d">Recorded in Wikidata; a source claim, not verified. Yellow = unknown frame.</span></div></div>';
+    h += '<div class="lg"><div><span class="d">Recorded in Wikidata; a source claim, not verified.</span></div></div>';
     W.OSAP_LEGEND.set("milinst", h);
   }
   function set(on) {

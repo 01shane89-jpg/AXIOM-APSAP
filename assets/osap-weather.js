@@ -2047,13 +2047,13 @@
     { k: "fhist", name: "Flood history", grp: "Flooding", mirror: "hist", note: "How often each spot was under water, 1984 to 2021 (JRC Global Surface Water).", lic: "EC JRC / Google, CC BY 4.0",
       legend: function () { return '<span class="wxramp" style="background:linear-gradient(90deg,rgba(149,109,235,.2),rgba(115,80,235,.6),rgba(80,50,235,.75))"></span><span class="wxrl"><span>rarely wet</span><span>often wet</span></span>'; } },
     { k: "tc", name: "Tropical cyclones", grp: "Storms", note: "Tracks and forecast cones: JMA and JTWC (from the app's 15-minute snapshot), NOAA NHC, CPHC and JTWC (nowCOAST), and GDACS storm alerts worldwide.", op: 0.85,
-      lic: "JMA, JTWC, NOAA nowCOAST (public domain), GDACS", legend: function () { return (W.OSAP_SYM ? W.OSAP_SYM.sw("a_hydromet", "#c62828") + " storm now (NATO weather-event symbol) " : "") +
+      lic: "JMA, JTWC, NOAA nowCOAST (public domain), GDACS", legend: function () { return (W.OSAP_SYM ? W.OSAP_SYM.sw("a_hydromet", "#c62828") + " storm now " : "") +
         cats([["#c62828", "JMA"], ["#6a1b9a", "JTWC"], ["#ef6c00", "GDACS"]]) + '<div class="wxl">Solid: track so far. Dashed: forecast. Shaded: uncertainty cone.</div>' +
         '<div class="wxl">Dots: forecast wind</div><div class="stkey">' + STORM_CAT.map(function (c, i) { var lo = i ? STORM_CAT[i - 1][0] : 0;
           return '<span title="' + (i ? lo + " kt or more" : "under 34 kt") + '"><i style="background:' + c[2] + '"></i>' + esc(c[1].replace("category ", "cat ")) + "</span>"; }).join("") + "</div>"; },
       make: function (op) { return stormLayer(op); } },
     { k: "warn", name: "Weather warnings", grp: "Warnings", note: "Mapped warnings and alerts: GDACS (worldwide), Pacific Disaster Center hazards for the open country, and U.S. National Weather Service warning areas. Warnings without a map position are listed in the Weather view.", op: 0.8,
-      lic: "GDACS; PDC DisasterAWARE; NOAA NWS (public domain)", legend: function () { return (W.OSAP_SYM ? "NATO event symbols (flood, storm, quake, fire…); the dot is the level: " : "") + cats([["#c62828", "red or warning"], ["#ef6c00", "orange or watch"], ["#2e7d32", "green or advisory"]]); },
+      lic: "GDACS; PDC DisasterAWARE; NOAA NWS (public domain)", legend: function () { return (W.OSAP_SYM ? "Event icons (flood, storm, quake, fire…); the dot is the level: " : "") + cats([["#c62828", "red or warning"], ["#ef6c00", "orange or watch"], ["#2e7d32", "green or advisory"]]); },
       make: function (op) { return warnLayer(op); } }
   ];
   var LBYK = {}; LAY.forEach(function (l) { LBYK[l.k] = l; });
@@ -2394,7 +2394,7 @@
     });
     return g;
   }
-  /* storms and warnings are drawn with NATO (2525D) event symbols, the agency's or alert level's colour as the dot */
+  /* storms and warnings are drawn with event icons, the agency's or alert level's colour as the dot */
   var GTYPE = { TC: "a_hydromet", FL: "a_flood", DR: "a_drought", EQ: "a_quake", VO: "a_volcano", WF: "a_wildfire", TS: "a_tsunami" };
   function wxMark(ll, k, col, sc, st, op) {
     var S = W.OSAP_SYM; if (!S || !S.mark) return L.circleMarker(ll, st);
