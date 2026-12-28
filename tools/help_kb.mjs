@@ -230,7 +230,7 @@ export const KB = {
    "title": "Watches and alerts: Alerts when OSAP is closed",
    "tier": "mid",
    "tools": [],
-   "text": "On a saved alert, tap Push to phone , then Allow notifications. Alerts then come from OSAP itself, with no other app. On iPhone and iPad, add OSAP to the Home Screen first (Safari, Share, Add to Home Screen) and open it from that icon. Tick Flash alerts only for reported attacks, deaths and hazards only, then press Send to OSAP. OSAP checks it within about a minute of new data arriving. Prefer the free ntfy app, or want both? Open Or use the free ntfy app in the same panel. The watch is kept in your account on OSAP's server, not in public. An alert is a notice about a report, not a finding."
+   "text": "On a saved alert, tap Push to phone , then Allow notifications. Alerts then come from OSAP itself, with no other app. On iPhone and iPad, add OSAP to the Home Screen first (Safari, Share, Add to Home Screen) and open it from that icon. Tick Flash alerts only for reported attacks, deaths and hazards only, then press Send to OSAP. OSAP checks it within about a minute of new data arriving. Some official bodies publish the same count every day. If your alert matches that daily report, OSAP tells you when the number is well above its usual level over the last 28 days. Today this covers the daily aircraft and ship count from Taiwan's defence ministry. Prefer the free ntfy app, or want both? Open Or use the free ntfy app in the same panel. The watch is kept in your account on OSAP's server, not in public. An alert is a notice about a report, not a finding."
   },
   {
    "id": "g:mywork:0",

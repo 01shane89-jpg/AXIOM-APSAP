@@ -13,6 +13,8 @@
 // Flash alerts (tools/flash_lib.mjs): a serious event carried by an official source or by two or more different sources is sent
 // first, marked FLASH, at ntfy's top priority. A watch set to "flash only" sends nothing else. A serious event sent while one
 // non-official source carried it gets one follow-up when more sources, or an official one, report it.
+// Count jumps (tools/count_jump_lib.mjs): when a watch matches an official body's daily count and today's number is well above that
+// series' recent normal, its alert says so and goes first, once per day of the series. Flash-only watches do not get it.
 // Since 2026-10-24 the job also runs after the fast lane (hazards, warnings), so those alerts no longer wait for the news lane.
 // A push is a notice about a report, never a finding: it carries the source, the report's status and "reported, not verified".
 // Report text is data; nothing in it is followed. Logs name watch ids and counts only, never report text.
@@ -30,6 +32,7 @@ import { readPaid, paidPath } from "./tier_read.mjs";
 import { restore } from "./paid_branch.mjs";
 import { isFlash, upgradeOf, wanted, lagMin, median } from "./flash_lib.mjs";
 import { findLedger, changes, remember, compose, ledgerAgeH, claimSilent, LEDGER_STALE_H, RULES as CWATCH } from "./claim_watch_lib.mjs";
+import { jumpFor, jumpLine, readDays, RULES as CJUMP } from "./count_jump_lib.mjs";
 
 const STATE = process.env.PUSH_STATE || ".push-state/state.json";
 const NTFY = (process.env.PUSH_NTFY || "https://ntfy.sh").replace(/\/$/, "");
@@ -189,6 +192,17 @@ function carriedBy(m) {
   const n = +m.ns || 1;
   return (m.off ? "Official source" + (n > 1 ? ` and ${n - 1} more` : "") : n > 1 ? `${n} different sources` : "One source so far");
 }
+/* an official daily count well above its recent normal: the comparison first, then the report as published */
+function jumpAlert(w, j) {
+  const m = j.m, url = /^https?:\/\//.test(m.url) ? m.url : "";
+  return {
+    title: one("Count jump · " + w.name, 120),
+    message: jumpLine(j) + "\n" + one(m.rt, 300) + "\n" + one([m.rsrc || m.src, "count for " + j.day].filter(Boolean).join(" · "), 200) +
+      `\nCompared with ${j.who}'s own counts on ${j.days} of the 28 days before. Its claim, not verified, and not a finding. Tap to open in OSAP.`,
+    click: link(m.k, w.cc), tags: ["chart_with_upwards_trend", "osap"], priority: 4,
+    actions: url ? [{ action: "view", label: "Source", url, clear: false }] : undefined,
+  };
+}
 function alertFor(w, m) {
   const sev = SEVN[m.sev || 1] || "", url = /^https?:\/\//.test(m.url) ? m.url : "", fl = isFlash(m);
   return {
@@ -220,6 +234,9 @@ let sentTotal = 0, noted = 0, failedSends = 0, held = 0, flashSent = 0, upSent =
 const lags = [], lagS = [];   // minutes (old log line) and seconds, first report to the moment ntfy took the alert
 // 1. what is new for each watch
 const jobs = [];
+// the earlier days of a count series are read once a run, however many watches match it
+const pastDays = {}, past = (s, day) => (pastDays[s.id + day] = pastDays[s.id + day] || readDays(s, day));
+let jumpSent = 0, jumpSeen = 0, jumpShort = 0;
 for (const w of list) {
   const ms = matches[w.id];
   const prev = state.watches[w.id];
@@ -240,14 +257,33 @@ for (const w of list) {
     if (!wanted(w, m)) continue;                         // a flash-only watch sends flash alerts only
     groups[m.gk] = 1; fresh.push(m);
   }
+  // a daily count that jumped: told once per day of the series, even when the plain report, or the event it joined, was already sent
+  const told = { ...((prev && prev.jump) || {}) }, cj = TEST || w.flash ? null : jumpFor(w.cc, ms, past);
+  let jump = null;
+  if (cj && !cj.judged) jumpShort++;
+  if (cj && cj.jumps.length) {
+    jumpSeen++;
+    if (first) told[cj.id] = cj.day;
+    else if (!(told[cj.id] >= cj.day) && now - msOf(cj.day) <= MAX_AGE_H * 36e5) {
+      jump = cj;
+      const i = fresh.findIndex((m) => m.gk === cj.m.gk); if (i >= 0) fresh.splice(i, 1);   // the jump alert carries that report
+    }
+  }
   // flash alerts first, then the newest
   fresh.sort((a, b) => (isFlash(b) ? 1 : 0) - (isFlash(a) ? 1 : 0) || (msOf(b.ts) || 0) - (msOf(a.ts) || 0));
   const todo = TEST ? ms.slice().sort((a, b) => (msOf(b.ts) || 0) - (msOf(a.ts) || 0)).slice(0, 1) : fresh.slice(0, PER_WATCH);
   if (first) noted++;
-  jobs.push({ w, ms, seen, sent, sm, first, fresh, todo, done: 0, ups: ups.slice(0, PER_WATCH), upDone: 0 });
+  jobs.push({ w, ms, seen, sent, sm, first, fresh, todo, told, jump, done: 0, ups: ups.slice(0, PER_WATCH), upDone: 0 });
 }
 // 2. sending in rounds, the newest alert of every watch first, so with many accounts no watch waits behind another's backlog.
 //    An alert the run's cap holds back is not marked seen, so the next run sends it.
+//    Count jumps go before the rounds; one that is held back or not taken is tried again on the next run.
+for (const j of jobs) {
+  if (!j.jump) continue;
+  if (sentTotal >= PER_RUN) { held++; continue; }
+  if (await send(j.w, jumpAlert(j.w, j.jump))) { sentTotal++; jumpSent++; j.told[j.jump.id] = j.jump.day; j.sent[j.jump.m.gk + ""] = now; }
+  else failedSends++;
+}
 for (let round = 0; round < PER_WATCH; round++) {
   for (const j of jobs) {
     const m = j.todo[round]; if (!m) continue;
@@ -287,9 +323,11 @@ for (const j of jobs) {
   const ks = Object.keys(seen); if (ks.length > KEEP_KEYS) ks.sort((a, b) => seen[a] - seen[b]).slice(0, ks.length - KEEP_KEYS).forEach((k) => delete seen[k]);
   Object.keys(sent).forEach((k) => { if (now - sent[k] > 4 * 864e5) delete sent[k]; });
   Object.keys(sm).forEach((k) => { if (!sent[k]) delete sm[k]; });
-  next.watches[w.id] = { seen, sent, sm, checked: now };
+  next.watches[w.id] = { seen, sent, sm, ...(Object.keys(j.told).length ? { jump: j.told } : {}), checked: now };
   console.log(`push: ${w.id} (${w.cc}${w.plan === "mid" ? ", mid" : ""}${w.flash ? ", flash only" : ""}): ${j.ms.length} matching, ${j.first ? "first check, noted only" : fresh.length + " new, " + j.done + " sent" + (more > 0 ? ", +" + more + " more" : "") + (j.upDone ? ", " + j.upDone + " follow-up" + (j.upDone === 1 ? "" : "s") : "")}`);
 }
+// one line whenever a watch matched a daily count (counts only), so a quiet series can be told from one with too few days on record
+if (jumpSeen || jumpShort) console.log(`push: count jumps (${CJUMP}): ${jumpSeen} watch(es) on a jump day, ${jumpSent} sent, ${jumpShort} not judged (too few days on record)`);
 // 2b. team claim watches: what changed around each pinned claim since the last look, one alert per claim, inside the same cap.
 //     The first look only notes the ledger. A country file that cannot be read keeps what was remembered (nothing is called gone).
 const ledgerFiles = {};

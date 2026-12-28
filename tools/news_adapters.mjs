@@ -32,3 +32,15 @@ export const ADAPTERS = {
       counts: { aircraft: air, adiz, ships, official, balloons, ...(zones.length ? { zones } : {}), ...(map ? { map } : {}) } };
   },
 };
+// The daily count series these readers make, for the count-jump alert (tools/count_jump_lib.mjs). `link` is the ministry's own
+// page, so another outlet's headline quoting the same numbers is never taken for the count itself; `read` gives the numbers back
+// from the headline the reader wrote. "Official ships" is not judged: the statement stops and starts listing them, so their
+// count drops to 0 and comes back without anything having changed at sea.
+export const COUNT_SERIES = [
+  { id: "mnd-pla", cc: "tw", who: "Taiwan's Ministry of National Defense", link: /^https:\/\/www\.mnd\.gov\.tw\/en\/news\/plaact\/\d+$/i,
+    measures: [{ key: "aircraft", one: "aircraft", many: "aircraft", times: 3, more: 15 }, { key: "ships", one: "navy ship", many: "navy ships", times: 1.5, more: 4 }],
+    read: (title) => {
+      const m = /^Taiwan MND: (\d+) PLA aircraft\b.*?, (\d+) PLAN ships?\b/.exec(String(title || ""));
+      return m ? { aircraft: +m[1], ships: +m[2] } : null;
+    } },
+];
