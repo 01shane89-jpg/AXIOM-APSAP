@@ -38,23 +38,25 @@ async function open(opts) {
   await p.waitForFunction(() => document.querySelector("#td-cover .cvlist > li.cvth"), null, { timeout: 30000 }).catch(() => {});
   const th = await readFile(join(root, "data/live/threads/ru.js"), "utf8").then((t) => { const w = {}; new Function("window", t)(w); return w.OSAP_THREADS.threads; }).catch(() => []);
   const top = await p.evaluate(() => [...document.querySelectorAll("#td-cover .cvlist > li")].map((li) => ({ t: li.querySelector(".cvt").textContent,
-    meta: li.querySelector(".cvmeta").textContent, bar: li.querySelectorAll(".cvbar i").length, tag: !!li.querySelector(".cvb") })));
+    meta: li.querySelector(".cvmeta").textContent, bar: li.querySelectorAll(".cvbar i").length, tag: !!li.querySelector(".cvb:not(.cvbrk)"), brk: !!li.querySelector(".cvbrk") })));
   const L = th.length ? th : want.stories.filter((s) => !s.b), first = L[0];
   ok(top.length === Math.min(10, L.length), `Most covered shows the first page (${top.length})`);
-  ok(top[0] && new RegExp("^" + first.n + " outlets").test(top[0].meta), `the top story shows its outlet count (${top[0] && top[0].meta.slice(0, 60)})`);
+  // stories breaking now (data/live/breaking.js) come first, whatever their total; the most covered one follows them unless it is one of them
+  const at = top.findIndex((x) => new RegExp("^" + first.n + " outlets").test(x.meta));
+  ok(at >= 0 && top.slice(0, at).every((x) => x.brk), `the most covered story shows its outlet count, below only stories breaking now (${at}: ${at >= 0 && top[at].meta.slice(0, 60)})`);
   ok(top.every((x) => x.bar > 0 && !x.tag), "every story has an ownership bar and no blindspot tag");
   await p.locator("#td-cover").scrollIntoViewIfNeeded();
   if (SHOTS) await p.locator("#td-cover").screenshot({ path: SHOTS + "/coverage-top.png" });
   // the blindspot checks need a blindspot in the stored file; live data can have none on a quiet day
   if (want.stories.some((s) => s.b)) {
     await p.click('#td-cover [data-cvview="blind"]');
-    const bl = await p.evaluate(() => [...document.querySelectorAll("#td-cover .cvlist > li")].map((li) => (li.querySelector(".cvb") || {}).textContent || ""));
+    const bl = await p.evaluate(() => [...document.querySelectorAll("#td-cover .cvlist > li")].map((li) => (li.querySelector(".cvb:not(.cvbrk)") || {}).textContent || ""));
     ok(bl.length > 0 && bl.every(Boolean), `Blindspots lists only blindspots (${bl.length})`);
     const kinds = await p.evaluate(() => [...document.querySelectorAll("#td-cover [data-cvb]")].map((b) => b.getAttribute("data-cvb")));
     ok(kinds.join() === ",state-only,state-silent,outside-only", "the three blindspot kinds can be picked");
     const k = want.stories.find((s) => s.b) && want.stories.find((s) => s.b).b;
     await p.click(`#td-cover [data-cvb="${k}"]`);
-    const only = await p.evaluate(() => [...new Set([...document.querySelectorAll("#td-cover .cvlist .cvb")].map((b) => b.textContent))]);
+    const only = await p.evaluate(() => [...new Set([...document.querySelectorAll("#td-cover .cvlist .cvb:not(.cvbrk)")].map((b) => b.textContent))]);
     ok(only.length === 1, `a kind filter keeps to that kind (${only})`);
     await p.click("#td-cover .cvsrc > summary");
     const src = await p.evaluate(() => [...document.querySelectorAll("#td-cover .cvsrc[open] li a")].map((a) => [a.href, a.target, a.rel]));

@@ -13,7 +13,7 @@ import crypto from "node:crypto";
 import { words, unent } from "./daily_lib.mjs";
 import { buildThreads } from "./threads_lib.mjs";
 import { voices } from "./voices_lib.mjs";
-import { breaking, newLead, core, breakingFirst, BR_LINKS } from "./breaking_lib.mjs";
+import { breaking, newLead, core, breakingFirst, burstWithin, BR_LINKS, BR_KEEP } from "./breaking_lib.mjs";
 
 export const SCHEMA = "osap-stories/1";
 export const HOURS = 72, MAX_STORIES = 40, MAX_BLIND = 15, MIN_BLIND = 3;
@@ -290,9 +290,11 @@ export function buildCountry(cc, reps, book, named, opt = {}) {
     // not carried it says nothing yet, so it is no blindspot until it has stopped breaking
     const br = b === "state-only" ? null : breaking(g.items, end);
     if (br) { b = undefined; if (!br.items.includes(lead)) lead = newLead(br.items); }
+    // no outlet at home, yet it burst in the last day under headlines that name the country: a real story here, so World keeps it
+    const wk = b === "outside-only" && burstWithin(g.items, end, BR_KEEP);
     const links = src.map((r) => r.link).sort();
     out.push({ id: sha(links.join("\n")).slice(0, 12), t: lead.title, u: lead.link, s: lead.outlet, d0: g.items[0].date, d: g.items[g.items.length - 1].date,
-      n: src.length, k, o, b, fp: sha(JSON.stringify(links)),
+      n: src.length, k, o, b, ...(wk ? { wk: 1 } : {}), fp: sha(JSON.stringify(links)),
       // n: outlets that reported it in the last 3 hours, d0: the earliest of those reports, at: when this was worked out, w: the
       // words most of them share, l: their links
       ...(br ? { br: { n: br.n, d0: br.d0, at: new Date(end).toISOString().slice(0, 16), w: core(br.items), l: br.items.map((r) => r.link).slice(-BR_LINKS) } } : {}),
