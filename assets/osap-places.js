@@ -566,7 +566,7 @@
     box.innerHTML = (dk ? "" : '<div class="chead"><h2 id="plc-h">My places</h2><button type="button" class="x" data-pl="close">Close</button></div>') +
       (dk ? '<p class="obs">Your folders of map layers, data sets, saved reports and map items. A folder\'s box turns everything in it on or off.</p>'
         : '<p class="obs">Everything you have saved to the map, in folders: points, routes, saved shapes and NAI/TAI areas, rulers, imported shapes, viewsheds, drop zones and flight plans. Tick a folder or an item to show or hide it on the map; use Move to file an item. Kept in this browser only, with the open workspace.</p>') +
-      '<div class="plbar"><button type="button" class="pri" data-pl="newf" data-fid="">New folder</button><button type="button" data-pladd="" title="Put map layers, data sets or saved reports in one of your folders">Add layers</button><button type="button" data-pl="all1" title="Tick every folder and item: everything you saved shows on the map">Show all</button><button type="button" data-pl="all0" title="Untick every item: nothing you saved shows on the map (nothing is deleted)">Hide all</button><input type="search" id="plc-q" placeholder="Find by name" aria-label="Find a place by name" value="' + esc(ui.q) + '"></div>' +
+      '<div class="plbar"><button type="button" class="pri" data-pl="newf" data-fid="">New folder</button><button type="button" data-pladd="" title="Put map layers, data sets or saved reports in one of your folders">Add layers</button><button type="button" data-pl="all1" title="Tick every folder and item: everything you saved shows on the map">Show all</button><button type="button" data-pl="all0" title="Untick every item: nothing you saved shows on the map (nothing is deleted)">Hide all</button>' + labBtn() + '<input type="search" id="plc-q" placeholder="Find by name" aria-label="Find a place by name" value="' + esc(ui.q) + '"></div>' +
       '<div class="pltree"></div>' +
       '<div class="plbar plio"><span class="obs">The whole tree:</span><button type="button" data-pl="xkml" title="Every folder and item as KML (Google Earth, ATAK, ArcGIS): nested folders, folder colours and what is shown">Export KML</button>' +
       '<button type="button" data-pl="xjson" title="The folders and which items sit where, as JSON. References only: no map data is copied">Export JSON</button>' +
@@ -752,6 +752,13 @@
     if (W.OSAP_TERRAIN_ANALYSIS && W.OSAP_TERRAIN_ANALYSIS.setOn) { W.OSAP_TERRAIN_ANALYSIS.setOn(id, v); return; }
     var a = arrOf(VKEY); a.forEach(function (x) { if (x && x.id === id) x.on = !!v; }); if (!jset(VKEY, a)) toast("Not saved: this browser's storage for OSAP is full."); changed();
   }
+  /* the names beside the items on the map, all at once: the same switch as Map overlays > Map display (assets/osap-display.js) */
+  function labBtn() {
+    /* osap-display.js loads after this file: hidden until it says it is ready */
+    var X = W.OSAP_DISPLAY;
+    return '<button type="button" data-pl="labels"' + (X ? "" : " hidden") + ' title="Show or hide the names beside your items on the map">' + (!X || X.get("ptlab") ? "Hide labels" : "Show labels") + "</button>";
+  }
+  D.addEventListener("osap:labels", function () { var b = el && el.querySelector('[data-pl="labels"]'); if (b) b.outerHTML = labBtn(); });
   /* Show all ticks every folder and every item's own box; Hide all unticks every item (folders keep their boxes, so Show all
      or one item's box brings things back one at a time). Nothing is deleted either way. */
   function setAll(on) {
@@ -831,6 +838,7 @@
     if ((k = b.getAttribute("data-pl")) === "close") close();
     else if (k === "newf") newFolder(b.getAttribute("data-fid") || "");
     else if (k === "all1" || k === "all0") setAll(k === "all1");
+    else if (k === "labels") W.OSAP_DISPLAY.set("ptlab", !W.OSAP_DISPLAY.get("ptlab"));
     else if (k === "xkml" || k === "xjson") { exportTree(k === "xjson" ? "json" : "kml"); say((k === "xjson" ? "JSON" : "KML") + " saved to your downloads."); }
     else if ((k = b.getAttribute("data-plfold")) != null) { var s = read(); if (s.open[k]) delete s.open[k]; else s.open[k] = 1; jset(KEY, pack(s)); paintTree(); }
     else if ((k = b.getAttribute("data-plgo")) != null) goTo(k);

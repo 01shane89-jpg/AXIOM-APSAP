@@ -466,5 +466,5 @@
   W.addEventListener("online", goOnline);
   if (navigator.onLine === false) setTimeout(goOffline, 0);
 
-  W.OSAP_OFFLINE = { open: open, area: areaFor, files: dataFiles, terrain: { packs: function () { return tget().packs; }, area: tArea, urls: turls, download: downloadTerrain, remove: delTerrain }, packs: function () { return get().packs; }, has: hasMap, tilesFor: urlsFor, est: est, count: count, positions: positions, bestZ: bestZ, MAX_POS: MAX_POS };
+  W.OSAP_OFFLINE = { open: open, busy: function () { return !!JOB; }, area: areaFor, files: dataFiles, terrain: { packs: function () { return tget().packs; }, area: tArea, urls: turls, download: downloadTerrain, remove: delTerrain }, packs: function () { return get().packs; }, has: hasMap, tilesFor: urlsFor, est: est, count: count, positions: positions, bestZ: bestZ, MAX_POS: MAX_POS };
 })();

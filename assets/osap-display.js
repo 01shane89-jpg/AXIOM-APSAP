@@ -2,8 +2,11 @@
    layer options", with a picture of a phone map app's Layers switches: map scale, contact labels, clustering, points of interest,
    traffic). Each switch is remembered on this device (localStorage "osap-display"); none of them changes any saved record.
    - Map scale: the scale bar (assets/osap-3d.js, bottom right, on the flat map and the 3D view). On by default.
-   - Names on my saved points: the name beside each saved point (assets/osap-atak.js). Off hides them; pointing at a point
-     shows its name again. On by default.
+   - Labels on map items: the names beside saved points (assets/osap-atak.js), routes, drawings, rulers and points of interest.
+     Off hides them all; pointing at a point shows its name again, and tapping any item still opens its details. A text label the
+     analyst drew is the item itself, so it stays. A saved area's label already shows only while it is tapped. On by default.
+     The same switch is in View on the map toolbar and in My places (owner 2026-12-28: "when we have objects on the map, i want
+     to be able to turn on/off the labels"); "osap:labels" on the document says it changed.
    - Group crowded saved points: zoomed out, saved points that would sit on top of each other show as one symbol with a count
      (assets/osap-ptdeclutter.js). Off draws every point on its own. On by default.
    - Points of interest: hospitals and clinics, police and fire stations, fuel, embassies and government offices, banks, hotels,
@@ -198,6 +201,7 @@
     S[k] = v ? 1 : 0; save();
     var i = D.querySelector('#ml-disp input[data-disp="' + k + '"]'); if (i) i.checked = !!S[k];
     apply();
+    if (k === "ptlab") D.dispatchEvent(new Event("osap:labels"));
   }
 
   /* ---------- the section in Map overlays ---------- */
@@ -213,8 +217,8 @@
     var d = D.createElement("div"); d.id = "ml-disp";
     d.innerHTML = '<div class="mlh">Map display</div>' +
       row("scale", "Map scale", "The scale bar in the corner of the map. Tap it to change between km, miles and nautical miles.") +
-      row("ptlab", "Names on my saved points", "The title beside each point's symbol. Off: point at one to see its name.") +
-      '<label class="mlrow"><input type="checkbox" data-ptgrid' + (gridOn() ? " checked" : "") + "><span><b>Grid on my saved points</b><i>Each point's MGRS grid beside its symbol, under the name. Works with the names on or off.</i></span></label>" +
+      row("ptlab", "Labels on map items", "Names beside your points, routes, drawings and rulers, and points of interest. Off: tap an item to see what it is. Also under View and in My places.") +
+      '<label class="mlrow"><input type="checkbox" data-ptgrid' + (gridOn() ? " checked" : "") + "><span><b>Grid on my saved points</b><i>Each point's MGRS grid beside its symbol, under the name. Works with the labels on or off.</i></span></label>" +
       row("group", "Group crowded saved points", "Zoomed out, points on top of each other show as one symbol with a count. Off: every point on its own.") +
       row("poi", "Points of interest", "Hospitals, police, fuel, embassies, banks, hotels and stations from OpenStreetMap, once zoomed in to street level on a satellite map.") +
       '<div class="mldisp-k" data-poikinds' + (S.poi ? "" : " hidden") + ">" + KINDS.map(function (k) {
@@ -236,6 +240,8 @@
     /* names off: the name goes; the label stays for the grid when that is on; pointing at a point shows it all */
     "html.osap-noptlab .atk-pt>span .atk-pn{display:none}html.osap-noptlab:not(.osap-ptgrid) .atk-pt>span{display:none!important}" +
     "html.osap-noptlab .atk-pt:hover>span{display:block!important}html.osap-noptlab .atk-pt:hover>span .atk-pn{display:inline}" +
+    /* the other items' labels: saved routes, drawings (never a drawn text label, nor one still being drawn), rulers, places */
+    "html.osap-noptlab .rtkn .rtkname,html.osap-noptlab .dwl[data-dw]:not(.dwl-text),html.osap-noptlab .rulbl[data-rul],html.osap-noptlab .osap-poi:not(:hover) .msym-l{display:none}" +
     ".osap-poi .msym-l{font-size:10.5px}.osap-poi-far .osap-poi .msym-l{display:none}.osap-poi-far .osap-poi:hover .msym-l{display:block}" +
     ".osap-poi-dot i{display:block;width:10px;height:10px;border-radius:50%;background:#1c7ed6;border:2px solid #fff;box-sizing:border-box}" +
     ".mldisp-k{display:flex;flex-wrap:wrap;gap:4px 12px;margin:0 0 6px 24px;font-size:12px}.mldisp-k label{display:flex;gap:4px;align-items:center;cursor:pointer}" +
@@ -249,4 +255,5 @@
   }
   apply();
   W.OSAP_DISPLAY = { get: get, set: set, poiQuery: poiQuery, poiSql: poiSql, kindOf: kindOf, drawPoi: drawPoi, KINDS: KINDS, POIZ: POIZ };
+  D.dispatchEvent(new Event("osap:labels"));
 })();

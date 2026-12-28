@@ -12,7 +12,7 @@
    - Live feeds (ThaiWater, GISTDA) are never cached here; the page handles their failure itself.
    - Map tiles from other hosts: cached as they are viewed, capped at MAX_TILES entries. Tiles a person saved for offline use
      (assets/osap-offline.js) live in their own cache, OFFLINE, which is read first and never trimmed. */
-const VERSION = "b635b028a3e5";
+const VERSION = "c7bb6c646305";
 const SHELL = "asap-shell-" + VERSION, TILES = "asap-tiles", MAX_TILES = 1500, OFFLINE = "osap-offline";
 // A phone on a slow connection opens from its saved copies rather than waiting: feed files wait at most DATA_WAIT ms and the
 // page itself PAGE_WAIT ms for the network; the network copy keeps downloading and is used on the next open.
@@ -620,6 +620,7 @@ const PRECACHE = [
 "assets/osap-tips.js",
 "assets/osap-help.js",
 "assets/osap-railfeat.js",
+"assets/osap-popmove.js",
 "assets/osap-areafeat.js",
 "assets/osap-axopen.js",
 "assets/osap-i18n.js",
@@ -662,6 +663,7 @@ const PRECACHE = [
 "assets/osap-entity-lib.js",
 "assets/osap-entities.js",
 "assets/osap-today.js",
+"assets/osap-update.js",
 "assets/osap-archive.js",
 "assets/osap-orig.js",
 "assets/osap-mycountries.js",

@@ -4,7 +4,7 @@
 // Taiwan stories did not say "call"). On a stand-in index whose older days are held back: while days are still being read the
 // count says "so far" and nothing is called absent; once they are read the verdict is given. Headlines with all but one of the
 // words are listed apart as close matches, each naming the word it lacks, never counted as matches; a -word still removes; the
-// open country's name need not be in a headline filed under it; two words give no close matches; 3 or more matches give none.
+// open country's name need not be in a headline filed under it; two words give no close matches; 3 or more matches give none (unless newer ones came from abroad).
 // Run from the repo root: node tests/news_near_smoke.mjs   (needs the playwright package and Chromium; OUT=dir saves screenshots)
 import { createServer } from "node:http";
 import { readFile } from "node:fs/promises";
@@ -75,15 +75,15 @@ open(); await type(Q);
 await p.waitForFunction(() => /Searched 3 of 4 days/.test((document.querySelector(".nqobs") || {}).textContent || ""), null, { timeout: 15000 }).catch(() => {}); await p.waitForTimeout(300);
 R = await read();
 ok(/^0 headlines filed under Taiwan(?! so far)/.test(R.stat) && /Nothing filed under Taiwan in the last 3 days searched/.test(R.wide), "read: the verdict covers 3 days: " + R.wide);
-ok(R.real.length === 1 && /World War III/.test(R.real[0]), "one headline has every word: " + JSON.stringify(R.real));
+ok(R.real.length === 2 && /World War III/.test(R.real[0]), "two have every required word; the one that also says call leads: " + JSON.stringify(R.real));
 const miss = Object.fromEntries(R.close.map(([t, w]) => [t, w]));
-ok(R.close.length === 4 && /^Close matches: 4 headlines/.test(R.near), "four close matches, apart from the count: " + JSON.stringify(R.close));
-ok(/“call”/.test(miss["Trump warns China chip ban endangers Taiwan"]) && /“call”/.test(miss["Trump reverses course: China chip control bill to be signed"]), "each names the word it lacks; a headline filed under Taiwan need not say Taiwan");
+ok(R.close.length === 3 && /^Close matches: 3 headlines/.test(R.near), "three close matches, apart from the count: " + JSON.stringify(R.close));
+ok(/“Trump”/.test(miss["China calls drills routine"]) && !R.close.some(([, w]) => /call/.test(w)), "each names the word it lacks; call only ranks, so none lacks it");
 ok(/“Taiwan”/.test(miss["Trump call with China leader ends"]), "one lacking only the country's own name says so");
 ok(!R.close.some(([t]) => /golf|Hualien/.test(t)), "a headline lacking two words is not a close match");
 if (OUT) { await p.evaluate(() => document.querySelector(".nqstat").scrollIntoView()); await p.screenshot({ path: OUT + "/near-read.png" }); }
 await type(Q + " -chip"); R = await read();
-ok(R.close.length === 2 && !R.close.some(([t]) => /chip/.test(t)), "-chip removes close matches with that word: " + JSON.stringify(R.close));
+ok(R.close.length === 2 && !R.close.some(([t]) => /chip/.test(t)), "-chip removes matches with that word: " + JSON.stringify(R.close));
 await type("Trump typhoon"); R = await read();
 ok(!R.close.length && /Nothing on this in the last 3 days searched/.test(R.none), "two words: no close matches, the usual empty state");
 await type("typhoon damage zzqq"); R = await read();
