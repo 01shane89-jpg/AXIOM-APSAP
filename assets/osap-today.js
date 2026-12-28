@@ -778,8 +778,9 @@
   }
   function floatSoon() { if (!floatRaf) floatRaf = requestAnimationFrame(floatSync); }
   var wxAsked = {}; /* one weather read per place each time Today opens */
-  function render() {
+  function render(asked) {
     if (!box) return;
+    if (asked !== true && touching() && box.querySelector("#td-body .tdsth")) { clearTimeout(rs); rs = setTimeout(render, 250); return; }
     var P = wxPlaces(), wp = P[wxSel];
     if (wp && !wxAsked[wxKey(wp)]) { wxAsked[wxKey(wp)] = 1; wxFetch(wp, function () { if (open) renderSoon(); }); }
     var y = box.scrollTop, C = countries(), home = homeMap() ? "map" : "today";
@@ -858,6 +859,17 @@
   document.addEventListener("pointerdown", function (e) { headPress = e.target.closest && e.target.closest("#td-head") ? Date.now() : 0; }, true);
   document.addEventListener("pointercancel", headPressEnd, true);
   document.addEventListener("click", headPressEnd, true);
+  /* Nothing on Today is drawn again under a finger (owner's phone test, 2026-12-28): older reports finish loading some seconds after
+     Today opens and can put another report of the same event in a story's place, so a tap at that moment was lost. A redraw waits
+     while something on Today is pressed (10 s at most, if the release is never seen) and until it has not been scrolled for 1.2 s.
+     What the person changes here themselves (the sort, a place) is drawn at once: render(true). */
+  var bodyPress = 0, moved = 0;
+  function touching() { var n = Date.now(); return n - bodyPress < 10000 || n - moved < 1200; }
+  function onToday(e) { return !!(e.target && e.target.closest && e.target.closest("#today")); }
+  document.addEventListener("pointerdown", function (e) { bodyPress = onToday(e) ? Date.now() : 0; }, true);
+  ["pointerup", "pointercancel"].forEach(function (k) { document.addEventListener(k, function () { if (bodyPress) { bodyPress = 0; moved = Date.now(); } }, true); });
+  ["scroll", "wheel", "touchmove"].forEach(function (k) { document.addEventListener(k, function (e) { if (onToday(e)) moved = Date.now(); }, { capture: true, passive: true }); });
+  document.addEventListener("click", function () { setTimeout(function () { bodyPress = moved = 0; }, 0); }, true);   /* the tap has landed */
   function renderSoon() { clearTimeout(rs); rs = setTimeout(render, 60); }
   function go(v) {
     hide();
@@ -870,7 +882,7 @@
     if (!box) return;
     wxAsked = {};
     open = true; box.hidden = false; document.documentElement.classList.add("td-on"); ssSet(OPEN_KEY, "1");
-    render(); box.scrollTop = 0; floatSoon();
+    render(true); box.scrollTop = 0; floatSoon();
     if (window.OSAP_UNBOOT) requestAnimationFrame(function () { setTimeout(window.OSAP_UNBOOT, 1500); });
     if (ctl) ctl.hidden = true;
     if (window.OSAP_BOOT && window.OSAP_BOOT.done) window.OSAP_BOOT.done();
@@ -1026,12 +1038,12 @@
       b = t.closest("[data-tdtool]"); if (b) { toolGo(b); return; }
       b = t.closest("[data-tdplans]"); if (b) { if (window.OSAP_TIER && window.OSAP_TIER.open) window.OSAP_TIER.open(); return; }
       b = t.closest("[data-go]"); if (b) { go(b.getAttribute("data-go")); return; }
-      b = t.closest("[data-wx]"); if (b) { wxSel = +b.getAttribute("data-wx") || 0; render(); return; }
-      b = t.closest("[data-home]"); if (b) { lsSet(HOME_KEY, b.getAttribute("data-home")); render(); }
+      b = t.closest("[data-wx]"); if (b) { wxSel = +b.getAttribute("data-wx") || 0; render(true); return; }
+      b = t.closest("[data-home]"); if (b) { lsSet(HOME_KEY, b.getAttribute("data-home")); render(true); }
     });
     box.addEventListener("change", function (e) {
-      if (e.target.hasAttribute("data-tdsort")) { lsSet(SORT_KEY, e.target.value); render(); var q = box.querySelector("[data-tdsort]"); if (q) q.focus(); return; }
-      if (e.target.hasAttribute("data-tdreg")) { var X = window.OSAP_WX; if (e.target.value !== "" && X && X.chooseRegion && X.chooseRegion(CC, +e.target.value)) { wxSel = 0; render(); } return; }
+      if (e.target.hasAttribute("data-tdsort")) { lsSet(SORT_KEY, e.target.value); render(true); var q = box.querySelector("[data-tdsort]"); if (q) q.focus(); return; }
+      if (e.target.hasAttribute("data-tdreg")) { var X = window.OSAP_WX; if (e.target.value !== "" && X && X.chooseRegion && X.chooseRegion(CC, +e.target.value)) { wxSel = 0; render(true); } return; }
       if (e.target.id !== "td-cc") return;
       var cc = e.target.value; if (!cc || cc === CC) return;
       ssSet(OPEN_KEY, "1");
