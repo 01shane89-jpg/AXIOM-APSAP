@@ -5,7 +5,10 @@
 //   2. not while words are typed: they stay, Refresh says "Update ready", and it goes ahead once they are gone;
 //   3. newer news reloads Today at the same place on the page; not when only the breaking file is newer; not a second time;
 //   4. on the map: not while a drawing is under way, then on coming back, and the map opens where it was;
-//   5. with a dialog open, or navigation running, nothing happens.
+//      with the same map layers on; layers a reload forgets (weather, infrastructure, embassies, cameras) included;
+//   5. after work on the map that cannot be put back (a filter, a tool): it waits, with an Update button beside the data badge, and
+//      a tap on it updates with the layers still on;
+//   6. with a dialog open, or navigation running, nothing happens.
 // External hosts are blocked. Run from the repo root: node tests/self_update_smoke.mjs   (needs playwright)
 import { createServer } from "node:http";
 import { readFile, mkdtemp } from "node:fs/promises";
@@ -71,11 +74,15 @@ newsAsof = "2031-01-01 09:58Z";
 const got = (await until((n) => +sessionStorage.getItem("t-loads") > n, n1)) && (await settled());
 await p.waitForTimeout(1500);
 const at = await p.evaluate(() => ({ asof: window.ASAP_NEWS && window.ASAP_NEWS.asof, y: document.getElementById("today").scrollTop }));
-ok(got && at.asof === newsAsof && Math.abs(at.y - 300) < 5, "newer news: Today shows it by itself, at the same place on the page " + JSON.stringify(at));
+ok(got && at.asof === newsAsof && Math.abs(at.y - 300) < 40,   // under one story row: a line that loads late above it can move the list a little
+  "newer news: Today shows it by itself, at the same place on the page " + JSON.stringify(at));
 await p.waitForTimeout(7000);
 ok((await loads()) === n1 + 1, "and does not start again for the same news (" + ((await loads()) - n1) + " reload)");
 
-await p.evaluate(() => { window.OSAP_TODAY.hide(); window.__asapMap.setView([23.1, -82.35], 9, { animate: false }); document.getElementById("map").classList.add("area-drawing"); });
+await p.evaluate(() => { window.OSAP_TODAY.hide(); window.OSAP_PLACES.layers().forEach((x) => { if (/^ly:(wxl-(radar|warn|tc)|inf-(port|dam|af)|evac-posts|cam-on|mm-on)$/.test(x.key)) window.OSAP_PLACES.setLayer(x.key, true); }); window.__asapMap.setView([23.1, -82.35], 9, { animate: false }); document.getElementById("map").classList.add("area-drawing"); });
+const lit = () => p.evaluate(() => window.OSAP_PLACES.layers().filter((x) => x.on).map((x) => x.key).sort());
+const same = (l) => until((l) => window.OSAP_PLACES && JSON.stringify(window.OSAP_PLACES.layers().filter((x) => x.on).map((x) => x.key).sort()) === l, JSON.stringify(l), 20000);
+const on0 = await lit(); ok(on0.length >= 9, "map layers on before the update: " + on0.join(" "));
 await p.keyboard.press("Shift"); ver = "v4"; await pending();
 await see("hidden"); await p.waitForTimeout(1500); await see("visible"); await p.waitForTimeout(3000);
 ok((await rel()) === "v3", "a drawing under way on the map: left alone, also when put away and brought back");
@@ -84,6 +91,18 @@ await see("hidden"); await p.waitForTimeout(1500); await see("visible").catch(()
 ok((await isRel("v4")) && (await settled()), "back on the map with nothing under way: the release comes in");
 const view = (await until(() => { const m = window.__asapMap, c = m && m.getCenter(); return c && m.getZoom() === 9 && Math.abs(c.lat - 23.1) < 0.05 && Math.abs(c.lng + 82.35) < 0.05; }, null, 12000));
 ok(view && !(await onToday()), "and the map opens where it was " + JSON.stringify(await p.evaluate(() => [window.__asapMap.getCenter(), window.__asapMap.getZoom()])));
+
+ok(await same(on0), "with the same map layers on: " + (await lit()).length + " of " + on0.length);
+
+await p.waitForTimeout(9000);
+await p.focus("#tl-layer"); await p.keyboard.press("ArrowDown"); await p.evaluate(() => document.activeElement.blur());   // a real key press, as a person's change
+ver = "v5"; await pending();
+await see("hidden"); await p.waitForTimeout(1500); await see("visible"); await p.waitForTimeout(3000);
+const w = await p.evaluate(() => { const b = document.querySelector("header .osap-upd"), r = b && b.getBoundingClientRect(); return { s: window.OSAP_UPDATE.state(), b: !!(b && !b.hidden && r.width && document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2) === b), sx: document.documentElement.scrollWidth - innerWidth }; });
+ok((await rel()) === "v4" && w.s.held && w.b && w.sx <= 0, "a filter set on the map: it waits, and Update shows beside the data badge " + JSON.stringify(w));
+if (process.env.SHOTS) { await p.screenshot({ path: process.env.SHOTS + "/update-1280.png" }); await p.setViewportSize({ width: 390, height: 797 }); await p.waitForTimeout(800); await p.screenshot({ path: process.env.SHOTS + "/update-390.png" }); await p.setViewportSize({ width: 1280, height: 800 }); }
+await p.click("header .osap-upd").catch(() => {});
+ok((await isRel("v5")) && (await settled()) && (await same(on0)), "a tap on Update brings the release in, with the map layers still on");
 
 const blocks = await p.evaluate(() => { const c = () => window.OSAP_UPDATE.state().clear, a = c(); const d = document.createElement("div"); d.setAttribute("role", "dialog"); d.textContent = "x"; document.body.appendChild(d); const b = c(); d.remove(); document.documentElement.classList.add("nav-on"); const n = c(); document.documentElement.classList.remove("nav-on"); return [a, b, n, c()]; });
 ok(JSON.stringify(blocks) === "[true,false,false,true]", "an open dialog and running navigation each hold it back " + JSON.stringify(blocks));
