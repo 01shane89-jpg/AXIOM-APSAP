@@ -35,3 +35,5 @@ tests/count_jump.test.mjs
 tests/regions.test.mjs
 # breaking stories: one that many outlets have only just started to report leads, above bigger older ones (owner 2026-12-28)
 tests/breaking.test.mjs
+# the news lane commits as soon as the stories are built; Deep South and social have a lane of their own (owner 2026-12-28)
+tests/refresh_lanes.test.mjs
