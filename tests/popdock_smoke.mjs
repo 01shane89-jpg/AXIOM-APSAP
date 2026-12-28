@@ -157,8 +157,8 @@ const state = (p, ll) => p.evaluate((ll) => {
   if (OUT) await p.screenshot({ path: OUT + "/popdock-sheet.png" });
   await p.evaluate(() => { const c = window.__asapMap.getContainer(); c.style.width = ""; window.__asapMap.closePopup(); window.__asapMap.invalidateSize(); return 0; });
 
-  // Reports panel showing: the box opens there, as before
-  await p.evaluate(() => { document.getElementById("rv").hidden = false; window.__asapMap.invalidateSize(); return 0; });
+  // Reports panel showing (open, not folded to its strip: tests/map_report_open_smoke.mjs has that): the box opens there, as before
+  await p.evaluate(() => { document.getElementById("rv").hidden = false; window.OSAP_COL("rv", false); window.__asapMap.invalidateSize(); return 0; });
   await tapAt(p, SHIP_LL);
   const rv = await p.evaluate(() => { const b = document.getElementById("rv-pkg"); return { pkg: !!b && !b.hidden && /PIC CARGO/.test(b.textContent), dock: !document.getElementById("popdock").hidden }; });
   ok(rv.pkg && !rv.dock, "Reports panel showing: the ship opens in the Reports panel, as before " + JSON.stringify(rv));

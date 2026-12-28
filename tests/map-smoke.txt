@@ -545,3 +545,6 @@ tests/renew_first_smoke.mjs
 tests/today_breaking_smoke.mjs
 # a Top story's headline, picture and reports are of one event, and breaking stories lead for Free and Mid accounts (owner 2026-12-28)
 tests/today_headline_smoke.mjs
+# a map item's info box stays open, a report never opens behind a folded panel, See on map leaves a marker that opens the story,
+# and Clear map clears the list as well (QA notes, 28 Dec 2026)
+tests/map_report_open_smoke.mjs
