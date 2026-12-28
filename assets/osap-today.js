@@ -411,7 +411,7 @@
   }
   /* ---------- breaking stories (owner 2026-12-28, the US strike on Havana: "How do we get big stories like that at the top of our feed
      right away??") ----------
-     data/live/breaking.js (rules breaking-v1, tools/breaking_lib.mjs) names the stories many outlets have only just started to
+     data/live/breaking.js (rules breaking-v2, tools/breaking_lib.mjs) names the stories many outlets have only just started to
      report, for World and each country, on every plan. They lead Top stories, above older stories more outlets have carried over
      three days. The mark says how fast a story is spreading, never that it is true, and goes when the file is over 3 hours old. */
   var BRK = { asked: false }, BRK_LIVE = 3 * 36e5;

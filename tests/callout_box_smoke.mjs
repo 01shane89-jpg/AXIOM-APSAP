@@ -135,6 +135,19 @@ async function drag(p, from, by) { await p.mouse.move(...from); await p.mouse.do
   ok(!(await p.$(".cobox")) && (await recs(p)).length === 0, "Delete takes it off the map");
   await p.click(".dwundo button"); await p.waitForTimeout(150);
   ok(!!(await p.$(".cobox")), "Undo brings it back");
+  // another country's box: only while it is in a ticked My places folder, and on whichever turn of the world is on screen
+  const far = (folder, off, lon) => p.evaluate(async ([folder, off, lon]) => {
+    localStorage.setItem("osap-draw", JSON.stringify([{ id: "dw-faraway1", t: "callout", cc: "cu", pts: [[23, -82]], txt: "Havana", x: 60, y: -24, bw: 160 }]));
+    localStorage.setItem("osap-places", JSON.stringify({ v: 2, folders: [{ id: "ffarx", name: "Far", parent: "" }], of: folder ? { "dw:dw-faraway1": "ffarx" } : {}, off: off ? { ffarx: 1 } : {}, hide: {}, open: {} }));
+    window.__asapMap.setView([15, lon], 2, { animate: false }); document.dispatchEvent(new Event("osap:places")); await new Promise((r) => setTimeout(r, 400));
+    const w = document.querySelector(".cowrap"); if (!w) return null;
+    const c = window.__asapMap.getCenter(), at = window.__asapMap.latLngToContainerPoint([23, -82 + 360 * Math.round((c.lng + 82) / 360)]), m = document.getElementById("map").getBoundingClientRect(), o = w.getBoundingClientRect();
+    return Math.abs(o.left - m.left - at.x) < 2 && Math.abs(o.top - m.top - at.y) < 2;
+  }, [folder, off, lon]);
+  ok((await far(false, false, -60)) === null, "a loose box from another country stays off this country's map");
+  ok((await far(true, false, -60)) === true, "in a ticked folder it shows in any country, on its spot");
+  ok((await far(true, true, -60)) === null, "folder unticked, it goes");
+  ok((await far(true, false, 200)) === true, "with the Pacific in the middle it is drawn on the side of the world on screen");
   await p.evaluate(() => { localStorage.setItem("osap-draw", JSON.stringify([{ id: "dw-zzzz1", t: "callout", pts: [[14.79, 100.66]], txt: "ok", x: "1e99", y: null, bw: -5, bh: "x", fs: 999 }, { id: "dw-zzzz2", t: "callout", pts: [[14.79, 100.66]], txt: "  " }])); window.OSAP_DRAW.redraw(); });
   const bad = await recs(p);
   ok(bad.length === 1 && bad[0].x === 4000 && bad[0].y === -20 && bad[0].bw === 90 && bad[0].bh === 0 && bad[0].fs === 28, "a broken saved copy is put back within limits " + JSON.stringify(bad));

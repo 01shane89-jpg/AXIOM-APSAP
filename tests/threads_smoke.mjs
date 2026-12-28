@@ -38,10 +38,12 @@ async function open(opts) {
 }
 {
   const { p, ctx, errors } = await open({ viewport: { width: 1600, height: 1000 } });
-  const top = await p.evaluate(() => [...document.querySelectorAll("#td-cover .cvlist > li")].map((li) => ({ meta: li.querySelector(".cvmeta").textContent, deep: !!li.querySelector("[data-cvdeep]") })));
+  const top = await p.evaluate(() => [...document.querySelectorAll("#td-cover .cvlist > li")].map((li) => ({ meta: li.querySelector(".cvmeta").textContent, deep: !!li.querySelector("[data-cvdeep]"), brk: !!li.querySelector(".cvbrk") })));
   const t0 = want.threads[0];
   ok(top.length === Math.min(10, want.threads.length), `Most covered lists the story threads (${top.length})`);
-  ok(new RegExp("^" + t0.n + " outlets?, " + t0.r + " reports?").test(top[0].meta), `the top thread shows outlets and reports (${top[0].meta.slice(0, 50)})`);
+  // threads breaking now (data/live/breaking.js) come first; the biggest one follows them unless it is one of them
+  const at = top.findIndex((x) => new RegExp("^" + t0.n + " outlets?, " + t0.r + " reports?").test(x.meta));
+  ok(at >= 0 && top.slice(0, at).every((x) => x.brk), `the biggest thread shows outlets and reports, below only threads breaking now (${at}: ${at >= 0 && top[at].meta.slice(0, 50)})`);
   ok(top.every((x) => x.deep), "every thread has a Go deeper button");
   await p.locator("#td-cover").scrollIntoViewIfNeeded();
   if (SHOTS) await p.locator("#td-cover").screenshot({ path: SHOTS + "/threads-list.png" });
