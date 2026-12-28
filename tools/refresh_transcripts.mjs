@@ -21,6 +21,7 @@ import crypto from "node:crypto";
 import { execFileSync } from "node:child_process";
 import { dvidsItems, dvidsMp4, tgVideos, cleanSegments, MIN_WORDS, makeRecord, pageView, mergeUsage, addUsage, allowance, caps as readCaps,
   spentToday, STT_DEFAULTS, sttEngine, langCode } from "./transcribe_lib.mjs";
+import { clientFor } from "./client_name.mjs";
 
 const env = process.env;
 const STATE = env.STT_STATE || "data/live/transcripts.json", VIEW = env.STT_VIEW || "data/live/transcripts.js";
@@ -53,12 +54,11 @@ const have = new Set(records.map((r) => r.id));
 const srcCfg = JSON.parse(fs.readFileSync(env.STT_SOURCES || "tools/briefing_sources.json", "utf8"));
 const tgCfg = new Map((JSON.parse(fs.readFileSync("tools/social_accounts.json", "utf8")).telegram || []).map((c) => [String(c.channel).toLowerCase(), c]));
 
-async function get(url, { ua = "AXIOM-OSAP briefing transcripts (15-minute refresh)", ms = 20000 } = {}) {
-  const r = await fetch(u(url), { headers: { "user-agent": ua, "accept-language": "en" }, signal: AbortSignal.timeout(ms) });
+async function get(url, { ms = 20000 } = {}) {
+  const r = await fetch(u(url), { headers: { "user-agent": clientFor(u(url)), "accept-language": "en" }, signal: AbortSignal.timeout(ms) });
   if (!r.ok) throw new Error("HTTP " + r.status);
   return r.text();
 }
-const TG_UA = "Mozilla/5.0 (AXIOM-ASAP hourly)";     // the same client name tools/refresh_social.mjs reads these previews with
 
 // ---------- what is new ----------
 const cands = [], status = [];
@@ -76,7 +76,7 @@ const since = Date.now() - SINCE_H * 36e5;
     const c = tgCfg.get(String(ch).toLowerCase());
     if (!c) { status.push({ source: "Telegram @" + ch, ok: false, error: "not in tools/social_accounts.json" }); continue; }
     try {
-      const list = tgVideos(await get("https://t.me/s/" + encodeURIComponent(c.channel), { ua: TG_UA }), c.channel).filter((v) => Date.parse(v.date) >= since);
+      const list = tgVideos(await get("https://t.me/s/" + encodeURIComponent(c.channel)), c.channel).filter((v) => Date.parse(v.date) >= since);
       for (const v of list) cands.push({ ...v, src: { account: "@" + c.channel, cc: c.cc, kind: c.kind, lang: c.lang } });
       status.push({ source: "Telegram @" + c.channel, ok: true, n: list.length });
     } catch (e) { status.push({ source: "Telegram @" + c.channel, ok: false, error: String(e.message || e).slice(0, 80) }); }
@@ -88,8 +88,8 @@ log(`${cands.length} official video(s) in the last ${SINCE_H} h, ${todo.length} 
 
 // ---------- one video ----------
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "osap-stt-"));
-async function download(url, file, ua) {
-  const r = await fetch(u(url), { headers: { "user-agent": ua }, signal: AbortSignal.timeout(10 * 6e4) });
+async function download(url, file) {
+  const r = await fetch(u(url), { headers: { "user-agent": clientFor(u(url)) }, signal: AbortSignal.timeout(10 * 6e4) });
   if (!r.ok) throw new Error("download HTTP " + r.status);
   const len = +r.headers.get("content-length") || 0;
   if (len > MAX_BYTES) throw new Error("file is " + Math.round(len / 1e6) + " MB, over the limit");
@@ -155,7 +155,7 @@ async function one(c, allowed) {
   let media = c.media;
   if (c.platform === "DVIDS") media = dvidsMp4(await get(c.link));
   if (!media) throw new Error("no video file on the page");
-  const { sha256, bytes } = await download(media, file, c.platform === "Telegram" ? TG_UA : "AXIOM-OSAP briefing transcripts (15-minute refresh)");
+  const { sha256, bytes } = await download(media, file);
   const dur = probeDur(file) || c.dur || null;
   const sendSec = Math.min(allowed, dur || allowed);
   const parts = audioParts(file, sendSec, dir);

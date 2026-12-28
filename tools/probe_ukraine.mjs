@@ -3,11 +3,11 @@
 // Writes probe-out/ukraine.json. Never writes data/.
 import fs from "node:fs";
 import { parseFeed } from "./feedparse.mjs";
-const UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/128.0 Safari/537.36 (AXIOM-OSAP conflict probe)";
+import { clientFor } from "./client_name.mjs";
 async function get(url, accept) {
   const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 25000);
   try {
-    const r = await fetch(url, { signal: ctl.signal, redirect: "follow", headers: { "user-agent": UA, accept: accept || "*/*" } });
+    const r = await fetch(url, { signal: ctl.signal, redirect: "follow", headers: { "user-agent": clientFor(url), accept: accept || "*/*" } });
     const body = await r.text();
     return { status: r.status, ok: r.ok, body, type: r.headers.get("content-type") || "" };
   } finally { clearTimeout(t); }

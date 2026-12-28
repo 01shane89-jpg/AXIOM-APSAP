@@ -13,6 +13,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { RULES, SCHEMA, SOURCE, DAYS, MIN_MAG, listUrl, eventOf, pickShake, bands } from "./shake_lib.mjs";
+import { clientFor } from "./client_name.mjs";
 
 const [OUT, PREV] = process.argv.slice(2);
 if (!OUT) { console.error("usage: node tools/refresh_shake.mjs OUT_DIR [PREV_DIR]"); process.exit(2); }
@@ -24,7 +25,7 @@ const old = new Map(prev && prev.rules === RULES && prev.schema === SCHEMA ? pre
 async function get(url, tries = 3) {
   for (let i = 1; ; i++) {
     try {
-      const r = await fetch(url, { headers: { "user-agent": "AXIOM-OSAP/1.0 (situational awareness; earthquake shaking)", accept: "application/json" }, signal: AbortSignal.timeout(45000) });
+      const r = await fetch(url, { headers: { "user-agent": clientFor(url), accept: "application/json" }, signal: AbortSignal.timeout(45000) });
       if (!r.ok) throw new Error("HTTP " + r.status);
       return await r.json();
     } catch (e) { if (i >= tries) throw e; await new Promise((ok) => setTimeout(ok, 2000 * i)); }

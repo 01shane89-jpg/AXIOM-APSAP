@@ -3,12 +3,12 @@
 // cookies, referrer and address are never passed on, only what the request is for (Accept, Range, and a POST body for the
 // Postpass, Overpass and Wikidata queries). Nothing is logged or kept.
 import { pxAllowed, pxReferer } from "../../tools/px.mjs";
+import { clientFor } from "../../tools/client_name.mjs";
 
 const MAX_BODY = 64 * 1024, MAX_OUT = 40 * 1024 * 1024, WAIT = 20000;
 // OpenStreetMap queries (Postpass, Overpass: assets/osap-osm.js) can take half a minute on a built-up area; Netlify wants the
 // first byte of an edge answer within 40 s
 const QUERY_WAIT = 38000, QUERY = /^(postpass\.geofabrik\.de|overpass-api\.de|maps\.mail\.ru|overpass\.kumi\.systems|overpass\.private\.coffee)$/;
-const UA = "AXIOM-OSAP privacy relay (+https://osap.axiom-intelligence-systems.com)";
 // a verified sign-in is kept for a minute per token, as the data gate does (a map pan asks for dozens of tiles at once)
 const seen = new Map();
 async function signedIn(req) {
@@ -29,7 +29,7 @@ export default async (req) => {
   const u = new URL(req.url).searchParams.get("u") || "";
   if (!pxAllowed(u)) return plain("not relayed", 403);
   if (!(await signedIn(req))) return plain("sign in", 401);
-  const headers = { "user-agent": UA, accept: req.headers.get("accept") || "*/*" };
+  const headers = { "user-agent": clientFor(u), accept: req.headers.get("accept") || "*/*" };
   const ref = pxReferer(u, new URL(req.url).origin); if (ref) headers.referer = ref;   /* Esri: the key is tied to OSAP's site */
   const range = req.headers.get("range"); if (range && /^bytes=[\d,\s-]+$/.test(range)) headers.range = range;
   let body;

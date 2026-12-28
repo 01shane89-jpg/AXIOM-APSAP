@@ -17,6 +17,7 @@
 # Each run lists the newest NEW_D days and BF_DAYS older days until the window is filled, and reads within BUDGET_MIN minutes.
 import gzip, hashlib, json, math, os, sys, time, random, urllib.request, concurrent.futures as cf, multiprocessing as mp
 from collections import defaultdict
+from client_name import CLIENT
 
 RULES, SCHEMA = "nisar-v1", "osap-nisar/1"
 WINDOW_D, NEW_D, CELL, MERGE_KM = 48, 3, 0.1, 35
@@ -36,7 +37,7 @@ SOURCE = {"id": "nisar-rfi", "name": "NISAR L-band RSLC RFI reports (NASA/ISRO)"
           "lic": "NASA Earth science data, open, no restrictions on reuse", "credit": "Contains NISAR data (NASA/ISRO), distributed by the Alaska Satellite Facility DAAC"}
 num = lambda k, d: float(os.environ.get(k, d))
 BUDGET, CONC, BF_DAYS, MAX_FRAMES = num("BUDGET_MIN", 40) * 60, int(num("CONC", 8)), int(num("BF_DAYS", 3)), int(num("MAX_FRAMES", 6000))
-UA = {"user-agent": "AXIOM-OSAP/1.0 (situational awareness; NISAR RFI metadata)"}
+UA = {"user-agent": CLIENT}
 TOK = os.environ.get("EARTHDATA_TOKEN", "").strip()
 DAY = 86400
 

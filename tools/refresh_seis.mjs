@@ -4,10 +4,11 @@
 // previous file stays in place. Run: node tools/refresh_seis.mjs <outdir>
 import { mkdir, writeFile } from "node:fs/promises";
 import { build, fromUsgs, fromEmsc, USGS_WEEK, EMSC_URL, KEEP_DAYS } from "./seis_lib.mjs";
+import { clientFor } from "./client_name.mjs";
 const out = process.argv[2] || "/tmp/seis-out";
 async function get(u) {
   const ac = new AbortController(), t = setTimeout(() => ac.abort(), 60e3);
-  try { const r = await fetch(u, { signal: ac.signal, headers: { "user-agent": "osap-refresh" } }); if (!r.ok) throw new Error("HTTP " + r.status); return await r.json(); }
+  try { const r = await fetch(u, { signal: ac.signal, headers: { "user-agent": clientFor(u) } }); if (!r.ok) throw new Error("HTTP " + r.status); return await r.json(); }
   finally { clearTimeout(t); }
 }
 const now = Date.now(), down = [];

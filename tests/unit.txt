@@ -21,3 +21,5 @@ tests/warn_sachet.test.mjs
 # the WHO disease outbreak job asks for the fields it uses, not whole notices (WHO's server fails on those)
 tests/who_outbreaks.test.mjs
 tests/since.test.mjs
+# what the jobs call themselves to outside sites: one plain name, kept in tools/client_name.mjs; a file with its own name fails
+tests/client_name.test.mjs
