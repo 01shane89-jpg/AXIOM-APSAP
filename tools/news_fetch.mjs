@@ -3,11 +3,15 @@
 import { charsetOf } from "./feedparse.mjs";
 import { clientFor, isUs } from "./client_name.mjs";
 const FEED_TIMEOUT = 20000;
+// where each address was served from after any redirect (a web-page source's links are relative to that address)
+const landedAt = new Map();
+export const landed = (url) => landedAt.get(url) || url;
 export async function getFeed(url) {
   const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), FEED_TIMEOUT);
   try {
     const r = await fetch(url, { signal: ctl.signal, headers: { "user-agent": clientFor(url), accept: "application/rss+xml, application/xml, text/xml, */*" } });
     if (!r.ok) throw new Error("HTTP " + r.status);
+    if (r.url) landedAt.set(url, r.url);
     return decodeBody(r.headers.get("content-type"), Buffer.from(await r.arrayBuffer()));
   } finally { clearTimeout(t); }
 }
