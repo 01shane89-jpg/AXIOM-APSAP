@@ -77,5 +77,11 @@ assert.equal(pin(5), "Havana", "La Habana is Havana");
 assert.equal(pin(6), null, "an older pin on the wrong Florida is dropped");
 assert.equal(pin("old"), "Baracoa", "past the 40 newest, a report that names a place is still kept");
 assert.equal(read("cu").items.length, 41, "the 40 newest and the one placed older report");
+// a pin from the news job stays once the story leaves the history file, and goes when the news job itself drops it (geo: null)
+const again = (news) => { fs.writeFileSync(path.join(dir, "data/history/cu.js"), "window.ASAP_HIST=window.ASAP_HIST||{};window.ASAP_HIST[\"cu\"]=" + JSON.stringify({ news }) + ";\n");
+  execFileSync("node", [tool], { cwd: dir, encoding: "utf8", env: { ...process.env, ISSUE_SETS: path.join(dir, "sets.json"), LAYERFEED_GAZ: gazDir } }); return pin(4); };
+assert.equal(again([{ link: "https://c.cu/4", geo: { n: "Havana", la: 23.133, lo: -82.383, p: "approx" } }]), "Havana", "the news job read the summary and placed it");
+assert.equal(again([]), "Havana", "out of the history file, the pin stays");
+assert.equal(again([{ link: "https://c.cu/4", geo: null }]), null, "the news job took the pin off, so it does not come back");
 fs.rmSync(dir, { recursive: true, force: true });
 console.log("layer feed tests passed");
