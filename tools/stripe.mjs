@@ -207,11 +207,11 @@ export function couponBody(q, team) {
   return { ...base, amount_off: d.cents, currency: "usd", duration: "once" };
 }
 /** The Checkout Session for a team: every line of the quote at its own price, the team on the subscription (or, for the pilot,
-    on the one-off payment), and the coupon when there is a discount. */
-export function teamSessionBody({ team, plan, interval, q, email, origin, tax, managed, tos, coupon, launch, credit }) {
+    on the one-off payment), and the coupon when there is a discount. src: the plan link that sent the buyer, as in sessionBody. */
+export function teamSessionBody({ team, plan, interval, q, email, origin, tax, managed, tos, coupon, launch, credit, src }) {
   if (managed) tax = false;
   const once = plan === "pilot";
-  const meta = { osap_team: team, osap_plan: plan, osap_interval: interval, osap_seats: String(q.seats), osap_launch: launch ? "1" : undefined, osap_credit: credit ? "1" : undefined };
+  const meta = { osap_team: team, osap_plan: plan, osap_interval: interval, osap_seats: String(q.seats), osap_launch: launch ? "1" : undefined, osap_credit: credit ? "1" : undefined, osap_src: srcTag(src) || undefined };
   return {
     mode: once ? "payment" : "subscription",
     "line_items": q.lines.map((l) => ({ quantity: l.qty, price_data: { currency: "usd", unit_amount: l.unit,

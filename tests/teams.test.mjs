@@ -249,7 +249,7 @@ const noTerms = await call("tok-a", { cmd: "checkout", team: FT });
 ok(noTerms.status === 403 && /Terms/.test(noTerms.j.error) && !stripeCalls.length, "function: an admin who has not agreed to the Terms cannot open checkout, and Stripe is not asked");
 fmeta["f-adm"] = { ...fmeta["f-adm"], osap_terms: termsRecord("prompt") };
 ok((await call("tok-b", { cmd: "checkout", team: FT })).status === 404 && !stripeCalls.length, "function: someone outside the team cannot open its checkout, and Stripe is not asked");
-const co2 = await call("tok-a", { cmd: "checkout", team: FT, seats: 1, price: 1 });
+const co2 = await call("tok-a", { cmd: "checkout", team: FT, seats: 1, price: 1, src: "li-team" });
 const cp = stripeCalls.find((c) => c.url.endsWith("/coupons")), cs = stripeCalls.find((c) => c.url.endsWith("/checkout/sessions"));
 ok(co2.status === 200 && co2.j.url === "https://checkout.stripe.test/cs_1" && co2.j.test === true, "function: the admin gets Stripe's checkout page");
 ok(cp && cp.b.get("percent_off") === "30" && cp.b.get("duration") === "repeating" && cp.b.get("duration_in_months") === "12" && cp.b.get("max_redemptions") === "1", "the launch offer is a one-use coupon: 30% off for 12 monthly charges");
@@ -258,6 +258,7 @@ ok(cs && cs.b.get("mode") === "subscription" && cs.b.get("line_items[0][quantity
 ok(!cs.b.has("consent_collection[terms_of_service]"), "Stripe's own Terms box is off unless STRIPE_TOS=on");
 ok(cs.b.get("subscription_data[metadata][osap_team]") === FT && cs.b.get("subscription_data[metadata][osap_seats]") === "4" && cs.b.get("discounts[0][coupon]") === "coupon_1", "the team rides on the subscription, with the coupon");
 ok(cs.b.get("line_items[0][price_data][product_data][tax_code]") === "txcd_10103001" && cs.b.get("managed_payments[enabled]") === "true" && !cs.b.has("automatic_tax[enabled]") && cs.version === "2025-03-31.basil", "Managed Payments: tax code, no automatic_tax, the API version it needs");
+ok(cs.b.get("subscription_data[metadata][osap_src]") === "li-team" && cs.b.get("metadata[osap_src]") === "li-team", "the link that brought the team goes with its checkout");
 ok(cs.auth === "Bearer sk_test_x" && !JSON.stringify(co2.j).includes("sk_test"), "the key is used to call Stripe and never sent to the page");
 ok((await FS.get("t/" + FT)).status === "unpaid", "opening checkout changes nothing until Stripe says it was paid");
 // a paid team (as billing would record it), then the member joins and holds a seat

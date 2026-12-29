@@ -107,6 +107,12 @@ const ps = new URLSearchParams(form(teamSessionBody({ team: TID, plan: "pilot", 
 ok(ps.get("mode") === "payment" && ps.get("line_items[0][price_data][unit_amount]") === "250000" && !ps.has("line_items[0][price_data][recurring][interval]") && ps.get("payment_intent_data[metadata][osap_team]") === TID, "the pilot is a one-off US$2,500 payment with the team on it");
 const os = new URLSearchParams(form(teamSessionBody({ team: TID, plan: "org", interval: "year", q: qc, origin: "https://x", managed: true, coupon: "c1" })));
 ok(os.get("line_items[0][price_data][unit_amount]") === "1200000" && os.get("line_items[1][quantity]") === "5" && os.get("line_items[1][price_data][unit_amount]") === "40000" && os.get("success_url") === "https://x/?checkout=team#settings", "Organisation, 30 seats: the base and 5 extra seats, back to the team page");
+const tb = (plan, src) => new URLSearchParams(form(teamSessionBody({ team: TID, plan, interval: plan === "pilot" ? "once" : "month", q: plan === "pilot" ? quote("pilot", "once") : quote("team", "month", 3), origin: "https://x", src })));
+let tt = tb("team", "CT02");
+ok(tt.get("subscription_data[metadata][osap_src]") === "ct02" && tt.get("metadata[osap_src]") === "ct02" && tt.get("subscription_data[metadata][osap_team]") === TID, "a team's plan link tag rides on the session and the subscription, beside the team");
+tt = tb("pilot", "ct02");
+ok(tt.get("payment_intent_data[metadata][osap_src]") === "ct02" && !tt.has("subscription_data[metadata][osap_src]"), "a pilot's tag rides on the one-off payment");
+ok([undefined, null, "", "<script>", "x@y.z", "a".repeat(33)].every((s) => ![...tb("team", s).keys()].some((k) => k.includes("osap_src"))), "team checkout with no tag, or a bad one: nothing extra is sent to Stripe");
 const oSub = { items: { data: [{ id: "si_b", quantity: 1, price: { unit_amount: 1200000, product: "prod_b" } }] } };
 let ub = new URLSearchParams(form(seatsUpdateBody(oSub, quote("org", "year", 27), { org_seat: "prod_s" })));
 ok(ub.get("items[0][id]") === "si_b" && ub.get("items[1][quantity]") === "2" && ub.get("items[1][price_data][product]") === "prod_s" && ub.get("items[1][price_data][unit_amount]") === "40000", "Organisation from 25 to 27 seats: a new seat item for 2");
