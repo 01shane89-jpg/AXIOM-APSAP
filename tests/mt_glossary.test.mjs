@@ -317,4 +317,26 @@ t("Kinmen is not the Golden Gate (Taiwan's Coast Guard, 27 Dec 2026)", () => {
   }
 });
 
+t("Gallabat, Gedaref, Khashm el Girba, Burhan, Abiy and Tasis (Sudan SITREP, 29 Dec 2026)", () => {
+  // the stored line, what the model wrote, what is lost, a right translation
+  for (const [o, bad, lost, good, given] of [
+    ["(تأسيس) تعلن السيطرة على القلابات ومجلس الامن يبحث الموقف بالاثنين", "Declares control of the heartlands and Security Council considers situation on Monday.", /Gallabat/, "(Tasis) declares control of Gallabat, Security Council to consider the situation on Monday", /\(Tasis\)[\s\S]*Gallabat/],
+    ["هجوم بمسيرات انقضاضية يستهدف خشم القربة بولاية كسلا", "Exterminatory drone attack targeting Raqqah in Kassala State", /Girba/, "One-way drone attack targets Khashm el Girba in Kassala state", /one-way attack[\s\S]*Khashm el Girba/],
+    ["الاتحاد الأوروبي يحذر إثيوبيا من استخدام أراضيها لمهاجمة السودان بعد مواجهات القضارف والقلابات", "EU warns Ethiopia against using its territory to attack Sudan after clashes in Darfur and Galgala", /Gallabat|Gedaref/, "EU warns Ethiopia against using its territory to attack Sudan after clashes in Gedaref and Gallabat", /Gedaref[\s\S]*Gallabat/],
+    ["القوات المسلحة: مسيّرات قادمة من إثيوبيا استهدفت باسندة ودوكة بولاية القضارف", "Armed Forces: drones from Ethiopia targeted Basda and Duqa in Al-Qadarf State", /Basunda/, "Armed Forces: drones from Ethiopia targeted Basunda and Doka in Gedaref state", /Basunda[\s\S]*Doka[\s\S]*Gedaref/],
+    ["البرهان يشترط تجريد الدعم السريع من السلاح قبل أي هدنة", "ElBaradei calls for demilitarization of rapid support before any truce", /Burhan/, "Al-Burhan demands the RSF be disarmed before any truce", null],
+    ["مستشار آبي أحمد: سياسة خارجية", "Abe's Adviser Ahmed: foreign policy", /Abiy/, "Abiy Ahmed's adviser: foreign policy", /Abiy Ahmed/],
+    ["انفلات أمني في النهود السودانية يحصد نحو 20 قتيلاً", "20 killed in security breakdown in Sudanese Nahda", /Nahud/, "Security breakdown in Sudan's En Nahud kills about 20", /En Nahud/],
+    ["تحالف صمود يدعو لتوجيه جهود وقف الحرب", "A Coalition of Resilience calls for steering the ceasefire efforts", /Somoud/, "Somoud alliance calls for steering ceasefire efforts", /Somoud/]]) {
+    assert.match(termMissing(o, bad), lost); assert.equal(termMissing(o, good), "", good);
+    if (given) assert.match(protectTerms(o), given); else assert.equal(protectTerms(o), o);
+  }
+  assert.equal(termMissing("هجوم على القضارف", "Attack on Qadarf"), "", "a readable spelling stays");
+  // ordinary words are left alone
+  for (const [o, e] of [["الذكرى الخمسون لتأسيس الشركة", "The company's fiftieth anniversary"], ["أسطول الصمود يبحر نحو غزة", "The Resilience Flotilla sails to Gaza"],
+    ["البرهان على صحة النظرية", "The proof of the theory"], ["سرطان النهود", "Breast cancer"], ["دوكة الحديد", "The iron disc"]]) {
+    assert.equal(termMissing(o, e), "", o); assert.equal(protectTerms(o), o);
+  }
+});
+
 console.log(ok + " passed");

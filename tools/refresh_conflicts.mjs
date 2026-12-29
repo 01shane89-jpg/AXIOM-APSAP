@@ -21,6 +21,7 @@ import { zonesFront } from "./front_zones.mjs";
 import { tgItems } from "./tg_preview.mjs";
 import { stripOutletText, postOnly } from "./outlet_text.mjs";
 import { dropSuspectMt } from "./mt_guard.mjs";
+import { protectTerms, GLOSSARY_V } from "./mt_glossary.mjs";
 import { clientFor, isUs } from "./client_name.mjs";
 
 const PROBE = process.env.PROBE === "1", ONLY = (process.env.CONFLICTS || "").split(",").filter(Boolean);
@@ -447,13 +448,21 @@ for (const c of LIST) {
   for (const i of items) i.lang = itemLang(i.lang, i.title);
   let mtDrop = 0;
   for (const i of items) if (i.mt && i.title_en && dropSuspectMt(i)) { if (!i.title_en) i.mt_rejected = true; mtDrop++; }
+  // a headline whose translation failed is asked for once more when the glossary now gives the model one of its words in English
+  // (tools/mt_glossary.mjs GLOSSARY_V): on 29 Dec 2026 ten Sudan headlines had lost Gallabat, and would have stayed untranslated
+  const again = (i) => i.mt_rejected && i.mt_try !== GLOSSARY_V && protectTerms(i.title) !== i.title;
   if (mtDrop) console.log(c.id + ": " + mtDrop + " stored machine translations failed the guard; their original headlines are used");
   if (!PROBE && translateAll) {
-    const todo = items.filter((i) => !/^en\b/i.test(i.lang || "") && !i.title_en && !i.mt_rejected && i.via !== "Telegram" && !i.notext);
+    const todo = items.filter((i) => !/^en\b/i.test(i.lang || "") && !i.title_en && (!i.mt_rejected || again(i)) && i.via !== "Telegram" && !i.notext);
     if (todo.length) {
       // headlines only: summaries are not translated, as outlet text is never stored (tools/outlet_text.mjs)
       const tr = await translateAll(todo.map((i) => ({ text: i.title, lang: i.lang })));
-      todo.forEach((i, n) => { if (tr[n].en) { i.title_en = tr[n].en.slice(0, 300); i.mt = tr[n].tool; } });
+      todo.forEach((i, n) => {
+        const second = !!i.mt_rejected; if (second) i.mt_try = GLOSSARY_V;
+        if (!tr[n].en) return;
+        i.title_en = tr[n].en.slice(0, 300); i.mt = tr[n].tool;
+        if (second) { delete i.mt_rejected; delete i.geo_c; }   // placed again by the new English
+      });
     }
   }
   for (const i of items) for (const k of ["title", "summary", "title_en", "summary_en", "outlet"]) if (i[k]) i[k] = unent(i[k]).replace(/\uFFFD/g, "");   // a search engine cuts long Khmer titles mid-character

@@ -63,6 +63,13 @@ const cases = [
   ["Drone attacks on El Gedaref target SAF HQ", "sd", "Al Qadarif"],
   ["Drone attacks on Dammazin, Karmek and Qisan", "sd", "Ad-Damazin"],
   ["Fighting near El Geneina", "sd", "Al-Junaynah"],
+  // Sudan, SITREP 29 Dec 2026: towns GeoNames' lists leave out, in the spellings of the week
+  ["Ground attack on Gallabat in Gedaref state and drone bombing of Gedaref and Shawak", "sd", "Gallabat"],
+  ["Sudan recalls ambassador to Ethiopia, closes Al-Gallabat crossing", "sd", "Gallabat"],
+  ["Drone strikes on Basunda and Doka in Gedaref", "sd", "Basunda"],
+  ["Drone attack targets Khashm el-Girba", "sd", "Khashm el Girba"],
+  ["Market hit in Um Keddada, North Darfur", "sd", "Umm Keddada"],
+  ["Gallabat crossing closed", "et", null],
   // a region spelled like its own country in the local language (México state) is never read for the country's name
   ["Decomisan 620 kilos de cocaína con destino a México", "mx", null],
   ["Balacera en Toluca deja tres heridos, informa México", "mx", "Toluca"],
@@ -185,6 +192,8 @@ for (const [t, cc, want, prec] of [
   const items = [
     // pinned in Washington by an older rule; Washington only stands for the government: re-placed on Bahrain
     [{ title: "Washington says Iran drone attack on Bahrain base failed", geo: { n: "Washington", la: 38.9, lo: -77 }, geo_c: 2 }, "Bahrain", "country"],
+    // a town the summary gave (no longer held) is not swapped for the bare country (29 Dec 2026)
+    [{ title: "Bahrain says attack repelled near base", geo: { n: "Riffa", la: 26.13, lo: 50.56, p: "approx" }, geo_c: 2 }, "Riffa", "approx"],
     // names the hill: on the site
     [{ title: "Iran claims strike on US radar on Jebel Dukhan", geo_c: 2 }, "Jebel Dukhan radar site", "site"],
     // pinned in Tehran by an older rule, nothing else placed: the stand-in pin is dropped
