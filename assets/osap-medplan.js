@@ -1439,8 +1439,16 @@
   function qLvl(f) { return esc(clip(tierLabel(f), 80)); }
   function quickRender() {
     var el = D.getElementById("mp-quick"), s = ST; if (!el || !s) return;
-    if (!s.fac) { el.innerHTML = '<p class="obs mpwait">Finding the closest and most capable hospitals…</p>'; return; }
-    if (failed(s)) { el.innerHTML = '<p class="obs mpwarn">The hospital lookup failed (' + esc(clip(lookupErr(s), 160)) + '). <button type="button" class="refresh" data-mp="retry">Try again</button></p>'; return; }
+    /* a failed live lookup blanks the card only when there is no hospital to show. With OSAP's stored copy or its own researched
+       list in hand, the plan below has picks and routes, so the card shows them under a line saying what is missing. */
+    var retry = ' <button type="button" class="refresh" data-mp="retry">Try again</button>';
+    if (!s.fac && !s.facFail) { el.innerHTML = '<p class="obs mpwait">Finding the closest and most capable hospitals…</p>'; return; }
+    if (!s.fac || failed(s) && !s.fac.H.length) {
+      el.innerHTML = '<p class="obs mpwarn"><b>The hospital list could not be read.</b> This does not mean there is no hospital near you. ' +
+        (s.ems && s.ems.nums.length ? "Emergency number here: <a href=\"tel:" + esc(s.ems.nums[0].n) + '">' + esc(s.ems.nums[0].n) + "</a>." : "Local emergency numbers are in section 4.") + retry + "</p>"; return;
+    }
+    var part = failed(s) ? '<p class="obs mpwarn">Some hospitals may be missing: the live map lookup failed, so this uses ' +
+      (s.stored ? "OSAP's stored copy" + (s.stored.at ? " from " + esc(s.stored.at.slice(0, 10)) : "") : "only OSAP's own researched hospitals") + "." + retry + "</p>" : "";
     var H = s.fac.H.filter(function (f) { return !isOff(f) && f.s != null; });
     var near = H.slice().sort(function (a, b) { return a.s - b.s; })[0];
     var top = H.filter(function (f) { return f.trauma || (f.eq && f.eq.level); }).sort(function (a, b) { return rankOf(b) - rankOf(a) || a.s - b.s; })[0];
@@ -1483,7 +1491,7 @@
       (setP ? "" : '<span class="sub">Suggested from this plan, not set by you.</span>') + "</li>";
     h += '<li><span class="mpqh">Evacuation <button type="button" class="refresh mpqbtn" data-mp-sec="ems">Contacts</button><button type="button" class="refresh mpqbtn" data-mp-sec="air">Landing sites</button></span>' +
       (ev.length ? ev.map(function (x) { return '<span class="sub">' + x + "</span>"; }).join("") : '<span class="obs mpwait">Looking up numbers and landing sites…</span>') + "</li>";
-    el.innerHTML = '<h3 class="mpqt">At a glance</h3>' + h + "</ol>" +
+    el.innerHTML = '<h3 class="mpqt">At a glance</h3>' + part + h + "</ol>" +
       '<p class="obs">Facts from the sections below, each linked to its source. Drive times assume open roads. Air estimates count the launch, the flight from the aircraft base at ' + esc(num("rwkn")) + ' kn and time on the ground, in straight lines; only a confirmed aircraft you record gives a real air time. Confirm by phone before relying on any of them.</p>';
   }
 
@@ -1527,7 +1535,7 @@
     var s = ST, o = s.o, live = !!s.forceLive;
     var rH = Math.min(150000, Math.max(40000, s.reach + 30000)), rC = Math.min(40000, Math.max(15000, s.reach + 5000)), rA = Math.min(200000, Math.max(80000, s.reach + 60000));
     s.radii = { h: rH, c: rC, a: rA, e: Math.max(rC, 30000) };
-    s.fac = null; s.osmErr = ""; s.osmAt = null; s.osmBase = null; s.stored = null; s.storedErr = ""; s.forceLive = false; s.route = null; s.routeErr = ""; s.routeDone = false;
+    s.fac = null; s.facFail = false; s.osmErr = ""; s.osmAt = null; s.osmBase = null; s.stored = null; s.storedErr = ""; s.forceLive = false; s.route = null; s.routeErr = ""; s.routeDone = false;
     s.wx = null; s.wxErr = ""; s.web = null; s.webErr = ""; s.gov = null; s.govErr = ""; GOV = null; GOV_P = null; s.rts = null; s.pac = null; s.pacTok = null; s.iso = null; s.isoErr = ""; s.ems = null; s.emsErr = ""; s.x = null; s.xErr = ""; s.xAt = ""; s.xMiss = null; s.xPart = ""; s.xLive = false; s.xPost = null;
     s.ph = null; s.phErr = ""; s.wxAt = null; s.hwx = null; s.sea = null; s.leg = null; s.ro = o;
     var seaP = seaCheck(s);
@@ -1569,7 +1577,7 @@
         routes(s);
       }, function (e) { if (ST !== s) return; s.routeErr = e.message; s.routeDone = true; s.fac.H.sort(byCap); facRender(); mapShow(); srcRender(); ghRender(); routes(s); });
     }).catch(function (e) {
-      if (ST !== s) return; s.osmErr = s.osmErr || e.message;
+      if (ST !== s) return; s.osmErr = s.osmErr || e.message; s.facFail = true;
       var m = '<p class="obs mpwarn"><b>The hospital lookup failed</b>: ' + esc(clip(lookupErr(s), 220)) + ". This does not mean there is no hospital: call the ambulance number in section 4 and check national sources. " +
         '<button type="button" class="refresh noprint" data-mp="retry">Try again</button></p>';
       var f = D.getElementById("mp-fac"); if (f) f.innerHTML = m;
@@ -2811,6 +2819,8 @@
   function conopRender() {
     var el = D.getElementById("mp-conop"), s = ST, M = W.OSAP_MEDPLAN_MODEL; if (!el || !s || !s.plan || !M || !M.conop) return;
     var cat = conopCat(), c = M.conop(s.plan, cat), v = fieldVals(), st = c.status.toLowerCase();
+    /* still reading is not an error: say so here as the plan status and the sheet bar already do (valHtml) */
+    var busy = s.plan.pending && s.plan.pending.length;
     function stopTxt(x, none) { return x ? "<b>" + esc(x.name) + "</b>" + "<span>" + esc((x.time_s != null ? mins(x.time_s) : "time not known") + (x.distance_m != null ? " / " + km(x.distance_m) : "") + (x.way ? " " + x.way : "")) + "</span>" : '<b class="mpcn">' + esc(none) + "</b>"; }
     function cell(k, h, cls) { return '<div class="mpcx' + (cls ? " " + cls : "") + '"><i>' + esc(k) + "</i>" + h + "</div>"; }
     function word(w) { return '<b class="' + (/^(AVAILABLE|CONFIRMED)$/.test(w) ? "mpcy" : "mpcn") + '">' + esc(w) + "</b>"; }
@@ -2818,7 +2828,7 @@
       '<h3 class="mpch">Medical plan: ' + esc(String(v.unit || "").trim() || s.name) + "</h3>" +
       '<div class="mpcats noprint" role="group" aria-label="Casualty type">' + Object.keys(CAT_BTN).map(function (k) { return '<button type="button" class="refresh' + (k === cat ? " on" : "") + '" data-mp-cat="' + k + '" aria-pressed="' + (k === cat) + '">' + esc(CAT_BTN[k]) + "</button>"; }).join("") + "</div>" +
       '<div class="mpcgrid">' +
-      cell("Status", '<b class="mpvs mpvs-' + st + '">' + esc(c.status_label) + "</b>", "wide") +
+      cell("Status", busy ? "<b>Building the plan</b><span>still reading " + esc(andList(s.plan.pending)) + "</span>" : '<b class="mpvs mpvs-' + st + '">' + esc(c.status_label) + "</b>", "wide") +
       cell("POI", "<b>" + esc(c.poi || "not set") + "</b>") + cell(c.at_sea ? "Boat and road evac" : "Ground evac", word(c.ground) + (c.sea_leg ? "<span>" + esc(nmTxt(c.sea_leg.nm) + " by boat to " + c.sea_leg.port + " (" + mins(c.sea_leg.s) + " at " + c.sea_leg.kn + " kn), then road") + "</span>" : "")) + cell("Air MEDEVAC", word(c.air) + (c.air_asset ? "<span>" + esc(c.air_asset) + "</span>" : "")) +
       cell("Stabilization", stopTxt(c.stabilization, c.stabilization_gap ? "NONE DOCUMENTED inside the golden hour" : c.bypass ? "BYPASS: direct is quicker" : "none planned")) +
       cell("Definitive care: " + (c.casualty ? c.casualty.label : ""), stopTxt(c.definitive, "NOT DOCUMENTED")) +
