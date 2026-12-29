@@ -27,6 +27,7 @@
 // reads them (compActive), so every gate (data, Ask, push, cases) sees the comp. A paid plan the account also has is kept.
 import { HELD, isOwner, compActive, lastSignInOf } from "./owner.mjs";
 import { betaActive } from "./codes.mjs";
+import { trialActive } from "./trial.mjs";
 export { compActive };
 
 export const AUDIT = "osap-admin-audit/1";
@@ -78,6 +79,7 @@ export function planSource(u, ownersCsv, now = Date.now()) {
   if (compActive(m, now)) sources.push("comp " + m.osap_comp.tier);
   if (betaActive(m, now)) sources.push(m.osap_beta.tester ? "beta tester code" : "beta code");
   if (m.osap_seat && m.osap_seat.team && m.osap_seat.until && Date.parse(m.osap_seat.until) > now) sources.push("team seat");
+  if (trialActive(m, now)) sources.push("free trial");
   return sources.length ? sources.join(", ") : "none";
 }
 

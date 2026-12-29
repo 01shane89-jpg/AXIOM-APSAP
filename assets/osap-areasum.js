@@ -68,7 +68,7 @@
     return evs.map(function (v) {
       var st = storiesOf(a, v.m), m = [];
       v.m.forEach(function (r) { var it = copyOf[r.id]; if (it && m.indexOf(it) < 0) m.push(it); });
-      return { title: v.head.title, n: st.length, srcs: sourceCount(v.m.map(function (r) { return r.src && r.src.name; })), members: m, head: copyOf[v.head.id] || m[0], t: m.reduce(function (x, it) { return Math.max(x, it.t || 0); }, 0) };
+      return { title: v.head.title, n: st.length, srcs: sourceCount(v.m.map(function (r) { return r.src && r.src.name; })), names: v.m.map(function (r) { return r.src && r.src.name; }), members: m, head: copyOf[v.head.id] || m[0], t: m.reduce(function (x, it) { return Math.max(x, it.t || 0); }, 0) };
     }).filter(function (e) { return e.members.length >= 2; });
   }
 
@@ -148,7 +148,7 @@
     /* the largest automatic event groups */
     var ev = g.events.slice().sort(function (x, y) { return y.n - x.n || y.t - x.t; }).slice(0, 3);
     if (ev.length) out.push("The largest groups of reports about one incident: " + ev.map(function (e) {
-      return "\u201c" + clip(e.title, 110) + "\u201d, " + plural(e.n, "report") + " from " + plural(e.srcs, "source") + " " + e.members.slice(0, 3).map(cite).join("");
+      return "\u201c" + clip(e.title, 110) + "\u201d, " + plural(e.n, "report") + " from " + (window.OSAP_SRCS ? window.OSAP_SRCS.say(e.names, plural(e.srcs, "source"), false) : plural(e.srcs, "source")) + " " + e.members.slice(0, 3).map(cite).join("");
     }).join("; ") + ". Grouping is automatic and is not a finding.");
     /* casualty figures, as each source gives them, never added up. Most headlines carry a figure only in their words, which no rule
        here reads: they are pointed to, so the highest recorded figure is never taken for the highest reported one */

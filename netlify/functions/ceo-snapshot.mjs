@@ -9,7 +9,8 @@ import { isOwner, planOf, earlyAccess } from "../../tools/owner.mjs";
 import { stripeEnv, MANAGED_API_VERSION } from "../../tools/stripe.mjs";
 import { priceIds, stripeSubsSummary, stripeMoneySummary, usersSummary, claudeSpendFromDaily, dailyRow, upsertHistory,
   readInsights, IG_ACCOUNT_METRICS, IG_MEDIA_METRICS, pickIgToken, needsRefresh, redactIg } from "../../tools/ceo_metrics.mjs";
-import { buyersLine, provesItself } from "../../tools/buyers.mjs";
+import { buyersLine, ownAccount, provesItself } from "../../tools/buyers.mjs";
+import { trialSummary } from "../../tools/trial.mjs";
 import { rollUp, NAMES as USAGE_NAMES, BASIS as USAGE_BASIS, STORE as USAGE_STORE } from "../../tools/usage.mjs";
 
 const DAILY_JS = "https://01shane89-jpg.github.io/AXIOM-APSAP/data/live/daily.js";
@@ -126,6 +127,9 @@ export async function snapshot({ get, fetchImpl = fetch, listUsers, askStore, se
     accounts = users;
     snap.users = { connected: true, early_access: early, ...usersSummary(users, { isOwner: (u) => isOwner(u, owners), planOf: (u) => planOf(u, owners, tierOfRoles, early) }, now) };
   } catch (e) { snap.users = { connected: false, why: String(e.message || e).slice(0, 160) }; }
+  // the 14-day free trials: how many began, ended and turned into a paid plan (counts only)
+  snap.trials = accounts ? { connected: true, ...trialSummary(accounts, { leaveOut: (u) => ownAccount(u, { owners: get("OSAP_OWNERS"), company: get("OSAP_COMPANY_ACCOUNTS"), tests: get("OSAP_TEST_ACCOUNTS") }) }, now) }
+    : { connected: false, why: "the accounts could not be read" };
   try { snap.buyers = await buyers({ env, get, fetchImpl, users: accounts, teamStore, now }); }
   catch (e) { snap.buyers = { connected: false, why: String(e.message || e).slice(0, 160) }; }
   try {

@@ -1,6 +1,6 @@
 // OSAP's own email (owner 2026-12-08: team invites "should be automatic", from support@, "one email to each that is the generic
-// welcome and instructions"). The only email OSAP sends itself is the team invite; Stripe (Link) sends receipts, Netlify
-// Identity sends sign-up and password emails.
+// welcome and instructions") and the one reminder before a free trial ends (owner 2026-12-29). OSAP sends no other email itself;
+// Stripe (Link) sends receipts, Netlify Identity sends sign-up and password emails.
 //
 // Sent through Google Workspace's SMTP server as the support@ mailbox, with an app password for that mailbox:
 //   OSAP_MAIL_USER  the mailbox, e.g. support@axiom-intelligence-systems.com
@@ -16,6 +16,11 @@ const COOLDOWN_MS = 6 * 3600e3; // one invite email per address per 6 hours, how
 export function mailEnv(get) {
   const user = String(get("OSAP_MAIL_USER") || "").trim(), pass = String(get("OSAP_MAIL_PASS") || "").replace(/\s+/g, "");
   return { ok: !!(user && pass && /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(user)), user, pass };
+}
+
+function htmlOf(lines, app) {
+  const esc = (s) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  return '<div style="font:15px/1.5 Arial,sans-serif;color:#222">' + lines.map((l) => (l ? "<p style=\"margin:0 0 8px\">" + esc(l).replace(esc(app), '<a href="' + esc(app) + '">' + esc(app) + "</a>") + "</p>" : "")).join("") + "</div>";
 }
 
 /** The invite email: { subject, text, html }. origin: the app's address, e.g. https://osap.axiom-intelligence-systems.com */
@@ -38,9 +43,30 @@ export function inviteMail(origin) {
     "",
     "Axiom Support",
   ];
-  const esc = (s) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
-  const html = lines.map((l) => (l ? "<p style=\"margin:0 0 8px\">" + esc(l).replace(esc(app), '<a href="' + esc(app) + '">' + esc(app) + "</a>") + "</p>" : "")).join("");
-  return { subject: "Welcome to your OSAP Team plan", text: lines.join("\n"), html: '<div style="font:15px/1.5 Arial,sans-serif;color:#222">' + html + "</div>" };
+  return { subject: "Welcome to your OSAP Team plan", text: lines.join("\n"), html: htmlOf(lines, app) };
+}
+
+/** The one reminder before a free trial of Full ends (tools/trial.mjs, from day 11). until: the trial's end. prices: PRICES in
+    tools/tiers.mjs, yearly first. selling: whether a plan can be bought today; when it cannot, the email does not offer one. */
+export function trialMail(origin, until, prices, selling) {
+  const app = String(origin || "https://osap.axiom-intelligence-systems.com").replace(/\/+$/, "");
+  const day = new Date(until).toLocaleDateString("en-US", { timeZone: "UTC", weekday: "long", month: "long", day: "numeric", year: "numeric" });
+  const lines = [
+    "Hello,",
+    "",
+    "Your free trial of OSAP Full ends on " + day + " at " + new Date(until).toISOString().slice(11, 16) + " UTC. You don't need to do anything: nothing is charged, and your account goes back to the Free plan by itself.",
+    "",
+    ...(selling ? [
+      "If you want to keep Full, it is " + prices.full + ". Mid is " + prices.mid + ".",
+      "To choose a plan, open " + app + " and go to Settings, then Plan and sign-in.",
+      "Plans renew until you cancel. You can cancel online at any time, and get a full refund within 14 days of any charge.",
+    ] : ["Paid plans are not on sale right now, so there is nothing to choose. Everything on the Free plan stays yours."]),
+    "",
+    "This is the only reminder we send about your trial. If you have any questions, just reply to this email.",
+    "",
+    "Axiom Support",
+  ];
+  return { subject: "Your OSAP Full trial ends on " + day.replace(/, \d{4}$/, ""), text: lines.join("\n"), html: htmlOf(lines, app) };
 }
 
 async function hash(s) {

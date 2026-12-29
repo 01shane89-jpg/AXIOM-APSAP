@@ -298,6 +298,12 @@
       .then(function (r) { if (!r.ok) throw 0; return r.json(); }).then(function (j) { if (!j || !j.gate) throw 0; if (mark && j.signedIn) sSet(K_SIGNIN, null); return j; });
   }
   function tier() { return (CFG && CFG.tier) || "free"; }
+  /* the 14-day free trial of Full (tools/trial.mjs): tier() is what this account can use now, payTier() is the plan it has without
+     the trial. Everything about buying, switching or managing a plan goes by payTier(), or nobody on a trial could buy one. */
+  function trialOf(c) { var t = c && c.signedIn && c.trial; return t && t.state === "on" ? t : null; }
+  function payOf(c) { var t = trialOf(c); return t ? t.paid || "free" : (c && c.tier) || "free"; }
+  function payTier() { return payOf(CFG); }
+  function day(t) { try { return new Date(t).toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric" }); } catch (e) { return String(t).slice(0, 10); } }
   function needTool(k) { return (CFG && CFG.rules.tools[k]) || "free"; }
   function needSet(id) {
     if (!CFG || !id) return "free";
@@ -313,7 +319,7 @@
     if (!CFG) return;
     D.documentElement.setAttribute("data-osap-tier", tier());
     /* the account chip on Today (assets/osap-today.js) and the Settings panel show the name and plan: tell them it may have changed */
-    var sig = (CFG.signedIn ? CFG.email || "" : "") + "|" + tier() + "|" + (CFG.seat ? "team" : "");
+    var sig = (CFG.signedIn ? CFG.email || "" : "") + "|" + tier() + "|" + (CFG.seat ? "team" : "") + "|" + (CFG.trial ? CFG.trial.state + payTier() + !!CFG.trial.ending : "");
     if (sig !== drawSig) { drawSig = sig; try { W.dispatchEvent(new Event("osap-plan")); } catch (e) {} }
     joinFlow();
     Array.prototype.forEach.call(D.querySelectorAll("#atk-tools [data-atk],#atk-tools [data-o3d]"), function (b) {
@@ -347,7 +353,7 @@
     var n = 0;
     (function poll() {
       session().then(account).then(function (j) {
-        if (rank(j.tier) > rank(tier())) { CFG = j; if (W.OSAP_DATA) W.OSAP_DATA.save(j); say("Your " + name(j.tier) + " plan is on. Reloading…"); setTimeout(function () { location.reload(); }, 800); }
+        if (rank(payOf(j)) > rank(payTier())) { CFG = j; if (W.OSAP_DATA) W.OSAP_DATA.save(j); say("Your " + name(payOf(j)) + " plan is on. Reloading…"); setTimeout(function () { location.reload(); }, 800); }
         else if (++n < 20) setTimeout(poll, 3000);
         else say("Payment done, but the plan has not switched on yet. Reload in a minute; if it still has not, reply to your payment receipt.");
       }, function () { if (++n < 20) setTimeout(poll, 3000); });
@@ -357,7 +363,7 @@
     if (STORE) { say(STORE_NOTE); return; }
     if (!CFG.signedIn) { UI.after = t; UI.mode = "signin"; say("Sign in or create an account first, so the plan is yours on every device."); return; }
     if (!payOn(t)) { say(SOON); return; }
-    UI.busy = true; UI.period = period === "year" ? "year" : null; say(tier() === "free" ? "Opening checkout…" : "Checking your plan…");
+    UI.busy = true; UI.period = period === "year" ? "year" : null; say(payTier() === "free" ? "Opening checkout…" : "Checking your plan…");
     stripeBuy(t);
   }
   /* yearly first (2026-12-17, owner approved): a new buyer picks yearly or monthly on the plan card; yearly is shown first.
@@ -407,7 +413,8 @@
   };
   function render() {
     if (!BOX || BOX.hidden) return;
-    var dis = UI.busy ? " disabled" : "", me = tier();
+    /* me: the plan paid for or given; on a free trial that is still Free (or Mid), so every buy button works */
+    var dis = UI.busy ? " disabled" : "", me = payTier(), tr = CFG.trial, onTrial = trialOf(CFG);
     var wall = isWall(), terms = UI.mode === "terms" && needTerms(), stay = wall || UI.recover || terms;
     var title = terms ? "Terms of Service" : UI.mode === "newpw" ? (UI.recover ? "Choose a new password" : "Change password") : wall ? (UI.mode === "signup" ? "Create your OSAP account" : "Sign in to OSAP") : UI.mode === "users" ? "Users" : UI.mode === "support" ? "Support" : UI.mode === "qa" ? "QA note" : UI.mode === "team" ? "Team and organization" : UI.mode === "teaminvite" ? "You are invited to a team" : UI.mode === "teamtour" ? "Your team" : UI.mode === "teamoffer" ? "Another OSAP plan of yours" : UI.mode === "delete" ? "Delete my account" : "Plan and sign-in";
     /* the sign-in screen is the first thing people see: the logo and name above the form, as on the loading screen */
@@ -418,6 +425,7 @@
     /* the first screen a new visitor sees: what OSAP is, then what an account costs (early access: Full free, tools/owner.mjs) */
     if (wall && (UI.mode === "signin" || UI.mode === "signup")) h += (askedPlan() || '<p class="trpitch">See beyond the headlines. Every report in OSAP links back to its source, on one map of every country.</p>') +
       (CFG.early ? '<p class="trsoon" role="note"><b>Early access: Full is free for every account until paid plans open.</b> No card needed.</p>' : "") +
+      (tr && tr.state === "signup" && !STORE ? '<p class="trsoon" role="note"><b>New accounts can try Full free for ' + tr.days + " days.</b> No card needed.</p>" : "") +
       (UI.mode === "signin" ? "<p>Sign in, or create a free account with your email.</p>" : "");
     if (terms) {
       h += "<p>Signed in as <b>" + esc(CFG.email || "") + "</b>. Before you go on, please read our " + legalLinks(" and ") + ". You agree to them once, and again only when they change.</p>" +
@@ -456,19 +464,20 @@
         '<div class="trbtns"><button type="submit" class="refresh primary"' + dis + ">Save password</button>" +
         (UI.recover ? "" : '<button type="button" class="refresh" data-tr="plans">Back</button>') + "</div></form>";
     } else {
-      h += CFG.signedIn ? '<p>Signed in as <b>' + esc(CFG.email || "") + "</b>. Your plan: <b>" + esc(CFG.seat ? "Team" : name(me)) + "</b>" +
+      h += CFG.signedIn ? '<p>Signed in as <b>' + esc(CFG.email || "") + "</b>. Your plan: <b>" + esc(CFG.seat ? "Team" : name(tier())) + "</b>" +
           (CFG.seat ? " (Full on a team seat" + (CFG.owner ? ", and you are the owner" : "") + ", paid through " + esc(String(CFG.seat.until).slice(0, 10)) + ")"
-            : CFG.owner ? " (owner)" : CFG.early ? " (early access)" : CFG.beta && CFG.beta.tester ? " (beta tester)" : CFG.beta ? " (beta tester code" + (CFG.beta.until ? ", until " + esc(String(CFG.beta.until).slice(0, 10)) : "") + ")" : "") + ".</p>"
+            : CFG.owner ? " (owner)" : CFG.early ? " (early access)" : CFG.beta && CFG.beta.tester ? " (beta tester)" : CFG.beta ? " (beta tester code" + (CFG.beta.until ? ", until " + esc(String(CFG.beta.until).slice(0, 10)) : "") + ")" : onTrial ? " (free trial, ends " + esc(day(onTrial.until)) + ")" : "") + ".</p>"
         : '<p class="obs">You are using the Free plan. Sign in to use a plan you have paid for.</p>';
       if (CFG.signedIn && CFG.beta && CFG.beta.tester) h += '<p class="trtester">' + testerLine() + "</p>";
       if (CFG.signedIn && CFG.testerOver && !CFG.qa) h += '<p class="trtester">Your beta tester code ended on ' + fmt(CFG.testerOver) + ". A code ends after 7 days without a QA note. Ask for a new one to carry on testing.</p>";
       /* early access (tools/owner.mjs earlyAccess): every account has Full until paid plans open */
       if (CFG.signedIn && CFG.early && !CFG.owner) h += '<p class="trsoon" role="note"><b>Early access: Full is free for every account until paid plans open.</b> When they open, you can keep Full by choosing a plan, or carry on with Free.</p>';
+      h += trialHtml(dis);
       if (UI.sw && CFG.signedIn) h += switchHtml();
-      var trial = CFG.rules.trialDays || 0, soon = TIERS.some(function (t) { return rank(t) > rank(me) && !payOn(t); });
+      var soon = TIERS.some(function (t) { return rank(t) > rank(me) && !payOn(t); });
       if (STORE) h += '<p class="obs trstore">' + STORE_NOTE + "</p>" + '<div class="trplans">' + TIERS.map(function (t) {
         var cur = t === me;
-        return '<div class="trplan' + (cur ? " cur" : "") + '"><h3>' + esc(name(t)) + (cur ? " <i>" + (CFG.seat ? "your plan, through your team" : "your plan") + "</i>" : "") + "</h3><p>" + esc(WHAT[t]) + "</p></div>";
+        return '<div class="trplan' + (cur ? " cur" : "") + '"><h3>' + esc(name(t)) + curTag(t, cur) + "</h3><p>" + esc(WHAT[t]) + "</p></div>";
       }).join("") + "</div>";
       else {
       if (soon) h += soonHtml("Paid plans");
@@ -477,12 +486,11 @@
         var cur = t === me, up = rank(t) > rank(me), nd = t === need ? " need" : "", ndTag = nd ? " <i>" + esc(UI.needWhy || "the plan you need") + "</i>" : "";
         if (up && !payOn(t)) return '<div class="trplan' + nd + '"><h3>' + esc(name(t)) + ndTag + "</h3>" + (CFG.rules.prices && CFG.rules.prices[t] ? '<p class="trprice">' + esc(CFG.rules.prices[t]) + "</p>" : "") + "<p>" + esc(WHAT[t]) + "</p>" +
           '<button type="button" class="refresh" disabled>Opens soon</button></div>';
-        return '<div class="trplan' + (cur ? " cur" : "") + nd + '"><h3>' + esc(name(t)) + (cur ? " <i>" + (CFG.seat ? "your plan, through your team" : "your plan") + "</i>" : "") + ndTag + "</h3>" + (CFG.rules.prices && CFG.rules.prices[t] ? '<p class="trprice">' + esc(CFG.rules.prices[t]) + "</p>" : "") + "<p>" + esc(WHAT[t]) + "</p>" +
-          (up && me === "free" && !trial && yearOn(t) ? '<div class="trbtns trpay"><button type="button" class="refresh primary" data-tr-buy="' + t + '" data-tr-period="year" aria-label="Choose ' + esc(name(t)) + ', paid yearly"' + dis + ">Yearly</button>" +
+        return '<div class="trplan' + (cur ? " cur" : "") + nd + '"><h3>' + esc(name(t)) + curTag(t, cur) + ndTag + "</h3>" + (CFG.rules.prices && CFG.rules.prices[t] ? '<p class="trprice">' + esc(CFG.rules.prices[t]) + "</p>" : "") + "<p>" + esc(WHAT[t]) + "</p>" +
+          (up && me === "free" && yearOn(t) ? '<div class="trbtns trpay"><button type="button" class="refresh primary" data-tr-buy="' + t + '" data-tr-period="year" aria-label="Choose ' + esc(name(t)) + ', paid yearly"' + dis + ">Yearly</button>" +
             '<button type="button" class="refresh" data-tr-buy="' + t + '" aria-label="Choose ' + esc(name(t)) + ', paid monthly"' + dis + ">Monthly</button></div>" :
-          up ? '<button type="button" class="refresh primary" data-tr-buy="' + t + '"' + dis + ">" + (trial ? "Try " + esc(name(t)) + " " + trial + " days free" : (me === "free" ? "Choose " : "Switch to ") + esc(name(t))) + "</button>" : "") + "</div>";
+          up ? '<button type="button" class="refresh primary" data-tr-buy="' + t + '"' + dis + ">" + (me === "free" ? "Choose " : "Switch to ") + esc(name(t)) + "</button>" : "") + "</div>";
       }).join("") + "</div>";
-      if (trial && me === "free" && !soon) h += '<p class="obs">Paid plans start with ' + trial + " days free. Cancel before then and you pay nothing. The price at checkout is set for the country of your billing address.</p>";
       /* the auto-renewal terms beside the buy buttons, before any payment details are asked for (ROSCA; California's
          automatic renewal law): what renews, how often, at what price, and how to cancel online (terms.html section 6) */
       if (TIERS.some(function (t) { return rank(t) > rank(me) && payOn(t); })) h += '<p class="obs trrenew">Mid and Full <b>renew automatically</b> every month or year, at the price shown at checkout plus any tax, until you cancel. ' +
@@ -510,6 +518,26 @@
     if (wall && W.OSAP_SHARED) W.OSAP_SHARED.wall(BOX.querySelector("#tr-shared")); /* the story a shared link names */
     if (wall && W.OSAP_REVIEWS) W.OSAP_REVIEWS.wall(BOX.querySelector("#tr-reviews"));
     var f = BOX.querySelector("input:not([hidden])"); if (f && UI.mode !== "plans") { if (f.value && UI.mode !== "newpw") f = BOX.querySelector('input[type="password"]') || f; f.focus({ preventScroll: !!BOX.querySelector(".shcard") }); /* a shared story above the form stays in view */ }
+  }
+  function curTag(t, cur) {
+    var w = trialOf(CFG) ? (t === "full" ? "on your free trial now" : cur ? (t === "free" ? "after the trial" : "your plan after the trial") : "") : cur ? (CFG.seat ? "your plan, through your team" : "your plan") : "";
+    return w ? " <i>" + w + "</i>" : "";
+  }
+  /* the free trial at the top of the plans: the offer, the days left, or that it is over. Inside the Google Play app nothing is
+     offered or sold, so only the end date shows. */
+  function trialHtml(dis) {
+    var t = CFG.signedIn && CFG.trial, sell = !STORE && payOn("full"), P = (CFG.rules && CFG.rules.prices) || {};
+    if (!t) return "";
+    if (t.state === "offer") return STORE ? "" : '<div class="trtrial"><h3>Try Full free for ' + t.days + " days</h3>" +
+      "<p>You need no card. After " + t.days + " days your account goes back to Free by itself, and nothing is charged.</p>" +
+      '<div class="trbtns"><button type="button" class="refresh primary" data-tr="trial"' + dis + ">Start my " + t.days + " days</button></div>" +
+      '<p class="obs">One trial for each account. The ' + t.days + " days begin when you press the button.</p></div>";
+    if (t.state === "on") return '<div class="trtrial"><h3>Your free trial ' + (t.ending ? "ends soon: " : "of Full ends on ") + esc(day(t.until)) + "</h3>" +
+      (t.paid ? "<p>You have paid for " + esc(name(t.paid)) + ". You keep Full until the trial ends, then your plan is " + esc(name(t.paid)) + ".</p>"
+        : "<p>You are not charged. When it ends, your account goes back to Free by itself.</p>" +
+          (sell && P.full ? "<p>To keep Full, choose it below: <b>" + esc(P.full) + "</b>.</p>" : "")) + "</div>";
+    if (t.state === "over") return '<p class="obs trtrialover">Your free trial of Full ended on ' + esc(day(t.ended)) + ". Nothing was charged." + (sell ? " To have Full again, choose it below." : "") + "</p>";
+    return "";
   }
   /* on the sign-in screen, for someone who came by a plan link: what they came for, before the form asks who they are. The
      price is the one the server gives (CFG.rules, tools/tiers.mjs), so it can never differ from the plans sheet. */
@@ -543,7 +571,7 @@
     var r = planLink(); if (!r) return false;
     lSet(K_PLINK, null);
     if (r.t === "team") { if (CFG.seat) return false; UI.src = r.src || null; open("plans"); UI.mode = "team"; TM.data = null; TM.cases = null; render(); loadTeam(); return true; }
-    if (rank(r.t) <= rank(tier())) return false;
+    if (rank(r.t) <= rank(payTier())) return false;
     UI.src = r.src || null;
     open("plans", "You followed a link to the " + name(r.t) + " plan. Its button is below. Nothing is charged until you finish Stripe's checkout.", r.t, "the plan in your link");
     return true;
@@ -610,14 +638,21 @@
     lSet(SORT_KEY, UI.sort);
     render();
   }
+  /* how the 14-day free trials are going (tools/trial.mjs trialSummary): counts, with our own accounts left out */
+  function trialsHtml(t) {
+    if (!t) return "";
+    if (!t.started) return '<p class="trtrials"><b>Free trials:</b> none started yet.</p>';
+    return '<p class="trtrials"><b>Free trials:</b> ' + t.started + " started, " + t.running + " running, " + t.ended + " ended. <b>" + t.bought + " bought a plan</b>, " + t.paying_now + " paying now. " +
+      (t.review_due ? "<b>" + t.review_at + " have started: time to review the trial.</b>" : "Review after the first " + t.review_at + ".") + "</p>";
+  }
   function usersHtml() {
     var u = UI.users;
     if (!u) return '<p class="obs">Loading the list of accounts…</p>';
     var st = sortState("users");
-    return "<p>" + u.count + (u.count === 1 ? " account" : " accounts") + (st ? "" : ", most recently active first") + ". Choose a column heading to sort by it. Times are Zulu. Last used is updated at most once an hour.</p>" +
+    return "<p>" + u.count + (u.count === 1 ? " account" : " accounts") + (st ? "" : ", most recently active first") + ". Choose a column heading to sort by it. Times are Zulu. Last used is updated at most once an hour.</p>" + trialsHtml(u.trials) +
       '<div class="trusers"><table>' + headRow("users") + "<tbody>" +
       sorted("users", u.users).map(function (r) {
-        return "<tr><td>" + esc(r.email) + (r.owner ? " <i>owner</i>" : "") + "</td><td>" + esc(r.team ? "Team" : name(r.tier)) + "</td><td>" + fmt(r.lastSeen) + "</td><td>" + fmtSignIn(r.lastSignIn) +
+        return "<tr><td>" + esc(r.email) + (r.owner ? " <i>owner</i>" : "") + "</td><td>" + esc(r.team ? "Team" : r.trial ? "Full (trial to " + String(r.trial).slice(0, 10) + ")" : name(r.tier)) + "</td><td>" + fmt(r.lastSeen) + "</td><td>" + fmtSignIn(r.lastSignIn) +
           "</td><td>" + fmt(r.joined) + "</td><td>" + (r.confirmed ? "yes" : "no") + "</td><td>" + (r.terms ? fmt(r.terms) : "not yet") + "</td></tr>";
       }).join("") + "</tbody></table></div>" +
       '<div class="trbtns"><button type="button" class="refresh" data-tr="users">Refresh</button></div>' + codesHtml();
@@ -1225,9 +1260,9 @@
     JF.tour = null;
   }
   function inviteHtml() {
-    var v = JF.invite || {}, dis = UI.busy ? " disabled" : "", own = !CFG.owner && (tier() === "mid" || tier() === "full");
+    var v = JF.invite || {}, dis = UI.busy ? " disabled" : "", mine = payTier(), own = !CFG.owner && (mine === "mid" || mine === "full");
     return "<p>Your team has added you to <b>" + esc(v.name) + "</b> on the OSAP Team plan. It gives you everything in Full, paid by your team. There is nothing for you to pay.</p>" +
-      (own ? "<p>If you pay for your own " + esc(name(tier())) + " plan, we cancel it as soon as you join and refund the unused part to your card. You do not need to do anything; a receipt comes by email.</p>" : "") +
+      (own ? "<p>If you pay for your own " + esc(name(mine)) + " plan, we cancel it as soon as you join and refund the unused part to your card. You do not need to do anything; a receipt comes by email.</p>" : "") +
       '<div class="trbtns"><button type="button" class="refresh primary" data-tm="accept" data-team="' + esc(v.id) + '"' + dis + ">Join team</button>" +
       '<button type="button" class="refresh" data-tr="notnow"' + dis + ">Not now</button></div>" +
       '<p class="obs">Not now keeps the invite: we ask again the next time you open OSAP, and it stays under Settings, Plan and sign-in, Team plans and my team.</p>';
@@ -1334,7 +1369,7 @@
       /* coming from the sign-in screen nothing has loaded yet: start again signed in */
       if (was && CFG.signedIn) { UI.busy = true; say(msg + " Opening OSAP…"); firstOpen(); setTimeout(function () { location.reload(); }, 600); return; }
       var t = UI.after; UI.after = null; UI.mode = "plans"; UI.busy = false;
-      if (t && rank(t) > rank(tier())) { say(msg); buy(t); return; }
+      if (t && rank(t) > rank(payTier())) { say(msg); buy(t); return; }
       /* a plan already paid for: reload so the page loads that plan's data */
       if (tier() !== "free") { say(msg + " Reloading with your " + name(tier()) + " plan…"); setTimeout(function () { location.reload(); }, 800); }
       else say(msg);
@@ -1346,6 +1381,30 @@
     UI.recover = false; UI.busy = false; sSet(K_NEWPW, null); forget();
     return refreshPlan().catch(function () {}).then(function () { open("signin", "That reset link has run out. Type your email, then choose Forgot password for a new one."); });
   }
+  /* start the free trial: the server checks the account and sets the dates; then a new sign-in token, so the gate (which keeps a
+     token's plan for a minute) sees Full on the reload */
+  function startTrial() {
+    UI.busy = true; say("Starting your free trial…");
+    session().then(function (a) {
+      if (!a) throw new Error("Sign in again, then start the trial.");
+      return fetch("api/osap-account", { method: "POST", headers: { authorization: "Bearer " + a.access_token, "content-type": "application/json" }, body: JSON.stringify({ trial: "start" }), cache: "no-store" });
+    }).then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { if (!r.ok || !j.ok) throw new Error(j.error || "The trial could not be started. Try again in a minute."); }); })
+      .then(function () { var a = lGet(K_AUTH); return a && a.refresh_token ? tokenGrant({ grant_type: "refresh_token", refresh_token: a.refresh_token }).catch(function () {}) : null; })
+      .then(function () { return refreshPlan().catch(function () {}); })
+      .then(function () { say("Your free trial is on: Full until " + day((trialOf(CFG) || {}).until || Date.now() + 14 * 864e5) + ". Reloading…"); setTimeout(function () { location.reload(); }, 1200); }).catch(fail);
+  }
+  /* Today's one-line card (assets/osap-today.js): the offer, or that the trial ends soon with the yearly price first. null when there is
+     nothing to say or it was closed; closing one never hides the other. Not in the Google Play app. */
+  var K_TRIALX = "osap-trial-closed";
+  function trialNote() {
+    var t = CFG && CFG.signedIn && !STORE && !needTerms() && CFG.trial;
+    if (!t || (t.state === "on" && (!t.ending || t.paid)) || (t.state !== "on" && t.state !== "offer")) return null;
+    if (lGet(K_TRIALX) === (CFG.uid || "") + t.state) return null;
+    if (t.state === "offer") return { title: "Try Full free for " + t.days + " days", text: "No card needed. Your account goes back to Free by itself.", button: "See the trial" };
+    var P = (CFG.rules && CFG.rules.prices) || {};
+    return { title: "Your free trial of Full ends on " + day(t.until), text: "Nothing is charged." + (payOn("full") && P.full ? " To keep Full: " + P.full + "." : ""), button: payOn("full") ? "See the plans" : "Details" };
+  }
+  function trialNoteClose() { if (CFG && CFG.trial) lSet(K_TRIALX, (CFG.uid || "") + CFG.trial.state); }
   function onSubmit(e) {
     e.preventDefault();
     var f = e.target, k = f.getAttribute("data-tr-form");
@@ -1474,6 +1533,7 @@
     if (b.hasAttribute("data-tr-buy")) { buy(b.getAttribute("data-tr-buy"), b.getAttribute("data-tr-period")); return; }
     var k = b.getAttribute("data-tr");
     if (k === "swyes" && UI.sw) { var to = UI.sw.to; UI.busy = true; say("Changing your plan…"); stripeBuy(to, true); return; }
+    if (k === "trial") { startTrial(); return; }
     if (k === "swno") { UI.sw = null; say(""); return; }
     if (k === "notnow") { JF.invite = null; close(); return; }
     if (k === "tournext" || k === "tourback") { JF.step += k === "tournext" ? 1 : -1; render(); return; }
@@ -1600,6 +1660,7 @@
       "#tierdlg .trqaerr{background:#fff5f5;color:#a51111;border-left:3px solid #e03131;padding:6px 10px;margin:8px 0}" +
       "#osap-qa-toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:5100;width:max-content;max-width:min(420px,calc(100vw - 32px));box-sizing:border-box;background:#2b8a3e;color:#fff;font:600 15px/1.35 system-ui,sans-serif;padding:12px 16px;border-radius:8px;box-shadow:0 2px 10px rgba(0,0,0,.35)}" +
       "#tierdlg textarea{font:inherit;font-size:16px;padding:8px;width:100%;box-sizing:border-box}#tierdlg .trqa{font-size:13px;color:var(--muted)}" +
+      "#tierdlg .trtrial{border:1px solid var(--line,rgba(127,127,127,.35));border-left:4px solid #2b8a3e;border-radius:6px;padding:10px 14px;margin:10px 0}#tierdlg .trtrial h3{margin:0;font-size:17px}#tierdlg .trtrial p{margin:4px 0 0}" +
       "#tierdlg .trtester{border-left:3px solid #5f3dc4;padding-left:8px}#tierdlg form.trcode{margin-top:12px}#tierdlg .trlegal{margin:12px 0 0;font-size:12px;color:var(--muted)}";
     D.head.appendChild(s);
   }
@@ -1706,6 +1767,8 @@
     /* qa: "owner", "support", "qa" or null (netlify/functions/osap-account.mjs); only shows the QA note button, the server checks every note */
     qa: function () { return (CFG && CFG.qa) || null; },
     qaNote: qaOpen,
+    trialNote: trialNote,
+    trialNoteClose: trialNoteClose,
     lockedPane: lockedPane,
     /* what is owner-only on the page (LOCKED_HIDE): Turn on all layers (assets/osap-mlfold.js) never switches anything inside it */
     lockedSel: function () { return LOCKED_HIDE; },
@@ -1723,7 +1786,7 @@
       var t = tier(), em = CFG.signedIn ? String(CFG.email || "") : "";
       /* a seat on a paid team reads Team, not the Full plan the seat gives (owner 2026-12-07: "if its team it needs to say team";
          CFG.seat comes from netlify/functions/osap-account.mjs, as on Plan and sign-in) */
-      return { signedIn: !!CFG.signedIn, email: em, user: em.split("@")[0] || (CFG.signedIn ? "Account" : ""), tier: t, tierName: CFG.seat ? "Team" : name(t), top: !!CFG.seat || STORE || rank(t) >= TIERS.length - 1 };
+      return { signedIn: !!CFG.signedIn, email: em, user: em.split("@")[0] || (CFG.signedIn ? "Account" : ""), tier: t, tierName: CFG.seat ? "Team" : trialOf(CFG) ? "Full trial" : name(t), top: !!CFG.seat || STORE || rank(payTier()) >= TIERS.length - 1 };
     },
     /* the plan a feature inside a tool needs (tools/tiers.mjs FEATURES), or null when the rules do not name it */
     /* the OSAP course's lessons and the plan each needs (tools/course.mjs courseForPage, via api/osap-account), or null off the

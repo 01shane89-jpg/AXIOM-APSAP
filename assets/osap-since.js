@@ -27,7 +27,7 @@
     var min = Math.min.apply(null, c.s.map(function (s) { return s.lo; })), span = Math.max(1, now - min);
     return '<div class="snbars">' + c.s.map(function (s, i) {
       var w = Math.max(2, Math.round(((now - (s.lo + s.hi) / 2) / span) * 100));
-      return '<span class="sny">' + esc(yr(s)) + '</span><span class="sntrk" aria-hidden="true"><span class="snbar' + (i ? " alt" : "") + '" style="width:' + w + '%"></span></span><span class="snn">' + esc(plural(s.n, "outlet")) + "</span>";
+      return '<span class="sny">' + esc(yr(s)) + '</span><span class="sntrk" aria-hidden="true"><span class="snbar' + (i ? " alt" : "") + '" style="width:' + w + '%"></span></span><span class="snn">' + esc((window.OSAP_SRCS && window.OSAP_SRCS.list()) ? window.OSAP_SRCS.names(s.r.map(function (r) { return r[0]; }), s.n > s.r.length) : plural(s.n, "outlet")) + "</span>";
     }).join("") + '<span class="snax" aria-hidden="true"><span>' + esc(min) + "</span><span>" + esc(now) + "</span></span></div>";
   }
   function reports(c) {
@@ -36,7 +36,7 @@
         var u = safeUrl(r[3]), t = esc(r[2]);
         return "<li>" + (u ? '<a href="' + esc(u) + '" target="_blank" rel="noopener noreferrer">' + t + "</a>" : t) + ' <span class="sno">' + esc(r[0]) + " · " + esc(when(r[1])) + (r[5] ? " · machine translated" : "") + "</span>" +
           (r[5] ? '<span class="snor" lang="">' + esc(r[5]) + "</span>" : "") + (W.OSAP_FOLLOW ? " " + W.OSAP_FOLLOW.btn({ u: u, t: r[2], s: r[0], d: r[1] }) : "") + "</li>";
-      }).join("") + "</ul>" + (s.n > s.r.length ? '<p class="snfoot">The first ' + s.r.length + " of " + esc(plural(s.n, "outlet")) + ".</p>" : "");
+      }).join("") + "</ul>" + (s.n > s.r.length && !(window.OSAP_SRCS && window.OSAP_SRCS.list()) ? '<p class="snfoot">The first ' + s.r.length + " of " + esc(plural(s.n, "outlet")) + ".</p>" : "");
     }).join("") + "</div>";
   }
   /* the years a claim says were empty, as far as the Archive (April 2013 on) reaches: { q, from, to, part } or null */

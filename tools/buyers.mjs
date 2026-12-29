@@ -28,6 +28,12 @@ const metaOf = (u) => (u && (u.appMetadata || u.app_metadata)) || {};
 const idOf = (x) => (x && typeof x === "object" ? x.id : x) || null;
 const r2 = (cents) => Math.round(cents) / 100;
 
+/** One of our own accounts, or a test one: the owner, a company address or staff role, and the two lists. Never a customer. */
+export function ownAccount(u, { owners, company, tests }) {
+  const e = low(u && u.email);
+  return isOwner(u, owners) || COMPANY.test(e) || emailList(company).has(e) || emailList(tests).has(e) || [].concat(metaOf(u).roles || []).some((r) => STAFF.includes(r));
+}
+
 /** What a subscription costs a month in cents: every line, less discounts still running. null when it is not in US dollars. */
 export function subMonthlyCents(sub, now = Date.now()) {
   const items = (sub.items && sub.items.data) || [];

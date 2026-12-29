@@ -56,6 +56,9 @@
   }
   function data() { var s = W.OSAP_STORIES; return s && s.cc === CC ? s : null; }
   function plural(n, one, many) { return n + " " + (n === 1 ? one : many || one + "s"); }
+  /* the count of sources, or the outlets by name while the count is withheld (assets/osap-srcs.js) */
+  function said(a, text, more) { var S = typeof window !== "undefined" && window.OSAP_SRCS; return S ? S.say(a, text, more) : text; }
+  function named() { var S = typeof window !== "undefined" && window.OSAP_SRCS; return !!(S && S.list()); }
 
   var CSS = ".tdcover{grid-column:1/-1;text-align:left}.cvhead{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:baseline}.tdcover h2{margin:0}" +
     ".cvsub{font-size:12px;color:var(--muted)}" +
@@ -100,15 +103,15 @@
     return '<div class="cvbar" aria-hidden="true">' + h + "</div>";
   }
   function split(s) {
-    var k = s.k || {}, o = s.o || {}, parts = [];
-    ["state", "public", "other"].forEach(function (x) { if (k[x]) parts.push('<span class="cvdot cvk-' + x + '"></span>' + k[x] + " " + (x === "other" ? "private or independent" : x === "state" ? "state media" : "public")); });
+    var k = s.k || {}, o = s.o || {}, parts = [], no = function (n) { return named() ? "" : n + " "; };
+    ["state", "public", "other"].forEach(function (x) { if (k[x]) parts.push('<span class="cvdot cvk-' + x + '"></span>' + (named() ? "" : k[x] + " ") + (x === "other" ? "private or independent" : x === "state" ? "state media" : "public")); });
     var where = [];
     /* World, and the day's trail wherever it shows: each story is told against its own country */
-    if ((CC === "ww" || s.day) && s.cc) { var cn = cName(s.cc); if (o.dom) where.push(o.dom + " in " + esc(cn)); if (o.out) where.push(o.out + " elsewhere"); if (o.unk) where.push(o.unk + " not placed");
+    if ((CC === "ww" || s.day) && s.cc) { var cn = cName(s.cc); if (o.dom) where.push(no(o.dom) + "in " + esc(cn)); if (o.out) where.push(no(o.out) + "elsewhere"); if (o.unk) where.push(no(o.unk) + "not placed");
       return esc(cn) + " · " + parts.join(" ") + (where.length ? " · " + where.join(", ") : ""); }
-    if (o.dom) where.push(o.dom + " in " + esc(NAME));
-    if (o.out) where.push(o.out + " elsewhere");
-    if (o.unk) where.push(o.unk + " not placed");
+    if (o.dom) where.push(no(o.dom) + "in " + esc(NAME));
+    if (o.out) where.push(no(o.out) + "elsewhere");
+    if (o.unk) where.push(no(o.unk) + "not placed");
     return parts.join(" ") + (where.length ? " · " + where.join(", ") : "");
   }
   /* strike reports this card carries (by headline link, data/live/conflicts/sensor-links.js), grouped by conflict */
@@ -194,7 +197,7 @@
   function storyHtml(s) {
     var u = safeUrl(s.u), b = s.b && BLIND[s.b], t = txt(s.t);
     var h = "<li>" + (u ? '<a class="cvt" href="' + esc(u) + '" target="_blank" rel="noopener noreferrer">' + esc(t) + "</a>" : '<span class="cvt">' + esc(t) + "</span>");
-    h += subLine(s.src, u, t) + bar(s) + '<span class="cvmeta"><b>' + plural(s.n, "outlet") + "</b> · " + split(s) + "</span>";
+    h += subLine(s.src, u, t) + bar(s) + '<span class="cvmeta"><b>' + esc(said((s.src || []).map(function (r) { return r[0]; }), plural(s.n, "outlet"), (s.src || []).length < s.n)) + "</b> · " + split(s) + "</span>";
     h += '<span class="cvmeta">' + esc(s.s || "") + (ago(ms(s.d)) ? " · latest " + esc(ago(ms(s.d))) : "") + "</span>";
     if (brk(s)) h += BRK;
     if (b) h += '<span class="cvb" tabindex="0" title="' + esc(b[1]) + '">' + esc(b[0]) + "</span>";
@@ -213,7 +216,7 @@
     var order = ["what", "why", "said", "impact", "next"];
     parts.sort(function (a, b) { return order.indexOf(a[0]) - order.indexOf(b[0]); });
     var h = '<li class="cvth">' + (u ? '<a class="cvt" href="' + esc(u) + '" target="_blank" rel="noopener noreferrer">' + esc(txt(t.t)) + "</a>" : '<span class="cvt">' + esc(txt(t.t)) + "</span>");
-    h += subLine(t.rows, u, txt(t.t)) + bar(t) + '<span class="cvmeta"><b>' + plural(t.n, "outlet") + "</b>, " + plural(t.r, "report") + " · " + split(t) + "</span>";
+    h += subLine(t.rows, u, txt(t.t)) + bar(t) + '<span class="cvmeta"><b>' + esc(said((t.rows || []).map(function (r) { return r[0]; }), plural(t.n, "outlet"), t.r > (t.rows || []).length)) + "</b>" + (named() ? "" : ", " + plural(t.r, "report")) + " · " + split(t) + "</span>";
     h += '<span class="cvmeta">' + (ago(ms(t.d)) ? "latest " + esc(ago(ms(t.d))) : "") + (ago(ms(t.d0)) ? " · first " + esc(ago(ms(t.d0))) : "") + "</span>";
     if (brkThread(t)) h += BRK;
     if (parts.length) h += '<span class="cvmeta cvparts">' + parts.map(function (p) { return esc(p[1]) + " <b>" + p[2] + "</b>"; }).join(" · ") + "</span>";
@@ -279,6 +282,7 @@
     if (Q && Q.loadDay && !Q.day()) Q.loadDay(function (d) { if (d) { render(); try { W.dispatchEvent(new Event("osap-trail-day")); } catch (e) {} } });
   }
   W.addEventListener("osap-plan", function () { if (el) askDay(); });
+  W.addEventListener("osap-srcs", function () { if (el && state === 2) render(); });
   function load() {
     if (state) return; state = 1;
     var s = D.createElement("script");

@@ -33,6 +33,7 @@ export const eventWord = (x) => !STOCK.has(x) && !PROC.has(x);
 export const sharesEventWord = (a, b) => [...a.keys()].some((x) => b.has(x) && eventWord(x));
 // MAX_THREADS a country: 30 (was 12; owner 2026-12-21: every Today story gets Go deeper and Claim trail). Measured 21 Dec:
 // news_stories 112 s locally (66 s in CI at 12) inside the 6-minute step, claim_ledger 41 s inside its 4; US file 160 -> 286 KB.
+export const JOINED = 0.6;
 export const MERGE = 0.3, MERGE_W = 0.4, MAX_THREADS = 30, MAX_ROWS = 100, MAX_NAMES = 10, MAX_LINKS = 5;
 const sha = (s) => crypto.createHash("sha256").update(s).digest("hex");
 
@@ -225,6 +226,7 @@ export function buildThreads(R, groups, names, opt = {}) {
   // blocked"), the biggest keeping the lead
   const VR = threads.map((t) => vecR(t.ix)), VW = threads.map((t) => vecW(t.ix)), SP = threads.map(span);
   const up = threads.map((_, i) => i), root = (i) => { while (up[i] !== i) i = up[i] = up[up[i]]; return i; };
+  const pairs = [];
   for (let a = 0; a < threads.length; a++) for (let b = a + 1; b < threads.length; b++) {
     const [a0, a1] = SP[a], [b0, b1] = SP[b];
     if (b0 > a1 + 24 * 36e5 || a0 > b1 + 24 * 36e5) continue;
@@ -232,7 +234,21 @@ export function buildThreads(R, groups, names, opt = {}) {
     if (!okW && cos(VR[a], VR[b]) < MERGE) continue;
     // on the distinctive words alone, at least one shared word must be more than a stock word (STOCK above)
     if (!okW && !sharesEventWord(VR[a], VR[b])) continue;
-    const ra = root(a), rb = root(b); if (ra !== rb) up[Math.max(ra, rb)] = Math.min(ra, rb);
+    pairs.push([Math.max(cos(VW[a], VW[b]), cos(VR[a], VR[b])), a, b]);
+  }
+  // the closest pairs join first, and two threads join only while the joined whole still agrees, on either view of the words,
+  // with what it joins (each side's words summed over the threads it holds): a third thread close to both can still bring two
+  // together (the ground stop), but one headline about two events no longer chains them. On 28 Dec 2026 Serbia's election
+  // thread (213 outlets) opened with Trump's 25 Dec remarks on the factory blasts, joined through "Serbia to elect president in
+  // shadow of deadly factory blasts", so the claim ledger built on it gave a new analyst the wrong first report.
+  pairs.sort((p, q) => q[0] - p[0] || p[1] - q[1] || p[2] - q[2]);
+  const add = (A, B) => { for (const [x, n] of B) A.set(x, (A.get(x) || 0) + n); };
+  const CR = VR.map((v) => new Map(v)), CW = VW.map((v) => new Map(v));
+  for (const [, a, b] of pairs) {
+    const ra = root(a), rb = root(b); if (ra === rb) continue;
+    if (cos(CW[ra], CW[rb]) < MERGE_W * JOINED && cos(CR[ra], CR[rb]) < MERGE * JOINED) continue;
+    const keep = Math.min(ra, rb), drop = Math.max(ra, rb);
+    add(CR[keep], CR[drop]); add(CW[keep], CW[drop]); up[drop] = keep;
   }
   threads.forEach((B, b) => {
     const a = root(b); if (a === b) return;

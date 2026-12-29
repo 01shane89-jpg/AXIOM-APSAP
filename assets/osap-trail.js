@@ -26,6 +26,8 @@
   function zulu(t) { return isFinite(t) ? new Date(t).toISOString().slice(0, 16).replace("T", " ") + "Z" : ""; }
   function host(u) { var m = /^https?:\/\/(?:www\.)?([^\/?#:]+)/i.exec(String(u || "")); return m ? m[1].toLowerCase() : ""; }
   function plural(n, one, many) { return n + " " + (n === 1 ? one : many || one + "s"); }
+  /* the count of outlets is withheld (assets/osap-srcs.js): the picture names them and gives no number */
+  function ON() { var S = window.OSAP_SRCS; return !!(S && S.list()); }
   function cName(id) {
     if (!id) return "";
     var w = (W.ASAP_WORLD || []).filter(function (x) { return x && x.id === id; })[0];
@@ -175,15 +177,15 @@
       // repeated by
       y = head(C.rep, "REPEATED BY", y);
       var kk = [m.k.state ? m.k.state + " state media" : "", m.k.public ? m.k.public + " public" : "", m.k.other ? m.k.other + " private or independent" : ""].filter(Boolean).join(", ");
-      if (!m.claim.whole) y = line(plural(m.claim.outlets, "outlet") + " carried this headline in nearly the same words" + (m.spanH ? " over " + plural(m.spanH, "hour") : "") + ".", "600 30px " + FONT, C.ink, y, 2);
-      y = line((m.claim.whole ? "" : "The wider story: ") + plural(m.n, "outlet") + ", " + plural(m.r, "report") + " in " + plural(m.countries, "country", "countries") + (m.claim.whole && m.spanH ? " over " + plural(m.spanH, "hour") : "") + (kk ? " (" + kk + ")" : "") + ".",
+      if (!m.claim.whole) y = line((ON() ? "Several outlets" : plural(m.claim.outlets, "outlet")) + " carried this headline in nearly the same words" + (m.spanH ? " over " + plural(m.spanH, "hour") : "") + ".", "600 30px " + FONT, C.ink, y, 2);
+      y = line((m.claim.whole ? "" : "The wider story: ") + (ON() ? "outlets" : plural(m.n, "outlet") + ", " + plural(m.r, "report")) + " in " + plural(m.countries, "country", "countries") + (m.claim.whole && m.spanH ? " over " + plural(m.spanH, "hour") : "") + (kk && !ON() ? " (" + kk + ")" : "") + ".",
         (m.claim.whole ? "600 30px " : "400 27px ") + FONT, m.claim.whole ? C.ink : C.muted, y, 2) + 6;
       var shownR = 0;
       m.repeats.forEach(function (r) {
         if (shownR >= maxRep) return; shownR++;
         y = line(zulu(r.t).slice(5) + "  " + whoShort(r), "500 28px " + FONT, r.kind === "state" ? C.state : C.ink, y, 1);
       });
-      if (m.repeats.length > shownR) y = line("and " + (m.repeats.length - shownR) + " more outlets", "500 26px " + FONT, C.muted, y, 1);
+      if (m.repeats.length > shownR) y = line(ON() ? "and others" : "and " + (m.repeats.length - shownR) + " more outlets", "500 26px " + FONT, C.muted, y, 1);
       y = line("Many outlets repeat one agency's report: more outlets is not more evidence.", "400 25px " + FONT, C.muted, y + 2, 2) + 22 + G;
       // denied or disputed
       {
