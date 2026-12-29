@@ -48,7 +48,7 @@ const S = story(base), wrap = (h, c, note, inner) => `<h3>${h}</h3>${inner}<p>${
 let h = Q.section(S, "thread", wrap), t = text(h);
 ok(/Of 6 outlets, 1 gives another outlet as its source and 1 runs the same wording as another report\./.test(t), "the story in one sentence");
 ok(/Reuters \(a report by that outlet\)Given as the source by Coast Daily/.test(t) && /Harbor Times \(its report\)Same wording in Bay Post/.test(t), "where the repeats lead");
-ok(/No sign of repeating in the headline: Harbor Times, Reuters, Hill Record/.test(t) && !/headline: .*Inland/.test(t), "the unmarked outlets are listed as no sign, without the one crediting unnamed sources");
+ok(/Outlets whose headline shows no sign of repeating: Harbor Times, Reuters, Hill Record/.test(t) && !/sign of repeating: .*Inland/.test(t), "the unmarked outlets are listed as no sign, without the one crediting unnamed sources");
 ok(h.includes(`href="${base[1].link}"`) && h.includes(`href="${base[0].link}"`), "both lead to the other report");
 ok(Q.section(ledger(base), "ledger", wrap) === h, "a claim ledger says the same as Go deeper");
 ok((t.match(/original/gi) || []).length === 1 && /not the same as original/.test(t) && !/\b(verified|false|true|confirmed|unreliable)\b/i.test(t), "no report is called original, and nothing is rated");

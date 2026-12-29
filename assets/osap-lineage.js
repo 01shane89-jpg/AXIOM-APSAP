@@ -72,7 +72,7 @@
     if (G.length) h += "<p>Where they lead:</p><ul class=\"lin\">" + G.map(function (g) {
       return "<li><b>" + esc(g.who) + "</b>" + (g.u ? " (" + link(g.u, g.n.length ? "a report by that outlet" : "its report") + ")" : ": OSAP holds no report of its own in this story") +
         (g.n.length ? '<span class="linr">Given as the source by ' + list(g.n, kind) + "</span>" : "") + (g.c.length ? '<span class="linr">Same wording in ' + list(g.c, kind) + "</span>" : "") + "</li>"; }).join("") + "</ul>";
-    if (U.length) h += "<p>No sign of repeating in the headline: " + list(U, kind) + "</p>";
+    if (U.length) h += "<p>Outlets whose headline shows no sign of repeating: " + list(U, kind) + "</p>";
     return css() + wrap(HEAD, null, NOTE, h);
   }
   /** for one report, by its link: what its headline shows, or that it shows nothing; "" when the story does not list the report */
