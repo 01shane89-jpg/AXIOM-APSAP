@@ -529,12 +529,12 @@
     var t = CFG.signedIn && CFG.trial, sell = !STORE && payOn("full"), P = (CFG.rules && CFG.rules.prices) || {};
     if (!t) return "";
     if (t.state === "offer") return STORE ? "" : '<div class="trtrial"><h3>Try Full free for ' + t.days + " days</h3>" +
-      "<p>No card needed. After " + t.days + " days your account goes back to Free by itself, and nothing is charged.</p>" +
+      "<p>You need no card. After " + t.days + " days your account goes back to Free by itself, and nothing is charged.</p>" +
       '<div class="trbtns"><button type="button" class="refresh primary" data-tr="trial"' + dis + ">Start my " + t.days + " days</button></div>" +
       '<p class="obs">One trial for each account. The ' + t.days + " days begin when you press the button.</p></div>";
     if (t.state === "on") return '<div class="trtrial"><h3>Your free trial ' + (t.ending ? "ends soon: " : "of Full ends on ") + esc(day(t.until)) + "</h3>" +
       (t.paid ? "<p>You have paid for " + esc(name(t.paid)) + ". You keep Full until the trial ends, then your plan is " + esc(name(t.paid)) + ".</p>"
-        : "<p>Nothing is charged. When it ends, your account goes back to Free by itself.</p>" +
+        : "<p>You are not charged. When it ends, your account goes back to Free by itself.</p>" +
           (sell && P.full ? "<p>To keep Full, choose it below: <b>" + esc(P.full) + "</b>.</p>" : "")) + "</div>";
     if (t.state === "over") return '<p class="obs trtrialover">Your free trial of Full ended on ' + esc(day(t.ended)) + ". Nothing was charged." + (sell ? " To have Full again, choose it below." : "") + "</p>";
     return "";
