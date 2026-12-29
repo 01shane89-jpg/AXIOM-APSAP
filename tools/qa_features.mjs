@@ -418,6 +418,14 @@ export const QA_FEATURES = {
    "check": "Off by default; asks permission; target button follows you until you move the map."
   },
   {
+   "id": "map-streetpics",
+   "area": "Map screen",
+   "name": "Street pictures on the map, with the day taken and the direction",
+   "tier": "free",
+   "where": "Overlays > Map display > Street pictures, on a satellite map at street level",
+   "check": "Dots appear where pictures exist (central Bangkok, Paris); tapping one shows the picture, date, direction and source; a source that did not answer is named."
+  },
+  {
    "id": "map-basemap",
    "area": "Map screen",
    "name": "Base maps (gray, streets in English, topo, satellite, Esri)",

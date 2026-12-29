@@ -16,6 +16,8 @@
      Kinds can be ticked on and off. Each place keeps its own icon where one fits (red cross for hospitals and
      clinics, police, fire station, fuel point, government site, railway station, ferry terminal), else the point-of-interest
      symbol. Community-mapped reference data, not reporting: never evidence, never a data set. No phone numbers are shown.
+   - Street pictures: dots where KartaView, Panoramax and Mapillary hold a street-level picture (assets/osap-streetpics.js, loaded
+     the first time it is switched on). Off by default.
    - Live traffic is not offered: no keyless live-traffic source was found (the commercial ones need an account and a key).
      Road closures stay in Map overlays > Infrastructure > Roads.
    window.OSAP_DISPLAY { get(k), set(k, v), poiQuery(b), poiSql(b), kindOf(tags), drawPoi(elements), KINDS, POIZ }. */
@@ -36,7 +38,7 @@
     { id: "food", name: "Food and shops", on: 0 },
     { id: "edu", name: "Schools and worship", on: 0 }
   ];
-  var DEF = { scale: 1, ptlab: 1, group: 1, poi: 0 };
+  var DEF = { scale: 1, ptlab: 1, group: 1, poi: 0, street: 0 };
   KINDS.forEach(function (k) { DEF["k_" + k.id] = k.on; });
   var S = {};
   (function () {
@@ -186,6 +188,19 @@
   function done(n) { setMsg(n ? n + " place" + (n === 1 ? "" : "s") + " on screen." + (n >= LIMIT ? " Zoom in for the rest." : "") : "No places of the ticked kinds mapped here."); }
   function soon() { if (!timer) timer = setTimeout(load, 600); }
 
+  /* ---------- street pictures (assets/osap-streetpics.js) ---------- */
+  var smsg = "", sload = 0;
+  function setSmsg(m) { smsg = m; var el = D.querySelector("#ml-disp [data-streetmsg]"); if (el) { el.textContent = m; el.hidden = !m; } }
+  function street() {
+    var X = W.OSAP_STREETPICS;
+    if (X) { if (S.street) X.start(setSmsg); else X.stop(); return; }
+    if (!S.street || sload || !map) return;
+    sload = 1; var s = D.createElement("script"); s.src = "assets/osap-streetpics.js";
+    s.onload = function () { sload = 0; street(); };
+    s.onerror = function () { sload = 0; s.remove(); setSmsg("Street pictures did not load. Check the connection, then switch them off and on."); };
+    D.head.appendChild(s);
+  }
+
   /* ---------- applying the switches ---------- */
   function apply() {
     var h = D.documentElement;
@@ -194,7 +209,7 @@
     if (W.OSAP_PTDECLUTTER && W.OSAP_PTDECLUTTER.run) { try { W.OSAP_PTDECLUTTER.run(); } catch (e) {} }
     var k = D.querySelector("#ml-disp [data-poikinds]"); if (k) k.hidden = !S.poi;
     if (map && layer) { if (S.poi && !map.hasLayer(layer)) layer.addTo(map); else if (!S.poi && map.hasLayer(layer)) map.removeLayer(layer); }
-    load();
+    load(); street();
   }
   function set(k, v) {
     if (!(k in DEF)) return;
@@ -224,6 +239,8 @@
       '<div class="mldisp-k" data-poikinds' + (S.poi ? "" : " hidden") + ">" + KINDS.map(function (k) {
         return '<label><input type="checkbox" data-disp="k_' + k.id + '"' + (S["k_" + k.id] ? " checked" : "") + ">" + k.name + "</label>";
       }).join("") + '<p class="mlkey" data-poimsg' + (msg ? "" : " hidden") + ">" + esc(msg) + "</p></div>" +
+      row("street", "Street pictures", "Photos taken from the road, with the day and direction, as dots once zoomed in to street level. Tap one to see it.") +
+      '<p class="mlkey" data-streetmsg role="status"' + (smsg ? "" : " hidden") + ">" + esc(smsg) + "</p>" +
       '<p class="mlkey">Live traffic is not offered: no free source without an account was found. Road closures are under Infrastructure, Roads.</p>';
     ex.parentNode.insertBefore(d, ex);
     d.addEventListener("change", function (e) {
