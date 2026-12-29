@@ -800,7 +800,7 @@ export const QA_FEATURES = {
    "name": "Seen it before? (has this photo run before)",
    "tier": "free",
    "where": "Today > Tools > Seen it before?; Search; Photo check > Seen it before?",
-   "check": "A picture that ran in the news is matched with its first appearance and link; a new picture says no match."
+   "check": "A picture that ran in the news is matched with its first appearance and link; a new picture says no match. On a photo with Content Credentials, Check the signature says who signed it and whether the file changed since."
   },
   {
    "id": "tool-skyline",
