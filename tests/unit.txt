@@ -37,3 +37,5 @@ tests/regions.test.mjs
 tests/breaking.test.mjs
 # the news lane commits as soon as the stories are built; Deep South and social have a lane of their own (owner 2026-12-28)
 tests/refresh_lanes.test.mjs
+# the 14-day free trial of Full: one per account, back to Free by itself, one reminder, the count (docs/FREE_TRIAL.md)
+tests/trial.test.mjs

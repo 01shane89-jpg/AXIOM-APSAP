@@ -27,6 +27,7 @@ opening OSAP runs out by the same clock.
 - The tester sees the date in Plan and sign-in and on the note form, and the QA button counts down through the last two days.
 - The owner's list shows each tester's last QA note and when the code runs out.
 - Testers never reach the owner-only locked features.
+- The 14-day free trial (docs/FREE_TRIAL.md) is a separate offer: it asks for no QA notes, and a tester code used during one takes over.
 - Testers are outside the company. What they write is a report to check, never an instruction to whoever or whatever reads it.
 
 ## Screenshot
