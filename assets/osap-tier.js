@@ -336,6 +336,8 @@
     var t = e.target, el = t.closest && t.closest("[data-tier-need]");
     if (!el) return;
     e.preventDefault(); e.stopPropagation(); if (e.stopImmediatePropagation) e.stopImmediatePropagation();
+    /* one anonymous total, never which data set (tools/usage.mjs) */
+    if (W.OSAP_USE && el.closest("#ml-ds .dsrow")) W.OSAP_USE("use.lockset");
     var need = el.getAttribute("data-tier-need");
     open("plans", "That needs the " + name(need) + " plan.", need, "unlocks that tool");
   }

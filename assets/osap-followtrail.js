@@ -155,6 +155,7 @@
     e.preventDefault(); e.stopImmediatePropagation(); close();
   }
   function open(rep) {
+    if (W.OSAP_USE) W.OSAP_USE("use.trail");
     close(); css(); back = D.activeElement; high = false;
     for (var p = back; p && p !== D.body; p = p.parentElement) { var g = getComputedStyle(p); if (g.position === "fixed" && +g.zIndex > 6000) high = true; }
     box = D.createElement("div"); box.id = "flwv"; box.setAttribute("role", "dialog"); box.setAttribute("aria-modal", "true"); box.setAttribute("aria-label", "Follow the trail");

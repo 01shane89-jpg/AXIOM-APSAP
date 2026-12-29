@@ -5151,6 +5151,11 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
   /* a record as Follow the trail reads it (assets/osap-followtrail.js). own: a sensor's or an office's own record, not a news story or a post */
   function repOf(r) { return { u: webUrl(r.url) || "", t: r.title, s: r.src && r.src.name, d: r.ts, c: r.xcc || r.scc || CC, own: r.news || r.lf || r.layer === "news" || r.layer === "social" ? 0 : 1 }; }
   function followBtn(r) { return window.OSAP_FOLLOW ? window.OSAP_FOLLOW.btn(repOf(r)) : ""; }
+  /* one more story opened: an anonymous total, never which one (assets/osap-usage.js). The same story drawn again (See on map,
+     a split event) is not counted twice; the last one is held in memory only, to tell */
+  var storyLast = "";
+  function isStory(r) { return !!(r.news || r.lf || r.layer === "news" || r.layer === "social"); }
+  function storyUse(id) { if (id === storyLast) return; storyLast = id; if (window.OSAP_USE) window.OSAP_USE("use.story"); }
   function select(id, fly, boxId) {
     var r = byId[id]; if (!r) { if (/^x:/.test(String(id))) xaOpen(id, boxId); return; }
     if (fly === false && !fullNext && window.ASAP_PHONE && window.ASAP_PHONE.on()) {
@@ -5158,6 +5163,7 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
       if (qm) { quickCard(r, qm, boxId); return; }
     }
     fullNext = false;
+    if (isStory(r)) storyUse(r.id);
     var st = STATE[r.type] || [r.type, ""], s = r.src, ru = webUrl(r.url), su = webUrl(s.url);
     /* a feed source's address can be the first article it was seen with: the source row then links the outlet's home page */
     if (su && su === ru) su = su.replace(/^(https?:\/\/[^\/?#]+).*$/i, "$1/");
@@ -9839,7 +9845,7 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
   function evOpen(v, boxId) {
     EVOPEN = { id: v.id, box: boxId || "tl-pkg" };
     var box = document.getElementById(boxId || "tl-pkg"); if (!box) return;
-    box.hidden = false;
+    box.hidden = false; if (v.m.some(isStory)) storyUse(v.id);
     var dist = v.loc ? v.m.filter(hasLL).reduce(function (mx, r) { return Math.max(mx, km(v.loc, r)); }, 0) : 0;
     var nSplit = Object.keys(EV_SPLIT).filter(function (k) { return EV_SPLIT[k] && EV_SPLIT[k].ev === v.id; }).length;
     box.innerHTML = '<div class="pkghead"><h2>Event</h2><button type="button" class="x" aria-label="Close">×</button></div>' +
