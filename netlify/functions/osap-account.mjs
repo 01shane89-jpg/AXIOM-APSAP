@@ -1,17 +1,19 @@
 // What the page needs for the paywall (assets/osap-tier.js): the tier rules, the signed-in user's plan, and which plans
 // Stripe checkout sells. Nothing secret: never a key, only whether each plan has a price. It also keeps each account's
 // agreement to the Terms (tools/terms.mjs): POST { accept: <version> } records a tick from the page. POST { offer: "cancel" |
-// "keep" } answers the one-time question about a paid plan on another login (tools/stripe.mjs retireOtherPlan).
+// "keep" } answers the one-time question about a paid plan on another login (tools/stripe.mjs retireOtherPlan). POST { trial:
+// "start" } starts the account's one 14-day free trial of Full (tools/trial.mjs), checked here from the account itself.
 import { admin } from "@netlify/identity";
 import { rulesForPage, tierOfRoles } from "../../tools/tiers.mjs";
 import { courseForPage } from "../../tools/course.mjs";
-import { earlyAccess, isOwner, planOf, seatActive, signInPatch } from "../../tools/owner.mjs";
+import { earlyAccess, isOwner, planOf, planWithoutTrial, seatActive, signInPatch } from "../../tools/owner.mjs";
 import { ownerStep, stepOn, stepReady } from "../../tools/stepup.mjs";
 import { betaActive, testerActive, testerEnded, testerEnds } from "../../tools/codes.mjs";
 import { stripeEnv, retireOtherPlan } from "../../tools/stripe.mjs";
 import { staffRole } from "../../tools/support.mjs";
 import { qaRole } from "../../tools/qa_notes.mjs";
 import { TERMS_VERSION, termsAccepted, termsFromSignup, termsRecord } from "../../tools/terms.mjs";
+import { newTrial, trialOn, trialRefusal, trialView } from "../../tools/trial.mjs";
 import { embargoed, embargoResponse } from "../../tools/embargo.mjs";
 
 export default async (req, context) => {
@@ -20,10 +22,12 @@ export default async (req, context) => {
   if (banned) return embargoResponse(banned, "json");
   if (req.method === "POST") {
     const b = await req.clone().json().catch(() => ({}));
-    return b && b.offer ? answerOffer(req, b.offer) : accept(req);
+    return b && b.trial ? startTrial(req, b.trial) : b && b.offer ? answerOffer(req, b.offer) : accept(req);
   }
   let tier = "free", email = null, uid = null, signedIn = false, owner = false, beta = null, testerOver = null, staff = null, qa = null, seat = null, notice = null, offer = null, step = null, terms = { version: TERMS_VERSION, accepted: false, at: null };
   const early = earlyAccess((k) => Netlify.env.get(k));
+  const trials = { on: trialOn((k) => Netlify.env.get(k)), early };
+  let trial = trialView(null, "free", trials);
   const auth = req.headers.get("authorization");
   if (auth && /^Bearer\s+\S+$/.test(auth)) {
     const r = await fetch(new URL("/.netlify/identity/user", req.url), { headers: { authorization: auth } }).catch(() => null);
@@ -32,6 +36,7 @@ export default async (req, context) => {
     if (u) {
       signedIn = true; uid = u.id || null; email = u.email || null; tier = planOf(u, Netlify.env.get("OSAP_OWNERS"), tierOfRoles, early);
       owner = isOwner(u, Netlify.env.get("OSAP_OWNERS"));
+      trial = trialView(u, planWithoutTrial(u, Netlify.env.get("OSAP_OWNERS"), tierOfRoles, early), trials);
       // the owner's own account only: is the second step on, is it still owed here, and can a passkey be added (assets/osap-stepup.js)
       if (isOwner(raw, get("OSAP_OWNERS")) && (stepOn(get) || stepReady(get))) step = { on: stepOn(get), held: !owner, ready: stepReady(get) };
       staff = staffRole(u, Netlify.env.get("OSAP_OWNERS")); // shows the Support button only; every support call is checked again
@@ -69,7 +74,7 @@ export default async (req, context) => {
   // the way to pay (tools/stripe.mjs): which plans it sells, never a key
   const st = stripeEnv((k) => Netlify.env.get(k));
   return Response.json({
-    gate: true, signedIn, uid, email, tier, owner, staff, qa, beta, testerOver, early, seat, notice, offer, step, terms, rules: { ...rulesForPage(), course: courseForPage() },
+    gate: true, signedIn, uid, email, tier, owner, staff, qa, beta, testerOver, early, trial, seat, notice, offer, step, terms, rules: { ...rulesForPage(), course: courseForPage() },
     stripe: st.ok ? { test: st.test, prices: { mid: !!st.prices.mid, full: !!st.prices.full }, yearly: { mid: st.all.mid.length > 1, full: st.all.full.length > 1 } } : null,
   }, { headers: { "cache-control": "no-store" } });
 };
@@ -94,6 +99,29 @@ async function accept(req) {
   }
   console.log("osap terms accepted", TERMS_VERSION);
   return Response.json({ ok: true, terms: { version: TERMS_VERSION, accepted: true, at: rec.at } }, { headers: { "cache-control": "no-store" } });
+}
+
+/** Start the free trial for the signed-in account: its own fresh record decides (one trial ever, Free plan, confirmed email,
+    Terms agreed), and only the server's clock sets the dates. Nothing is sent to Stripe and no card is asked for. */
+async function startTrial(req, ask) {
+  const no = (status, error) => Response.json({ error }, { status, headers: { "cache-control": "no-store" } });
+  if (ask !== "start") return no(400, "Unknown request.");
+  const auth = req.headers.get("authorization");
+  if (!auth || !/^Bearer\s+\S+$/.test(auth)) return no(401, "Sign in first.");
+  const r = await fetch(new URL("/.netlify/identity/user", req.url), { headers: { authorization: auth } }).catch(() => null);
+  const u = r && r.ok ? await r.json().catch(() => null) : null;
+  if (!u || !u.id) return no(401, "Sign in first.");
+  let fresh;
+  try { fresh = await identity().getUser(u.id); } catch { return no(502, "The trial could not be started. Try again in a minute."); }
+  const m = (fresh && (fresh.appMetadata || fresh.app_metadata)) || {}, now = { ...u, app_metadata: m };
+  const early = earlyAccess((k) => getEnv(k)), base = planWithoutTrial(now, getEnv("OSAP_OWNERS"), tierOfRoles, early);
+  const why = trialRefusal(now, base, { on: trialOn((k) => getEnv(k)), early, terms: termsAccepted(now) });
+  if (why) return no(why.status, why.error);
+  const rec = newTrial();
+  try { await identity().updateUser(u.id, { app_metadata: { ...m, osap_trial: rec } }); }
+  catch { return no(502, "The trial could not be started. Try again in a minute."); }
+  console.log("osap trial started");
+  return Response.json({ ok: true, until: rec.until }, { headers: { "cache-control": "no-store" } });
 }
 
 /** The person's answer to the one-time question about a paid plan on another of their logins: "cancel" cancels and refunds
