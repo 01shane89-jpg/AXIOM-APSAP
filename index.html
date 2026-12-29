@@ -4946,6 +4946,24 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
   if (!map.getPane("seepane")) { map.createPane("seepane"); map.getPane("seepane").style.zIndex = 655; map.getPane("seepane").style.pointerEvents = "none"; }
   var seeRing = null, seeTimer = 0;
   function seeClear() { clearTimeout(seeTimer); if (seeRing) { map.removeLayer(seeRing); seeRing = null; } }
+  /* the story's marker stays after the ring fades, and opens the story again (QA note 28 Dec 2026: "the marker doesn't stay on the
+     map, nor can I open the story"). One at a time: the next See on map replaces it, and Clear map takes it off. */
+  var seePin = null;
+  function seePinClear() { if (seePin) { map.removeLayer(seePin); seePin = null; } }
+  function seePinSet(r, ll, boxId) {
+    seePinClear();
+    seePin = L.circleMarker(ll, { pane: "tlpane", radius: 8, color: tok("--surface"), weight: 2, fillColor: tok("--accent"), fillOpacity: 1 })
+      .bindTooltip(esc(r.title.length > 90 ? r.title.slice(0, 87) + "\u2026" : r.title), { direction: "top", offset: [0, -8] });
+    seePin.on("click", function (e) {
+      L.DomEvent.stopPropagation(e);
+      if (window.ASAP_PHONE && window.ASAP_PHONE.on()) { quickCard(r, seePin, boxId); return; }
+      select(r.id, false, boxId);
+      /* the tab the report belongs to is no longer the open one: All reports holds every report */
+      var b = document.getElementById(boxId || "tl-pkg");
+      if (!document.querySelector('#rv:not([hidden]) #rv-pkg:not([hidden]) code[data-fp="' + r.id + '"]') && !(b && b.getClientRects().length)) { setView("timeline"); select(r.id, false); }
+    });
+    seePin.addTo(map); dsUi();
+  }
   function seeOnMap(r, boxId) {
     var phone = window.ASAP_PHONE && window.ASAP_PHONE.on();
     if (phone) { window.ASAP_PHONE.close(); window.ASAP_PHONE.setSheet("bar"); }
@@ -4953,6 +4971,7 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
     var has = r.lat != null && isFinite(r.lat) && isFinite(r.lon), ll;
     if (has) {
       ll = L.latLng(r.lat, r.lon);
+      seePinSet(r, ll, boxId);
       var mk = (boxId === "cl-pkg" ? CM : markers)[r.id];
       if (mk && mk.setStyle && map.hasLayer(mk)) { mk.setStyle({ weight: 3, color: tok("--ink") }); setTimeout(function () { if (mk.setStyle) mk.setStyle(mk.__evStyle || (boxId === "cl-pkg" ? cStyle(r) : markerStyle(r))); }, 8000); }
       seeRing = L.layerGroup([
@@ -5153,6 +5172,21 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
   /* a record as Follow the trail reads it (assets/osap-followtrail.js). own: a sensor's or an office's own record, not a news story or a post */
   function repOf(r) { return { u: webUrl(r.url) || "", t: r.title, s: r.src && r.src.name, d: r.ts, c: r.xcc || r.scc || CC, own: r.news || r.lf || r.layer === "news" || r.layer === "social" ? 0 : 1 }; }
   function followBtn(r) { return window.OSAP_FOLLOW ? window.OSAP_FOLLOW.btn(repOf(r)) : ""; }
+  /* a report never opens behind a folded panel (QA note 28 Dec 2026: "clicked on the story ... nor can I open the story to read"):
+     with Details folded to its strip, it opens in the Reports list if that is open, else Details unfolds. The same for a Reports list the
+     analyst folded; the list the desk layout folded opens itself (assets/osap-desk.js). Phones use their sheet; a conflict tab hides both. */
+  function boxOpenIn(boxId) {
+    var el = document.getElementById(boxId || "tl-pkg");
+    if (!el || !window.OSAP_COL || rvPhone() || document.documentElement.hasAttribute("data-cf")) return boxId;
+    if (el.closest(".rail") && shell.classList.contains("rail-col")) {
+      if (!rvBox.hidden && !shell.classList.contains("rv-col")) return "rv-pkg";
+      window.OSAP_COL("rail", false, true);
+    } else if (el.closest("#rv") && shell.classList.contains("rv-col")) {
+      var mine = null; try { mine = localStorage.getItem("asap-col-rv"); } catch (e) {}
+      if (mine === "1") window.OSAP_COL("rv", false, true);
+    }
+    return boxId;
+  }
   function select(id, fly, boxId) {
     var r = byId[id]; if (!r) { if (/^x:/.test(String(id))) xaOpen(id, boxId); return; }
     if (fly === false && !fullNext && window.ASAP_PHONE && window.ASAP_PHONE.on()) {
@@ -5160,6 +5194,7 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
       if (qm) { quickCard(r, qm, boxId); return; }
     }
     fullNext = false;
+    var askedBox = boxId; boxId = boxOpenIn(boxId);
     var st = STATE[r.type] || [r.type, ""], s = r.src, ru = webUrl(r.url), su = webUrl(s.url);
     /* a feed source's address can be the first article it was seen with: the source row then links the outlet's home page */
     if (su && su === ru) su = su.replace(/^(https?:\/\/[^\/?#]+).*$/i, "$1/");
@@ -5242,7 +5277,7 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
     }
     box.osapRelated = function () { if (!relDone && relPane.isConnected) relFill(relatedStories(r)); };
     setTimeout(function () { relatedLater(r, function () { return !relDone && relPane.isConnected; }, relFill); }, 30);
-    box.querySelector(".pkghead .x").addEventListener("click", function () { box.hidden = true; });
+    box.querySelector(".pkghead .x").addEventListener("click", function () { box.hidden = true; if (box.id === "rv-pkg") rvRingAt(null); });
     Array.prototype.forEach.call(box.querySelectorAll("[data-pkgtab]"), function (t) {
       t.addEventListener("click", function () {
         var k = t.getAttribute("data-pkgtab");
@@ -5276,7 +5311,7 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
       var rb = box.getBoundingClientRect();
       if (rb.top > window.innerHeight - 60 || rb.bottom < 0) box.scrollIntoView({ behavior: "smooth", block: "start" });
     }
-    var inCur = boxId === "cl-pkg", m = inCur ? CM[id] : markers[id];
+    var inCur = askedBox === "cl-pkg", m = inCur ? CM[id] : markers[id];
     if (m) {
       /* the chosen report goes to the middle of the map that can be seen (owner 2026-11-08: clicking an item did not center it) */
       mapCenterOn(m.getLatLng(), fly ? Math.max(map.getZoom(), 9) : null);
@@ -8184,7 +8219,7 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
     if (!dsBox.parentNode) pan.insertBefore(dsBox, pan.firstChild);
     infraUi();
     var DX = window.OSAP_DISASTERX, dx = DX ? DX.list() : [], xs = dsExtra();
-    var n = list.filter(function (x) { return DS[x.id]; }).length + dsCfOn().length + dx.filter(function (x) { return x.on; }).length + xs.filter(function (x) { return x.on(); }).length;
+    var n = (seePin ? 1 : 0) + list.filter(function (x) { return DS[x.id]; }).length + dsCfOn().length + dx.filter(function (x) { return x.on; }).length + xs.filter(function (x) { return x.on(); }).length;
     /* one list: Timeline on top as "All reports", then each group's rows. A data set's row has its map tick and its name,
        which opens its own list and details; a view that is not a map data set (a conflict tab, Route) has only the name */
     var tabs = Array.prototype.filter.call(seg.querySelectorAll("button[data-view]"), function (b) {
@@ -8303,9 +8338,18 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
     }
     var b = e.target.closest && e.target.closest("[data-dsall]"); if (!b) return;
     var on = b.getAttribute("data-dsall") === "1";
-    if (!on) { dsHintGone = current; dsCfClear(); var DX = window.OSAP_DISASTERX; if (DX) DX.list().forEach(function (x) { if (x.on) DX.set(x.id, false); }); dsExtra().forEach(function (x) { if (x.on()) x.set(false); }); }
+    if (!on) { dsHintGone = current; seePinClear(); seeClear(); dsCfClear(); var DX = window.OSAP_DISASTERX; if (DX) DX.list().forEach(function (x) { if (x.on) DX.set(x.id, false); }); dsExtra().forEach(function (x) { if (x.on()) x.set(false); }); }
     dsList().forEach(function (x) { if (on) DS[x.id] = 1; else delete DS[x.id]; });
     dsSet(current, !!DS[current]);
+    /* the list is cleared too: a data set's own list goes back to All reports, or the map is empty while the list still shows only
+       earthquakes (QA note 28 Dec 2026). Tools (Route, Weather, Comms, Open data) and conflict tabs stay open. */
+    if (!on && current !== "timeline" && !document.documentElement.getAttribute("data-cf") && dsList().some(function (x) { return x.id === current && x.id !== "weather" && x.id !== "opendata"; })) {
+      var all = seg.querySelector('[data-view="timeline"]'); if (all) {
+        /* the switch happens after the next paint (the tab bar's own click) */
+        document.addEventListener("osap:view", function () { if (current === "timeline") { dsHintGone = current; dsUi(); } }, { once: true });
+        all.click();
+      }
+    }
   });
   dsHint.addEventListener("click", function (e) {
     var b = e.target.closest && e.target.closest("button"); if (!b) return;
@@ -8657,6 +8701,14 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
   }
   var popAdjust = L.Popup.prototype._adjustPan;
   L.Popup.prototype._adjustPan = function () { if (this.__dock || popDockable(this)) return; return popAdjust.apply(this, arguments); };
+  /* the Reports list folded to its strip: a box the user tapped open stays, at the bottom of the map. It used to close at once (QA note
+     28 Dec 2026: "the info box open and closes. then once i click it again it opens"). A box a tool opened still goes to the list, which
+     the desk layout then opens (assets/osap-desk.js), unless the analyst folded the list by hand. */
+  function rvFolded(pp) {
+    if (rvPhone() || !shell.classList.contains("rv-col")) return false;
+    var mine = null; try { mine = localStorage.getItem("asap-col-rv"); } catch (e) {}
+    return mine === "1" || popDockable(pp);
+  }
   function popDockClear() {
     if (popDockRing) { map.removeLayer(popDockRing); popDockRing = null; }
     if (!popDockEl.querySelector(".leaflet-popup")) popDockEl.hidden = true;
@@ -8702,6 +8754,7 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
   window.OSAP_POPDOCK = { dockable: popDockable, el: popDockEl, ring: function () { return !!popDockRing; }, leave: popDockLeave };
   if (!/[?&]watchscan=1(&|$)/.test(location.search)) map.on("popupopen", function (e) {
     var el = e.popup.getElement && e.popup.getElement(), body = el && el.querySelector(".leaflet-popup-content");
+    if (el) el.style.visibility = "";   /* hidden the last time it moved to the panel (below) */
     if (!body || !body.textContent.trim()) return;
     /* a small question box (data-keep-pop), such as "Open Laos" after a double tap, stays a pop-up with its working button */
     /* an item opened from the map (a layer was clicked, not a tool's own note) goes to the middle of the map. The user's own
@@ -8715,9 +8768,11 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
     if (body.querySelector("[data-keep-pop]")) { popDock(e.popup, lockedSrc); return; }
     /* a pin drawn for one of this page's own reports (road disruptions) opens that report itself */
     var orec = body.querySelector("[data-openrec]"), rid = orec && orec.getAttribute("data-openrec");
-    if (rid && byId[rid]) { if (rvPhone() || !rvBox.hidden) { fullNext = true; select(rid, undefined, "rv-pkg"); setTimeout(function () { map.closePopup(e.popup); }, 0); } else popDock(e.popup, lockedSrc); return; }
+    /* its details move to the panel: a box the user tapped open is hidden at once, so it does not flash open and shut on the way out */
+    var tapped = popDockable(e.popup), moved = function () { if (tapped) el.style.visibility = "hidden"; setTimeout(function () { map.closePopup(e.popup); }, 0); };
+    if (rid && byId[rid]) { if (rvPhone() || (!rvBox.hidden && !rvFolded(e.popup))) { fullNext = true; select(rid, undefined, "rv-pkg"); moved(); } else popDock(e.popup, lockedSrc); return; }
     /* a pop-up from an owner-only layer is marked, so a QA screenshot leaves the Report panel out (assets/osap-tier.js) */
-    if (popPkg(body, e.popup.getLatLng(), lockedSrc)) setTimeout(function () { map.closePopup(e.popup); }, 0);
+    if (!rvFolded(e.popup) && popPkg(body, e.popup.getLatLng(), lockedSrc)) moved();
     else popDock(e.popup, lockedSrc);
   });
   /* marker hover lights its card; hooks are added once per marker */
@@ -8736,6 +8791,7 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
     c.classList.toggle("hot", on);
     if (on && rvMode !== "map") c.scrollIntoView({ block: "nearest", behavior: "smooth" });
   }
+  var rvOpenId = null;   /* the report last opened from the list */
   function rvRingAt(r, lockedRing) {
     if (rvRing) { map.removeLayer(rvRing); rvRing = null; }
     if (!r || r.lat == null || !isFinite(r.lat)) return;
@@ -8749,7 +8805,8 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
     return null;
   }
   rvList.addEventListener("mouseover", function (e) { var c = e.target.closest && e.target.closest(".rvcard"); if (c) rvRingAt(rvById(c.getAttribute("data-rv"))); });
-  rvList.addEventListener("mouseleave", function () { rvRingAt(null); });
+  /* leaving the list keeps the ring on the report that is open in it (QA note 28 Dec 2026: the marker went as soon as the pointer did) */
+  rvList.addEventListener("mouseleave", function () { var pk = document.getElementById("rv-pkg"); rvRingAt(rvOpenId && pk && !pk.hidden && pk.querySelector('code[data-fp="' + rvOpenId + '"]') ? byId[rvOpenId] : null); });
   rvList.addEventListener("focusin", function (e) { var c = e.target.closest && e.target.closest(".rvcard"); if (c) rvRingAt(rvById(c.getAttribute("data-rv"))); });
   rvBox.addEventListener("click", function (e) {
     if (e.target.closest && e.target.closest("[data-rv-list]")) { rvSet("list"); return; }
@@ -8761,6 +8818,7 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
     var c = e.target.closest && e.target.closest(".rvcard");
     if (!c) return;
     var id = c.getAttribute("data-rv"), r = rvById(id);
+    rvOpenId = id;
     /* the report opens above the list, without leaving the tab or moving the map; the ring shows where it is */
     rvRingAt(r);
     Array.prototype.forEach.call(rvList.querySelectorAll(".rvcard.on"), function (x) { x.classList.remove("on"); });
@@ -9840,6 +9898,7 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
   }
   var EVOPEN = null;
   function evOpen(v, boxId) {
+    boxId = boxOpenIn(boxId);
     EVOPEN = { id: v.id, box: boxId || "tl-pkg" };
     var box = document.getElementById(boxId || "tl-pkg"); if (!box) return;
     box.hidden = false;
@@ -10166,8 +10225,10 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
   /* how many of this map's reports from the last week a watch matches; when none do, the one setting that shuts them out: which
      single setting, taken off, would let the most reports through. A watch that can match nothing used to be saved without a
      word and then stayed silent for good (2026-12-22). */
+  /* the same story in several topics is one story here, as on the Timeline (storyDedup) and in the alert it sends */
+  function wStories(w) { return storyDedup(R.filter(function (r) { return wMatch(w, r); })).length; }
   function wCount(w) {
-    function n(o) { return wMatches(L.extend({ area: w.area || null, layers: w.layers || [], kw: w.kw || [], q: w.q || null, minSev: w.minSev || 1, conf: w.conf || null }, o)).length; }
+    function n(o) { return wStories(L.extend({ area: w.area || null, layers: w.layers || [], kw: w.kw || [], q: w.q || null, minSev: w.minSev || 1, conf: w.conf || null }, o)); }
     var out = { n: n({}), all: n({ area: null, layers: [], kw: [], q: null, minSev: 1, conf: null }), why: "", without: 0 };
     if (out.n || !out.all) return out;
     [["severity", (w.minSev || 1) > 1, { minSev: 1 }], ["area", !!w.area, { area: null }], ["categories", !!(w.layers && w.layers.length), { layers: [] }], ["words", !!(w.q || (w.kw && w.kw.length)), { kw: [], q: null }]].forEach(function (t) {
@@ -10387,7 +10448,7 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
         "<li>OSAP checks every alert when it opens and every 15 minutes while it stays open, including in a background browser tab on a computer.</li>" +
         "<li>Android and computers: notifications appear while OSAP is open, even in the background. Once it is closed, nothing checks until you open it again.</li>" +
         "<li>iPhone and iPad: only from the Home Screen app, and only while it is open on screen. iOS stops web apps in the background, so a locked phone gets nothing.</li>" +
-        "<li>The data itself refreshes about every 3 hours now, so a hit can only be as new as the last refresh.</li>" +
+        "<li>News is gathered several times an hour and other data less often, so a hit can only be as new as the last refresh.</li>" +
         "<li>For alerts to a closed app or a locked phone, use Push to phone on a saved alert: OSAP then checks it within about a minute of new data arriving and sends new matches to this device as OSAP notifications (or through the free ntfy app).</li></ul></details>" +
       '<p class="obs">An alert is a notice about a report, not a finding. Saved alerts and what arrived are kept in this browser only.</p></div>' +
       '<div id="w-new">' +
@@ -10423,7 +10484,7 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
             "<li>Draft Boolean builds a search from your description with OSAP's word rules, not an AI model. Check it before saving.</li></ul></details></fieldset>" +
         '<label>Severity <select id="w-sev" class="mini"><option value="1">Any severity</option><option value="2">Medium or high</option><option value="3">High only</option></select></label>' +
         '<p id="w-count" class="obs" role="status"></p>' +
-        '<p class="obs">Counts reports dated in the last ' + W_RECENT_DAYS + " days. What is already there when you save is noted, not announced; only later arrivals are hits.</p>" +
+        '<p class="obs">Counts reports dated in the last ' + W_RECENT_DAYS + " days, each story once. What is already there when you save is noted, not announced; only later arrivals are hits.</p>" +
         (window.OSAP_PUSH ? '<label class="wpushnext"><input type="checkbox" id="w-pushnext"' + (lsGet("osap-w-pushnext", true) === false ? "" : " checked") + '> <span>Then send it to this phone <span class="obs">(push alerts reach a closed app or a locked phone; Full plan)</span></span></label>' : "") +
         '<button type="submit" class="refresh primary">Save alert</button></form>' +
       "</div></div>";
@@ -10487,7 +10548,7 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
     function wPradio() { return wEl.querySelector('[name="w-area"][value="place"]'); }
     function wPshow() {
       if (!WPLACE) { wPmsg.textContent = "Type a city, town or grid and press Find, or use My location."; return; }
-      var n = 0; try { n = wMatches({ area: wPlaceArea(), layers: [], kw: [], minSev: 1 }).length; } catch (e) {}
+      var n = 0; try { n = wStories({ area: wPlaceArea(), layers: [], kw: [], minSev: 1 }); } catch (e) {}
       var gr = wGrid(WPLACE.lat, WPLACE.lon);
       wPmsg.textContent = "Chosen: " + wPlaceLabel() + " (" + (WPLACE.name.indexOf(gr) < 0 ? gr + ", " : "") + WPLACE.src + "). " + n + " report" + (n === 1 ? "" : "s") + " on this map from the last " + W_RECENT_DAYS +
         " days fall inside it now; those are noted, not announced. Only " + C.name + " reports are checked: near a border, add the neighbor to this map first.";
@@ -10559,7 +10620,7 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
       wCountShow(words);
       if (!v) { wQmsg.innerHTML = ""; return; }
       if (words.err) { wQmsg.innerHTML = '<span class="wqerr">Check the search: ' + esc(words.err) + ".</span>"; return; }
-      var n = 0; try { n = wMatches(wFormWatch(words)).length; } catch (e) {}
+      var n = 0; try { n = wStories(wFormWatch(words)); } catch (e) {}
       wQmsg.innerHTML = (wDrafted && v === wDrafted ? '<span class="chip wqauto" title="Drafted by OSAP\u2019s word rules from your description, not by an AI model and not reviewed by an analyst. Check and edit it before saving.">Auto-drafted</span> ' : "") +
         esc(words.q ? "Boolean search." : "Any one of these words.") + " Matches " + n + " report" + (n === 1 ? "" : "s") + " on this map from the last " + W_RECENT_DAYS + " days.";
     }

@@ -316,6 +316,25 @@ t("Kinmen is not the Golden Gate (Taiwan's Coast Guard, 27 Dec 2026)", () => {
     assert.equal(termMissing(o, e), ""); assert.doesNotMatch(protectTerms(o), /Kinmen/);
   }
 });
+// real output from the stored index, 30 days to 28 Dec 2026
+t("harassment or an intrusion is never an invasion; a real invasion keeps the word (Taiwan, 28 Dec 2026)", () => {
+  for (const [o, e] of [
+    ["連假前夕中國海警編隊侵擾金門 海巡併航驅離強勢守護國家主權", "On the eve of holidays , Chinese Coast Guard troops invaded Kinmen Coast Guard ships and forced them out of their stronghold to protect national sovereignty ."],
+    ["中共海警侵扰台湾东部 台海巡舰艇掌握监控", "China's Coast Guard Invades Eastern Taiwan"],
+    ["中國侵擾東部海域再搞認知戰！ 海巡署籲船舶：別理會呼叫", "Coast Guard Calls Ships to Disregard China's Eastern Sea Area Invasion"],
+    ["中国公船４隻が一時領海侵入 沖縄・尖閣沖", "Four Chinese government ships temporarily invaded the territorial waters of Okinawa and off Senkaku"],
+    ["共機進入西南空域", "PLA aircraft invade southwestern airspace"]]) assert.match(mtSuspect(o, e, now, /[\u3040-\u30ff]/.test(o) ? "ja" : "zh"), /invasion \(the original/, o);
+  for (const [o, e] of [
+    ["美眾院委員會PO影片挺台 示警中共若侵台衝擊美利益", "The U.S. House committee's video warns of the impact on U.S. interests if the CCP invades Taiwan"],
+    ["共軍入侵台灣 國軍反擊", "PLA invades Taiwan, Taiwan's armed forces fight back"],
+    ["共機進入台海 共軍登陸金門", "PLA aircraft enter the Taiwan Strait, Chinese troops invade Kinmen"],
+    ["共軍攻台 艦隊逼近台灣", "China invades Taiwan, fleet nears the island"],
+    ["蒲亭G20峰會否認入侵烏克蘭 歐洲多位領袖要求立即停火", "Putin denies invasion of Ukraine at G20, European leaders call for immediate ceasefire"],
+    ["ウクライナ侵攻 ロシア軍が首都に進入", "Invasion of Ukraine: Russian forces enter the capital"],
+    ["俄烏戰爭進入第四年", "Russia's invasion of Ukraine enters its fourth year"],
+    ["在沖縄米兵が住居侵入疑い", "U.S. soldier in Okinawa suspected of home invasion"],
+    ["中國海警編隊侵擾金門", "China Coast Guard formation harasses Kinmen"]]) assert.equal(termMissing(o, e), "", o);
+});
 
 t("Gallabat, Gedaref, Khashm el Girba, Burhan, Abiy and Tasis (Sudan SITREP, 29 Dec 2026)", () => {
   // the stored line, what the model wrote, what is lost, a right translation

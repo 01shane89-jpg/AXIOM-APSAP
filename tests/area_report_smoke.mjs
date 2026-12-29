@@ -126,6 +126,16 @@ ok(st.ucdp === 7 && st.inc.includes("t-u1"), "a UCDP event is a reported inciden
 ok(st.orig === "Le vrai titre", "a report not translated yet keeps its own headline");
 ok(/highest figure recorded is 7 killed/.test(st.text) && /1 other report mentions deaths or injuries in the headline and may give higher figures/.test(st.text), "the casualty line does not pass a record's 7 off as the highest report");
 ok(st.srcs === 2, "one outlet read two ways is one source: " + st.srcs);
+// a list that keeps only its newest items never makes a trend: ten posts and ten headlines this week, none from the week before
+const tr = await p.evaluate(() => {
+  const at = (d) => Date.now() - d * 864e5, it = (kind, d, n) => ({ id: kind + d + "-" + n, title: "Item " + n, detail: "", when: "", t: at(d), src: "Example Times", url: "https://example.org/" + kind + d + n, kind, layer: "News", place: "", sev: 0 });
+  const many = (kind, d, n) => Array.from({ length: n }, (_, i) => it(kind, d, i)), write = (g) => window.OSAP_AREASUM._automatic(Object.assign({ events: [], nolocIn: 0, period: "all dates" }, g)).paras.join(" ");
+  const capped = [...many("social", 1, 10), ...many("news", 1, 10), ...many("record", 1, 5), ...many("neighbour", 1, 5)];
+  return { area: write({ items: capped }), whole: write({ items: [...many("news", 1, 9), ...many("news", 9, 3), ...many("social", 1, 10)], newsFull: true }), even: write({ items: [...many("news", 1, 5), ...many("news", 9, 5), ...many("social", 1, 10)], newsFull: true }) };
+});
+ok(!/reporting is (rising|falling|steady)/i.test(tr.area) && /No trend is given/.test(tr.area), "an area's items make no trend, and the summary says why");
+ok(/News reporting is rising: 9 reports in the last 7 days against 3 the week before/.test(tr.whole), "a news read that holds both weeks whole does, from its news reports only");
+ok(/News reporting is steady: 5 reports in the last 7 days and 5 the week before/.test(tr.even), "social posts do not tip it");
 // the incident words
 const ik = await p.evaluate(() => ["Bomb explodes near school", "Gunmen shoot ranger", "Landmine injures soldier", "Flood warning issued"].map((t) => window.OSAP_AREAREPORT._incKind({ title: t })));
 ok(ik.join(",") === "strike,clash,landmine,", "incident kinds by fixed words: " + ik.join(","));

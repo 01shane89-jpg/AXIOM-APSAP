@@ -61,6 +61,7 @@
     { "id": "issue-kh", "file": "data/live/layerfeed/kh.js", "name": "Self-updating data set: Cambodia scam compounds", "maxMin": 180, "count": "setsok" },
     { "id": "issue-mm", "file": "data/live/layerfeed/mm.js", "name": "Self-updating data set: Myanmar scam compounds", "maxMin": 180, "count": "setsok" },
     { "id": "issue-la", "file": "data/live/layerfeed/la.js", "name": "Self-updating data set: Laos scam compounds", "maxMin": 180, "count": "setsok" },
+    { "id": "issue-oki", "file": "data/live/layerfeed/oki.js", "name": "Self-updating data set: Okinawa Senkaku and Sakishima maritime", "maxMin": 180, "count": "setsok" },
     { "id": "news-index", "file": "data/live/news-index.js", "name": "News search index", "maxMin": 120 },
     { "id": "stories", "file": "data/live/stories.js", "name": "Story coverage", "maxMin": 120 },
     { "id": "spikes", "file": "data/live/spikes.js", "name": "Reporting spikes", "maxMin": 120 },
