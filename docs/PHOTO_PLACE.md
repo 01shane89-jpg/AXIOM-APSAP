@@ -1,4 +1,4 @@
-# Find the place in a photo (photoplace-v1)
+# Find the place in a photo (photoplace-v1, by eye: photoplace-eye-v1)
 
 Drop a photo in, move the map to the rough area, press "Find this place". OSAP looks for the spot in satellite imagery whose lines fit
 the photo. Owner only (docs/LOCKED_FEATURES.md, id `photoplace`). Code: `assets/osap-photoplace.js` (the panel),
@@ -53,21 +53,61 @@ wrong in 40 searches does not mean zero wrong for ever.
 
 Two real photos that were placed by eye the same day, overhead pictures covering about 41 m and 27 m of ground, were also tried in a 500 m
 box known to hold the right spot. Both came back "no match", and the right spot was not among the best five. Photos that close hold a few
-roofs and vehicles, and the satellite picture is too coarse. They still need an analyst.
+roofs and vehicles, and the satellite picture is too coarse. They need an analyst: see Match by eye below.
+
+## Match by eye (photoplace-eye-v1)
+
+For close-ups the search cannot place. It follows how two published overhead photos of Havana were placed on 28 December 2026: the caption
+named the shipyard, the map gave the yard, and roofs, curbs and walls were compared side by side. The analyst does the looking; OSAP does
+the measuring.
+
+1. Narrow it down. Type the name on the photo or in the news (place search), or list the named military, industrial, port, rail and
+   power sites within 3 km of the middle of the map (OpenStreetMap). Sites sharing a word with the clue come first.
+2. Turn, size and move the satellite picture until it looks like the photo. Dragging along something of known length (a car, a truck, a
+   container, a road, a rail track) sets the size. The photo can be laid over the satellite picture.
+3. Mark the same feature on both pictures, one after another, and say what each is.
+4. OSAP finds the one turn, size and shift that carries the photo marks onto the satellite marks. Each mark is tested against where the
+   other marks put it, so a mark cannot vouch for itself.
+
+| Answer | Rule |
+|---|---|
+| Good lead | 6 or more marks, the worst within 8% of the photo's ground width (at least 1.5 m), spread over at least 12% of the photo |
+| Possible | 4 or 5 marks, same limits |
+| No place given | fewer than 4 marks, a worse miss, or marks bunched together |
+
+It is never called a confirmation. The analyst chose the marks, so a good fit shows they agree with each other, not that nowhere else looks the
+same: rows of identical roofs can fit too, and the panel says to check the neighbors.
+
+Checked 29 December 2026 in the real panel with live satellite tiles, the marks clicked by the developer:
+
+| Photo | Marks | Worst miss | Ground across | Against the spot placed by eye the day before |
+|---|---|---|---|---|
+| Truck | 6 | 0.9 m | 43 m | 1.4 m |
+| Boat | 7 | 1.4 m | 25 m | 6 m |
+| Truck photo marked on the boat's spot | 6 | 13.7 m | none given | refused: the marks do not fit |
+
+Those are not blind tests: the site was already known, and the earlier spots were placed by eye too. They show that the steps
+work and give the same place, not how often a new photo will be found. In 20,000 sets of six random marks none was accepted.
+
+When the search says "no match" it now also offers up to three spots to compare by eye, called "not matches"; they are not drawn on the map
+or saved as proposals.
 
 ## When it says no, or stays off
 
 - Close-ups, slanted views, forest, water, sand, rows of identical houses, and places rebuilt since the satellite picture.
 - The right place is outside the box. "No match" means not found in this box, not that the photo is fake.
-- Any box touching an active war zone (the list in the radar site tool). It also stays off if that list has not loaded.
+
+It works inside active war zones too. The first version refused them; the owner took that limit out on 29 December 2026 for this tool, which
+only the owner's account can open. The other placing tools keep theirs. If this tool is ever opened to anyone else, put the limit back first.
 
 ## Privacy
 
-The photo is read on the device and never sent. The map host sees which area's tiles were asked for. A photo of a private person's home
+The photo is read on the device and never sent. A name typed in Match by eye goes to the place search (Photon, or Open-Meteo when it does not
+answer), and OpenStreetMap's servers see which area is asked about. The map host sees which area's tiles were asked for. A photo of a private person's home
 can be placed with this too, which is one reason it is locked.
 
 ## Tests
 
 - `tests/photoplace.test.mjs`: a made-up town is found within a few meters; another town and a blank picture give no match.
-- `tests/photoplace_smoke.mjs`: the panel in a browser, including no photo upload, the war zone stop and an account that is refused it.
+- `tests/photoplace_smoke.mjs`: the panel in a browser, including no photo upload, a search inside a war zone and an account that is refused it.
 - `tests/locked.test.mjs`: the three files are not served to anyone else.
