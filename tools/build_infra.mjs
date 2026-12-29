@@ -43,6 +43,7 @@ import { createHash } from "node:crypto";
 import { join } from "node:path";
 import { ccsAt, ccFromA2, ccFromA3, ccFromName, COUNTRIES } from "./geo_cc.mjs";
 import { clientFor } from "./client_name.mjs";
+import { whole, checkWhole, MID } from "./postpass_lib.mjs";
 
 const OUT = process.env.INFRA_OUT || "data/infra", DEBUG = !!process.env.INFRA_DEBUG;
 const ONLY = process.env.INFRA_ONLY ? new Set(process.env.INFRA_ONLY.split(",")) : null;
@@ -234,12 +235,17 @@ const DEAD = /^(disused|abandoned|demolished|razed|removed|destroyed|was|propose
    its last copy. So a busy server never empties the map. Lines (dams are usually mapped as lines) are placed at their midpoint. */
 const POSTPASS = "https://postpass.geofabrik.de/api/interpreter";
 const OSM_DIR = join(OUT, "_osm"), KEEP = /^(name|name:en|int_name|aeroway|aerodrome|aerodrome:type|iata|icao|ref|ele|surface|military|landuse|access|industrial|amenity|waterway|height|purpose|dam:purpose|waterway:name|start_date|operator|power|plant:source|plant:method|plant:output:electricity|plant:storage|offshore|substance|product|content|man_made|location|diameter|usage|bridge|bridge:name|tunnel|tunnel:name|highway|railway|maxweight|maxheight|lanes|gauge|electrified|station|train|water_works|wastewater_plant|telecom|building|capacity|government|amenity|barrier|court|police)$/;
+/* 2 (29 Dec 2026): until then a line in several parts stopped the query of every kind of site below, and the tile was stored with
+   only the rows sent before it: 56 of 2,664 water and sewage works, and 1 of 708 fuel sites, for the Caribbean, so Cuba had none
+   of either. Tiles of these kinds stored before that are read again first. */
+const TILE_V = 2, REREAD = new Set(["fuelsite", "water", "telex", "gov", "port", "dam", "plant", "station", "af", "emg"]);
 async function postpass(sql) {
   let err;
   for (let k = 0; k < 2; k++) {
     try {
       const j = JSON.parse(await get(POSTPASS, { method: "POST", body: "data=" + encodeURIComponent(sql), headers: { "content-type": "application/x-www-form-urlencoded" } }, 600000));
       if (!j.features) throw new Error("no features");
+      checkWhole(j.features);
       return j.features;
     } catch (e) { err = e; log("  postpass", e.message.slice(0, 120)); await sleep(20000); }
   }
@@ -252,8 +258,8 @@ async function osm() {
     fuelsite: `(tags->>'industrial' IN ('refinery','oil','gas','fuel','fuel_depot','oil_storage','lng','petroleum_terminal','oil_terminal','gas_terminal')` +
       ` OR (tags->>'man_made' = 'works' AND tags->>'product' ~* '(oil|petrol|diesel|fuel|gasoline|kerosene|lng|lpg|natural gas|bitumen)' AND tags->>'product' !~* '${EDIBLE}')` +
       ` OR (tags->>'industrial' IN ('storage','depot','terminal') AND coalesce(tags->>'product', tags->>'content', '') ~* '(oil|petrol|diesel|fuel|gasoline|lng|lpg|gas)')` +
-      ` OR ((tags->>'landuse' = 'industrial' OR tags ? 'industrial' OR tags->>'man_made' = 'works') AND coalesce(tags->>'name:en', tags->>'name', '') ~* '(oil refinery|petroleum refinery|refinery|refineries|lng terminal|oil terminal|fuel terminal|oil depot|fuel depot|petroleum depot|tank farm)'` +
-      ` AND coalesce(tags->>'name:en', tags->>'name', '') !~* '(sugar|salt|${EDIBLE})'))`,
+      ` OR ((tags->>'landuse' = 'industrial' OR tags ? 'industrial' OR tags->>'man_made' = 'works') AND coalesce(tags->>'name:en', tags->>'name', '') ~* '(oil refinery|petroleum refinery|refinery|refineries|refiner[ií]a|lng terminal|oil terminal|fuel terminal|oil depot|fuel depot|petroleum depot|tank farm)'` +
+      ` AND coalesce(tags->>'name:en', tags->>'name', '') !~* '(sugar|salt|az[uú]car|${EDIBLE})'))`,
     pipe: `tags->>'man_made' = 'pipeline' AND tags->>'substance' IN ('gas','oil','fuel','natural_gas','petroleum','crude_oil','lng','lpg','hydrocarbons','diesel','kerosene','gasoline')`,
     /* main-line railways: no sidings, yards or spurs (service=*), no industrial, tourist or test track */
     rail: `tags->>'railway' IN ('rail','narrow_gauge') AND NOT tags ? 'service' AND coalesce(tags->>'usage', '') NOT IN ('industrial','tourism','test','scientific')`,
@@ -277,11 +283,14 @@ async function osm() {
   const tiles = [];
   for (const part of Object.keys(W)) for (let w = -180; w < 180; w += 30) for (const [s0, n0] of LAT) {
     const f = join(OSM_DIR, part + "_" + w + "_" + s0 + "_30.json"), old = existsSync(f) ? JSON.parse(readFileSync(f, "utf8")) : null;
-    tiles.push({ part, w, s0, n0, f, old, at: old ? Date.parse(old.at) : 0 });
+    const redo = REREAD.has(part) && !!old && (old.v || 1) < TILE_V;
+    tiles.push({ part, w, s0, n0, f, old, at: old && !redo ? Date.parse(old.at) : 0, rank: w + "_" + s0 === process.env.INFRA_OSM_FIRST ? 0 : 1 });
   }
   const budget = Date.now() + (+process.env.INFRA_OSM_MIN || 60) * 60000;
+  /* tiles due together: the small kinds first, so a run's time covers more of them (INFRA_OSM_FIRST, "west_south", puts one area ahead) */
+  const PART_ORDER = [...REREAD, "pipe", "rail", "bridge", "tunnel"];
   let fresh = 0, failed = 0;
-  for (const t of tiles.slice().sort((a, b) => a.at - b.at)) {
+  for (const t of tiles.slice().sort((a, b) => a.rank - b.rank || a.at - b.at || PART_ORDER.indexOf(a.part) - PART_ORDER.indexOf(b.part))) {
     if (Date.now() > budget) break;
     if (t.at && Date.now() - t.at < 3 * 864e5) continue;   // read in the last three days
     const env = `geom && ST_MakeEnvelope(${t.w}, ${t.s0}, ${t.w + 30}, ${t.n0}, 4326)`;
@@ -297,13 +306,13 @@ async function osm() {
         ` GROUP BY tags->>'name', tags->>'name:en', tags->>'usage', tags->>'railway'`
       : t.part === "bridge" || t.part === "tunnel"
       /* a bridge or tunnel mapped as several lines (a relation) has no single midpoint: any point on it does */
-      ? `SELECT osm_type, osm_id, tags, CASE WHEN GeometryType(geom) = 'LINESTRING' THEN ST_LineInterpolatePoint(geom, 0.5) ELSE ST_PointOnSurface(geom) END AS geom,` +
+      ? `SELECT osm_type, osm_id, tags, ${MID} AS geom,` +
         ` round(ST_Length(geom::geography)::numeric) AS len FROM postpass_line WHERE ${W[t.part]} AND ${env} AND ST_Length(geom::geography) > 150` +
         (t.part === "bridge" ? ` UNION ALL SELECT osm_type, osm_id, tags, ST_PointOnSurface(geom) AS geom, NULL::float AS len FROM postpass_pointpolygon WHERE tags->>'man_made' = 'bridge' AND tags ? 'name' AND ${env}` : "")
       : `SELECT osm_type, osm_id, tags, ST_PointOnSurface(geom) AS geom FROM postpass_pointpolygon WHERE ${W[t.part]} AND ${env}` +
-        ` UNION ALL SELECT osm_type, osm_id, tags, ST_LineInterpolatePoint(geom, 0.5) AS geom FROM postpass_line WHERE ${W[t.part]} AND ${env}`;
+        ` UNION ALL SELECT osm_type, osm_id, tags, ${MID} AS geom FROM postpass_line WHERE ${W[t.part]} AND ${env}`;
     try {
-      const t0 = Date.now(), fs = await postpass(sql), els = [];
+      const t0 = Date.now(), fs = await postpass(whole(sql)), els = [];
       for (const f of fs) {
         const p = f.properties || {}, gm = f.geometry || {}, c = gm.coordinates; if (!c) continue;
         let tg = p.tags || {}; if (typeof tg === "string") try { tg = JSON.parse(tg); } catch (e) { tg = {}; }
@@ -318,7 +327,7 @@ async function osm() {
           if (g.length) els.push([oid, null, null, keep, g]);
         } else els.push([oid, r4(c[1]), r4(c[0]), keep]);
       }
-      t.old = { at: new Date().toISOString(), els }; writeFileSync(t.f, JSON.stringify(t.old)); fresh++;
+      t.old = { v: TILE_V, at: new Date().toISOString(), els }; writeFileSync(t.f, JSON.stringify(t.old)); fresh++;
       log("  osm tile", t.part, t.w, t.s0, els.length, Math.round((Date.now() - t0) / 1000) + " s");
     } catch (e) { failed++; log("  osm tile FAILED", t.part, t.w, t.s0, e.message); }
   }
@@ -613,7 +622,7 @@ async function osmCables() {
     ` (tags->>'communication' = 'line' OR tags->>'telecom' = 'line' OR tags->>'seamark:type' = 'cable_submarine')` +
     ` AND (tags->>'location' IN ('underwater','submarine','underground;underwater') OR tags->>'submarine' = 'yes' OR tags->>'seamark:type' = 'cable_submarine')` +
     ` AND ST_Length(geom::geography) > 5000`;
-  const feats = await postpass(sql);
+  const feats = await postpass(whole(sql));
   log("  osm cables", feats.length);
   const pts = [], near = (la, lo) => pts.find((q) => dist(la, lo, q.la, q.lo) < 2000) || null;
   const lines = [];
