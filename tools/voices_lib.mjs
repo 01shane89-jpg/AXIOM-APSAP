@@ -42,8 +42,10 @@ export const UNNAMED = /\b(?:reportedly|reports? (?:say|says|said|claim|suggest)
 
 const words = (s) => String(s || "").toLowerCase().normalize("NFKD").replace(/[̀-ͯ]/g, "").replace(/[^a-z0-9À-￿]+/g, " ").trim().split(" ").filter((w) => w.length > 1 || /\d/.test(w));
 /** two headlines are the same copy when their word sets overlap by COPY_MIN or more (each at least COPY_WORDS words) */
-export function sameCopy(a, b) {
-  const A = new Set(words(a)), B = new Set(words(b));
+export const wordSet = (s) => new Set(words(s));
+export const sameCopy = (a, b) => sameSets(wordSet(a), wordSet(b));
+/** the same test on word sets already made (tools/lineage_lib.mjs compares each headline with many) */
+export function sameSets(A, B) {
   // a different figure is a different report (a toll that moved), never the same copy
   const nums = (S) => [...S].filter((w) => /\d/.test(w)).sort().join(" ");
   if (nums(A) !== nums(B)) return false;
@@ -82,7 +84,7 @@ export function creditOf(title, outlet) {
   for (const [k, re] of AGENCIES) if (re.test(t) && !re.test(o)) return k;
   return "";
 }
-const agencyOfOutlet = (outlet) => { for (const [k, re] of AGENCIES) if (re.test(String(outlet || ""))) return k; return ""; };
+export const agencyOfOutlet = (outlet) => { for (const [k, re] of AGENCIES) if (re.test(String(outlet || ""))) return k; return ""; };
 
 /** reps: [{ outlet, kind, occ, ms, link, title }] (any order; a ledger's joined reports). facts: data/outlet-facts.js hosts or null.
  *  -> { rules, n: separate voices at most, o: outlets, st: voices that are state media, cr, cp, sh: outlets folded by credit,

@@ -81,7 +81,7 @@ const shot = async (p, name) => { if (OUT) { fs.mkdirSync(OUT, { recursive: true
     first: (document.querySelector("#ldv li.ldf .ldt") || {}).textContent || "", foot: (document.querySelector("#ldv .ldfoot") || {}).textContent || "",
     own: window.__ldOwnText(document.querySelector("#ldv")), links: [...document.querySelectorAll("#ldv a[href]")].map((a) => a.getAttribute("href")),
   }));
-  ok(["First report OSAP holds", "Day by day", "Who repeated it", "The official line", "Deny or dispute", "Figures that differ", "Sensor and satellite checks"].every((h) => v.h3.includes(h)), "the ledger's sections are all there " + JSON.stringify(v.h3));
+  ok(["First report OSAP holds", "Day by day", "Who else carried it", "The official line", "Deny or dispute", "Figures that differ", "Sensor and satellite checks"].every((h) => v.h3.includes(h)), "the ledger's sections are all there " + JSON.stringify(v.h3));
   ok(/Claims as reported, not verified\. OSAP does not rate claims true or false/.test(v.warn) && /government figures are their claims/i.test(v.warn), "the claims banner is shown");
   ok(v.days === LG.days.length && v.days === LG.dn, "day by day has one row per day (" + v.days + ")");
   const fr = LG.rows.find((r) => /f/.test(r[7]));
@@ -91,7 +91,7 @@ const shot = async (p, name) => { if (OUT) { fs.mkdirSync(OUT, { recursive: true
   { const want = ["First report OSAP holds", "How many voices, really", "The official line", "Deny or dispute"], at = want.map((h) => v.h3.indexOf(h));
     ok(at[0] === 0 && at.every((k, i) => k >= 0 && (!i || k > at[i - 1])) && at[3] <= 4 && v.h3.slice(0, at[3]).every((h) => want.includes(h) || h === "Official line beside the instruments"),
       "the four checks a new analyst writes down come first, in that order " + JSON.stringify(v.h3.slice(0, 5))); }
-  // How many voices, really (tools/voices_lib.mjs, voices-v1): the line beside Who repeated it is the ledger's own count
+  // How many voices, really (tools/voices_lib.mjs, voices-v1): the line beside Who else carried it is the ledger's own count
   const vt = await p.evaluate(() => { const h = [...document.querySelectorAll("#ldv h3")].find((x) => /How many voices, really/.test(x.textContent)); const sec = h && h.closest("section");
     return sec ? { head: (sec.querySelector(".ldvh b") || {}).textContent || "", note: sec.textContent } : null; });
   ok(LG.v && /^voices-v\d$/.test(LG.v.rules) && LG.v.n >= 1 && LG.v.n <= LG.v.o, "the ledger carries a voices count no higher than its outlets (" + JSON.stringify(LG.v && [LG.v.n, LG.v.o]) + ")");
