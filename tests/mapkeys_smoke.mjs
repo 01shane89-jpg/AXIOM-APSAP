@@ -68,7 +68,8 @@ const C = [14.81234, 100.61234];
   /* hold the space bar */
   await p.keyboard.down(" "); await p.waitForTimeout(250); v = await view();
   const lab = await p.evaluate(() => { const e = document.getElementById("mk-peek"); return e && !e.hidden ? e.textContent : ""; });
-  const strip = await p.evaluate(() => { const e = document.querySelector("#atk-bar .atk-img"); return e && !e.hidden; });
+  /* the line comes with the answer about the picture's date, which takes a moment on a busy machine */
+  const strip = await p.waitForFunction(() => { const e = document.querySelector("#atk-bar .atk-img"); return e && !e.hidden; }, null, { timeout: 5000 }).then(() => true, () => false);
   ok(v.shown === "sat" && v.base === "streets" && same(v) && v.n > 0, "space held: the previous map (Satellite) at the same view, the choice still Streets");
   ok(/^Satellite/.test(lab) && strip, "the map says which one is showing, and the imagery line is about that one (" + lab + ")");
   if (process.env.SHOTS) await p.screenshot({ path: process.env.SHOTS + "/peek.png" });
