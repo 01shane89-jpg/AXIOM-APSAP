@@ -1446,6 +1446,8 @@ if (window.OSAP_SYM) Array.prototype.forEach.call(document.querySelectorAll("[da
 });</script>
 <!-- Which kind of empty (looked, couldn't look, not in your plan): one wording for every screen (assets/osap-empty.js), before the first list is drawn -->
 <script src="assets/osap-empty.js"></script>
+<!-- the count of sources, or the outlets by name while the nightly check finds too many false groups (assets/osap-srcs.js) -->
+<script src="assets/osap-srcs.js"></script>
 <script>/* Thailand's flood files, only when Thailand opens (OSAP_WRITE, near the top) */ window.OSAP_WRITE("th");</script>
 <script>
 (function () {
@@ -6430,6 +6432,7 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
       ['Videos: titles, dates and thumbnails come from each YouTube channel&rsquo;s public feed; every video belongs to its channel and plays on YouTube. YouTube is a trademark of Google LLC.'],
       ['Machine translation: MADLAD-400 (Google, Apache-2.0), run in OSAP&rsquo;s refresh job. Every translation is marked and keeps the original.'],
       ['Airports: <a href="https://ourairports.com/">OurAirports</a> (public domain). Seaports: UN/LOCODE (UNECE). Some facts and coordinates cite Wikipedia (CC BY-SA 4.0).'],
+      ['Map icons: <a href="https://fontawesome.com/license/free">Font Awesome Free</a> by Fonticons, Inc. (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>; recolored and resized), Phosphor Icons (MIT), Maki and Temaki (CC0). NATO unit symbols: milsymbol (MIT).'],
       ['Fonts: IBM Plex (SIL Open Font License).']]]];
   var METSERVICE = 'This information is made freely available by MetService. Despite this, MetService is not associated with, and does not endorse, AXIOM OSAP.';
   var creditsEl = document.getElementById("credits");
@@ -9853,7 +9856,7 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
     if (a.day || b.day) return fmtTs(v.m[v.m.length - 1]) + (v.m[0] !== v.m[v.m.length - 1] ? " to " + fmtTs(v.m[0]) : "");
     return window.OSAP_TIME.dualT(a.ms, tz) + (b.ms - a.ms >= 6e4 ? " to " + window.OSAP_TIME.dualT(b.ms, tz) : "");
   }
-  function evSrcTxt(v) { return v.srcs.slice(0, 2).join(", ") + (v.srcs.length > 2 ? " +" + (v.srcs.length - 2) + " more" : ""); }
+  function evSrcTxt(v) { return window.OSAP_SRCS && window.OSAP_SRCS.list() ? window.OSAP_SRCS.names(v.srcs) : v.srcs.slice(0, 2).join(", ") + (v.srcs.length > 2 ? " +" + (v.srcs.length - 2) + " more" : ""); }
   function evChips(v) {
     var ln = LBY[v.layer] ? LBY[v.layer].name : v.layer;
     return chip("evc", v.m.length + " reports") + (v.xcc.length ? chip("evxb", "Cross-border " + [CC].concat(v.xcc).map(flagOf).join(" ")) : "") +
@@ -9904,7 +9907,7 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
     box.innerHTML = '<div class="pkghead"><h2>Event</h2><button type="button" class="x" aria-label="Close">×</button></div>' +
       '<h3 class="pkgt">' + esc(v.head.title) + "</h3>" +
       '<div class="pkgchips">' + evChips(v) + chip("sev" + v.sev, ["", "Low", "Medium", "High"][v.sev] + " severity (highest report)") + "</div>" +
-      '<p class="banner evnote"><b>Grouped automatically.</b> These ' + v.m.length + " reports from " + v.srcs.length + " source" + (v.srcs.length === 1 ? "" : "s") +
+      '<p class="banner evnote"><b>Grouped automatically.</b> These ' + v.m.length + " reports from " + esc((window.OSAP_SRCS ? window.OSAP_SRCS.say(v.srcs, v.srcs.length + " source" + (v.srcs.length === 1 ? "" : "s"), false) : v.srcs.length + " source" + (v.srcs.length === 1 ? "" : "s"))) +
         " are close in time and place and share wording, so OSAP shows them as one event. That is a guess by fixed rules, not a finding: every report below is unchanged and keeps its own source, time and status. Split out any that does not belong." +
         (v.xcc.length ? " <b>Cross-border:</b> it includes reports from " + v.xcc.map(function (c) { return flagOf(c) + " " + esc(cName(c)); }).join(", ") + ", read from " + (v.xcc.length === 1 ? "that country's" : "those countries'") + " page." : "") + "</p>" +
       '<dl class="pkgdl"><dt>When</dt><dd>' + esc(evWhen(v)) + '<span class="sub">First to latest report</span></dd>' +

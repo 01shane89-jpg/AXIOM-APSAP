@@ -548,3 +548,5 @@ tests/today_headline_smoke.mjs
 # a map item's info box stays open, a report never opens behind a folded panel, See on map leaves a marker that opens the story,
 # and Clear map clears the list as well (QA notes, 28 Dec 2026)
 tests/map_report_open_smoke.mjs
+# counts of sources give way to the list of outlets, and come back (owner 2026-12-29, docs/SOURCE_COUNT_CHECK.md)
+tests/source_count_smoke.mjs
