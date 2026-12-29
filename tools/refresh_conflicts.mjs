@@ -13,6 +13,7 @@
 // Writes data/live/conflicts/index.js, <id>.js and front/<id>.js. PROBE=1 prints what each source returns and writes nothing
 // under data/ (probe-out/conflicts.json instead).
 import fs from "node:fs";
+import { cleanPic } from "./pic_link.mjs";
 import { parseFeed } from "./feedparse.mjs";
 import { bingDate, isBing } from "./news_date.mjs";
 import { conflictFits, itemLang, classify, figure, KILLED, INJURED, sha256, shrink, fcKm2, KIND_NAMES, staleSearchResult, mergeReport } from "./conflict_lib.mjs";
@@ -130,7 +131,7 @@ for (const c of LIST) {
     const kept = items.filter((i) => fits([i.title, i.summary, i.title_en, i.summary_en].filter(Boolean).join(" ")))
       .map((i) => ({ title: i.title, summary: (i.summary || "").slice(0, 300), date: i.date, link: i.link, outlet: i.outlet, lang: i.lang, via: "news step", cc,
         ...(i.title_en && i.title_en !== i.title ? { title_en: i.title_en } : {}), ...(i.summary_en && i.summary_en !== i.summary ? { summary_en: i.summary_en.slice(0, 400) } : {}),
-        ...(i.mt ? { mt: i.mt } : {}), ...(i.state ? { state: true } : {}), ...(i.nc ? { nc: true } : {}), ...(i.img ? { img: i.img } : {}),
+        ...(i.mt ? { mt: i.mt } : {}), ...(i.state ? { state: true } : {}), ...(i.nc ? { nc: true } : {}), ...(i.img ? { img: cleanPic(i.img) } : {}),
         ...(i.geo && i.geo.la != null ? { geo: { n: i.geo.n, la: i.geo.la, lo: i.geo.lo, p: i.geo.p || "approx" } } : {}), feed: "news:" + cc }));
     fresh.push(...kept);
     status.push({ id: "news:" + cc, source: "National outlets of " + cc.toUpperCase() + " (news step)", ok: true, n: items.length, kept: kept.length });
@@ -145,7 +146,7 @@ for (const c of LIST) {
     const kept = items.filter((i) => fits([i.title, i.summary, i.title_en, i.summary_en].filter(Boolean).join(" "), false, NX.terms))
       .map((i) => ({ title: i.title, summary: (i.summary || "").slice(0, 300), date: i.date, link: i.link, outlet: i.outlet, lang: i.lang, via: "news step", cc,
         ...(i.title_en && i.title_en !== i.title ? { title_en: i.title_en } : {}), ...(i.summary_en && i.summary_en !== i.summary ? { summary_en: i.summary_en.slice(0, 400) } : {}),
-        ...(i.mt ? { mt: i.mt } : {}), ...(i.state ? { state: true } : {}), ...(i.nc ? { nc: true } : {}), ...(i.img ? { img: i.img } : {}),
+        ...(i.mt ? { mt: i.mt } : {}), ...(i.state ? { state: true } : {}), ...(i.nc ? { nc: true } : {}), ...(i.img ? { img: cleanPic(i.img) } : {}),
         feed: "news:" + cc }));
     fresh.push(...kept);
     status.push({ id: "news:" + cc, source: "Outlets of " + cc.toUpperCase() + " (news step, " + c.short + " terms only)", ok: true, n: items.length, kept: kept.length });

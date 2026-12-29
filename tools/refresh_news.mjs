@@ -3,6 +3,7 @@
 // and national outlets' RSS feeds (tools/news_feeds.json), with a news search where a country has no working outlet. Headlines are machine-translated to English
 // (tools/translate.mjs) with the original kept. Items are unverified reports: a link, an outlet and a date.
 // Writes data/live/news.js. Exit codes: 0 = at least one source worked, 1 = all failed (old file left untouched).
+import { cleanPic, cleanItemPic } from "./pic_link.mjs";
 import fs from "node:fs";
 import { translateAll, saveCache, seed } from "./translate.mjs";
 import { updateHistory, storedTranslations } from "./history.mjs";
@@ -82,7 +83,7 @@ for (let b = 0; USE_GDELT && b < codes.length; b += BATCH) {
   const n = {};
   if (j) for (const a of j.articles || []) {
     const cc = SCN[a.sourcecountry]; if (!cc || !a.url || !a.title || !part.some((x) => x[0] === cc)) continue;
-    push(cc, [{ title: a.title.trim(), summary: "", date: gdeltDate(a.seendate), link: a.url, outlet: a.domain || "", ...(/^https:\/\//.test(a.socialimage || "") ? { img: a.socialimage } : {}),
+    push(cc, [{ title: a.title.trim(), summary: "", date: gdeltDate(a.seendate), link: a.url, outlet: a.domain || "", ...(/^https:\/\//.test(a.socialimage || "") ? { img: cleanPic(a.socialimage) } : {}),
       lang: LANG[a.language] || (a.language || "").slice(0, 2).toLowerCase(), via: "GDELT" }]);
     n[cc] = (n[cc] || 0) + 1;
   }
@@ -101,7 +102,7 @@ const feeds = listed.flatMap((f) => (f.covers ? [...(f.covers.includes(f.cc) ? [
 const seenAt = new Map(), seenDetail = new Map(), seenImg = new Map();
 try {
   const t = fs.readFileSync("data/live/news.js", "utf8"), prev = JSON.parse(t.slice(t.indexOf("=") + 1).trim().replace(/;$/, ""));
-  for (const l of Object.values(prev.items || {})) for (const i of l) if (i.link && i.date) { seenAt.set(i.link, i.date); if (i.detail) seenDetail.set(i.link, i); if (i.img) seenImg.set(i.link, i.img); }
+  for (const l of Object.values(prev.items || {})) for (const i of l) if (i.link && i.date) { seenAt.set(i.link, i.date); if (i.detail) seenDetail.set(i.link, i); if (i.img) seenImg.set(i.link, cleanPic(i.img)); }
 } catch (e) {}
 // item dates (time zone fixes, nothing in the future): tools/news_date.mjs
 // About 330 feeds: read several hosts at once but never more than one request at a time to the same host.
@@ -280,6 +281,7 @@ const OG_MAX = Number(process.env.OG_MAX || 400);
   const t1 = Date.now(), cache = loadPics();
   // a feed's own picture goes into the cache too, so the World list (tools/world_pictures.mjs) finds it after the item leaves the snapshot
   const day = new Date().toISOString().slice(0, 10), flat = Object.entries(items).filter(([k]) => !k.includes(":")).flatMap(([, l]) => l);
+  for (const i of Object.values(items).flat()) cleanItemPic(i);   // items carried over from the last run, regional ones included
   for (const i of flat) if (i.img && i.link) cache.set(i.link, [i.img, day]);
   for (const i of flat) if (!i.img && i.link && seenImg.has(i.link)) i.img = seenImg.get(i.link);
   const r = await fillPics(flat, cache, OG_MAX, new Date(), PICS_BY);
