@@ -1,6 +1,6 @@
 // Headless check of map point icons (assets/osap-milsym.js): the picker (side, common icons, search over every function name, unit
-// size), plain pictures drawn on the map for military and planning codes (no NATO symbol anywhere; a point saved with one before
-// shows the matching picture), shapes and pins, recently used, default marker, an invalid stored icon ignored, and the icon kept
+// size), NATO symbols for military units and plain pictures for every other military and planning code (a point saved with a
+// NATO symbol before shows the matching picture), shapes and pins, recently used, default marker, an invalid stored icon ignored, and the icon kept
 // after a reload.
 // Run from the repo root: node tests/milsym_smoke.mjs   (needs the playwright package and Chromium; OUT=dir saves screenshots)
 import { createServer } from "node:http";
@@ -42,13 +42,16 @@ const sym = (p) => p.evaluate(() => (JSON.parse(localStorage.getItem("osap-atak-
 // ---------- phone ----------
 {
   const { ctx, p, errors } = await open({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 });
-  ok(await p.evaluate(() => !window.ms && !window.OSAP_MSCAT), "phone: the icon names are not loaded until they are needed");
+  ok(await p.evaluate(() => !window.ms && !window.OSAP_MSCAT), "phone: the NATO library and the icon names are not loaded until they are needed");
   await p.click('#atk-tools [data-atk="point"]'); await p.click('#atk-pop [data-pk="centre"]'); await p.waitForTimeout(200);
   ok(await shown(p, "#pt-ed .pt-icb") && /Default marker/.test(await p.textContent("#pt-ed .pt-icl")), "phone: the point sheet has an Icon row showing the default marker");
   await p.click('#pt-ed [data-pe="icon"]');
   ok(await shown(p, "#ms-pick"), "phone: Change opens the icon picker");
   await p.waitForFunction(() => document.querySelectorAll("#ms-pick .ms-c").length > 0, null, { timeout: 20000 });
-  ok(await p.evaluate(() => !window.ms && document.querySelectorAll("#ms-pick .ms-c").length > 80 && [...document.querySelectorAll("#ms-pick .ms-c")].every((b) => b.querySelector("svg") && b.textContent.trim())), "phone: the common icons show at once, each a picture with its name, and no symbol library loads");
+  ok(await p.evaluate(() => document.querySelectorAll("#ms-pick .ms-c").length > 80 && [...document.querySelectorAll("#ms-pick .ms-c")].every((b) => b.querySelector("svg") && b.textContent.trim())), "phone: the common icons show at once, each a picture with its name");
+  await p.waitForFunction(() => window.ms && !/36 36/.test(document.querySelector('#ms-pick .ms-c[data-fn="10:121100"] svg').getAttribute("viewBox")), null, { timeout: 20000 }).catch(() => {});
+  ok(await p.evaluate(() => { const nato = (f) => { const s = document.querySelector('#ms-pick .ms-c[data-fn="' + f + '"] svg'); return s && s.getAttribute("viewBox") !== "0 0 36 36"; };
+    return ["10:121100", "10:110000", "10:161300", "15:120200", "15:110900"].every(nato) && !["01:110104", "30:120000", "20:120802", "15:140100", "25:130300", "40:110600"].some(nato); }), "phone: units, tanks and guns are NATO symbols; jets, ships, bases, trucks, plan points and events are pictures");
   const pk = await p.evaluate(() => { const r = document.getElementById("ms-pick").getBoundingClientRect(), m = document.getElementById("map").getBoundingClientRect(); return { l: r.left - m.left, w: r.width, mw: m.width }; });
   ok(pk.l <= 1 && Math.abs(pk.w - pk.mw) <= 2, "phone: the picker is a bottom sheet across the map " + JSON.stringify(pk));
   ok(await p.evaluate(() => document.querySelectorAll("#ms-pick [data-aff]").length === 4 && document.querySelector('#ms-pick [data-aff="1"]').getAttribute("aria-checked") === "true"), "phone: four sides to pick from, none picked to start");
@@ -64,7 +67,7 @@ const sym = (p) => p.evaluate(() => (JSON.parse(localStorage.getItem("osap-atak-
   await p.click('#ms-pick [data-mk="use"]'); await p.waitForTimeout(300);
   ok((await sym(p)) === "ms:10061000151211000000", "phone: the point keeps its code for KML and ATAK exports: " + (await sym(p)));
   ok(!(await shown(p, "#ms-pick")) && await shown(p, "#pt-ed"), "phone: back on the point sheet after choosing");
-  ok(await p.evaluate(() => { const m = document.querySelector(".leaflet-atakpane-pane .atk-pt.atk-sym"); return !!m && !!m.querySelector("svg") && m.getBoundingClientRect().width > 20 && m.querySelector("svg").innerHTML.includes("#ff1f1f"); }), "phone: the map shows the picture with the edge of the side picked");
+  ok(await p.evaluate(() => { const m = document.querySelector(".leaflet-atakpane-pane .atk-pt.atk-sym"); return !!m && !!m.querySelector("svg") && m.getBoundingClientRect().width > 20 && m.querySelector("svg").innerHTML.includes("rgb(255,128,128)"); }), "phone: the map shows the NATO symbol in the frame of the side picked");
   ok(/Infantry/.test(await p.textContent("#pt-ed .pt-icl")), "phone: the Icon row names the icon");
   // another side and another icon change the code
   await p.click('#pt-ed [data-pe="icon"]'); await p.waitForTimeout(200);
@@ -87,6 +90,11 @@ const sym = (p) => p.evaluate(() => (JSON.parse(localStorage.getItem("osap-atak-
   // a tampered icon string is ignored, never drawn into the page
   await p.evaluate(() => { const a = JSON.parse(localStorage.getItem("osap-atak-pts")); a[0].sym = 'sh:"><img src=x onerror=alert(1)>:ff0000'; localStorage.setItem("osap-atak-pts", JSON.stringify(a)); window.OSAP_ATAK.pts.draw(); });
   ok(await p.evaluate(() => !document.querySelector(".atk-pt img") && !!document.querySelector(".atk-pt i")), "phone: an invalid stored icon falls back to the default marker");
+  // side, size and headquarters are drawn from the code; a unit without the library still shows a picture
+  const nt = await p.evaluate(() => { const M = window.OSAP_MSYM, h = (d) => M.draw("ms:" + d).html, f = h("10031000001211000000"), co = h("10031000151211000000"), hq = M.draw("ms:10031002001211000000"), un = h("10011000001211000000"), ms = window.ms;
+    window.ms = null; const off = M.draw("ms:10031000161211000000"); window.ms = ms;
+    return { side: f !== un && /128,224,255/.test(f) && /255,255,128/.test(un), size: co !== f, staff: hq.ay > hq.cy + 10, off: /36 36/.test(off.html) && /1d6ff2/.test(off.html) }; });
+  ok(nt.side && nt.size && nt.staff && nt.off, "NATO units show side, size and headquarters staff, and the plain picture while the library is missing " + JSON.stringify(nt));
   // back button and escape close the picker only
   await p.click('#pt-ed [data-pe="icon"]'); await p.click('#ms-pick [data-mk="back"]');
   ok(!(await shown(p, "#ms-pick")) && await shown(p, "#pt-ed"), "phone: Back returns to the point sheet");
