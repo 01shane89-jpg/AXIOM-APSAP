@@ -9,7 +9,8 @@ export const NAMES = { free: "Free", mid: "Mid", full: "Full" };
 // owner 2026-10-18: "start at 100$/year for full access and tier the rest off that with a 14 day free trial". The prices
 // charged are set in Stripe (docs/STRIPE.md); these are the US-dollar prices shown.
 export const PRICES = { free: "US$0, free account", mid: "US$50 a year or US$5 a month", full: "US$100 a year or US$10 a month" };
-// owner 2026-12-04: "remove the free trial". 0 = no trial: buy buttons say "Choose Mid/Full" and no trial line is shown.
+// Days free inside a Stripe checkout: 0, none (owner 2026-12-04: "remove the free trial"). The 14-day trial of Full since 2026-12-29
+// needs no card and never touches checkout (tools/trial.mjs). Keep this 0: a page kept on a device from before would say it on its buy buttons.
 export const TRIAL_DAYS = 0;
 export const DATA_DEFAULT = "mid";
 

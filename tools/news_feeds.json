@@ -1319,7 +1319,6 @@
     {"cc":"mv","outlet":"Corporate Maldives","url":"https://corporatemaldives.com/feed/","lang":"en"},
     {"cc":"mv","outlet":"The Press MV","url":"https://thepress.mv/rss","lang":"en"},
     {"cc":"na","outlet":"NBC Namibia","url":"https://nbcnews.na/rss.xml","lang":"en","state":true},
-    {"cc":"na","outlet":"The Brief NA","url":"https://thebrief.com.na/feed/","lang":"en"},
     {"cc":"na","outlet":"Windhoek Observer","url":"https://observer24.com.na/feed/","lang":"en"},
     {"cc":"om","outlet":"Times of Oman","url":"https://timesofoman.com/feed/","lang":"en"},
     {"cc":"pw","outlet":"Tia Belau","url":"https://tiabelaunews.com/feed/","lang":"en"},
@@ -1470,7 +1469,6 @@
     {"cc":"gt","outlet":"Plaza Pública","url":"https://plazapublica.com.gt/feed/","lang":"es"},
     {"cc":"sv","outlet":"El Diario de Hoy","url":"https://www.elsalvador.com/rss.xml","lang":"es"},
     {"cc":"bo","outlet":"El Deber","url":"https://eldeber.com.bo/feed","lang":"es"},
-    {"cc":"bo","outlet":"La Razón (Bolivia)","url":"https://larazon.bo/feed/","lang":"es"},
     {"cc":"tz","outlet":"The Citizen","url":"https://www.thecitizen.co.tz/tanzania/rss.xml","lang":"en"},
     {"cc":"zm","outlet":"Times of Zambia","url":"https://times.co.zm/feed/","lang":"en","state":true},
     {"cc":"mz","outlet":"Notícias (Mozambique)","url":"https://www.jornalnoticias.co.mz/feed/","lang":"pt","state":true},
@@ -1897,6 +1895,8 @@
     {"cc":"af","outlet":"TOLOnews","url":"https://www.tolonews.com/rss.xml","why":"answers HTTP 403 to GitHub's runners, a deliberate block (every run 20-23 Nov 2026 and a separate check on 23 Nov)","date":"2026-11-23"},
     {"cc":"cu","outlet":"CubaNet","url":"https://www.cubanet.org/feed/","why":"answers HTTP 403 to GitHub's runners, a deliberate block (every run 20-23 Nov 2026 and a separate check on 23 Nov)","date":"2026-11-23"},
     {"cc":"mk","outlet":"Plusinfo","url":"https://plusinfo.mk/rss","why":"answers HTTP 403 to GitHub's runners, a deliberate block (every run 20-23 Nov 2026 and a separate check on 23 Nov)","date":"2026-11-23"},
-    {"cc":"th","outlet":"Daily News","url":"https://www.dailynews.co.th/","why":"answers HTTP 403 to GitHub's runners, a deliberate block (every run 20-23 Nov 2026 and a separate check on 23 Nov)","date":"2026-11-23"}
+    {"cc":"th","outlet":"Daily News","url":"https://www.dailynews.co.th/","why":"answers HTTP 403 to GitHub's runners, a deliberate block (every run 20-23 Nov 2026 and a separate check on 23 Nov)","date":"2026-11-23"},
+    {"cc":"na","outlet":"The Brief NA","url":"https://thebrief.com.na/feed/","why":"answers HTTP 403 to the plain client name (tools/client_name.mjs) on every run since it was switched on, 28 Dec 2026; answered before. Left off rather than asked another way","date":"2026-12-28"},
+    {"cc":"bo","outlet":"La Razón (Bolivia)","url":"https://larazon.bo/feed/","why":"answers HTTP 403 to the plain client name (tools/client_name.mjs) on every run since it was switched on, 28 Dec 2026; answered before. Left off rather than asked another way","date":"2026-12-28"}
   ]
 }

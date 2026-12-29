@@ -278,7 +278,7 @@
     var nev = (d.events || []).length;
     if (kevOpen == null) kevOpen = !!(W.matchMedia && W.matchMedia("(min-width:761px)").matches);
     h += '<div class="dlcols"><div>' + (nev ? '<details class="dlkev"' + (kevOpen ? " open" : "") + '><summary class="dllbl">Key events (' + nev + ")</summary>" : '<p class="dllbl">Key events</p>') + (nev ? '<ul class="dlev">' + d.events.map(function (e) {
-      return "<li><b>" + esc(e.text) + "</b>" + refs(e.refs, d) + '<span class="dlmeta">' + (e.where ? esc(e.where) + " · " : "") + (e.n > 1 ? e.n + " outlets: " : "") + esc(e.outlets.join(", ")) + " · " + esc(when(e.when, false)) +
+      return "<li><b>" + esc(e.text) + "</b>" + refs(e.refs, d) + '<span class="dlmeta">' + (e.where ? esc(e.where) + " · " : "") + (e.n > 1 && !(window.OSAP_SRCS && window.OSAP_SRCS.list()) ? e.n + " outlets: " : "") + esc(e.outlets.join(", ")) + " · " + esc(when(e.when, false)) +
         (e.claim ? " · state media or official, a claim" : e.some_state ? " · includes state media" : "") + (e.mt ? " · machine translated" : "") + (e.conflict ? " · " + esc(e.conflict) : "") + "</span>" + dgHtml(e, d) + eventFollow(e, d) + "</li>";
     }).join("") + "</ul></details>" : '<p class="dlsub">No analyst-relevant reports in the window.</p>') + "</div>";
     h += '<div><p class="dllbl">What to watch</p><ul class="dlw">' + (watchList(d) || '<li class="dlsub">Nothing flagged.</li>') + "</ul></div></div>";

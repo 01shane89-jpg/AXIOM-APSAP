@@ -243,7 +243,7 @@
         ignoreElements: function (e) {
           if (e.nodeType !== 1 || !e.matches) return false;
           if (uiOnTop(e) || e.id === "msh") return true;
-          if (e.classList.contains("leaflet-tile")) return true;
+          if (e.classList.contains("leaflet-tile") || e.classList.contains("como")) return true;      /* como: a callout box's options button */
           /* the drawn layers' boxes, drawn above */
           if ((e.tagName === "svg" || e.tagName === "CANVAS") && e.parentElement && e.parentElement.classList.contains("leaflet-pane")) return true;
           if (e.classList.contains("osap-vbase")) return true;

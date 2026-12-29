@@ -145,7 +145,7 @@
 ["w238306226",-25.47934,27.99797,"za",{"name":"Ikhutseng (Klipgat) Clinic","amenity":"clinic","healthcare":"clinic","emergency":"no","operator":"government","operator:type":"public","addr:housenumber":"1651B","addr:city":"Klipgat"}],
 ["w245477118",-25.78869,27.94356,"za",{"aeroway":"helipad"}],
 ["w252817723",-25.8409,27.93385,"za",{"aeroway":"helipad"}],
-["w262751383",-24.35542,26.09338,"bw",{"name":"Matsieng Airfield","operator":"Matsieng Trust","aeroway":"aerodrome","icao":"FBMA"}],
+["w262751383",-24.35542,26.09338,"bw",{"name":"Matsieng Airfield","operator":"Matsieng Trust","aeroway":"aerodrome","icao":"FBMA","wikidata":"Q30623441"}],
 ["w263978143",-25.61577,27.98565,"za",{"name":"Wisani Medical Centre","amenity":"hospital","healthcare":"hospital","healthcare:speciality":"general;maternity;chronic","emergency":"no","phone":"+27 12 703 1294","addr:housenumber":"9128","addr:street":"Mosoane Street","addr:city":"Ga-Rankuwa","addr:postcode":"0221"}],
 ["w271433010",-24.23199,27.88573,"za",{"name":"Paperbark Lodge Helipad","aeroway":"helipad","surface":"concrete"}],
 ["w276401698",-25.93967,27.92617,"za",{"name":"Lanseria International Airport","aeroway":"aerodrome","icao":"FALA","iata":"HLA","aerodrome:type":"international","wikidata":"Q2163819"}],

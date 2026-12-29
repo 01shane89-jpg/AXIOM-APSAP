@@ -201,7 +201,7 @@
 ["w488309856",26.10862,50.48219,"bh",{"name":"Kuwait Health Center","name:en":"Kuwait Health Center","amenity":"hospital","addr:street":"Avenue 48"}],
 ["w488345913",26.22922,50.56957,"bh",{"name":"مركز النعيم الصحي","name:en":"Naim Health Centre","amenity":"hospital","healthcare":"hospital","addr:housenumber":"59","addr:street":"شارع اللؤلؤ"}],
 ["w488511021",26.22329,50.58519,"bh",{"name":"Al-Fadhil Clinic","name:en":"Al-Fadhil Clinic","amenity":"hospital","healthcare":"hospital","addr:city":"Manama"}],
-["w489080848",26.27221,50.60529,"bh",{"name":"Baharain Medical Laboratory","name:en":"Baharain Medical Laboratory","amenity":"clinic","addr:street":"2651"}],
+["w489080848",26.27221,50.60526,"bh",{"name":"Baharain Medical Laboratory","name:en":"Baharain Medical Laboratory","amenity":"clinic","addr:street":"2651"}],
 ["w489136232",26.1321,50.49737,"bh",{"name":"Hamad Town Health Centre","name:en":"Hamad Town Health Centre","amenity":"clinic","healthcare":"clinic","addr:street":"504"}],
 ["w533779472",26.13622,51.20383,"qa",{"aeroway":"helipad"}],
 ["w549894324",26.41075,50.01104,"sa",{"amenity":"hospital","healthcare":"hospital"}],

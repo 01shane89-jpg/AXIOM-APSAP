@@ -117,7 +117,8 @@ export function group(items) {
 // share: each group's words weighted by how rare they are among the country's groups (a word in many groups, such as the
 // country's name, counts for little), and two groups joined when that weighted overlap (cosine) is at least EVENT_SIM, they
 // share at least EVENT_WORDS words found in no more than 2% of the groups, and their times are within EVENT_HOURS of each other.
-// One pass only: a joined group's words are never compared again, so joining cannot run on from story to story. Checked on
+// A joined story's words are compared again as a whole before each further join (below), so one headline about two events
+// cannot run the joining on from one story to the next. Checked on
 // 14 Nov 2026 against 26 large countries' top stories: the FAA ground stop went from 6 foreign outlets to 47 with 11 American.
 export const EVENT_SIM = 0.25, EVENT_WORDS = 3, EVENT_HOURS = 12, EVENT_RARE = 0.02;
 //
@@ -147,6 +148,13 @@ export function joinEvents(groups, opt = {}) {
   const idx = new Map();
   G.forEach(({ g }, k) => g.w.forEach((x) => { if (df.get(x) <= cut) { if (!idx.has(x)) idx.set(x, []); idx.get(x).push(k); } }));
   const up = G.map((_, k) => k), root = (k) => (up[k] === k ? k : (up[k] = root(up[k])));
+  // Every pair that passes is a candidate; the closest pairs join first, and two stories join only while the joined whole still
+  // matches: the cosine of their words, each story's words counted over its groups and weighted by reports, must stay at least
+  // EVENT_SIM. Two single groups get exactly the pair test, so nothing that joined alone changes; what changes is a chain. On
+  // 28 Dec 2026 the 7-report group "Serbia to elect president in shadow of deadly factory blasts" matched the Trump-on-the-blasts
+  // groups and the election groups in turn, so the election story (173 outlets, a new analyst's day 3 exercise) opened with Trump's
+  // 25 Dec remarks as its first report although the two never matched each other.
+  const pairs = [];
   G.forEach((a, i) => {
     const cand = new Map();
     a.g.w.forEach((x) => { const l = idx.get(x); if (l) for (const j of l) if (j > i) cand.set(j, (cand.get(j) || 0) + 1); });
@@ -156,9 +164,23 @@ export function joinEvents(groups, opt = {}) {
       if (n < need || !(a.t0 <= b.t1 + gap && b.t0 <= a.t1 + gap)) continue;
       let sh = 0;
       a.g.w.forEach((x) => { if (b.g.w.has(x)) sh += idf(x) ** 2; });
-      if (sh / (norm[i] * norm[j]) >= sim) up[root(j)] = root(i);
+      const c = sh / (norm[i] * norm[j]);
+      if (c >= sim) pairs.push([c, i, j]);
     }
   });
+  pairs.sort((p, q) => q[0] - p[0] || p[1] - q[1] || p[2] - q[2]);
+  const vec = G.map(({ g }) => { const v = new Map(), m = g.items.length || 1; g.w.forEach((x) => v.set(x, m)); return v; });
+  const len = (v) => { let s = 0; v.forEach((c, x) => { s += (c * idf(x)) ** 2; }); return Math.sqrt(s) || 1; };
+  const vlen = vec.map(len);
+  for (const [, i, j] of pairs) {
+    const ri = root(i), rj = root(j);
+    if (ri === rj) continue;
+    const A = vec[ri], B = vec[rj];
+    let dot = 0; (A.size < B.size ? A : B).forEach((c, x) => { const d = (A.size < B.size ? B : A).get(x); if (d) dot += c * d * idf(x) ** 2; });
+    if (dot / (vlen[ri] * vlen[rj]) < sim) continue;
+    B.forEach((c, x) => A.set(x, (A.get(x) || 0) + c));
+    vlen[ri] = len(A); up[rj] = ri;
+  }
   if (prev) {
     const back = new Map();
     G.forEach(({ p }, k) => { if (p != null) { if (!back.has(p)) back.set(p, []); back.get(p).push(k); } });

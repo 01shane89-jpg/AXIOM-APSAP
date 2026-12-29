@@ -419,7 +419,7 @@
       return '<figure class="rbpf" id="rbr-F' + n + '"><div class="arpfig">' + d.html + "<aside><h4>Key</h4>" + d.legend + "</aside></div>" +
         "<figcaption><b>Figure " + n + ".</b> " + esc(f.caption || c.caption) + '<br><span class="rbcm">Data as of ' + esc(C.dtg(c.dataAsOf || c.captured)) + " · snipped " + esc(C.dtg(c.captured)) + (c.period ? " · period " + esc(c.period) : "") +
         " · " + (f.grid === "mgrs" ? "MGRS grid" : "latitude and longitude grid") + " · centre " + esc(cn.ctr) + " · NW corner " + esc(cn.nw) + " · SE corner " + esc(cn.se) + " · " + c.marks.length + " marks, " + c.items.length + " items · base map " + esc(d.attr || c.baseAttr) +
-        "; borders Natural Earth; symbols NATO-style (APP-6), never hostile or friendly · snip SHA-256 " + esc(c.digest || "not available") + "</span></figcaption></figure>" +
+        "; borders Natural Earth; icons show the kind of thing, never hostile or friendly · snip SHA-256 " + esc(c.digest || "not available") + "</span></figcaption></figure>" +
         (rows ? '<table class="tlrkt arpkt rbit"><caption><b>Figure ' + n + " items.</b> Every mark and listing inside the snipped area, with its source.</caption><colgroup><col class=\"ckn\"><col></colgroup><thead><tr><th>Ref.</th><th>Item</th></tr></thead><tbody>" + rows + "</tbody></table>" : "");
     }).join("");
     var srcs = p.srcs.length ? '<ol class="rbsp">' + p.srcs.map(function (s, i) {

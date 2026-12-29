@@ -823,7 +823,7 @@ function main() {
       });
     }
   });
-  /* the checked place: the NATO (2525D) communications checkpoint, its answer's colour as the dot; the phone glyph without the symbols */
+  /* the checked place: the communications checkpoint, its answer's colour as the dot; the phone glyph without the symbols */
   function comIcon(lv, wait) {
     if (W.OSAP_SYM && W.OSAP_SYM.icon) return W.OSAP_SYM.icon("g_comcheck", { cls: "comv" + (wait ? " comv-wait" : ""), badge: LV[lv].c, scale: 0.8 });
     return L.divIcon({ className: "comv" + (wait ? " comv-wait" : ""), html: '<span style="background:' + LV[lv].c + '">' + PHONE + "</span>", iconSize: [28, 28], iconAnchor: [14, 14] });
@@ -843,7 +843,7 @@ function main() {
       var m = S.masts[id]; if (!S.on[m.kind] || !provOn(m) || !b.contains([m.lat, m.lon])) return;
       if (keep && keep.options.mid === id) { n++; shown.push(m); return; }
       var mo = { renderer: canv, mid: id, kind: m.kind, radius: (m.kind === "bcast" ? 5.5 : 5) * rad, color: "#fff", weight: z < 9 ? 1 : 1.5, fillColor: provCol(m), fillOpacity: 0.95 };
-      // NATO (2525D) telecommunications-tower symbol, the network's (or kind's) colour as the dot
+      // the telecommunications-tower symbol, the network's (or kind's) colour as the dot
       var mk = W.OSAP_SYM && W.OSAP_SYM.mark ? W.OSAP_SYM.mark([m.lat, m.lon], "i_tower", L.extend(mo, { badge: mo.fillColor, scale: Math.min(0.85, 0.3 + rad * 0.3) })) : new MastMark([m.lat, m.lon], mo);
       mk.bindPopup(function () { if (m.kind !== "bcast") setTimeout(function () { fillNear(m); }, 0); return mastPopup(m); });
       mk.addTo(mastLayer); n++; shown.push(m);

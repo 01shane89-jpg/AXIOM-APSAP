@@ -1,4 +1,5 @@
 [["n13859739803",-15.95308,-68.25647,"bo",{"name":"C.S.C.I Amaguaya","amenity":"hospital","healthcare":"hospital","healthcare:speciality":"general","emergency":"yes","operator":"Ministerio de Salud y Deportes","operator:type":"government","addr:street":"Camino a Amaguaya","addr:city":"Amaguaya"}],
+["n14514006838",-15.67211,-68.55288,"bo",{"name":"Sanidad","amenity":"clinic","healthcare":"clinic","healthcare:speciality":"general","addr:city":"Pura Purani"}],
 ["n3011955383",-15.45832,-69.43813,"pe",{"amenity":"clinic"}],
 ["n5221034190",-15.80792,-68.65613,"bo",{"name":"PS Chejje (1er Nivel)","amenity":"hospital","healthcare":"hospital","emergency":"yes","addr:city":"Ilabaya"}],
 ["n5221691975",-15.87296,-68.61827,"bo",{"name":"C.S.A. Millipaya (1er Nivel)","amenity":"hospital","healthcare":"hospital","healthcare:speciality":"general","emergency":"no","operator":"Ministerio de Salud y Deportes","operator:type":"public","addr:city":"Millipaya"}],
@@ -39,5 +40,4 @@
 ["w670677305",-15.19892,-69.76525,"pe",{"name":"Hospital Lucio Aldazabal Pauca","amenity":"hospital","healthcare":"hospital","operator":"Gobierno Regional","phone":"+51 51 566113"}],
 ["w670677318",-15.20103,-69.76038,"pe",{"name":"Posta Médica Huancané","amenity":"clinic","operator":"EsSalud"}],
 ["w674547381",-14.32206,-69.46653,"pe",{"name":"sandia","amenity":"hospital","healthcare":"hospital","operator":"Gobierno Regional","phone":"+51 51 816153","addr:housenumber":"448","addr:street":"Jirón Arica"}],
-["w952536303",-15.10643,-69.98986,"pe",{"name":"Chupa","amenity":"clinic","operator":"Gobierno Regional","addr:street":"Avenida Juliaca"}],
-["w970672515",-15.67211,-68.55288,"bo",{"name":"Sanidad","amenity":"clinic","healthcare":"clinic"}]]
+["w952536303",-15.10643,-69.98986,"pe",{"name":"Chupa","amenity":"clinic","operator":"Gobierno Regional","addr:street":"Avenida Juliaca"}]]

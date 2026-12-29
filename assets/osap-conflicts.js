@@ -36,7 +36,7 @@
      radar emitter layer could not be on the map together). Hidden on purpose: the page's own report pins and rings for the tab
      it holds underneath (marker, shadow, seepane, rvpane, rvlockpane, xapane, lblpane, sitepane and the old Thai border panes).
      A new map pane goes in this list or in CF_HIDE_PANES in tests/cf_panes.test.mjs (map-smoke), which fails until it is in one of them. */
-  var CF_SHOW_PANES = ["tile", "cbase", "tlpane", "evlbl", "overlay", "provpane", "floodpane", "expopane", "infrapane", "rainpane", "vhpane", "sidespane", "poppane", "gnsspane", "satpane", "gibspane", "nimgpane", "shakepane", "faultspane", "platespane", "faulttap", "shakept", "cfarea", "cfpane", "cfrep", "popup", "tooltip", "fpzone", "terpane", "fldpane", "roadpane", "wxpane", "wxvec", "wxlbl", "areapane", "scopepane", "mylocpane", "mobpane", "mobrx", "measpane", "lzpane", "flpane", "dzpane", "srvpane", "routepane", "routewppane", "airpane", "atakpane", "gridpane", "pwrpane", "pwrpt", "comcov", "comchk", "bdrpane", "dcpt", "infpt", "infln", "milpt", "evpane", "vspane", "vslines", "mppane", "mpmkpane", "campt", "svpt", "rfipane", "seispane", "trackdaypane", "rcpane", "rclines", "rspane", "rsmark", "darkpane", "darkareapane", "airdarkpane", "airdarkareapane", "airdarklikelypane", "satplpane", "quietpane", "ugfpane", "orbpane", "hybpane", "fldhpane", "warnpane", "asppane", "trafseapane", "trafairpane", "trafselpane", "satrpane", "nimgchg", "plumepane", "chokepane", "radpane", "poipane", "plcpane", "wsshapes", "dwpane", "rulpane", "anpane", "srchpane", "dsbpane", "dscpane", "idtpane", "jamlocpane"];
+  var CF_SHOW_PANES = ["tile", "cbase", "tlpane", "evlbl", "overlay", "provpane", "floodpane", "expopane", "infrapane", "rainpane", "vhpane", "sidespane", "poppane", "gnsspane", "satpane", "gibspane", "nimgpane", "shakepane", "faultspane", "platespane", "faulttap", "shakept", "cfarea", "cfpane", "cfrep", "popup", "tooltip", "fpzone", "terpane", "fldpane", "roadpane", "wxpane", "wxvec", "wxlbl", "areapane", "scopepane", "mylocpane", "mobpane", "mobrx", "measpane", "lzpane", "flpane", "dzpane", "srvpane", "srvhpane", "routepane", "routewppane", "airpane", "atakpane", "gridpane", "pwrpane", "pwrpt", "comcov", "comchk", "bdrpane", "dcpt", "infpt", "infln", "milpt", "evpane", "vspane", "vslines", "mppane", "mpmkpane", "campt", "svpt", "rfipane", "seispane", "trackdaypane", "rcpane", "rclines", "rspane", "rsmark", "darkpane", "darkareapane", "airdarkpane", "airdarkareapane", "airdarklikelypane", "satplpane", "quietpane", "ugfpane", "orbpane", "hybpane", "fldhpane", "warnpane", "asppane", "trafseapane", "trafairpane", "trafselpane", "satrpane", "nimgchg", "plumepane", "chokepane", "radpane", "poipane", "plcpane", "wsshapes", "dwpane", "rulpane", "anpane", "srchpane", "dsbpane", "dscpane", "idtpane", "jamlocpane"];
   /* ---------- styles: while a conflict tab is open, the other tabs' rails, report list and map marks are hidden, not removed ---------- */
   var css = D.createElement("style");
   css.textContent = [
@@ -802,7 +802,7 @@
         lyr.places = L.layerGroup(f.current.places.map(function (p) {
           var con = /^contested/.test(p.ctl);
           var po = { pane: "cfpane", radius: con ? 5 : 4, color: con ? "#000" : "#fff", weight: con ? 1.5 : 1, fillColor: ctlColour(p.ctl), fillOpacity: 0.95 };
-          // NATO (2525D) point-of-interest symbol, the holder's colour as the dot; contested places get a dashed ring
+          // the point-of-interest icon, the holder's colour as the dot; contested places get a dashed ring
           return (sym() ? W.OSAP_SYM.mark([p.la, p.lo], "g_poi", { pane: "cfpane", badge: po.fillColor, scale: 0.5, dashArray: con ? "3 3" : null, color: "#000" }) : L.circleMarker([p.la, p.lo], po))
             .bindTooltip(esc(pname(p)) + (p.t && p.t !== "town" ? " (" + esc(TNAME[p.t] || p.t) + ")" : "") + " · " + esc(legendName(f, p.ctl)) + " · reported, not verified")
             .bindPopup("<b>" + esc(pname(p)) + "</b>" + '<div class="cfm">' + esc(TNAME[p.t] || p.t || "place") + "</div><div>" + esc(legendName(f, p.ctl)) + ", as the source shows it.</div>" +
@@ -824,7 +824,7 @@
         ucdpHeat.cnt = uev.length;
         lyr.ucdp = L.layerGroup(uev.map(function (e) {
           var uo = { pane: "cfpane", radius: Math.min(3 + Math.sqrt(e.best || 0) * 1.4, 16), color: "#fff", weight: 1, fillColor: TYPEC[e.type] || "#9E3118", fillOpacity: 0.75 };
-          /* NATO symbol (2525D): fighting = armed clash, violence against civilians = killing; the UCDP type colour is the dot */
+          /* icon: fighting = armed clash, violence against civilians = killing; the UCDP type colour is the dot */
           return (sym() ? W.OSAP_SYM.mark([e.lat, e.lon], e.type === 3 ? "a_killing" : "a_shooting", L.extend(uo, { badge: uo.fillColor, scale: Math.min(1.1, 0.5 + Math.sqrt(e.best || 0) * 0.05) }))
             : L.circleMarker([e.lat, e.lon], uo))
             .bindPopup(ucdpHtml(e), { maxWidth: 320 });
@@ -838,7 +838,7 @@
      to them, or list them when they share a spot), so a zoomed-out map shows a few clear badges, not a pile of circles.
      Grouping is by screen distance at the current zoom only; each report keeps its own position. */
   var REPGAP = 26;
-  /* NATO map symbols (assets/osap-symbols.js) when that file loaded */
+  /* map icons (assets/osap-symbols.js) when that file loaded */
   function sym() { return !!(W.OSAP_SYM && W.OSAP_SYM.mark && W.OSAP_SYM.classify); }
   var repSyms = {}, repConf = false, repUnloc = 0;
   function repSym(i) { var k = W.OSAP_SYM.classify(kindName(i.kind)); return k === "a_incident" ? W.OSAP_SYM.classify(kindName(i.kind), i.title_en || i.title) : k; }
@@ -932,10 +932,10 @@
     }
     if (ucdpHeat.on) h.push(W.OSAP_HEAT.legend("UCDP events", "Heat map of " + num(ucdpHeat.n) + " events, each where UCDP placed it; deadlier events weigh more." +
       (ucdpHeat.left ? " " + num(ucdpHeat.left) + " placed only to a province or wider are left out here." : "") + " Zoom in or tap a hot area for each event."));
-    else if (d && F.show.ucdp && (d.ucdp || []).length) h.push("<h3>UCDP events</h3>" + [1, 2, 3].map(function (t) { return sym() ? '<div class="lg msyml">' + W.OSAP_SYM.sw(t === 3 ? "a_killing" : "a_shooting", TYPEC[t]) + "<div>" + esc(TYPEN[t]) + "</div></div>" : row(TYPEC[t], TYPEN[t]); }).join("") + '<div class="lg"><div><span class="d">' + (sym() ? "NATO map symbols, the dot in the event type's color. Larger: more deaths (UCDP best estimate)" : "Larger dot: more deaths (UCDP best estimate)") + "</span></div></div>");
+    else if (d && F.show.ucdp && (d.ucdp || []).length) h.push("<h3>UCDP events</h3>" + [1, 2, 3].map(function (t) { return sym() ? '<div class="lg msyml">' + W.OSAP_SYM.sw(t === 3 ? "a_killing" : "a_shooting", TYPEC[t]) + "<div>" + esc(TYPEN[t]) + "</div></div>" : row(TYPEC[t], TYPEN[t]); }).join("") + '<div class="lg"><div><span class="d">' + (sym() ? "The dot is the event type's color. Larger: more deaths (UCDP best estimate)" : "Larger dot: more deaths (UCDP best estimate)") + "</span></div></div>");
     var rk = sym() ? Object.keys(repSyms) : [];
     if (d && F.show.rep && !d.auto) h.push("<h3>Reports</h3>" + (rk.length ? rk.map(function (k) { return '<div class="lg msyml">' + W.OSAP_SYM.sw(k) + "<div>" + esc(W.OSAP_SYM.m[k][0]) + "</div></div>"; }).join("") +
-        '<div class="lg"><div><span class="d">News reports as NATO map symbols, placed at the place they name; unverified. Dashed ring: placed only to a province.</span></div></div>'
+        '<div class="lg"><div><span class="d">News reports, placed at the place they name; unverified. Dashed ring: placed only to a province.</span></div></div>'
       : row("#1D5A86", "News report", "Placed at the place it names; unverified") + row("#1D5A86", "News report, region only", "Pinned at the center of the province it names", true)) +
       (repUnloc ? '<div class="lg"><span class="sw round" style="background:rgba(29,90,134,.12);border:1.5px dashed #1D5A86"></span><div>Unlocated (' + num(repUnloc) + ')<span class="d">Names only a sea area or strait, no place in it: shown as the whole area, never a point</span></div></div>' : "") +
       (repConf ? '<div class="lg"><span class="sw round" style="background:transparent;border:3px solid #1F8A4C"></span><div>Analyst confirmed<span class="d">An analyst confirmed the reports describe a real incident; figures stay as reported</span></div></div>' : "") +
@@ -996,7 +996,7 @@
     var o = g.all.filter(function (x) { return x !== g.lead; }), seen = {}; seen[oname(g.lead)] = 1;
     o = o.filter(function (x) { var n = oname(x); if (seen[n]) return false; seen[n] = 1; return true; });
     return '<div class="cfm cfalso"><span class="tag claim" title="Reports grouped by machine as one incident: same kind, same place, within 36 hours, or near-identical headlines">' +
-      (g.outlets.length > 1 ? "Reported by " + g.outlets.length + " outlets" : g.all.length + " reports") + "</span>" + (o.length ? "Also: " + o.map(function (x) {
+      (g.outlets.length > 1 ? "Reported by " + esc((window.OSAP_SRCS ? window.OSAP_SRCS.say(g.outlets, g.outlets.length + " outlets", false) : g.outlets.length + " outlets")) : g.all.length + " reports") + "</span>" + (o.length ? "Also: " + o.map(function (x) {
         return '<a href="' + url(x.link) + '" target="_blank" rel="noopener noreferrer" title="' + esc((x.title_en || x.title) + " · " + when(x.date)) + '">' + esc(oname(x) || "report") + "</a>"; }).join(" · ") : "") + "</div>";
   }
   function ucdpHtml(e) {
@@ -1218,7 +1218,7 @@
         var others = g.all.filter(function (x) { return x !== i; });
         return "<li><b>" + esc(t) + "</b>" + (orig ? '<div class="cfpm">' + esc(orig) + "</div>" : "") +
           '<div class="cfpm">' + esc(when(i.date)) + " · " + esc(kindName(i.kind)) + (i.geo && i.geo.n ? " · " + esc(i.geo.n) : i.place ? " · " + esc(i.place) : "") + " · " + esc(i.outlet || "") +
-          (i.tab && !(i._r && i._r.live) ? " · curated record" : "") + (i.mt ? " · machine translated" : "") + (g.outlets.length > 1 ? " · reported by " + g.outlets.length + " outlets" : "") + "</div>" +
+          (i.tab && !(i._r && i._r.live) ? " · curated record" : "") + (i.mt ? " · machine translated" : "") + (g.outlets.length > 1 ? " · reported by " + esc((window.OSAP_SRCS ? window.OSAP_SRCS.say(g.outlets, g.outlets.length + " outlets", false) : g.outlets.length + " outlets")) : "") + "</div>" +
           (i.summary_en || i.summary ? "<div>" + esc(String(i.summary_en || i.summary).slice(0, 600)) + "</div>" : "") +
           '<div class="cfpm">' + (i.link ? esc(i.link) : "no link") + (i.fp ? " · SHA-256 " + esc(i.fp) : "") + "</div>" +
           (others.length ? '<div class="cfpm">Also reported: ' + others.map(function (x) { return esc(x.outlet || "report") + " (" + esc(when(x.date)) + ") " + esc(x.link || "") + (x.fp ? " · SHA-256 " + esc(String(x.fp).slice(0, 16)) + "…" : ""); }).join("; ") + "</div>" : "") + "</li>";

@@ -64,7 +64,7 @@ assert.ok(worldStories(new Map([["cu", c10]]), { end: END + 10 * 36e5 }).stories
 
 // the United States page, 28 Dec 2026 12:18Z: most of its reports of the strike are the ones Cuba's story is made of
 {
-  const src = (us) => us.map((u) => ["O", "other", "out", "us", "", u, "", 0, 0]);
+  const src = (us, h = 2) => us.map((u) => ["O", "other", "out", "us", iso(END - h * 36e5), u, "", 0, 0]);
   const L = (n, k) => Array.from({ length: n }, (_, i) => "https://" + k + i + ".test/"), cuba = L(40, "c"), br0 = { n: 40, d0: "2026-12-28T07:16", at: iso(END), w: ["cuba", "strike"], l: cuba };
   const mk = (extra = {}) => new Map([["cu", { stories: [{ id: "cu1", t: "strike", n: 60, u: cuba[0], src: src(cuba), br: { ...br0 } }] }],
     ["us", { stories: [{ id: "flights", t: "flights", n: 17, src: src(L(17, "f")) }, { id: "us1", t: "U.S. launches strikes", n: 14, src: src(cuba.slice(0, 10).concat(L(4, "u"))), ...extra }, { id: "few", t: "react", n: 9, src: src(cuba.slice(20, 23).concat(L(6, "r"))) }] }]]);
@@ -73,6 +73,24 @@ assert.ok(worldStories(new Map([["cu", c10]]), { end: END + 10 * 36e5 }).stories
   assert.deepEqual(u().map((s) => s.id), ["us1", "flights", "few"], "and it leads the United States page, above a story with more outlets");
   assert.ok(u()[0].br.from === "cu" && u()[0].br.n === 40 && u()[0].br.l.length === 44, "with Cuba's count and both countries' links");
   assert.ok(!u()[2].br, "a story with only a third of its reports in it is not marked");
+  // 13:35Z: the strike's US story had 20 reports, 8 of them in Cuba's, and Russia's protest (3 US reports, all in Russia's story) led the page
+  const ru = L(20, "r"), late = (k, n) => new Map([["cu", { stories: [{ id: "cu1", t: "strike", n: 60, u: cuba[0], src: src(cuba), br: { ...br0 } }] }],
+    ["ru", { stories: [{ id: "ru1", t: "Russia condemns", n: 20, u: ru[0], src: src(ru), br: { ...br0, n: 20, w: ["russia", "condemns"] } }] }],
+    ["us", { stories: [{ id: "us1", t: "U.S. launches strikes", n, src: src(cuba.slice(0, k).concat(L(n - k, "u"))) }, { id: "say", t: "Russia denounces", n: 3, src: src(ru.slice(0, 3)) }] }]]);
+  const b2 = late(8, 20);
+  assert.equal(spreadBreaking(b2), 1, "a page takes one mark from other countries");
+  assert.ok(b2.get("us").stories[0].id === "us1" && b2.get("us").stories[0].br.n === 40 && !b2.get("us").stories[1].br, "the strike leads the United States page, not the protest about it");
+  const b3 = late(8, 40); spreadBreaking(b3);
+  assert.ok(!b3.get("us").stories.find((s) => s.id === "us1").br, "eight shared reports of forty are too few");
+  // 14:47Z: Cuba's story had taken in the reports of a warship two days before; 14:54Z: a US story led with an old report that had joined it
+  const b4 = late(8, 20), warship = { id: "ship", t: "US warship spotted off Cuba", n: 13, src: src(cuba.slice(20, 33), 48) }; b4.get("us").stories.unshift(warship); spreadBreaking(b4);
+  assert.ok(!warship.br && b4.get("us").stories[0].id === "us1", "reports from before the event do not count: the strike leads, not the warship");
+  const mixed = late(0, 0), rel = src(cuba.slice(0, 6)).map((r) => [...r.slice(0, 6), "Cuba breaks diplomatic relations with the United States", 0, 0]), old = ["O", "other", "out", "kz", iso(END - 57 * 36e5), "https://old.test/", "35th anniversary of diplomatic relations", 1, 0];
+  mixed.get("us").stories = [{ id: "mix", t: old[6], u: old[5], s: "O", n: 7, src: [old, ...rel] }]; spreadBreaking(mixed);
+  const mx = mixed.get("us").stories[0];
+  assert.ok(mx.br && mx.t === rel[0][6] && rel.some((r) => r[5] === mx.u), "a marked story is led by a headline of its new reports, with that report's link");
+  const two = late(8, 20); two.get("us").stories[1] = { id: "say", t: "Russia denounces", n: 6, src: src(ru.slice(0, 6)) }; spreadBreaking(two);
+  assert.deepEqual(two.get("us").stories.map((s) => !!s.br), [true, true], "a second event with five or more reports there is marked too, after the biggest");
   assert.equal(spreadBreaking(b1), 0, "a mark that came from another country does not travel on");
   assert.equal(spreadBreaking(mk({ b: "state-only" })), 0, "never a story only state media carried");
 }

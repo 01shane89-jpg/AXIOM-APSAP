@@ -1,7 +1,7 @@
 /* AXIOM OSAP: TAK data package export, so plans, routes, landing zones and incidents open in ATAK and WinTAK (owner 2026-10-24,
    "Do them all"). One tap makes one .zip in the TAK data package layout (MANIFEST/manifest.xml, MissionPackageManifest version 2):
    - every map point in the KML a tool already writes becomes its own CoT marker file (<uid>/<uid>.cot): a spot map marker
-     (b-m-p-s-m) in the placemark's colour, or, for the analyst's own 2525D-symbol points, a unit marker typed from the SIDC
+     (b-m-p-s-m) in the placemark's colour, or, for the analyst's own military and planning points, a unit marker typed from the code they carry (MIL-STD-2525D)
      (a-<identity>-<dimension>). Name goes to the callsign, the placemark description (source link, SHA-256 fingerprint,
      caveats) to the remarks. Each marker keeps <archive/> so ATAK and WinTAK keep it after a restart;
    - lines and areas stay in that tool's own KML, which goes in the package as an overlay (both clients import KML from a

@@ -574,8 +574,9 @@ input[type=range]{width:100%;accent-color:var(--accent);margin:2px 0 0}
 html.phone .lgctl{max-width:calc(100vw - 80px)}html.phone .lgctl .lgbody{max-height:32vh}
 @media print{.lgctl{display:none}}
 .lg .d{color:var(--muted);font-size:11px;display:block;line-height:1.35}
-/* NATO-style (APP-6) map symbols from assets/osap-symbols.js */
+/* map icons from assets/osap-symbols.js */
 .msb{position:absolute}.msb>svg{display:block;width:100%;height:100%;overflow:visible;filter:drop-shadow(0 0 1px rgba(0,0,0,.6)) drop-shadow(0 1px 2px rgba(0,0,0,.35))}.msym.old .msb{opacity:.8}
+.msdot{display:none;position:absolute;left:-4px;top:-4px;width:8px;height:8px;box-sizing:border-box;border:1px solid #fff;border-radius:50%}.msym-mini .msdot{display:block}.msym-mini .msb{display:none}
 .msym-tag{background:none!important;border:0!important;padding:0!important;box-shadow:none!important;width:0!important;height:0!important;overflow:visible!important;color:#111!important}
 .msym-tag .msb>img{display:block;width:100%;height:100%;filter:drop-shadow(0 0 1px rgba(0,0,0,.6)) drop-shadow(0 1px 2px rgba(0,0,0,.35))}
 .msym-l{position:absolute;transform:translateY(-50%);font:700 11px/1.3 sans-serif;background:#fff;color:#111;padding:0 3px;border-radius:3px;box-shadow:0 0 0 1px rgba(0,0,0,.45);white-space:nowrap;pointer-events:none}
@@ -1139,9 +1140,9 @@ html.phone .leaflet-control-attribution{font-size:9px;line-height:1.3}
 
     <div class="sec maplg">
       <h2>Legend</h2>
-      <div class="lg msyml"><span class="msw" data-sym="g_sensor" data-badge="--over"><span class="sw round" style="background:var(--over)"></span></span><div>Gauge above its bank<span class="d">NATO sensor symbol; the dot is the level</span></div></div>
+      <div class="lg msyml"><span class="msw" data-sym="g_sensor" data-badge="--over"><span class="sw round" style="background:var(--over)"></span></span><div>Gauge above its bank<span class="d">The dot is the level</span></div></div>
       <div class="lg msyml"><span class="msw" data-sym="g_sensor" data-badge="--near"><span class="sw round" style="background:var(--near)"></span></span><div>Within 1 m of the bank</div></div>
-      <div class="lg msyml"><span class="msw" data-sym="a_hydromet" data-badge="--rain"><span class="sw round" style="background:var(--rain)"></span></span><div>Rain station, 24 h total<span class="d">NATO weather-event symbol; grows from 60 mm up</span></div></div>
+      <div class="lg msyml"><span class="msw" data-sym="a_hydromet" data-badge="--rain"><span class="sw round" style="background:var(--rain)"></span></span><div>Rain station, 24 h total<span class="d">Grows from 60 mm up</span></div></div>
       <div class="lg msyml"><span class="msw" data-sym="i_power"><span class="sw" style="background:var(--power);border-radius:3px"></span></span><div>Power asset in the flood footprint<span class="d">Substation, plant or generator</span></div></div>
       <div class="lg"><span class="hospx" style="width:15px;height:15px"><svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><rect x=".75" y=".75" width="14.5" height="14.5" rx="3" fill="#fff" stroke="#8a0f14" stroke-width="1.2"/><path d="M6.3 2.8h3.4v3.5h3.5v3.4H9.7v3.5H6.3V9.7H2.8V6.3h3.5z" fill="#D7141A" stroke="#D7141A" stroke-width="0"/></svg></span><div>Hospital in the flood footprint</div></div>
       <div class="lg msyml"><span class="msw" data-sym="i_watert"><span class="sw" style="background:var(--util);border-radius:3px"></span></span><div>Water works in the flood footprint</div></div>
@@ -1368,7 +1369,7 @@ html.phone .leaflet-control-attribution{font-size:9px;line-height:1.3}
     </div>
     <div class="sec maplg">
       <h2>On the map</h2>
-      <div class="lg"><div>Each report is drawn as its NATO map symbol (APP-6 / MIL-STD-2525D activity; yellow four-lobed frame: a report, not verified). The symbols on the map are listed below.<span class="d">Dashed ring: an official statement (claim). Larger means more severe.</span></div></div>
+      <div class="lg"><div>Each report is drawn as a square icon with a picture of what it says happened; a report is not verified. The icons on the map are listed below.<span class="d">Dashed ring: an official statement (claim). Larger means more severe.</span></div></div>
     </div>
     <div class="sec">
       <h2>Source registry</h2>
@@ -1425,9 +1426,9 @@ html.phone .leaflet-control-attribution{font-size:9px;line-height:1.3}
 <script src="assets/vendor/leaflet-1.9.4.js"></script>
 <script src="assets/osap-symbols.js"></script>
 <script src="assets/osap-boolq.js"></script>
-<script>/* NATO-style symbol icon; null if assets/osap-symbols.js failed to load, so callers keep their old pin */
+<script>/* map icon; null if assets/osap-symbols.js failed to load, so callers keep their old pin */
 function osapSym(k, o) { return window.OSAP_SYM && OSAP_SYM.d[k] ? OSAP_SYM.icon(k, o) : null; }
-/* NATO-style symbol as the default for every map object (owner 2026-10-14): a report, hazard or site drawn as its 2525D symbol on
+/* the icon every map object gets (owner 2026-10-14; plain pictures since 2026-12-28): a report, hazard or site drawn on
    the shared canvas. key is a symbol key, or null to work it out from the words in txt (OSAP_SYM.classify); st is the old dot's
    style, kept for fading, selection rings and as the fallback when assets/osap-symbols.js failed to load. */
 function osapMark(ll, key, st, txt) {
@@ -1437,7 +1438,7 @@ function osapMark(ll, key, st, txt) {
   return S.mark(ll, k, L.extend({}, st, { scale: st.scale || Math.max(0.5, Math.min(1.1, 0.3 + (st.radius || 6) * 0.06)) }));
 }
 /* fixed legend rows name their symbol with data-sym; the swatch is drawn from the same symbol file */
-/* static legend rows: <span class="msw" data-sym="key" data-badge="--token or #hex"> becomes that NATO symbol, with its colour dot */
+/* static legend rows: <span class="msw" data-sym="key" data-badge="--token or #hex"> becomes that icon, with its colour dot */
 if (window.OSAP_SYM) Array.prototype.forEach.call(document.querySelectorAll("[data-sym]"), function (el) {
   var k = el.getAttribute("data-sym"), b = el.getAttribute("data-badge"); if (!OSAP_SYM.d[k]) return;
   if (b && b.charAt(0) === "-") b = getComputedStyle(document.documentElement).getPropertyValue(b).trim();
@@ -1445,6 +1446,8 @@ if (window.OSAP_SYM) Array.prototype.forEach.call(document.querySelectorAll("[da
 });</script>
 <!-- Which kind of empty (looked, couldn't look, not in your plan): one wording for every screen (assets/osap-empty.js), before the first list is drawn -->
 <script src="assets/osap-empty.js"></script>
+<!-- the count of sources, or the outlets by name while the nightly check finds too many false groups (assets/osap-srcs.js) -->
+<script src="assets/osap-srcs.js"></script>
 <script>/* Thailand's flood files, only when Thailand opens (OSAP_WRITE, near the top) */ window.OSAP_WRITE("th");</script>
 <script>
 (function () {
@@ -1772,7 +1775,7 @@ if (window.OSAP_SYM) Array.prototype.forEach.call(document.querySelectorAll("[da
     L.Map.prototype.invalidateSize = function () { return this; };
   }
   /* side labels on symbols (KH) only from zoom 10, so dense layers stay readable */
-  /* symbols grow as you zoom in: --msk scales every NATO-style symbol (about 37 px at 1) from roughly 24 px zoomed out to 48 px zoomed in */
+  /* symbols grow as you zoom in: --msk scales every map icon (about 37 px at 1) from roughly 24 px zoomed out to 48 px zoomed in */
   function symZoom() {
     var z = map.getZoom(), el = map.getContainer();
     el.classList.toggle("msym-zlo", z < 10); el.classList.toggle("msyon", !!window.OSAP_SYM);
@@ -2565,7 +2568,7 @@ if (window.OSAP_SYM) Array.prototype.forEach.call(document.querySelectorAll("[da
     var ST = { ter: false, fp: false, pr: false }, HASPR = { ph: 1 };
     try { var sv = JSON.parse(localStorage.getItem("osap-terrain") || "{}"); ST.ter = !!sv.ter; ST.fp = !!sv.fp; ST.pr = !!sv.pr; } catch (e) {}
     var LV = { active: ["Active", "#c62828"], elevated: ["Elevated", "#ef6c00"], latent: ["Latent", "#b8860b"] };
-    /* reported presence kinds -> map symbol (assets/osap-symbols.js); all use the unknown frame */
+    /* reported presence kinds -> map symbol (assets/osap-symbols.js) */
     var PRSYM = { occupied_feature: "pr_site", controlled_feature: "pr_site", patrol: "pr_patrol", militia_swarm: "pr_fishing", research_vessel: "pr_research",
       drone_recovered: "pr_drone", espionage: "pr_spy", telecom: "pr_telecom", pogo: "pr_commerce", investment: "pr_commerce", loan_project: "pr_commerce",
       infrastructure: "pr_commerce", state_ownership: "pr_commerce", land_near_base: "pr_commerce" };
@@ -2985,7 +2988,7 @@ if (window.OSAP_SYM) Array.prototype.forEach.call(document.querySelectorAll("[da
     LIVE.stations.forEach(function (s) {
       if (!all && s.lv < 4) return;
       var st = gaugeStyle(s);
-      /* NATO (2525D) sensor symbol; the level colour is the dot, low levels drawn smaller and fainter */
+      /* the sensor icon; the level colour is the dot, low levels drawn smaller and fainter */
       gaugeLayer.addLayer(osapMark([s.lat, s.lon], "g_sensor", {
         radius: st.r, color: tok("--surface"), weight: s.lv === 5 ? 1.4 : 0.8,
         fillColor: st.c, fillOpacity: st.o, badge: st.c, scale: s.lv >= 4 ? 0.7 : 0.5, opacity: Math.max(0.55, st.o)
@@ -4754,7 +4757,7 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
       (news && !String(r.detail || "").trim() ? " OSAP shows the headline only: " + who + "'s article text is theirs and is not copied into OSAP." : "") + "</span></div>";
   }
 
-  /* the words a record's NATO symbol is chosen from: its category, kind and title; when they say nothing, its data set's name */
+  /* the words a record's icon is chosen from: its category, kind and title; when they say nothing, its data set's name */
   function recWords(r) {
     var t = [r.cat, r.kind, r.title].filter(Boolean).join(" ");
     return window.OSAP_SYM && OSAP_SYM.classify && OSAP_SYM.classify(t) === "a_incident" ? t + " " + ((LBY[r.layer] || {}).name || r.layer || "") : t;
@@ -5543,7 +5546,7 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
     var list = document.getElementById("al-list");
     list.textContent = "";
     alertLayer.clearLayers();
-    if (window.OSAP_LEGEND) OSAP_LEGEND.set("alerts", '<div class="lg"><span class="sw round" style="background:var(--over);opacity:.6;border:2.5px solid var(--over)"></span><div>High-severity alert<span class="d">A rule you set was met by this record. Shown as the record&#39;s NATO symbol with a dot in this color</span></div></div>' +
+    if (window.OSAP_LEGEND) OSAP_LEGEND.set("alerts", '<div class="lg"><span class="sw round" style="background:var(--over);opacity:.6;border:2.5px solid var(--over)"></span><div>High-severity alert<span class="d">A rule you set was met by this record. Shown as the record&#39;s icon with a dot in this color</span></div></div>' +
       '<div class="lg"><span class="sw round" style="background:var(--near);opacity:.6;border:2.5px solid var(--near)"></span><div>Other alert</div></div>', document.getElementById("rail-alerts"));
     ALERTS.forEach(function (a, i) {
       var r = a.rec;
@@ -5737,14 +5740,14 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
     /* the map key for this layer sits on the map (the checkboxes in the panel stay as filters) */
     var atc = {}, onMap = {}; (D.assets || []).forEach(function (x) { if (x.lat != null) atc[x.asset_type || "asset"] = 1; });
     vis.forEach(function (r) { if (r.lat != null && isFinite(r.lat)) onMap[r.kind] = 1; });
-    /* each kind's NATO symbol, from the kind's own words (the report's title only when the kind says nothing) */
+    /* each kind's icon, from the kind's own words (the report's title only when the kind says nothing) */
     var KS = {}, curSym = function (r) { var S = window.OSAP_SYM, kl = [kindOf(r).label, r.kind].join(" ");
       if (!S || !S.classify) return null; var k = S.classify(kl); return k === "a_incident" ? S.classify(kl, r.title) : k; };
     vis.forEach(function (r) { if (onMap[r.kind] && !KS[r.kind]) KS[r.kind] = curSym(r); });
     if (window.OSAP_LEGEND) OSAP_LEGEND.set("cur", Object.keys(D.kinds).filter(function (k) { return onMap[k]; }).map(function (k) {
         return KS[k] && window.OSAP_SYM ? '<div class="lg msyml">' + OSAP_SYM.sw(KS[k]) + "<div>" + esc(D.kinds[k].label) + "</div></div>"
           : '<div class="lg"><span class="sw round" style="background:var(' + D.kinds[k].color + ')"></span><div>' + esc(D.kinds[k].label) + "</div></div>"; }).join("") +
-      (Object.keys(onMap).length ? '<div class="lg"><div><span class="d">' + (window.OSAP_SYM ? "NATO map symbols (APP-6 / 2525D). Larger: more severe, or more people killed" : "Larger dot: more severe, or more people killed") + "</span></div></div>" : "") +
+      (Object.keys(onMap).length ? '<div class="lg"><div><span class="d">' + (window.OSAP_SYM ? "Larger icon: more severe, or more people killed" : "Larger dot: more severe, or more people killed") + "</span></div></div>" : "") +
       (D.assets && !curOff[lid + ":__assets"] ? Object.keys(atc).map(function (t) {
         return '<div class="lg"><span class="sw round" style="background:transparent;border:2.5px solid ' + tok((D.assetTypes || {})[t] || "--muted") + '"></span><div>' + esc(t) + '<span class="d">Key asset, a reference point, not an event</span></div></div>'; }).join("") : ""), railC);
     var AM = [];
@@ -6394,6 +6397,7 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
       ['Videos: titles, dates and thumbnails come from each YouTube channel&rsquo;s public feed; every video belongs to its channel and plays on YouTube. YouTube is a trademark of Google LLC.'],
       ['Machine translation: MADLAD-400 (Google, Apache-2.0), run in OSAP&rsquo;s refresh job. Every translation is marked and keeps the original.'],
       ['Airports: <a href="https://ourairports.com/">OurAirports</a> (public domain). Seaports: UN/LOCODE (UNECE). Some facts and coordinates cite Wikipedia (CC BY-SA 4.0).'],
+      ['Map icons: <a href="https://fontawesome.com/license/free">Font Awesome Free</a> by Fonticons, Inc. (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>; recolored and resized), Phosphor Icons (MIT), Maki and Temaki (CC0). NATO unit symbols: milsymbol (MIT).'],
       ['Fonts: IBM Plex (SIL Open Font License).']]]];
   var METSERVICE = 'This information is made freely available by MetService. Despite this, MetService is not associated with, and does not endorse, AXIOM OSAP.';
   var creditsEl = document.getElementById("credits");
@@ -6747,7 +6751,7 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
           .bindPopup(part("Forecast track to " + esc(stZ(track[track.length - 1].t)) + "."), { maxWidth: 320 }));
         track.forEach(function (x, i) {
           var sto = { pane: "tlpane", radius: i ? 5 : 10, color: "#fff", weight: i ? 1 : 2, fillColor: col, fillOpacity: i ? 0.9 : 1, lgk: "st:" + (STC[p.agency] ? p.agency : "other") };
-          /* the storm now is its NATO symbol (agency colour as the dot); forecast positions stay small track dots */
+          /* the storm now is the storm icon (agency colour as the dot); forecast positions stay small track dots */
           var m = i ? L.circleMarker([x.lat, x.lon], sto) : osapMark([x.lat, x.lon], "a_hydromet", L.extend(sto, { badge: col }));
           m.bindPopup('<div class="pop"><div class="tier">' + (i ? "Forecast, +" + x.h + " h" : "Current position") + " · " + esc(p.agencyName) + "</div><h3>" +
             esc((x.cat ? x.cat + " " : "") + st.name + " · " + stZ(x.t)) + '</h3><p class="obs">' + esc([stWind(x), x.pressure ? x.pressure + " hPa" : "", x.course ? "moving " + stDir(x.course) : "",
@@ -8689,7 +8693,13 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
     if (pp._container) { pp._container.classList.remove("popdocked"); if (pp._container.parentNode === popDockEl) popDockEl.removeChild(pp._container); }
     popDockClear();
   });
-  window.OSAP_POPDOCK = { dockable: popDockable, el: popDockEl, ring: function () { return !!popDockRing; } };
+  /* the user drags or resizes a docked box out of the panel (assets/osap-popmove.js): the panel and its ring let go of it */
+  function popDockLeave(pp) {
+    if (!pp.__dock) return;
+    pp.__dock = false; pp._container.classList.remove("popdocked"); popDockEl.hidden = true;
+    if (popDockRing) { map.removeLayer(popDockRing); popDockRing = null; }
+  }
+  window.OSAP_POPDOCK = { dockable: popDockable, el: popDockEl, ring: function () { return !!popDockRing; }, leave: popDockLeave };
   if (!/[?&]watchscan=1(&|$)/.test(location.search)) map.on("popupopen", function (e) {
     var el = e.popup.getElement && e.popup.getElement(), body = el && el.querySelector(".leaflet-popup-content");
     if (!body || !body.textContent.trim()) return;
@@ -9315,7 +9325,7 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
       return box; } });
     new LgCtl().addTo(map);
     secs.forEach(function (x) { body.appendChild(x); });
-    /* symbol key: lists, in plain words, every NATO-style symbol that is on the map right now */
+    /* symbol key: lists, in plain words, every icon that is on the map right now */
     var key = document.createElement("div"), keyOn = false, keySig = "", keyT = 0;
     key.className = "sec maplg msykey"; key.hidden = true; body.appendChild(key);
     function keyUpdate() {
@@ -9363,7 +9373,7 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
       autoT = 0;
       var got = {}, order = [];
       map.eachLayer(function (l) {
-        /* one row per key, and per NATO symbol within it (reports of different kinds each show their own symbol) */
+        /* one row per key, and per icon within it (reports of different kinds each show their own symbol) */
         var o = l.options, g = o && o.lgk && o.lgk + (o.sym ? "|" + o.sym : ""); if (!g || got[g]) return;
         var pn = map.getPane(o.pane || "overlayPane"); if (pn && getComputedStyle(pn).visibility === "hidden") return;
         got[g] = l; order.push(g);
@@ -9788,7 +9798,7 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
     if (a.day || b.day) return fmtTs(v.m[v.m.length - 1]) + (v.m[0] !== v.m[v.m.length - 1] ? " to " + fmtTs(v.m[0]) : "");
     return window.OSAP_TIME.dualT(a.ms, tz) + (b.ms - a.ms >= 6e4 ? " to " + window.OSAP_TIME.dualT(b.ms, tz) : "");
   }
-  function evSrcTxt(v) { return v.srcs.slice(0, 2).join(", ") + (v.srcs.length > 2 ? " +" + (v.srcs.length - 2) + " more" : ""); }
+  function evSrcTxt(v) { return window.OSAP_SRCS && window.OSAP_SRCS.list() ? window.OSAP_SRCS.names(v.srcs) : v.srcs.slice(0, 2).join(", ") + (v.srcs.length > 2 ? " +" + (v.srcs.length - 2) + " more" : ""); }
   function evChips(v) {
     var ln = LBY[v.layer] ? LBY[v.layer].name : v.layer;
     return chip("evc", v.m.length + " reports") + (v.xcc.length ? chip("evxb", "Cross-border " + [CC].concat(v.xcc).map(flagOf).join(" ")) : "") +
@@ -9838,7 +9848,7 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
     box.innerHTML = '<div class="pkghead"><h2>Event</h2><button type="button" class="x" aria-label="Close">×</button></div>' +
       '<h3 class="pkgt">' + esc(v.head.title) + "</h3>" +
       '<div class="pkgchips">' + evChips(v) + chip("sev" + v.sev, ["", "Low", "Medium", "High"][v.sev] + " severity (highest report)") + "</div>" +
-      '<p class="banner evnote"><b>Grouped automatically.</b> These ' + v.m.length + " reports from " + v.srcs.length + " source" + (v.srcs.length === 1 ? "" : "s") +
+      '<p class="banner evnote"><b>Grouped automatically.</b> These ' + v.m.length + " reports from " + esc((window.OSAP_SRCS ? window.OSAP_SRCS.say(v.srcs, v.srcs.length + " source" + (v.srcs.length === 1 ? "" : "s"), false) : v.srcs.length + " source" + (v.srcs.length === 1 ? "" : "s"))) +
         " are close in time and place and share wording, so OSAP shows them as one event. That is a guess by fixed rules, not a finding: every report below is unchanged and keeps its own source, time and status. Split out any that does not belong." +
         (v.xcc.length ? " <b>Cross-border:</b> it includes reports from " + v.xcc.map(function (c) { return flagOf(c) + " " + esc(cName(c)); }).join(", ") + ", read from " + (v.xcc.length === 1 ? "that country's" : "those countries'") + " page." : "") + "</p>" +
       '<dl class="pkgdl"><dt>When</dt><dd>' + esc(evWhen(v)) + '<span class="sub">First to latest report</span></dd>' +
@@ -11685,6 +11695,8 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
 <script>OSAP_LOCKED_TAG("assets/osap-radarsite.js")</script>
 <!-- the Details panel follows the feature in use (a feature fills its card; holds nothing itself) -->
 <script src="assets/osap-railfeat.js"></script>
+<!-- a map item's detail box can be dragged and resized, with a line to the item (owner 28 Dec 2026) -->
+<script src="assets/osap-popmove.js"></script>
 <!-- the Area card in the Details panel / phone sheet: the panel follows the Area tool (owner 18 Dec 2026) -->
 <script src="assets/osap-areafeat.js"></script>
 <!-- MASINT section in one place (top of Map overlays, MASINT button on the map): owner and named grants only, 404 for everyone else -->

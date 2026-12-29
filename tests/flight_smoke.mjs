@@ -4,7 +4,7 @@
 // Checks: no toolbar button, the Route tab's "Plan a flight" opens it; saved points and a typed MGRS grid are added in flight
 // order (first = departure, second = landing, later ones before the landing); roles change to IP and DZ; legs give nm, true
 // and magnetic course, the drop speed on the IP-to-DZ run-in and cruise elsewhere; times run forward from take-off and back
-// from the time over the DZ; the DZ is drawn as an area on the run-in course and the other points as 2525D symbols; changing
+// from the time over the DZ; the DZ is drawn as an area on the run-in course and the other points as icons; changing
 // the aircraft changes the speeds; KML carries the SIDCs and the DZ polygon, GPX a route of every point, TAK makes a package;
 // a saved DZ sets the DZ point and forDz gives the DZSO tool the aircraft, drop altitude, speed, run-in and time; the plan
 // survives a reload; closing removes the marks; no page errors.
@@ -83,7 +83,7 @@ for (const vp of [{ width: 1400, height: 900, tag: "desktop" }, { width: 390, he
   await p.waitForFunction(() => document.querySelectorAll(".leaflet-flpane-pane .flsym svg").length >= 3, null, { timeout: 15000 }).catch(() => {});
   const mp = await p.evaluate(() => ({ sym: document.querySelectorAll(".leaflet-flpane-pane .flsym svg").length, dz: [...document.querySelectorAll(".leaflet-flpane-pane .fldz")].map((x) => x.textContent), legs: document.querySelectorAll(".leaflet-flpane-pane .flleg").length,
     poly: document.querySelectorAll(".leaflet-flpane-pane path").length }));
-  ok(mp.sym === 3, vp.tag + ": departure, IP and landing drawn as 2525D symbols (" + mp.sym + ")");
+  ok(mp.sym === 3, vp.tag + ": departure, IP and landing drawn as icons (" + mp.sym + ")");
   ok(mp.dz.length === 1 && mp.dz[0] === "Tadia DZ" && mp.legs === 3, vp.tag + ": DZ area labelled (" + mp.dz.join() + ") and 3 leg labels");
   if (OUT) await p.screenshot({ path: OUT + "/flight-" + vp.tag + ".png" });
   /* aircraft */
@@ -92,7 +92,7 @@ for (const vp of [{ width: 1400, height: 900, tag: "desktop" }, { width: 390, he
   ok(st.acft === "c17" && st.kt === 450 && st.drop === 135, vp.tag + ": C-17 sets cruise " + st.kt + " kt and drop " + st.drop + " kt");
   /* exports */
   const ex = await p.evaluate(() => { const s = window.OSAP_FLIGHT.state().plan; return { kml: window.OSAP_FLIGHT.kml(s), gpx: window.OSAP_FLIGHT.gpx(s), txt: window.OSAP_FLIGHT.text(s) }; });
-  ok(/10032500001319000000/.test(ex.kml) && /10032500001801000000/.test(ex.kml) && /<Polygon>/.test(ex.kml) && (ex.kml.match(/<LineString>/g) || []).length === 3 && /Not a flight plan/.test(ex.kml), vp.tag + ": KML has 2525D SIDCs, the DZ polygon, 3 legs and the caveat");
+  ok(/10032500001319000000/.test(ex.kml) && /10032500001801000000/.test(ex.kml) && /<Polygon>/.test(ex.kml) && (ex.kml.match(/<LineString>/g) || []).length === 3 && /Not a flight plan/.test(ex.kml), vp.tag + ": KML has the codes other programs read, the DZ polygon, 3 legs and the caveat");
   ok((ex.gpx.match(/<rtept /g) || []).length === 4 && (ex.gpx.match(/<wpt /g) || []).length === 4, vp.tag + ": GPX route of 4 points");
   ok(/C-17A/.test(ex.txt) && /run-in/.test(ex.txt), vp.tag + ": copy as text has the aircraft and run-in");
   const dl = p.waitForEvent("download", { timeout: 10000 }).catch(() => null);

@@ -681,11 +681,12 @@
       e.g.reports.forEach(function (p) { if (srcs.indexOf(p.source) < 0) srcs.push(p.source); });
       if (!u && e.g.reports[0]) u = safeUrl(e.g.reports[0].url);
       meta = e.g.reports.length + " reports from " + srcs.length + " source" + (srcs.length === 1 ? "" : "s") + ": " + srcs.slice(0, 4).join(", ") + (srcs.length > 4 ? " and " + (srcs.length - 4) + " more" : "") + (e.g.crossBorder ? "; also reported across the border" : "");
+      if ((window.OSAP_SRCS && window.OSAP_SRCS.list())) meta = e.g.reports.length + " reports from " + window.OSAP_SRCS.names(srcs) + (e.g.crossBorder ? "; also reported across the border" : "");
       var s = e.sum;
       if (s && s.method !== "extract") extra = aiSumHtml(s);
       else if (s) extra = '<div class="ks">' + esc(String(s.summary || "").replace(/\s*\[\d+\]/g, "")) + aiTag(s) + "</div>" +
         (s.differ && s.differ.length ? '<div class="kw"><b>Where reports differ:</b> ' + s.differ.map(function (p) { return esc(String(p.text || "").replace(/\s*\[\d+\]/g, "")); }).join(" ") + "</div>" : "");
-      why = "reported by " + srcs.length + " sources";
+      why = "reported by " + (window.OSAP_SRCS ? window.OSAP_SRCS.say(srcs, srcs.length + " sources", false) : srcs.length + " sources");
     } else {
       e.c.recs.forEach(function (x) { if (srcs.indexOf(x.src.name) < 0) srcs.push(x.src.name); });
       meta = (many ? e.c.recs.length + " records from " : "One report: ") + srcs.slice(0, 4).join(", ") + (srcs.length > 4 ? " and " + (srcs.length - 4) + " more" : "");

@@ -66,6 +66,25 @@ await p.waitForTimeout(1500);
 ok(await p.evaluate(() => { const d = document.querySelector("#today .ohp details.ohq"); return !!(d && d.open); }), "the panel and its open fold survive a Today redraw");
 ok(/\bamber\b/.test(badge) && /Economic stress signals late/.test(badge), "a late job turns the badge amber and names it (" + badge.trim() + ")");
 ok(!/\bdown\b/.test(badge), "a late job alone never turns the badge red");
+// 28 Dec 2026 (owner's screenshot): on a laptop-size window the badge naming a late feed ran under Go to map. At every width the
+// badge stays inside the title block, touches no header button, still says a feed is late, and its full text is in the pop-up
+// (every 20 px: the title block is squeezed only just before a button moves to the next row)
+await p.evaluate(() => { const c = document.querySelector("#today .ohb[aria-expanded=true]"); if (c) c.click(); document.querySelector("#td-head").removeAttribute("data-h"); window.OSAP_TODAY.show(); });
+await p.waitForFunction(() => document.querySelector("#today .tdbrand .tdsub") && document.querySelector("#today .tdbrand .ohx"), null, { timeout: 20000 });
+const seen = [];
+for (const w of [360, 390, 560, 561, ...Array.from({ length: 68 }, (_, i) => 580 + i * 20)]) {
+  await p.setViewportSize({ width: w, height: 844 }); await p.waitForTimeout(30);
+  seen.push(await p.evaluate((w) => {
+    const b = document.querySelector("#today .ohb"), x = b.querySelector(".ohx"), r = b.getBoundingClientRect(), box = b.closest(".tdbrand").getBoundingClientRect();
+    const hit = [...document.querySelectorAll("#today .tdtop button,#today .tdtop select,#today .tdtop .tdbrand b,#today .tdtop .tdsub")].filter((e) => {
+      if (b.contains(e) || e === b || e.closest(".ohp")) return false;
+      const q = e.getBoundingClientRect(); return q.width && q.height && q.left < r.right - 1 && q.right > r.left + 1 && q.top < r.bottom - 1 && q.bottom > r.top + 1; }).map((e) => (e.className || e.tagName) + "");
+    return { w, right: Math.round(r.right), box: Math.round(box.right), hit, named: x ? Math.round(x.getBoundingClientRect().width) : 0 };
+  }, w));
+}
+const bad = seen.filter((s) => s.hit.length || s.right > s.box + 1);
+ok(!bad.length, "the badge covers nothing in Today's header, 360 to 1920 px" + (bad.length ? ": " + JSON.stringify(bad) : ""));
+ok(seen.every((s) => s.named >= 40), "the badge still shows the late feed's name (narrowest " + Math.min(...seen.map((s) => s.named)) + " px)");
 ok(!r.wide, "nothing scrolls sideways");
 ok(!errs.length, "no page errors" + (errs.length ? ": " + errs.join(" | ") : ""));
 if (process.env.SHOTS) await p.screenshot({ path: process.env.SHOTS + "/health-ops.png" });
