@@ -96,7 +96,9 @@ or saved as proposals.
 
 - Close-ups, slanted views, forest, water, sand, rows of identical houses, and places rebuilt since the satellite picture.
 - The right place is outside the box. "No match" means not found in this box, not that the photo is fake.
-- Any box touching an active war zone (the list in the radar site tool). It also stays off if that list has not loaded.
+
+It works inside active war zones too. The first version refused them; the owner took that limit out on 29 December 2026 for this tool, which
+only the owner's account can open. The other placing tools keep theirs. If this tool is ever opened to anyone else, put the limit back first.
 
 ## Privacy
 
@@ -107,5 +109,5 @@ can be placed with this too, which is one reason it is locked.
 ## Tests
 
 - `tests/photoplace.test.mjs`: a made-up town is found within a few meters; another town and a blank picture give no match.
-- `tests/photoplace_smoke.mjs`: the panel in a browser, including no photo upload, the war zone stop and an account that is refused it.
+- `tests/photoplace_smoke.mjs`: the panel in a browser, including no photo upload, a search inside a war zone and an account that is refused it.
 - `tests/locked.test.mjs`: the three files are not served to anyone else.

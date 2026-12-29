@@ -12,7 +12,7 @@
      news, size the photo from something of known length, turn and move the satellite picture beside it, and mark the same features on both.
      OSAP works out the turn, size and place from the marks and how far each mark misses where the others put it. The analyst decides.
      The typed name goes to the place search host (Photon); the list of named sites asks OpenStreetMap about the map area.
-   - Off inside an active war zone (tools/warzones.json through OSAP_RADARSITE.warZoneAt), like the other placing tools.
+   - Works everywhere, active war zones included: the owner took that limit out on 29 Dec 2026, for this owner-only tool alone.
    - OWNER-ONLY (tools/locked.mjs "photoplace", docs/LOCKED_FEATURES.md): this file, the matcher and the worker go to the owner only.
    API: window.OSAP_PHOTOPLACE { open(o), close(), isOpen(), setFile(file), run(), state(), result(), eye } */
 (function () {
@@ -111,11 +111,6 @@
   function deal(list, n) { var o = []; for (var i = 0; i < n; i++) o.push([]); list.forEach(function (x, i) { o[i % n].push(x); }); return o.filter(function (x) { return x.length; }); }
 
   /* ---------- the search ---------- */
-  function zoneMsg(c, km) {
-    var R = W.OSAP_RADARSITE; if (!R || !R.warZoneAt) return "The war zone list is not loaded, so this tool stays off. Reload OSAP and try again.";
-    var dLa = km / 2 / 111.195, dLo = dLa / Math.cos(c.lat * RAD);
-    return [[0, 0], [1, 1], [1, -1], [-1, 1], [-1, -1]].some(function (q) { return R.warZoneAt(c.lat + q[0] * dLa, c.lng + q[1] * dLo); }) ? "This box is inside an active war zone. OSAP does not place photos there: tools, not targets." : "";
-  }
   function setP(stage, p) { S.stage = stage; S.prog = p; paintProg(); }
   /* one width guess: tiles, coarse search, fine search, grade */
   function pass(c, width, run, sig, from, to) {
@@ -144,8 +139,7 @@
   }
   function run() {
     if (!S.photo || S.busy) return Promise.resolve(null);
-    var c = map.getCenter(), bad = zoneMsg(c, P.box); S.res = null; S.err = ""; S.note = ""; lay.clearLayers();
-    if (bad) { S.err = bad; paint(); return Promise.resolve(null); }
+    var c = map.getCenter(); S.res = null; S.err = ""; S.note = ""; lay.clearLayers();
     var id = ++S.run, ac = typeof AbortController === "function" ? new AbortController() : null, t0 = Date.now();
     var list = P.width ? [P.width] : [600, 300, 150].filter(function (w) { return P.box * 1000 / (w / LB.WORK) <= LB.MAXN && P.box * 1000 >= w * 1.6; }), best = null, i = 0, fails = [];
     S.ac = ac; S.busy = true; S.prog = 0; S.stage = "Starting…"; paint();
@@ -179,8 +173,7 @@
   function eyeAt(lat, lon, o) { E.X = wx(lon, 1); E.Y = wy(lat, 1); if (o) { if (o.width) E.width = o.width; if (o.rot != null) E.rot = o.rot; } return eyeLoad(); }
   /* satellite pictures round the middle of the view, sharp enough for its width; asked again when the view nears their edge */
   function eyeLoad() {
-    var lat = eLat(), c = { lat: lat, lng: lonOf(E.X, 1) }, km = Math.min(4, Math.max(0.4, E.width * 4 / 1000)), bad = zoneMsg(c, km), id = ++E.seq, me = E; E.err = "";
-    if (bad) { E.err = bad; E.M = null; E.load = false; if (S.mode === "eye") paint(); return Promise.resolve(false); }
+    var lat = eLat(), c = { lat: lat, lng: lonOf(E.X, 1) }, km = Math.min(4, Math.max(0.4, E.width * 4 / 1000)), id = ++E.seq, me = E; E.err = "";
     E.load = true; if (S.mode === "eye") paint();
     return sharpest(c, km, zoomFor(lat, E.width / 500), null).then(function (M) { if (me !== E || id !== E.seq) return false; E.M = M; E.km = km; E.load = false; paint(); return true; }, function (e) { if (me !== E || id !== E.seq) return false; E.load = false; E.err = "Satellite pictures did not load: " + (e && e.message || e); paint(); return false; });
   }

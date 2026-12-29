@@ -1,7 +1,7 @@
 // Find the place in a photo (assets/osap-photoplace.js, owner only) in a real browser. Satellite tiles come from a made-up town
 // (tests/photoplace_scene.mjs), no network. The window opens from the Point menu; a photo dropped on it is matched and placed; the
 // answer, the side by side, the map outline and the record; a photo of another town gets "no match" and nothing on the map; a
-// text file is refused; Stop stops; a war zone is refused before any tile is asked for; match by eye (clue, named
+// text file is refused; Stop stops; an active war zone is searched like anywhere else; match by eye (clue, named
 // sites, size, marks, a wrong mark, the record); the ground view hands over to Skyline
 // match; an account the server refuses the files gets no button; on a phone it fits. No photo bytes leave. OUT=dir saves screenshots.
 // Run from the repo root: node tests/photoplace_smoke.mjs   (playwright and Chromium)
@@ -113,13 +113,13 @@ const done = (p) => p.waitForFunction(() => { const s = window.OSAP_PHOTOPLACE.s
   ok(await p.evaluate(() => window.OSAP_PHOTOPLACE.state().onMap === 2), "its outline is on the map");
   if (OUT) await p.screenshot({ path: OUT + "/pp-eye.png" });
   const n1 = tiles.length; await view(p, [48.5, 37.9]); await p.click('#pplace [data-pp="mid"]'); await p.waitForTimeout(300);
-  ok(/active war zone/.test(await txt(p)) && tiles.length === n1, "by eye: a war zone is refused too"); await view(p, C); await p.click('#pplace [data-pp="auto"]');
+  await ready(); ok(!(await eye()).err && Math.abs((await eye()).lat - 48.5) < 0.01 && tiles.length > n1, "by eye: works inside an active war zone"); await view(p, C); await p.click('#pplace [data-pp="auto"]');
   // stop
   await p.click('#pplace [data-pp="run"]'); await p.waitForTimeout(800); await p.click('#pplace [data-pp="stop"]'); await p.waitForTimeout(300);
   ok(await p.evaluate(() => { const s = window.OSAP_PHOTOPLACE.state(); return !s.busy && !s.grade && !s.err; }), "Stop stops it");
   // war zone
-  await view(p, [48.5, 37.9]); const n0 = tiles.length; await p.click('#pplace [data-pp="run"]'); await p.waitForTimeout(300);
-  ok(/active war zone/.test(await txt(p)) && tiles.length === n0, "an active war zone is refused before any tile is asked for");
+  await view(p, [48.5, 37.9]); const n0 = tiles.length; await p.click('#pplace [data-pp="run"]'); await p.waitForTimeout(1500);
+  ok(await p.evaluate(() => { const s = window.OSAP_PHOTOPLACE.state(), m = window.__asapMap.getCenter(); return s.busy && !s.err && !!window.OSAP_RADARSITE.warZoneAt(m.lat, m.lng); }) && tiles.length > n0, "the search runs inside an active war zone"); await p.click('#pplace [data-pp="stop"]');
   await p.click('#pplace [data-pp="ground"]'); ok(/roofs, not walls/.test(await txt(p)), "from the ground: says what it cannot do");
   await p.click('#pplace [data-pp="sky"]'); await p.waitForTimeout(300); ok(await p.evaluate(() => window.OSAP_SKYLINE.isOpen() && !!document.querySelector("#sky .pic img")), "and hands the photo to Skyline match");
   ok(sent.length === 0, "nothing the size of a photo was sent anywhere"); ok(errors.length === 0, "no page errors " + errors.join("; ")); await ctx.close();

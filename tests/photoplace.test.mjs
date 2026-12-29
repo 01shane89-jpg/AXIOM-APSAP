@@ -53,7 +53,5 @@ const at = [140, -95], rot = 247, photo = render(town, 1, 400, 300, at[0], at[1]
 }
 // owner-only, and the page keeps its promises
 const ui = fs.readFileSync("assets/osap-photoplace.js", "utf8");
-ok(/warZoneAt/.test(ui) && ui.indexOf("zoneMsg(c, P.box)") < ui.indexOf("S.busy = true"), "the war zone check runs before any search");
 ok(!/method:\s*"POST"|XMLHttpRequest|sendBeacon|FormData/.test(ui), "nothing in the page code sends the photo anywhere");
-ok(ui.indexOf("zoneMsg(c, km)") > 0 && ui.indexOf("zoneMsg(c, km)") < ui.indexOf("return sharpest(c, km, zoomFor(lat"), "by eye: the war zone check runs before any satellite picture is asked for");
 console.log(fails ? fails + " failed" : "all passed"); process.exit(fails ? 1 : 0);
