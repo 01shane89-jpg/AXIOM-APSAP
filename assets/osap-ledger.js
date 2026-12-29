@@ -70,16 +70,16 @@
     out.push("");
     out.push("CLAIM TRAIL (sources' claims as reported, not verified; OSAP does not rate claims true or false)");
     out.push(plainTxt(l && l.t).slice(0, 300) + (l && /^https?:\/\//i.test(String(l.u || "")) ? " " + String(l.u).slice(0, 300) : ""));
-    out.push("Followed " + ((l && l.dn) || 0) + " days, " + ((l && l.n) || 0) + " outlets, " + ((l && l.r) || 0) + " reports. Ledger " + plainTxt(l && l.id).slice(0, 40) + ", fingerprint " + plainTxt(l && l.fp).slice(0, 64) + ".");
+    out.push("Followed " + ((l && l.dn) || 0) + " days, " + said(ledNames(l), ((l && l.n) || 0) + " outlets, " + ((l && l.r) || 0) + " reports", true) + ". Ledger " + plainTxt(l && l.id).slice(0, 40) + ", fingerprint " + plainTxt(l && l.fp).slice(0, 64) + ".");
     var first = rowsWith(l, "f"), rep = rowsWith(l, "r").filter(function (i) { return first.indexOf(i) < 0; }), off = rowsWith(l, "o"), dis = rowsWith(l, "d");
     if (first.length) { out.push("Earliest report OSAP holds:"); out.push(one(rows[first[0]])); }
     if (off.length) { out.push("The official line (their claims):"); off.slice(0, 5).forEach(function (i) { out.push(one(rows[i])); }); }
     if (dis.length) { out.push("Deny or dispute (word match):"); dis.slice(0, 5).forEach(function (i) { out.push(one(rows[i])); }); }
     var figs = ((l && l.figs) || []).map(function (fg) { var p = figPath(fg); return p.steps.length ? "- " + plainTxt(fg[1]).slice(0, 60) + ": " + p.lo + (p.hi !== p.lo ? " to " + p.hi : "") + " across " + p.steps.length + " reports" : ""; }).filter(Boolean);
     if (figs.length) { out.push("Figures that differ:"); out.push.apply(out, figs); figMoveText(l).forEach(function (x) { out.push("- How first numbers move (OSAP's own record, not a forecast): " + plainTxt(x).slice(0, 400)); }); }
-    if (rep.length) { out.push("Who repeated it:"); rep.slice(0, 8).forEach(function (i) { out.push(one(rows[i])); }); if (rep.length > 8) out.push("- and " + (rep.length - 8) + " more outlets"); }
+    if (rep.length) { out.push("Who repeated it:"); rep.slice(0, 8).forEach(function (i) { out.push(one(rows[i])); }); if (rep.length > 8) out.push(named() ? "- and others" : "- and " + (rep.length - 8) + " more outlets"); }
     var pp = paperRows(cur && cur.cc, l); if (pp.length) { out.push("Possible source documents (machine proposals, may relate):"); pp.forEach(function (x) { out.push("- " + x.title + " (" + x.kind + ", " + x.date.replace("T", " ") + "Z) " + x.u); }); }
-    var vt = voicesText(l && l.v); if (vt && vt.head) { out.push("How many voices (" + vt.head + (vt.why ? " " + vt.why : "") + (vt.state ? " " + vt.state : "") + " An upper bound, not a rating.)"); }
+    var vt = voicesText(l && l.v); if (vt && vt.head && !named()) { out.push("How many voices (" + vt.head + (vt.why ? " " + vt.why : "") + (vt.state ? " " + vt.state : "") + " An upper bound, not a rating.)"); }
     var t = out.join("\n");
     return t.length > max ? t.slice(0, max - 2) + " \u2026" : t;
   }
@@ -87,6 +87,10 @@
      An upper bound read from headlines and owner records; never a rating of the story or of any outlet. */
   var VKIND = { copy: "Same wording as ", credit: "Headline credits ", owner: "Same owner: ", state: "State media of one government: " };
   function stateName(cc) { try { return new Intl.DisplayNames(["en"], { type: "region" }).of(String(cc).toUpperCase()); } catch (e) { return plainTxt(cc); } }
+  /* the count of sources, or the outlets by name while the count is withheld (assets/osap-srcs.js) */
+  function said(a, text, more) { var S = typeof window !== "undefined" && window.OSAP_SRCS; return S ? S.say(a, text, more) : text; }
+  function named() { var S = typeof window !== "undefined" && window.OSAP_SRCS; return !!(S && S.list()); }
+  function ledNames(l) { return ((l && l.rows) || []).map(function (r) { return r[0]; }); }
   function voicesText(v) {
     if (!v || !(v.o > 0)) return null;
     var pl = function (n, one, many) { return n + " " + (n === 1 ? one : many); };
@@ -94,7 +98,7 @@
       : "No fold found: each of the " + pl(v.o, "outlet", "outlets") + " has its own wording and owner, and none credits another in its headline.";
     var why = [v.cp ? pl(v.cp, "outlet ran", "outlets ran") + " the same wording as an earlier one" : "", v.cr ? pl(v.cr, "headline credits", "headlines credit") + " a news agency or another outlet" : "",
       v.sh ? pl(v.sh, "outlet shares", "outlets share") + " an owner or web address with an earlier one" : "", v.ss ? pl(v.ss, "outlet is", "outlets are") + " state media of the same government as an earlier one" : "", v.un ? pl(v.un, "headline credits", "headlines credit") + " unnamed reports" : ""].filter(Boolean);
-    var groups = (v.g || []).map(function (g) { var more = (g[3] || 0) - (g[2] || []).length; return (VKIND[g[0]] || "") + (g[0] === "state" ? stateName(g[1]) : plainTxt(g[1])) + ": " + (g[2] || []).map(plainTxt).join(", ") + (more > 0 ? " and " + more + " more" : ""); });
+    var groups = (v.g || []).map(function (g) { var more = (g[3] || 0) - (g[2] || []).length; return (VKIND[g[0]] || "") + (g[0] === "state" ? stateName(g[1]) : plainTxt(g[1])) + ": " + (g[2] || []).map(plainTxt).join(", ") + (more > 0 ? (named() ? " and others" : " and " + more + " more") : ""); });
     return { head: head, why: why.length ? why.join("; ") + "." : "", state: v.st ? pl(v.st, "of these voices is", "of these voices are") + " state media: a government's claim." : "", groups: groups,
       note: "An upper bound from headlines and owner records (rules " + plainTxt(v.rules || "") + "): outlets in their own words may still rest on one source, so the real number can be lower. One voice can be right and many can repeat a mistake. Not a rating of the story or of any outlet." };
   }
@@ -259,10 +263,10 @@
     if (W.OSAP_GAP) H += W.OSAP_GAP.html(cc, l);
     H += section("Deny or dispute", plural(l.nd, "headline"), "Headlines with words like deny, reject, false or no evidence. This is a word match, not a judgment: read each one in full to see who disputes what.",
       dis.length ? capped(dis, l, "ldd", "dis", 6) : "<p>No headline in this story denies or disputes it in words OSAP matches. That does not mean nobody did.</p>");
-    H += section("Who repeated it", plural(rep.length, "outlet"), "Each outlet's first headline on it, in time order.", rep.length ? capped(rep, l, "", "rep", 8) : "<p>No other outlet in the rows kept.</p>");
-    H += section("Day by day", plural(l.dn, "day"), "Every report that joined, by UTC day. New outlets are those carrying it for the first time.",
-      '<table class="lddays"><thead><tr><th>Day</th><th>Reports</th><th class="ldbarc"></th><th>New outlets</th><th>Deny or dispute</th><th class="ldhide">Officials</th></tr></thead><tbody>' +
-      (l.days || []).map(function (d) { return "<tr><td>" + esc(day(d[0])) + "</td><td>" + d[1] + '</td><td class="ldbarc"><span style="width:' + Math.round(d[1] / mx * 100) + '%"></span></td><td>' + d[2] + "</td><td>" + d[3] + '</td><td class="ldhide">' + d[4] + "</td></tr>"; }).join("") + "</tbody></table>");
+    H += section("Who repeated it", named() ? null : plural(rep.length, "outlet"), "Each outlet's first headline on it, in time order.", rep.length ? capped(rep, l, "", "rep", 8) : "<p>No other outlet in the rows kept.</p>");
+    H += section("Day by day", plural(l.dn, "day"), "Every report that joined, by UTC day." + (named() ? "" : " New outlets are those carrying it for the first time."),
+      '<table class="lddays"><thead><tr><th>Day</th><th>Reports</th><th class="ldbarc"></th>' + (named() ? "" : "<th>New outlets</th>") + '<th>Deny or dispute</th><th class="ldhide">Officials</th></tr></thead><tbody>' +
+      (l.days || []).map(function (d) { return "<tr><td>" + esc(day(d[0])) + "</td><td>" + d[1] + '</td><td class="ldbarc"><span style="width:' + Math.round(d[1] / mx * 100) + '%"></span></td>' + (named() ? "" : "<td>" + d[2] + "</td>") + "<td>" + d[3] + '</td><td class="ldhide">' + d[4] + "</td></tr>"; }).join("") + "</tbody></table>");
     H += papersHtml(cc, l);
     /* Follow it to the source (assets/osap-source-docs.js): the documents the analyst opened by hand, and what each one says */
     if (W.OSAP_SOURCE) { var sn = W.OSAP_SOURCE.readings(l.id).length; H += section("The source itself", sn ? plural(sn, "reading") : null, "Headlines say what an outlet says a document says. Search official documents or paste an address, read the passage, and record what it says next to the headline. Your own reading, kept beside the trail and never counted in it.", W.OSAP_SOURCE.html(l.id)); }
@@ -297,9 +301,9 @@
   function voicesHtml(l) {
     var vt = voicesText(l && l.v);
     if (!vt) return section("How many voices, really", null, "", "<p>Not counted for this story yet. Many outlets copy each other, so the separate voices can be fewer than the outlets.</p>");
-    return section("How many voices, really", l.v.n < l.v.o ? "at most " + l.v.n + " of " + l.v.o : null,
+    return section("How many voices, really", l.v.n < l.v.o && !named() ? "at most " + l.v.n + " of " + l.v.o : null,
       "Outlets fold together when a headline credits another outlet, runs an earlier outlet's wording, or shares its owner. What is left is the most separate voices there can be, not a count of confirmations.",
-      '<p class="ldvh"><b>' + esc(vt.head) + "</b>" + (vt.why ? " " + esc(vt.why) : "") + (vt.state ? " " + esc(vt.state) : "") + "</p>" +
+      (named() ? "" : '<p class="ldvh"><b>' + esc(vt.head) + "</b>" + (vt.why ? " " + esc(vt.why) : "") + (vt.state ? " " + esc(vt.state) : "") + "</p>") +
       (vt.groups.length ? '<ul class="ldvg">' + vt.groups.map(function (g) { return "<li>" + esc(g) + "</li>"; }).join("") + "</ul>" : "") +
       '<p class="ldo">' + esc(vt.note) + "</p>");
   }
@@ -327,7 +331,7 @@
     if (!L.length) return "<p>No disputed story is being followed for " + esc(cName(cc)) + " yet.</p>";
     return '<p class="ldo">Stories whose reports give different figures, or that a headline denies or disputes, followed for up to ' + esc((get(cc) || {}).days || 30) + " days.</p>" +
       '<ul class="ldl ldpick">' + L.map(function (l) {
-        return '<li><span class="ldt">' + esc(txt(l.t)) + '</span><span class="lds">' + plural(l.dn, "day") + " · " + plural(l.n, "outlet") + (l.v && l.v.n < l.v.o ? " (at most " + plural(l.v.n, "voice") + ")" : "") + ", " + plural(l.r, "report") + " · " + plural(l.nd, "denial or dispute", "denials or disputes") +
+        return '<li><span class="ldt">' + esc(txt(l.t)) + '</span><span class="lds">' + plural(l.dn, "day") + " · " + esc(said(ledNames(l), plural(l.n, "outlet") + (l.v && l.v.n < l.v.o ? " (at most " + plural(l.v.n, "voice") + ")" : "") + ", " + plural(l.r, "report"), true)) + " · " + plural(l.nd, "denial or dispute", "denials or disputes") +
           " · " + plural(l.no, "official line") + (l.figs && l.figs.length ? " · figures differ" : "") + (l.sensor && l.sensor.length ? " · strike report" : "") + (xRows(getX(cc), l).length ? " · " + plural(xRows(getX(cc), l).length, "AI proposal") + " by meaning" : "") + '</span><span class="lds">' +
           (l.thread ? "Still in Story coverage" : "Left Story coverage") + " · latest " + esc(when(l.d)) + '</span><button type="button" class="ldmore" data-ldopen="' + esc(l.id) + '">Open ledger</button></li>';
       }).join("") + "</ul>";
@@ -340,8 +344,8 @@
     else {
       var k = l.k || {}, u = safeUrl(l.u);
       top = "<h2>" + (u ? '<a href="' + esc(u) + '" target="_blank" rel="noopener noreferrer">' + esc(txt(l.t)) + "</a>" : esc(txt(l.t))) + "</h2>" +
-        '<p class="ldm"><b>Followed ' + plural(l.dn, "day") + "</b> · " + plural(l.n, "outlet") + ", " + plural(l.r, "report") + " in " + plural(l.countries || 0, "country", "countries") + " · " + esc(cName(cur.cc)) + "</p>" +
-        '<p class="ldm">' + [k.state ? k.state + " state media" : "", k.public ? k.public + " public" : "", k.other ? k.other + " private or independent" : ""].filter(Boolean).join(", ").replace(/.$/, "$& · ") + esc(when(l.d0)) + " to " + esc(when(l.d)) + "</p>" +
+        '<p class="ldm"><b>Followed ' + plural(l.dn, "day") + "</b> · " + esc(said(ledNames(l), plural(l.n, "outlet") + ", " + plural(l.r, "report"), true)) + " in " + plural(l.countries || 0, "country", "countries") + " · " + esc(cName(cur.cc)) + "</p>" +
+        '<p class="ldm">' + (named() ? [] : [k.state ? k.state + " state media" : "", k.public ? k.public + " public" : "", k.other ? k.other + " private or independent" : ""]).filter(Boolean).join(", ").replace(/.$/, "$& · ") + esc(when(l.d0)) + " to " + esc(when(l.d)) + "</p>" +
         '<p class="ldwarn">Claims as reported, not verified. OSAP does not rate claims true or false. Officials\' lines and government figures are their claims.</p>' +
         (l.thread && W.OSAP_THREADSQ ? '<button type="button" class="ldbtn" data-ldgo="' + esc(l.thread) + '">Go deeper</button>' : '<p class="ldm">This story has left the 72-hour Story coverage window. OSAP keeps following it here.</p>') +
         (W.OSAP_SOURCE ? '<button type="button" class="ldbtn" data-srcopen>Follow it to the source</button>' : "") + (cur.list ? '<button type="button" class="ldbtn" data-ldlist>All ledgers</button>' : "") + saveHtml() + pinHtml();

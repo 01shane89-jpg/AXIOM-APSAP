@@ -69,6 +69,8 @@ jobs:
       - run: node tests/course.test.mjs
       # CEO analytics snapshots (tools/ceo_metrics.mjs, netlify/functions/ceo-snapshot.mjs, ceo-metrics.mjs): server token, read-only Stripe
       - run: node tests/ceo_metrics.test.mjs
+      # the nightly check on source counts (tools/event_check.mjs, netlify/functions/osap-source-count.mjs): a failing week lists the outlets
+      - run: node tests/event_check.test.mjs
       # the buyers line (tools/buyers.mjs): real outside buyers only, and Stripe against OSAP's own accounts
       - run: node tests/buyers.test.mjs
       # anonymous feature use counts (tools/usage.mjs, netlify/functions/osap-usage.mjs): no ids, locked tools one bucket

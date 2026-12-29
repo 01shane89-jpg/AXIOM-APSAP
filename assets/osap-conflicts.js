@@ -996,7 +996,7 @@
     var o = g.all.filter(function (x) { return x !== g.lead; }), seen = {}; seen[oname(g.lead)] = 1;
     o = o.filter(function (x) { var n = oname(x); if (seen[n]) return false; seen[n] = 1; return true; });
     return '<div class="cfm cfalso"><span class="tag claim" title="Reports grouped by machine as one incident: same kind, same place, within 36 hours, or near-identical headlines">' +
-      (g.outlets.length > 1 ? "Reported by " + g.outlets.length + " outlets" : g.all.length + " reports") + "</span>" + (o.length ? "Also: " + o.map(function (x) {
+      (g.outlets.length > 1 ? "Reported by " + esc((window.OSAP_SRCS ? window.OSAP_SRCS.say(g.outlets, g.outlets.length + " outlets", false) : g.outlets.length + " outlets")) : g.all.length + " reports") + "</span>" + (o.length ? "Also: " + o.map(function (x) {
         return '<a href="' + url(x.link) + '" target="_blank" rel="noopener noreferrer" title="' + esc((x.title_en || x.title) + " · " + when(x.date)) + '">' + esc(oname(x) || "report") + "</a>"; }).join(" · ") : "") + "</div>";
   }
   function ucdpHtml(e) {
@@ -1218,7 +1218,7 @@
         var others = g.all.filter(function (x) { return x !== i; });
         return "<li><b>" + esc(t) + "</b>" + (orig ? '<div class="cfpm">' + esc(orig) + "</div>" : "") +
           '<div class="cfpm">' + esc(when(i.date)) + " · " + esc(kindName(i.kind)) + (i.geo && i.geo.n ? " · " + esc(i.geo.n) : i.place ? " · " + esc(i.place) : "") + " · " + esc(i.outlet || "") +
-          (i.tab && !(i._r && i._r.live) ? " · curated record" : "") + (i.mt ? " · machine translated" : "") + (g.outlets.length > 1 ? " · reported by " + g.outlets.length + " outlets" : "") + "</div>" +
+          (i.tab && !(i._r && i._r.live) ? " · curated record" : "") + (i.mt ? " · machine translated" : "") + (g.outlets.length > 1 ? " · reported by " + esc((window.OSAP_SRCS ? window.OSAP_SRCS.say(g.outlets, g.outlets.length + " outlets", false) : g.outlets.length + " outlets")) : "") + "</div>" +
           (i.summary_en || i.summary ? "<div>" + esc(String(i.summary_en || i.summary).slice(0, 600)) + "</div>" : "") +
           '<div class="cfpm">' + (i.link ? esc(i.link) : "no link") + (i.fp ? " · SHA-256 " + esc(i.fp) : "") + "</div>" +
           (others.length ? '<div class="cfpm">Also reported: ' + others.map(function (x) { return esc(x.outlet || "report") + " (" + esc(when(x.date)) + ") " + esc(x.link || "") + (x.fp ? " · SHA-256 " + esc(String(x.fp).slice(0, 16)) + "…" : ""); }).join("; ") + "</div>" : "") + "</li>";
