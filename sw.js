@@ -504,6 +504,7 @@ const PRECACHE = [
 "assets/osap-zonetime.js",
 "assets/osap-atak.js",
 "assets/osap-imgdate.js",
+"assets/osap-heatdates.js",
 "assets/osap-tidy.js",
 "assets/osap-cpick.js",
 "assets/osap-install.js",
