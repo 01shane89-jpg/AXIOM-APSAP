@@ -15,6 +15,7 @@ import { getFeed, landed, robotsAllow, unwrap } from "./news_fetch.mjs";
 import { charsetOf } from "./feedparse.mjs";
 import { loadRelevance, itemRelevance, kept, preTranslation } from "./topics_lib.mjs";
 import { loadGazetteer, placeIn } from "./gazetteer.mjs";
+import { weakCapitalPin } from "./capital_pin.mjs";
 import { COUNTRIES, ccsInText } from "./geo_cc.mjs";
 import { splitByCountry } from "./split_country.mjs";
 import { wireElsewhere } from "./wire_elsewhere.mjs";
@@ -327,12 +328,13 @@ const NAME_ALIAS = { th: ["Thai"], af: ["Afghan"], so: ["Somali"], kg: ["Kyrgyz"
 // geo.p is the honest precision: "approx" = a town or city centre, "province" = the rough centre of a named region.
 // Items that name no place carry no geo and are not pinned.
 let gzWire = null;
+const unpinned = new Set();   // items whose capital pin was dropped: still that country's own news for the wire rule below
 try {
   const gz = await loadGazetteer();
   gzWire = gz;
   let placed = 0;
   for (const [cc, list] of Object.entries(items)) for (const i of list) {
-    if (i.geo !== undefined) continue;
+    if (i.geo !== undefined) { if (!cc.startsWith("us:") && weakCapitalPin(cc, i)) { i.geo = null; unpinned.add(i); } continue; }
     const texts = [[i.title_en, i.summary_en].filter(Boolean).join(" \n "), i.title];
     let g = null;
     // a US state's own outlet: only a place inside that state, else the state's rough centre
@@ -345,12 +347,14 @@ try {
     if (!g && !st && i._local && !namesCountry(cc, texts.join(" "))) { i._drop = true; continue; }
     if (!g && st) g = stateCentre(gz, st);
     i.geo = g ? { n: g.name, la: g.lat, lo: g.lon, p: g.prec } : null;
-    if (g) placed++;
+    // a capital named only by the summary is mostly where the reporter or the government sits (tools/capital_pin.mjs)
+    if (!st && weakCapitalPin(cc, i)) { i.geo = null; unpinned.add(i); }
+    if (i.geo) placed++;
   }
   let dropped = 0;
   for (const k of Object.keys(items)) { const n = items[k].length; items[k] = items[k].filter((i) => !i._drop); dropped += n - items[k].length; }
   for (const l of Object.values(items)) for (const i of l) { delete i._local; delete i._pair; }
-  console.log("placed", placed, "of", all.length, "items by name;", dropped, "items from mixed feeds (local TV, world services) naming no place in their state or country left out");
+  console.log("placed", placed, "of", all.length, "items by name;", dropped, "items from mixed feeds (local TV, world services) naming no place in their state or country left out;", unpinned.size, "not pinned on a capital only their summary names");
   function namesCountry(cc, text) {
     // the page's name, and the demonyms and short forms a name does not start (Thai, Afghan, Korea, Burma)
     const c = COUNTRIES.find((x) => x.id === cc), extra = NAME_ALIAS[cc] || [];
@@ -369,7 +373,7 @@ try {
   let wired = 0;
   for (const k of Object.keys(items)) {
     const n = items[k].length;
-    items[k] = items[k].filter((i) => !i._wire || !!(i.geo) || !wireElsewhere(gzWire, k, [i.title_en, i.summary_en, i.title].filter(Boolean).join(" \n ")));
+    items[k] = items[k].filter((i) => !i._wire || !!(i.geo) || unpinned.has(i) || !wireElsewhere(gzWire, k, [i.title_en, i.summary_en, i.title].filter(Boolean).join(" \n ")));
     wired += n - items[k].length;
     for (const i of items[k]) delete i._wire;
   }

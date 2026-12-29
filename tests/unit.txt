@@ -29,6 +29,8 @@ tests/who_outbreaks.test.mjs
 tests/since.test.mjs
 # Find the place in a photo: a made-up town is found, another town and a blank picture give no match (docs/PHOTO_PLACE.md)
 tests/photoplace.test.mjs
+# pins on a capital: the city must be in the headline, or an on-the-spot event (tools/capital_pin.mjs)
+tests/capital_pin.test.mjs
 # count jumps: an official daily count well above its own recent normal (tools/count_jump_lib.mjs), replayed on 87 real days
 tests/count_jump.test.mjs
 # reporting regions and security ties: one region a country, a reason and a source a tie, and one list for an alert over several countries
