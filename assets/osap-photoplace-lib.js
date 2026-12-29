@@ -245,7 +245,36 @@
   }
   function turns() { var t = []; for (var a = 0; a < 180; a += STEP) t.push(a); return t; }
 
-  var api = { RULES: RULES, GRADE: GRADE, WORK: WORK, SCALES: SCALES, MAXN: MAXN, turns: turns, coarse: coarse, fine: fine, rank: rank, merge: merge, resize: resize, template: template, _: { fwd: fwd, inv: inv, tail: tail, lines: lines } };
+  /* ---- matching by eye: the analyst marks the same feature on the photo and on the satellite picture ("photoplace-eye-v1") ----
+     pairs [{ a: [u, v] photo pixels, b: [e, s] metres east and south of any fixed point }], w, h: the photo's size.
+     One turn, one size and one shift must carry every photo mark onto its satellite mark. The test for each pair is where the OTHER pairs
+     say it should be, so a pair cannot vouch for itself. A flat overhead photo of the right place passes; a mirror image, a mixed-up pair or
+     another place does not. It cannot tell two places with the same layout apart (rows of identical roofs): the panel says so. */
+  var EYE = { rules: "photoplace-eye-v1", few: 4, many: 6, share: 0.08, floor: 1.5, spread: 0.12 };
+  function sim(ps) {
+    var n = ps.length, u = 0, v = 0, e = 0, s = 0, a = 0, b = 0, d = 0;
+    ps.forEach(function (p) { u += p.a[0] / n; v += p.a[1] / n; e += p.b[0] / n; s += p.b[1] / n; });
+    ps.forEach(function (p) { var x = p.a[0] - u, y = p.a[1] - v, X = p.b[0] - e, Y = p.b[1] - s; a += x * X + y * Y; b += x * Y - y * X; d += x * x + y * y; });
+    if (n < 2 || !(d > 1) || !(Math.hypot(a, b) > 0)) return null;
+    a /= d; b /= d; return { a: a, b: b, at: function (q) { var x = q[0] - u, y = q[1] - v; return [e + a * x - b * y, s + b * x + a * y]; } };
+  }
+  /* the area the marks span, as a share of the photo */
+  function span(ps, w, h) {
+    var q = ps.map(function (p) { return p.a; }).sort(function (a, b) { return a[0] - b[0] || a[1] - b[1]; }), A = 0;
+    function half(l) { var o = []; l.forEach(function (c) { while (o.length > 1 && (o[o.length - 1][0] - o[o.length - 2][0]) * (c[1] - o[o.length - 2][1]) - (o[o.length - 1][1] - o[o.length - 2][1]) * (c[0] - o[o.length - 2][0]) <= 0) o.pop(); o.push(c); }); o.pop(); return o; }
+    var H = half(q).concat(half(q.slice().reverse())); H.forEach(function (c, i) { var d = H[(i + 1) % H.length]; A += c[0] * d[1] - d[0] * c[1]; });
+    return Math.abs(A) / 2 / (w * h);
+  }
+  function eye(ps, w, h) {
+    var f = sim(ps), n = ps.length; if (!f) return { rules: EYE.rules, grade: "none", why: "few", n: n };
+    var width = Math.hypot(f.a, f.b) * w, lim = Math.max(EYE.floor, EYE.share * width);
+    var miss = ps.map(function (p, i) { if (n < 3) return null; var g = sim(ps.filter(function (_, j) { return j !== i; })); if (!g) return null; var q = g.at(p.a); return Math.hypot(q[0] - p.b[0], q[1] - p.b[1]); });
+    var known = miss.filter(function (m) { return m != null; }), worst = known.length ? Math.max.apply(null, known) : null, sp = span(ps, w, h);
+    var fits = known.length === n && worst <= lim, why = n < EYE.few ? "few" : !fits ? "miss" : sp < EYE.spread ? "narrow" : n < EYE.many ? "some" : "good";
+    return { rules: EYE.rules, grade: why === "good" ? "good" : why === "some" ? "possible" : "none", why: why, n: n, rot: ((Math.atan2(f.b, f.a) / R) % 360 + 360) % 360, width: width, centre: f.at([w / 2, h / 2]), at: f.at, miss: miss, worst: worst, limit: lim, spread: sp };
+  }
+
+  var api = { EYE: EYE, eye: eye, RULES: RULES, GRADE: GRADE, WORK: WORK, SCALES: SCALES, MAXN: MAXN, turns: turns, coarse: coarse, fine: fine, rank: rank, merge: merge, resize: resize, template: template, _: { fwd: fwd, inv: inv, tail: tail, lines: lines } };
   root.OSAP_PHOTOPLACE_LIB = api;
   if (typeof module !== "undefined" && module.exports) module.exports = api;
 })(typeof self !== "undefined" ? self : globalThis);

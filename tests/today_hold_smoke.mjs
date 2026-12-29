@@ -47,6 +47,17 @@ const redrawn = (p) => p.waitForFunction(() => !window.__b.isConnected, null, { 
   const pg = await p.evaluate(() => { const e = document.getElementById("td-page"); return e && !e.hidden ? e.textContent : ""; });
   ok(pg.includes(at.t.replace(/…$/, "").slice(0, 40)), "letting go opens that story's report (" + at.t.slice(0, 50) + ")");
   ok(await redrawn(p), "and the older reports are then drawn in");
+  /* a late file can give the pressed report a new id: the story still opens it, by its link, and an id with no report never opens another one */
+  const old = await p.evaluate(() => {
+    const T = document.getElementById("td-page").querySelector("[data-pgback]"); T.click();
+    const b = [...document.querySelectorAll("#today .tdnews .tdsth")].find((x) => x.getAttribute("data-recu")), t = b.textContent.trim().replace(/…$/, "").slice(0, 40);
+    const rp = () => document.getElementById("td-rp").textContent, u = b.getAttribute("data-recu");
+    b.setAttribute("data-rec", "news-gone"); b.click(); const byLink = rp().includes(t) || document.getElementById("td-page").getAttribute("data-rec") !== "news-gone" && rp().length > 100; T.click();
+    b.setAttribute("data-recu", "https://example.org/none"); b.click(); const none = rp(); T.click(); b.setAttribute("data-recu", u);
+    return { byLink, none };
+  });
+  ok(old.byLink, "a story holding an id that is gone opens its report by its link");
+  ok(old.none === "", "an id and a link nothing matches open no other report");
   ok(!errors.length, "pressed: no page errors " + errors.slice(0, 2).join(" | "));
   await ctx.close();
 }
