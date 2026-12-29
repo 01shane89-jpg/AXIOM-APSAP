@@ -483,7 +483,8 @@ const auth = (p) => p.evaluate(() => localStorage.getItem("osap-auth"));
   await ctx.route(/^https?:\/\/(?!127\.0\.0\.1)/, (r) => r.abort());
   await ctx.addInitScript({ content: "if(!sessionStorage.getItem('t-seeded')){sessionStorage.setItem('t-seeded','1');localStorage.setItem('osap-auth',JSON.stringify({access_token:'tok-full',refresh_token:'tok-full',until:Date.now()-7200e3}))}" });
   const p = await ctx.newPage(), loads = [], health = [];
-  p.on("load", () => loads.push(Date.now()));
+  /* counted as the page is asked for, not on "load": a renewal quicker than the cover's load event moves on before it fires (28 Dec 2026) */
+  p.on("request", (r) => { if (r.isNavigationRequest() && r.frame() === p.mainFrame()) loads.push(Date.now()); });
   p.on("response", (r) => { if (/\/data\/live\/health\.json/.test(r.url())) health.push(r.status()); });
   await p.goto(base); await p.waitForTimeout(9000);
   ok(loads.length === 2, "sign-in ran out while closed: the page loads once more after renewing (" + loads.length + " loads)");
