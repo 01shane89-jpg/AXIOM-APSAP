@@ -4,9 +4,9 @@ import fs from "node:fs";
 import vm from "node:vm";
 
 const ctx = { window: {} };
-for (const f of ["country-outlines.js", "world-outlines.js", "world-countries.js"]) vm.runInNewContext(fs.readFileSync("data/basemap/" + f, "utf8"), ctx);
+for (const f of ["country-outlines.js", "world-outlines.js", "world-countries.js"]) vm.runInNewContext(fs.readFileSync(new URL("../data/basemap/" + f, import.meta.url), "utf8"), ctx);
 const W = ctx.window;
-const page = fs.readFileSync("index.html", "utf8");
+const page = fs.readFileSync(new URL("../index.html", import.meta.url), "utf8");
 const A3 = { th: "THA", vn: "VNM", kh: "KHM", la: "LAO", mm: "MMR", ph: "PHL", my: "MYS", sg: "SGP", id: "IDN", bn: "BRN", tl: "TLS", cn: "CHN", tw: "TWN", kp: "PRK",
   kr: "KOR", jp: "JPN", oki: "JPN", mn: "MNG", au: "AUS", nz: "NZL", pg: "PNG", in: "IND", pk: "PAK", np: "NPL", bt: "BTN", bd: "BGD", lk: "LKA", mv: "MDV" };
 export const COUNTRIES = [

@@ -9,6 +9,7 @@ import { fixBingDate } from "./news_date.mjs";
 import { stripOutletText, postOnly } from "./outlet_text.mjs";
 import { carryEdits } from "./headline_edits.mjs";
 import { cleanItemPic } from "./pic_link.mjs";
+import { dropWeakCapitalPin } from "./capital_pin.mjs";
 // Bluesky and Telegram posts kept before 2026-10-17 still hold the post's words: judged once on them (the social relevance policy,
 // loaded only when such a post is met) and then reduced to who, when and the link (tools/outlet_text.mjs postOnly)
 let socialJudge = null;
@@ -91,6 +92,8 @@ export async function updateHistory(kind, items, stamp, caps) {
     if (!/^[a-z]{2,3}$/.test(cc) && !isState(cc)) continue;
     const h = read(cc), byLink = new Map();
     // items kept before 2026-10-17 still carry the outlet's summary: it is dropped here (its relevance verdict kept)
+    // a stored news pin on the capital that no headline word supports goes too (tools/capital_pin.mjs), so older items follow the rule
+    if (kind === "news" && !isState(cc)) for (const i of h[kind] || []) dropWeakCapitalPin(cc, i);
     for (const i of h[kind] || []) if (i && i.link) byLink.set(i.link, cleanItemPic(await wordsOnly(stripOutletText(unCode(dropCountryPin(cc, fixBingDate(i))), R))));
     for (const i of items[cc] || []) {
       if (!i || !i.link || !/^https?:\/\//.test(i.link)) continue;
