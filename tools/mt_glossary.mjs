@@ -167,6 +167,14 @@ const SORTIE = /출격/;
 // (coast guard ships "harassing" Kinmen as "attacked the Golden Gate Bridge", a drone 侵入 as "drone attack").
 const INTRUDE = /侵擾|侵扰|擾台|扰台|擾日|擾我|機擾|机扰|闖入|闯入|逼近|侵犯|進入|进入|穿越|飛越|飞越|繞台|绕台|侵入/;
 const ZH_ATTACK = /攻|襲|袭|轟炸|轰炸|打擊|打击|擊落|击落|開火|开火|交火|炮擊|炮击|射擊|射击|發射|发射|入侵|侵略|戰爭|战争|爆炸|空爆|砲撃|撃墜/;
+// 2026-12-28, Taiwan: China's coast guard harassing (侵擾) Kinmen, the Pratas or waters east of Taiwan came out as "invaded", and
+// Japan's 領海侵入 (entering territorial waters off the Senkakus) as "invaded the territorial waters". In the stored index (30 days)
+// 33 Chinese and Japanese lines say invade or invasion in English, 12 of them wrongly. An intrusion is not an invasion; the English may say so only
+// when the original does (入侵, 侵略, 侵攻, 侵台, an attack or a landing, or a war: 認知戰, "cognitive warfare", is not one). A home
+// invasion (住居侵入) and an invasive species or pest are left alone.
+const HARASS = /騷擾|骚扰|滋擾|滋扰|襲擾|袭扰|越界/;
+const ZH_INVADE = /入侵|侵略|侵攻|侵[占佔吞]|侵(?=[台臺華华烏乌])|進攻|进攻|攻打|攻[占佔台臺]|攻擊|攻击|攻撃|犯[台臺]|奪島|夺岛|登陸|登陆|上陸|[戰战戦][爭争火]|[開开][戰战戦]|[俄烏乌][戰战]|武[統统]|[併并]吞/;
+const INVADE_OTHER = /住居|住宅|民宅|家宅|外[来來][種种]|病害|害[虫蟲]/;
 const KO_ATTACK = /공격|습격|공습|타격|피격|테러|폭격|침공|기습|격추|포격|사격|발사|교전|공세|피습|침략|역습|반격/;
 
 // 2026-12-20, Sudan SITREP: Sudan War Monitor's قصف مسيرات الجيش على سوقين في نيالا (army drone strikes on two markets in
@@ -211,6 +219,7 @@ export function termMissing(orig, en) {
   if (/\bal[- ]?Qa[ei]da/i.test(en) && AR_FA.test(orig) && !/قاعد/.test(orig)) return "al-Qaeda (the original does not name it)";
   if (/\bIranian soldiers?\b/i.test(en) && /ایرانی/.test(orig) && !FA_MILITARY.test(orig)) return "Iranians (the original does not say soldiers)";
   if (INTRUDE.test(orig) && /\battack/i.test(en) && !ZH_ATTACK.test(orig) && !/\battack/i.test(orig)) return "attack (the original says an intrusion)";
+  if ((INTRUDE.test(orig) || HARASS.test(orig)) && /\binva(?:d|sion)/i.test(en) && !ZH_INVADE.test(orig) && !INVADE_OTHER.test(orig) && !/\binva(?:d|sion)/i.test(orig)) return "invasion (the original says an intrusion or harassment)";
   if (/ស្ទាក់/.test(orig) && /\brescu/i.test(en) && !/សង្គ្រោះ/.test(orig)) return "rescue (ស្ទាក់ is an intercept)";
   if (SORTIE.test(orig) && /\battack/i.test(en) && !KO_ATTACK.test(orig) && !/\battack/i.test(orig)) return "attack (출격 is a scramble)";
   return "";

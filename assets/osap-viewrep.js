@@ -184,16 +184,21 @@
       kind: r.social ? "social" : r.lf ? "feed" : r.news ? "news" : "record", layer: a.layerName(r.layer), place: [r.place, r.prov].filter(Boolean).join(", "),
       sev: r.sev || 0, killed: r.killed, injured: r.injured, status: a.status(r) };
   }
-  /* true until the news read so far reaches back two weeks: a week-on-week count needs both weeks */
-  function newsShort() { var d = S.man && S.loaded && S.man.days[Math.min(S.loaded, S.man.days.length) - 1]; return !d || d.d > new Date(Date.now() - 14 * 864e5).toISOString().slice(0, 10); }
+  /* true when the summary holds every report of the last two weeks, which a week-on-week count needs: the period shown and the days
+     read both reach back that far, no day failed, and the list was not cut to its newest MAX_POOL_SUM */
+  function newsFull(n) {
+    var a = A(), from = Date.now() - 14 * 864e5, day = new Date(from).toISOString().slice(0, 10), days = S.man ? S.man.days.slice(0, S.loaded) : [];
+    return n <= MAX_POOL_SUM && days.length > 0 && days[days.length - 1].d <= day && a.inPeriodDate(new Date(from).toISOString().slice(0, 16)) &&
+      !days.some(function (x) { return x.d >= day && S.bad[x.d]; });
+  }
   function summarise(boxId) {
     var a = A(), S2 = window.OSAP_AREASUM; if (!a || !S2) return;
     var v = S.view, name = a.viewName(v), cn = a.ccName();
     var go = function () {
       var recs = (a.viewRecords() || []).filter(function (r) { return r && !r.sof && r.title && a.inPeriod(r); }).map(function (r) { return recItem(a, r); });
       var seen = {}; recs.forEach(function (i) { if (i.url) seen[i.url] = 1; });
-      var pool = poolItems(results().filter(function (x) { return !seen[x.r[5]]; }));
-      S2.open(boxId, { items: recs.concat(pool), title: "Summary: " + name, sub: cn + " · " + name, where: "on the " + name + " tab for " + cn, about: name + " in " + cn, period: a.periodLabel(), newsShort: newsShort() });
+      var rest = results().filter(function (x) { return !seen[x.r[5]]; }), pool = poolItems(rest);
+      S2.open(boxId, { items: recs.concat(pool), title: "Summary: " + name, sub: cn + " · " + name, where: "on the " + name + " tab for " + cn, about: name + " in " + cn, period: a.periodLabel(), newsFull: newsFull(rest.length) });
       var bx = D.getElementById(boxId); if (bx && bx.scrollIntoView) bx.scrollIntoView({ behavior: "smooth", block: "nearest" });
     };
     /* the summary reads the reports already loaded; read up to MAX_DAYS_AUTO days first if the tab has none yet */
