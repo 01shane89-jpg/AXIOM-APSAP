@@ -58,7 +58,7 @@ for (const f of fs.readdirSync(IX).filter((f) => /^\d{4}-\d{2}-\d{2}\.js$/.test(
 // places the news job matched for each headline (by link), from the country's rolling history
 function places(cc) {
   const out = {};
-  try { for (const i of readJs("data/history/" + cc + ".js").news || []) if (i.link) { if (i.geo && isFinite(i.geo.la) && isFinite(i.geo.lo)) out[i.link] = i.geo; else if (i.geo === null) out[i.link] = null; } } catch (e) {}
+  try { for (const i of readJs("data/history/" + cc + ".js").news || []) if (i.link) out[i.link] = i.geo && isFinite(i.geo.la) && isFinite(i.geo.lo) ? i.geo : null; } catch (e) {}
   return out;
 }
 // LAYERFEED_GAZ: a folder with the two GeoNames files, read instead of the download (tests)
