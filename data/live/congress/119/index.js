@@ -1,4 +1,4 @@
-window.OSAP_BILLS_IX={"asof":"2026-12-29 15:16Z","congress":119,"rows":[
+window.OSAP_BILLS_IX={"asof":"2026-12-29 22:18Z","congress":119,"rows":[
 ["hr1","H.R. 1","An act to provide for reconciliation pursuant to title II of H. Con. Res. 14.","One Big Beautiful Bill Act","law","2025-07-04","Became Public Law No: 119-21."],
 ["hr2","H.R. 2","Reserved for the Speaker.","","intro","2025-01-03",""],
 ["hr3","H.R. 3","Reserved for the Speaker.","","intro","2025-01-03",""],
@@ -11616,6 +11616,7 @@ window.OSAP_BILLS_IX={"asof":"2026-12-29 15:16Z","congress":119,"rows":[
 ["hr11621","H.R. 11621","To amend the National Environmental Policy Act of 1969 and the Bipartisan American Affordability and Jobs Act of 2026 to ensure that immigration detention, processing, and housing facilities are subj…","","committee","2026-12-24","Referred to the House Committee on Natural Resources."],
 ["hr11622","H.R. 11622","Identifying Vulnerabilities in Surveillance Technologies Act","","committee","2026-12-24","Referred to the House Permanent Select Committee on Intelligence."],
 ["hr11623","H.R. 11623","To direct the Secretary of Veterans Affairs to establish a pilot program to provide appropriate emergency backup power equipment to certain veterans, and for other purposes.","","committee","2026-12-24","Referred to the House Committee on Veterans' Affairs."],
+["hr11624","H.R. 11624","To amend title 49, United States Code, to make improvements to operations at Ronald Reagan Washington National Airport.","","committee","2026-12-28","Referred to the House Committee on Transportation and Infrastructure."],
 ["s1","S. 1","A bill to amend the Toxic Substances Control Act to extend the fee authority, and for other purposes.","","intro","2026-12-20","Read twice and referred to the Committee on Environment and Public Works."],
 ["s2","S. 2","Secure America Act","","law","2026-06-10","Became Public Law No: 119-98."],
 ["s3","S. 3","A bill to designate Tiananmen Square Memorial Boulevard in Washington, District of Columbia, and for other purposes.","","intro","2026-12-20","Read twice and referred to the Committee on Homeland Security and Governmental Affairs."],
