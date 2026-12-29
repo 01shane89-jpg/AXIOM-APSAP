@@ -248,21 +248,21 @@
     var mx = Math.max.apply(null, (l.days || []).map(function (d) { return d[1]; }).concat([1]));
     var H = "";
     /* The four checks an analyst writes down first (onboarding day 3: first report, how many voices, the official line, deny or
-       dispute) sit together at the top in that order; on 28 Dec 2026 a new analyst could not find the last two of them under the
+       dispute) sit together at the top in that order, the official line keeping its instrument check beside it; on 28 Dec 2026 a new analyst could not find the last two of them under the
        day table and the source documents. */
     H += section("First report OSAP holds", null, "OSAP's headline index reaches back " + esc(f.days || 30) + " days and covers only the outlets it reads, so an earlier report can exist.",
       first.length ? '<ul class="ldl">' + rowHtml(l.rows[first[0]], "ldf") + "</ul>" : "<p>Not in the rows kept.</p>");
     H += voicesHtml(l);
     H += section("The official line", plural(l.no, "headline"), "Headlines reporting what officials, agencies and governments say, matched by their words. <b>These are their claims, not established fact</b>, and a government's figure is its claim.",
       off.length ? capped(off, l, "ldof", "off", 6) : "<p>No headline in this story reports an official's statement in words OSAP matches.</p>");
+    /* Gap meter (assets/osap-gap.js, rules gap-v1): an official line that names something an instrument measures, beside the reading */
+    if (W.OSAP_GAP) H += W.OSAP_GAP.html(cc, l);
     H += section("Deny or dispute", plural(l.nd, "headline"), "Headlines with words like deny, reject, false or no evidence. This is a word match, not a judgment: read each one in full to see who disputes what.",
       dis.length ? capped(dis, l, "ldd", "dis", 6) : "<p>No headline in this story denies or disputes it in words OSAP matches. That does not mean nobody did.</p>");
     H += section("Who repeated it", plural(rep.length, "outlet"), "Each outlet's first headline on it, in time order.", rep.length ? capped(rep, l, "", "rep", 8) : "<p>No other outlet in the rows kept.</p>");
     H += section("Day by day", plural(l.dn, "day"), "Every report that joined, by UTC day. New outlets are those carrying it for the first time.",
       '<table class="lddays"><thead><tr><th>Day</th><th>Reports</th><th class="ldbarc"></th><th>New outlets</th><th>Deny or dispute</th><th class="ldhide">Officials</th></tr></thead><tbody>' +
       (l.days || []).map(function (d) { return "<tr><td>" + esc(day(d[0])) + "</td><td>" + d[1] + '</td><td class="ldbarc"><span style="width:' + Math.round(d[1] / mx * 100) + '%"></span></td><td>' + d[2] + "</td><td>" + d[3] + '</td><td class="ldhide">' + d[4] + "</td></tr>"; }).join("") + "</tbody></table>");
-    /* Gap meter (assets/osap-gap.js, rules gap-v1): an official line that names something an instrument measures, beside the reading */
-    if (W.OSAP_GAP) H += W.OSAP_GAP.html(cc, l);
     H += papersHtml(cc, l);
     /* Follow it to the source (assets/osap-source-docs.js): the documents the analyst opened by hand, and what each one says */
     if (W.OSAP_SOURCE) { var sn = W.OSAP_SOURCE.readings(l.id).length; H += section("The source itself", sn ? plural(sn, "reading") : null, "Headlines say what an outlet says a document says. Search official documents or paste an address, read the passage, and record what it says next to the headline. Your own reading, kept beside the trail and never counted in it.", W.OSAP_SOURCE.html(l.id)); }
