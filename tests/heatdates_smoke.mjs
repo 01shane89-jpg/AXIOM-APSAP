@@ -75,6 +75,8 @@ for (const phone of [false, true]) {
   ok(/20 Dec 2026 07:07Z/.test(said) && /14:07 local \(UTC\+7/.test(said), at + "a dot opens with its exact time, UTC and local", said);
   ok(/NOAA-20 \(VIIRS, 375 m\)/.test(said) && /Nominal/.test(said) && /2\.7 MW/.test(said), at + "and its satellite, confidence and heat output", said);
 
+  await p.evaluate(() => { window.__asapMap.panBy([6, 0], { animate: false }); }); await p.waitForTimeout(1200);
+  ok(await p.evaluate(() => [...document.querySelectorAll("table")].some((t) => /Heat output/.test(t.textContent) && t.getClientRects().length)), at + "and it stays open when the map moves a little");
   await p.keyboard.press("Escape"); await p.evaluate(() => { window.__asapMap.closePopup(); window.__asapMap.setView([14.7, 100.4], 8, { animate: false }); });
   asked.length = 0; await pick("2010-03-01"); s = await st();
   ok(s.dots === 105 && asked.every((a) => /^MODIS_(Aqua|Terra) 2010-03-01$/.test(a)), at + "in 2010 it uses the satellites that flew then", { s, asked });

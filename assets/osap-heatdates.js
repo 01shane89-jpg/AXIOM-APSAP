@@ -162,7 +162,8 @@
   }
   function draw() {
     if (!map) return;
-    grp.clearLayers();
+    /* the dot whose box is open stays while it is still among the detections, or the map settling after a tap would close the box */
+    var open = null; grp.eachLayer(function (l) { if (l.isPopupOpen() && last.dots.some(function (p) { return p === l.hd || (p.s === l.hd.s && p.t === l.hd.t && p.la === l.hd.la && p.lo === l.hd.lo); })) open = l; else grp.removeLayer(l); });
     var b = map.getBounds(), z = map.getZoom(), cx = b.getCenter().lng, list = last.dots.filter(function (p) { return p.c === 0 || p.c >= S.c; }).map(function (p) {
       /* the copy of the world on screen */
       return { p: p, x: p.lo + 360 * Math.round((cx - p.lo) / 360) };
@@ -171,8 +172,9 @@
     if (n > MAXDOTS) list = list.slice(n - MAXDOTS);
     var r = z < 7 ? 2.2 : z < 9 ? 3.2 : z < 12 ? 4.5 : 6;
     list.forEach(function (q) {
-      L.circleMarker([q.p.la, q.x], { renderer: rend, pane: "heatdpane", radius: r, stroke: z >= 9, color: "#fff", weight: 1, opacity: op, fillColor: colorOf(q.p.t), fillOpacity: op, bubblingMouseEvents: false })
-        .bindPopup(function () { return popup(q.p); }, { maxWidth: 320 }).addTo(grp);
+      if (open && open.hd.s === q.p.s && open.hd.t === q.p.t && open.hd.la === q.p.la && open.hd.lo === q.p.lo) return;
+      var m = L.circleMarker([q.p.la, q.x], { renderer: rend, pane: "heatdpane", radius: r, stroke: z >= 9, color: "#fff", weight: 1, opacity: op, fillColor: colorOf(q.p.t), fillOpacity: op, bubblingMouseEvents: false })
+        .bindPopup(function () { return popup(q.p); }, { maxWidth: 320 }); m.hd = q.p; m.addTo(grp);
     });
     paintNote(n, cnt, list);
     legend(n);
