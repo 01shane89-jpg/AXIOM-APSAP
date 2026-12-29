@@ -54,6 +54,23 @@
         "no": ["Laos roundup: hydropower plant opens", "US anti-scam bill could raise pressure on Cambodia over scam compounds"],
         "neighbor": {"yes": ["Laos arrests 40 Thai Scammers", "27 Thai Scammers Arrested in Laos, Nearly 900 Others In Jail in Myanmar"], "no": ["28 Filipinos freed from alleged scam operation in Laoag; 4 Chinese nationals nabbed", "Myanmar sentences 18 Thais to 27 years in prison over scams"]}
       }
+    },
+    {
+      "id": "oki-border",
+      "cc": "oki",
+      "layer": "border",
+      "name": "Senkaku and Sakishima maritime",
+      "from": ["oki"],
+      "days": 30,
+      "max": 200,
+      "strong": ["Senkaku", "Diaoyu", "Sakishima", "尖閣", "釣魚島", "先島"],
+      "subject": ["Miyako", "Ishigaki", "Yonaguni", "Yaeyama", "Iriomote", "East China Sea", "宮古", "石垣", "与那国", "八重山", "西表", "東シナ海"],
+      "action": ["coast guard", "territorial water", "territorial sea", "contiguous zone", "EEZ", "warship", "naval vessel", "Chinese ship", "Chinese vessel", "Chinese navy", "Chinese military", "aircraft carrier", "missile", "airspace", "scrambl", "self-defense force", "fishing boat", "evacuat", "海保", "海上保安", "海警", "領海", "接続水域", "領空", "中国船", "中国軍", "中国海軍", "艦", "空母", "ミサイル", "自衛隊", "陸自", "海自", "空自", "装甲車", "漁船", "住民避難", "台湾有事"],
+      "exclude": ["cruise guide", "潜水士", "窃盗", "懲戒"],
+      "check": {
+        "yes": ["Four Chinese ships sail around the Senkaku Islands for 65 days", "尖閣周辺に中国船４隻 65日連続航行", "先島の住民避難、輸送は民間の航空機と船を想定", "装輪装甲車、宮古島の配備撤回を 市民団体が陸自駐屯地に要請 沖縄", "Japan coast guard ship shadows Chinese vessel off Yonaguni"],
+        "no": ["Italy's far-right leader promises to stop supporting Ukraine, and increases immigration refoulement", "ウクライナ支援停止を公約 イタリア極右党首、移民送還強化", "ロシアの巡航ミサイルを撃墜か フィンランド空軍、領空内で", "宮古島市の汚職 25日付で職員を懲戒免職 沖縄", "【沖縄不動産のいま】高騰続いた宮古・八重山の住宅地価、先行きに陰りも", "[2026] Guide to Okinawa Cruises! In-Depth Guide to Routes for Naha, Miyako, and Ishigaki"]
+      }
     }
   ]
 }

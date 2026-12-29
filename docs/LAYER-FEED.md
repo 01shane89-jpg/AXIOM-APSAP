@@ -46,7 +46,7 @@ An issue data set is one entry in `tools/issue_sets.json`: the country and layer
 reads (a compound across the border is still Thailand's subject), its own word rule, and headlines the rule must and must not
 match. `tools/refresh_layerfeed.mjs` runs it on every news refresh, into the same `data/live/layerfeed/<cc>.js` file (`q: 1`).
 
-- It replaces the general sort for that layer, and keeps 90 days. The index holds about 30, so earlier matches are carried from the
+- It replaces the general sort for that layer, and keeps 90 days (a set can say otherwise with `days`: Okinawa keeps 30). The index holds about 30, so earlier matches are carried from the
   last file and tested against the rule again on every run. `tools/issue_backfill.mjs` reads the days before that from the news
   archive once, into `tools/issue_seed/<id>.json`.
 - On the page the reports are "Reported, not yet checked": their own list, their own checkbox and their own count, never part of the
