@@ -59,6 +59,19 @@ const SPELLINGS = {
     ["wad medani", "Wad Madani"], ["babanusah", "Babanusa"], ["kabkabiyah", "Kabkabiya"],
   ],
 };
+// Towns in the news that the GeoNames lists read here (15,000 or 1,000 people and more) leave out, or hold only as a village that
+// needs its state named: [name, lat, lon, admin-1 code, then newsroom spellings]. 29 Dec 2026 SITREP: ten reports of the fighting at
+// Gallabat, on the Ethiopian border, had no pin or stood at Khartoum. GeoNames has Gallabat with no population and Khashm el Girba
+// under Gedaref (it is in Kassala state). Positions checked against GeoNames and OpenStreetMap; shown as approximate like any town.
+const ADDED_TOWNS = {
+  sd: [
+    ["Gallabat", 12.963, 36.153, "SD.39", "Al-Gallabat", "El Gallabat", "Qallabat", "Al-Qallabat", "Galabat", "Qalabat", "Al-Qalabat"],
+    ["Basunda", 12.986, 35.845, "SD.39", "Basonda"],
+    ["Doka", 13.525, 35.762, "SD.39"],
+    ["Khashm el Girba", 14.967, 35.917, "SD.52", "Khashm el-Girba", "Khashm al-Girba", "Khashm al-Qirba", "Khashm al Qirbah", "Khashm El Gerba", "Khashm Al-Gerba"],
+    ["Umm Keddada", 13.602, 26.688, "SD.55", "Um Keddada", "Um Kaddada", "Umm Kaddada", "Umm Kaddadah", "Um Kadada"],
+  ],
+};
 const COUNTRY_NAMES = new Set(COUNTRIES.map((c) => fold(c.name)));
 const isCountryName = (k) => COUNTRY_NAMES.has(fold(k));
 
@@ -107,6 +120,8 @@ export function loadGazetteer(get = fetchBuf) {
       const p = byCc[cc] && byCc[cc].get(base);
       if (p) for (const n of others) if (!byCc[cc].has(n.toLowerCase())) put(cc, n, p);
     }
+    for (const [cc, list] of Object.entries(ADDED_TOWNS)) for (const [name, lat, lon, a1, ...others] of list)
+      if (byCc[cc]) for (const n of [name, ...others]) put(cc, n, { name, lat, lon, pop: 0, kind: "city", cap: false, seat: false, a1 });
     const idx = {};
     for (const [cc, m] of Object.entries(byCc)) {
       const names = [...m.keys()].sort((a, b) => b.length - a.length).map((s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
@@ -196,7 +211,8 @@ export const partyCcs = (parties) => (parties || []).map((p) => ccFromName(p)).f
 // no region read from a bare "Northern" or "Western".
 // 8 (2026-12-26) a town that is also a first name (Vladimir) is not read from a person's name, and a pin it left behind is dropped;
 // a front-line report that uses Russia's name for a Ukrainian place is not pinned on the Russian town of that name (FRONT_NAMES).
-export const PLACE_V = 8;
+// 9 (2026-12-29) with ADDED_TOWNS (Gallabat and other Sudanese towns GeoNames' lists leave out).
+export const PLACE_V = 9;
 export function placeConflictReport(gz, item, conf, site) {
   const small = !!(gz && gz.__small), v = small ? PLACE_V : 1, i = item;
   if (!gz || (i.geo_c || 0) >= v) return { changed: false };
@@ -207,6 +223,9 @@ export function placeConflictReport(gz, item, conf, site) {
   const pc = conf.place_countries || conf.countries;
   let p = (site && site(text)) || placeIn(gz, text, pc) || (site && site.weak && site.weak(text));
   if (!p) p = placeCountry(gz, text, pc, partyCcs(conf.parties));
+  // a kept report holds its headline only (no summary): a town its summary gave is not swapped for the bare country
+  const finer = p && p.kind === "country" && i.geo && i.geo.p && i.geo.p !== "country" && !metonymOnly(text, i.geo.n) && !staleNamePin(text, i.geo.n);
+  if (p && finer) p = null;
   if (p) i.geo = { n: p.name, la: p.lat, lo: p.lon, p: p.prec, b: p.kind === "small" ? "gazetteer-small" : p.kind === "site" ? "site" : p.kind === "area" ? "area" : p.kind === "country" ? "country" : "gazetteer",
     ...(p.kind === "area" ? { r: p.r } : {}) };
   else if (i.geo && i.geo.p === "site" && site && site.areaOf && site.areaOf(i.geo.n)) {

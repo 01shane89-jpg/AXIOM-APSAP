@@ -1,7 +1,7 @@
 /* AXIOM OSAP · Share this trail (owner 2026-11-18: build what the Instagram data favors; OSAP's brand is following the reporting
    trail, and posts had 0 shares). One tap in Go deeper (assets/osap-threads.js) makes a vertical picture (1080 x 1920, a phone
    story) of one story's reporting trail and hands it to the device's share menu, or saves it where there is none:
-     the first report OSAP holds (outlet, owner, base, time, headline), who repeated it and when, the headlines that deny or
+     the first report OSAP holds (outlet, owner, base, time, headline), who else carried it and when, the headlines that deny or
      dispute it, figures that differ between reports, the sources' sites, and a link back to the full trail in OSAP.
    Situational awareness only, never a verdict: every line is a source's claim and is labeled so; state media lines say "a claim";
    "deny or dispute" is a fixed word match on the headlines (DISPUTE below), not an analyst's or an AI's judgment, and the picture
@@ -174,8 +174,8 @@
         y = line("“" + m.first.head + "”" + (m.first.mt ? " (machine translated)" : ""), "400 32px " + FONT, C.ink, y + 4, 4);
         y = line(host(m.first.link), "500 26px " + FONT, C.muted, y + 2, 1) + 22 + G;
       }
-      // repeated by
-      y = head(C.rep, "REPEATED BY", y);
+      // also carried by
+      y = head(C.rep, "ALSO CARRIED BY", y);
       var kk = [m.k.state ? m.k.state + " state media" : "", m.k.public ? m.k.public + " public" : "", m.k.other ? m.k.other + " private or independent" : ""].filter(Boolean).join(", ");
       if (!m.claim.whole) y = line((ON() ? "Several outlets" : plural(m.claim.outlets, "outlet")) + " carried this headline in nearly the same words" + (m.spanH ? " over " + plural(m.spanH, "hour") : "") + ".", "600 30px " + FONT, C.ink, y, 2);
       y = line((m.claim.whole ? "" : "The wider story: ") + (ON() ? "outlets" : plural(m.n, "outlet") + ", " + plural(m.r, "report")) + " in " + plural(m.countries, "country", "countries") + (m.claim.whole && m.spanH ? " over " + plural(m.spanH, "hour") : "") + (kk && !ON() ? " (" + kk + ")" : "") + ".",

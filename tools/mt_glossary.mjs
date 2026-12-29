@@ -39,6 +39,8 @@ const UA_FORCES = /(?<![\p{L}\p{N}])[ВЗ]СУ(?![\p{L}\p{N}])/u;
 const US_EN = /\bU\.\s?S\.?|\bUS(?:A)?\b|\bAmerica|\bUnited States\b/;
 const US_CYR = /США|САЩ|ЗША|Соедин[её]нн\p{L}*\s+Штат|Злучан\p{L}*\s+Штат|Сполучен\p{L}*\s+Штат|америк|Америк|Вашингтон|Пентагон|Трамп|Рубио|Рубіо|Уиткофф|Віткофф|Хегсет|Вэнс|Венс/u;
 const EISENKOT_EN = /\b(?:Ei[sz]|A[ijy]z)enkot/i;
+// raised when words are added below, so a conflict tab asks once more for a headline whose translation had lost one of them
+export const GLOSSARY_V = 1;
 const KEEP = [
   [/\branjau(?:\s+laut)?\b/gi, "mine", MINE_EN, "mine"],                   // Indonesian, Malay
   [/ทุ่นระเบิด/g, "mine", MINE_EN, "mine"],                                // Thai
@@ -125,6 +127,28 @@ const KEEP = [
   // not where the cargo follows (ناقلتي نفط, ناقلتان للغاز): the model reads those right.
   [/(?<=(?:هرمز|Hormuz|لغم|ألغام|بحري)[\s\S]*)ناقلت(?:ان|ين)(?![\u0600-\u06FF]|\s+(?:ال|لل)?(?:نفط|غاز|بضائع|حاويات|جند))|ناقلت(?:ان|ين)(?![\u0600-\u06FF]|\s+(?:ال|لل)?(?:نفط|غاز|بضائع|حاويات|جند))(?=[\s\S]*(?:هرمز|Hormuz|لغم|ألغام|بحري))/g,
     "two tankers", /tanker|\bships?\b|vessel|\bLNG\b|(?:oil|gas|bulk|crude) carrier/i, "tankers (ناقلتان)"],
+  // 2026-12-29, Sudan SITREP (the fighting on the Ethiopian border). القلابات (Gallabat, the border town) was lost in 10 of 10 lines:
+  // "Qal`abat", "Qallaba", "Galgala", and Radio Dabanga's "«Tasis» declares control of Gallabat" as "control of the heartlands".
+  // خشم القربة (Khashm el Girba, Kassala state) came out as "Raqqah", a city in Syria; القضارف (Gedaref) as "Darfur" or "Qadarfah" ("Qadarf" is let through);
+  // باسندة and دوكة (Basunda, Doka, both in Gedaref state) as "Basda" and "Duqah"; الروصيرص (Roseires) as "Ruseris"; النهود (En Nahud,
+  // West Kordofan; also an ordinary word, so only beside a Sudan word) as "Nahda". The article is part of the name; و ف ب stay.
+  [/(?<=(?<![\u0600-\u06FF])[وفب]{0,2})(?:ال|لل)قلابات(?![\u0600-\u06FF])/g, "Gallabat", /\b(?:G|Q)all?abat\b|\bMetem+a\b/i, "Gallabat (القلابات)"],
+  [/(?<=(?<![\u0600-\u06FF])[وفبل]{0,2})خشم القربة(?![\u0600-\u06FF])/g, "Khashm el Girba", /\b(?:Girba|Gerba|Qirbah?)\b/i, "Khashm el Girba (خشم القربة)"],
+  [/(?<=(?<![\u0600-\u06FF])[وفب]{0,2})(?:ال|لل)قضارف(?![\u0600-\u06FF])/g, "Gedaref", /\b(?:Al-?|El-?)?(?:G[ae]d+ar[aei]f|Qa?dar[ie]?f)\b/i, "Gedaref (القضارف)"],
+  [/(?<=(?<![\u0600-\u06FF])[وفبل]{0,2})باسند[ةه](?![\u0600-\u06FF])/g, "Basunda", /\bBas[uo]nda/i, "Basunda (باسندة)"],
+  [/(?<=(?<![\u0600-\u06FF])[وفبل]{0,2})دوك[ةها](?![\u0600-\u06FF])(?=[\s\S]*(?:قضارف|Gedaref))|(?<=(?:قضارف|Gedaref|قلابات|Gallabat)[\s\S]*(?<![\u0600-\u06FF])[وفبل]{0,2})دوك[ةها](?![\u0600-\u06FF])/g, "Doka", /\bDok[ae]h?\b/i, "Doka (دوكة)"],
+  [/(?<=(?<![\u0600-\u06FF])[وفب]{0,2})(?:ال|لل)رو?صيرص(?![\u0600-\u06FF])/g, "Roseires", /\bRos+[ae]i?r[ei]s\b|\bRuse?ires\b/i, "Roseires (الروصيرص)"],
+  [/(?<=(?:كردفان|السودان|الدعم السريع)[\s\S]*)النهود(?![\u0600-\u06FF])|النهود(?![\u0600-\u06FF])(?=[\s\S]*(?:كردفان|السودان|الدعم السريع))/g, "En Nahud", /\bNah[ou]+d\b/i, "En Nahud (النهود)"],
+  // the same week: Sudan's army chief البرهان came out as "ElBaradei", the Egyptian politician (Radio Dabanga, 28 Dec); the word also
+  // means "the proof". Ethiopia's prime minister آبي أحمد (Abiy Ahmed) came out as "Abe" in 2 of 2 lines.
+  [/(?<=(?<![\u0600-\u06FF])[وفب]{0,2})(?:ال|لل)برهان(?![\u0600-\u06FF])/g, null, /Burhan|\bproof|\bproves?\b|\bproven\b|\bevidence|demonstrat/i, "Burhan (البرهان)"],
+  [/[آأا]بي\s+[أا]حمد(?![\u0600-\u06FF])/g, "Abiy Ahmed", /\bAbiy\b/i, "Abiy Ahmed, Ethiopia's prime minister"],
+  // مسيّرات انقضاضية (one-way attack drones, which dive on the target) came out as "exterminatory drones"
+  [/(?<![\u0600-\u06FF])(?:ال)?انقضاضي(?:ة|ات)?(?![\u0600-\u06FF])/g, "one-way attack", /one[- ]way|kamikaze|suicide|loiter|\battack|\bdiv(?:e|ing)\b|swoop|pounc/i, "one-way attack drone (انقضاضية)"],
+  // «تأسيس» (Tasis, the RSF-led alliance) and «صمود» (Somoud, the civilian coalition), in quotation marks or brackets, or after a word
+  // for forces or an alliance: both are also ordinary words ("founding", "steadfastness"), and were dropped or written as "rebel forces".
+  [/(?<=[«"“(]|(?:قوات|تحالف|حكومة|ائتلاف)\s+)تأسيس(?=[»"”)]|\s+(?:تسيطر|تعلن|تتهم|تقول|تنفي|بقيادة|السودان))/g, "Tasis", /\bTa['’`]?a?s+[ie]+s\b/i, "Tasis, the RSF-led alliance (تأسيس)"],
+  [/(?<=(?:تحالف|ائتلاف|التحالف المدني)\s+[«"“(]?)صمود(?![\u0600-\u06FF])/g, "Somoud", /\bS[ou]m[ou]+d\b/i, "Somoud (صمود)"],
 ];
 // Iraq and Syria named in the English when the original names neither (Newtalk's 伊, Iran, read as "Iraqi forces" and
 // "Syria"; Korean 이란 as "Iraq"; a Croatian "Russians fired on a school" as "a Syrian attack"). Measured on the stored
