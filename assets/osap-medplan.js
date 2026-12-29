@@ -190,6 +190,7 @@
   /* the docked plan is a sheet (W.OSAP_SPLIT.sheet): it opens folded to its handle bar so the whole map shows, with the plan
      status on the bar; Half and Full (or a drag on a phone) pull the plan up */
   var SLV = { VALID: "ok", WARNING: "warning", BLOCKING: "blocking" };
+  var BLOCK_TXT = { "hospital.sources": "hospital records not read, open the plan and tap Try again", "receiving.match": "receiving facility in section 9 is not the plan's hospital", "data.pending": "still reading data" };
   function sheetSync(el) {
     if (!SP() || !SP().sheet || !el) return;
     SP().sheet(el, { stop: "min", close: '[data-mp="close"]', docked: function () { return el.classList.contains("dock"); },
@@ -200,7 +201,9 @@
         var n = ST.plan.pending && ST.plan.pending.length;
         /* while lookups run the bar says so with a spinner, not a red error: the plan is not finished yet */
         if (n) return { text: "Still reading " + ST.plan.pending.join(", "), level: "busy" };
-        return { text: v.label, level: SLV[v.status] || "" };
+        /* red says what stops the plan, so the bar alone tells the planner what to fix */
+        var b = v.status === "BLOCKING" && v.items.filter(function (x) { return x.level === "blocking"; })[0];
+        return { text: b ? "RED: " + (BLOCK_TXT[b.code] || b.label.toLowerCase()) : v.label, level: SLV[v.status] || "" };
       } });
   }
   /* centre a point in the part of the map the side panel leaves clear */
@@ -1152,7 +1155,8 @@
     "#medplan .mplayers{flex:1 0 100%;display:flex;flex-wrap:wrap;gap:4px;align-items:center}#medplan .mplayers:empty{display:none}#medplan .mplyl{font-size:12px;color:var(--muted,#56626F);margin-right:2px;white-space:nowrap;flex:none}" +
     "#medplan .mplyr{min-height:30px;padding:2px 10px;border-radius:15px;border:1px solid var(--line,#b9c2cb);background:var(--surface,#fff);color:var(--muted,#56626F);font-size:12.5px;cursor:pointer;text-decoration:line-through}" +
     "#medplan .mplyr.on{background:#0b4f8a;border-color:#0b4f8a;color:#fff;text-decoration:none}#medplan .mplyr.mplya{text-decoration:none;color:var(--ink,#1b2733)}" +
-    "#medplan .mpsel{margin:6px 0 10px;padding:8px 10px;border:1px solid var(--line,#d5dbe1);border-radius:6px}#medplan .mpselr{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;margin-top:6px}#medplan .mpselr select{max-width:100%;min-height:34px}#medplan .mpselr label{display:flex;gap:6px;align-items:center;flex-wrap:wrap;max-width:100%}#medplan .mpmine{display:inline-block;margin:2px 0;padding:1px 7px;border-radius:9px;background:#0b4f8a;color:#fff;font-size:11.5px;font-weight:600}" +
+    "#medplan .mpsel{margin:6px 0 10px;padding:8px 10px;border:1px solid var(--line,#d5dbe1);border-radius:6px}#medplan .mpselr.mine{border-left:3px solid #1d5fa8;padding-left:6px}#medplan .mpfind{margin-top:8px;padding-top:6px;border-top:1px dashed var(--line,#d5dbe1)}#medplan .mpfind label,#medplan .mpown label{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin:4px 0}#medplan .mpfind input{min-height:34px;flex:1 1 200px;max-width:100%}#medplan ul.mpfindl{list-style:none;margin:4px 0;padding:0}#medplan ul.mpfindl li{display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center;padding:4px 0;border-bottom:1px solid var(--line,#d5dbe1)}#medplan select.mpuse{min-height:30px;max-width:100%}#medplan .mpown summary{cursor:pointer;margin:6px 0}" +
+    "#medplan .mpselr{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;margin-top:6px}#medplan .mpselr select{max-width:100%;min-height:34px}#medplan .mpselr label{display:flex;gap:6px;align-items:center;flex-wrap:wrap;max-width:100%}#medplan .mpmine{display:inline-block;margin:2px 0;padding:1px 7px;border-radius:9px;background:#0b4f8a;color:#fff;font-size:11.5px;font-weight:600}" +
     "#medplan .mphead h2{margin:0;font-size:17px;flex:1 1 auto}#medplan .mpcc{font-weight:400;color:var(--muted,#56626F)}#medplan .mphead button{min-height:32px}" +
     "#medplan h3{font-size:14px;margin:14px 0 4px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}#medplan p{margin:4px 0;line-height:1.45}#medplan h4{font-size:13px;margin:8px 0 2px}" +
     "#medplan .obs{color:var(--muted,#56626F);font-size:12px}#medplan .mpwarn{color:#8a4b00}" +
@@ -1278,7 +1282,7 @@
      the place a plan was made for, never to the whole country. They are kept per place: a plan uses the set saved nearest to
      where it was opened, within 25 km, or starts an empty one. Unit, mission, frequencies, providers and timings stay per
      country. Values saved before this change (per country) are never used silently: section 9 offers them once. */
-  var LOC_RE = /^(recv[12]|ccp[12]|axp|hlz[12]|seaport|mbase|mtfsel)(_st|_at|_cap|_note)?$/, SITE_R = 25000, MAX_SETS = 40;
+  var LOC_RE = /^(recv[12]|ccp[12]|axp|hlz[12]|seaport|mbase|mtfsel|mtfadd)(_st|_at|_cap|_note)?$/, SITE_R = 25000, MAX_SETS = 40;
   function setsKey() { return KEY + "sites-" + (cc() || "x"); }
   function placeSets() { var v = lsGet(setsKey()); return Array.isArray(v) ? v.filter(function (x) { return x && x.id && Array.isArray(x.o); }) : []; }
   function curSet() {
@@ -1494,7 +1498,7 @@
       /* on a phone the five export buttons fold behind one, so the plan starts near the top of the screen */
       '<button type="button" class="refresh noprint mpxt" data-mp="exp" aria-expanded="false">Export</button>' +
       '<button type="button" class="refresh noprint mpx" data-mp="printc" title="The operational plan as it prints: the CONOP, the map, destinations, routes, air, sites and contacts">CONOP (PDF)</button>' + (W.OSAP_MEDSLIDE ? '<button type="button" class="refresh noprint mpx" data-mp="slide" title="One landscape briefing slide: receiving facilities, PACE plans, the routes on a satellite map, times and contacts. PDF or PowerPoint">Briefing slide</button>' : "") +
-      '<button type="button" class="refresh noprint mpx" data-mp="print" title="Every page as it prints: the map, every section, the sources and each hospital\'s assessment">Intelligence annex (PDF)</button>' + (W.OSAP_TAK ? '<button type="button" class="refresh noprint mpx" data-mp="tak" title="' + esc(W.OSAP_TAK.tip) + '">TAK package</button>' : "") + (W.OSAP_PLACES && W.OSAP_PLACES.saveTo ? '<button type="button" class="refresh noprint mpx" data-mp="places" title="Save the injury point, chosen hospitals, your sites and the road routes as your own points and routes in a My places folder">Save to folder</button>' : "") + dockBtn() + '<button type="button" class="refresh noprint" data-mp="close">Close</button><div id="mp-layers" class="mplayers noprint" role="group" aria-label="Medical plan objects on the map"></div></div>' +
+      '<button type="button" class="refresh noprint mpx" data-mp="print" title="Every page as it prints: the map, every section, the sources and each hospital\'s assessment">Intelligence annex (PDF)</button>' + (W.OSAP_TAK ? '<button type="button" class="refresh noprint mpx" data-mp="tak" title="' + esc(W.OSAP_TAK.tip) + '">TAK package</button>' : "") + (W.OSAP_PLACES && W.OSAP_PLACES.saveTo ? '<button type="button" class="refresh noprint mpx" data-mp="places" title="Save the injury point, chosen hospitals, your sites and the road routes as your own points and routes in a My places folder">Save to folder</button>' : "") + dockBtn() + '<button type="button" class="refresh pri noprint" data-mp="choose" title="Pick your own Primary, Secondary, Tertiary and alternate hospitals, from any hospital">Choose hospitals</button><button type="button" class="refresh noprint" data-mp="close">Close</button><div id="mp-layers" class="mplayers noprint" role="group" aria-label="Medical plan objects on the map"></div></div>' +
       '<p class="obs">' + (s.P ? "Drawn area of about " + esc(km2 >= 100 ? Math.round(km2).toLocaleString("en-GB") : km2.toFixed(1)) + " km², center " : "Planned from a point, no drawn area needed. Opened at ") + esc(grid(s.c[0], s.c[1])) + " · built " + esc(dual(s.at, true)) + "</p>" +
       '<div class="mppoi"><label for="mpf-poi">Anticipated point of injury (POI): MGRS or lat, lon<input id="mpf-poi" data-mpf="poi" maxlength="60" autocomplete="off" placeholder="Tap Pick on map, or type a grid" value="' + esc(v.poi || "") + '"></label>' +
       '<button type="button" class="refresh pri noprint" data-mp="pick">Pick on map</button><button type="button" class="refresh noprint" data-mp="setpoi">Set</button>' +
@@ -1555,15 +1559,16 @@
       /* OSAP's list with what hospitals state on their own websites folded in (assets/hospital-sources/web-provider.js) */
       var got = r[0], sof = r[1], hosp = r[2] || (sof && sof.hospitals) ? hp("web").fold(sof && sof.hospitals, r[2], s.cc) : null;
       s.web = r[2];
+      if (s.govErr || s.webErr) autoRetry(s);
       if (!got && !(hosp && hosp.length)) throw new Error(s.osmErr || s.storedErr || "no answer");
       s.fac = sortOsm(got ? got.els : [], o);
-      s.fac.H = pickHosp(s.fac, o, rH, hosp); s.fac.H.sort(byCap); s.sofList = hosp;
+      s.fac.H = pickHosp(s.fac, o, rH, hosp); s.sofList = hosp; addMine(s); s.fac.H.sort(byCap);
       facRender(); airRender(); emsRender(); mevRender(); mapShow(); srcRender();
       phP.then(function (d) { if (ST !== s) return; s.ph = d; s.phN = applyPhones(s); facRender(); pickRender(); srcRender(); });
       wdHosp(s, o, rH);
       /* at sea the road legs start at the port the casualty is landed at (section "At sea"); with no port known there is no road leg */
       if (s.leg === false) { s.routeErr = "the point of injury is at sea and no port within " + SEA_PORT_KM + " km is known"; s.routeDone = true; s.fac.H.sort(byCap); facRender(); mapShow(); srcRender(); ghRender(); seaRender(); routes(s); return; }
-      return driveTimes(s.ro, s.fac.H.concat(s.fac.C, s.fac.U)).then(function (host) {
+      return driveTimes(s.ro, routeOrder(s)).then(function (host) {
         if (ST !== s) return; s.route = host; s.routeDone = true;
         s.fac.H.sort(byCap); s.fac.C.sort(byDrive); s.fac.U.sort(byDrive); facRender(); mevRender(); mapShow(); srcRender(); ghRender();
         routes(s);
@@ -1689,13 +1694,33 @@
   function reroad(s) {
     if (!s || !s.fac || !s.sea || !s.sea.sea) return;
     s.leg = legOf(s); s.ro = s.leg ? [s.leg.port.lat, s.leg.port.lon] : s.o;
-    var list = s.fac.H.concat(s.fac.C, s.fac.U); list.forEach(function (f) { f.s = null; f.rm = null; });
+    var list = routeOrder(s); list.forEach(function (f) { f.s = null; f.rm = null; });
     s.route = null; s.routeErr = ""; s.routeDone = false; s.rts = null; s.pac = null;
     seaRender(); facRender(); mapShow();
     if (!s.leg) { s.routeDone = true; facRender(); ghRender(); routes(s); return; }
     driveTimes(s.ro, list).then(function (host) { if (ST !== s) return; s.route = host; }, function (e) { if (ST !== s) return; s.routeErr = e.message; }).then(function () {
       if (ST !== s) return; s.routeDone = true; s.fac.H.sort(byCap); s.fac.C.sort(byDrive); s.fac.U.sort(byDrive); facRender(); pickRender(); mevRender(); mapShow(); srcRender(); ghRender(); routes(s);
     });
+  }
+  /* what is timed by road, at most MAX_ROUTE: the planner's chosen and added hospitals first, so they always have a time */
+  function routeOrder(s) {
+    var sel = selOf(), ids = {}; Object.keys(sel).forEach(function (k) { if (sel[k] && sel[k].id) ids[sel[k].id] = 1; });
+    var all = s.fac.H.concat(s.fac.C, s.fac.U), first = all.filter(function (f) { return f.mine || ids[f.id]; });
+    return first.concat(all.filter(function (f) { return first.indexOf(f) < 0; }));
+  }
+  /* hospital records that could not be read leave the plan red, and hospitals whose OpenStreetMap entry has a name only (such
+     as Ananda Mahidol, Lop Buri) with nothing known (owner 2026-11-03). The plan reads them again by itself, up to twice:
+     when the phone is back online, when the app is shown again, or after 20 s */
+  function autoRetry(s) {
+    if ((s.autoTry || 0) >= 2) return;
+    s.autoTry = (s.autoTry || 0) + 1;
+    var done = false, t = setTimeout(go, 20000);
+    function vis() { if (D.visibilityState === "visible") go(); }
+    function go() {
+      if (done) return; done = true; clearTimeout(t); W.removeEventListener("online", go); D.removeEventListener("visibilitychange", vis);
+      var me = D.getElementById("medplan"); if (ST === s && (s.govErr || s.webErr) && me && !me.hidden) build();
+    }
+    W.addEventListener("online", go); D.addEventListener("visibilitychange", vis);
   }
   function lookupErr(s) {
     return [s.osmErr ? "OpenStreetMap live: " + s.osmErr : "", s.storedErr ? "OSAP's stored copy: " + s.storedErr : ""].filter(Boolean).join("; ") || "no answer";
@@ -1861,8 +1886,26 @@
     row.analyst = { facility_id: f.id, name: f.name, decided_at: d.at || "", decided_by: "planner on this device", reason: d.reason || "", same_as_computed: !!(c0 && c0.f === f),
       not_documented: fit.byDesig ? [] : st.required.filter(function (k) { return fit.met.indexOf(k) < 0; }), computed_at_decision: d.computed || null, replaced: d.replaced || null };
   }
+  /* every hospital the planner can choose: the plan's list, the ones with no details listed and the ones the planner added,
+     on, with a time from the point of injury, quickest first */
+  function choosable(s) {
+    var F = s && s.fac; if (!F) return [];
+    return F.H.concat(F.U || []).filter(function (f) { return !isOff(f) && bestWay(f); }).sort(function (a, b) { return bestWay(a)[0] - bestWay(b)[0] || byCap(a, b); });
+  }
+  /* the planner's own alternate for a role (owner 2026-11-03: "I want to be able to dictate the primary, alt hospitals, if I
+     don't like the axiom plan"): it replaces the computed alternate, which stays in the record beside it */
+  function analystAlt(r, st, ALL) {
+    var d = selOf()["alt." + r.role]; if (!d || !d.id) return;
+    var f = ALL.filter(function (x) { return x.id === d.id; })[0];
+    if (!f) { r.alt_missing = { facility_id: d.id, name: d.name || d.id }; return; }
+    var b = bestWay(f), fit = stageFit(f, st);
+    r.alt_computed = r.alt || null;
+    r.alt = { facility_id: f.id, f: f, way: b[1], time_s: Math.round(b[0]), analyst: { decided_at: d.at || "", reason: d.reason || "", not_documented: fit.byDesig ? [] : st.required.filter(function (k) { return fit.met.indexOf(k) < 0; }) } };
+  }
   function planRoles(s) {
-    var H = ((s.fac && s.fac.H) || []).filter(function (f) { return !isOff(f) && bestWay(f); }).sort(function (a, b) { return bestWay(a)[0] - bestWay(b)[0] || byCap(a, b); });
+    /* the rule chooses from the plan's hospital list only; the planner chooses from every hospital the plan holds, including
+       the ones with no details listed and the ones the planner added, which never feed the rule */
+    var ALL = choosable(s), H = ALL.filter(function (f) { return !f.mine && s.fac.H.indexOf(f) >= 0; });
     var rows = [];
     CATS.forEach(function (c) {
       ["primary", "secondary", "tertiary"].forEach(function (role) {
@@ -1880,12 +1923,12 @@
         if (role === "tertiary") row.specialty = c.specialty;
         if (pick) { var b = bestWay(pick.f); row.choice = { facility_id: pick.f.id, f: pick.f, way: b[1], time_to_required_care: { s: Math.round(b[0]), basis: "estimate" }, met: pick.fit.met, missing: pick.fit.missing, unknown: pick.fit.unknown.concat(pick.fit.crowd), gain: pick.fit.gain };
           if (pick.over) row.near_tie = pick.over; }
-        if (c.id === "cat.major_trauma") analystPick(row, st, H);
+        if (c.id === "cat.major_trauma") analystPick(row, st, ALL);
         rows.push(row);
       });
       var R3 = rows.slice(-3);
       bypassTiming(R3);
-      R3.forEach(function (r) { r.alt = altFor(r, c.stages[r.role], H, R3); if (!r.choice) r.partial = refFor(c.stages[r.role], H); });
+      R3.forEach(function (r) { r.alt = altFor(r, c.stages[r.role], H, R3); if (!r.choice) r.partial = refFor(c.stages[r.role], H); if (c.id === "cat.major_trauma") analystAlt(r, c.stages[r.role], ALL); });
       var st0 = stabStop(c, R3, s); if (st0) rows.push(st0);
     });
     return rows;
@@ -2216,7 +2259,7 @@
       '<td class="n"><code>' + esc(grid(f.lat, f.lon)) + "</code></td>" +
       '<td class="noprint"><div class="mpact">' + (f.osm ? link(f.osm, "OSM").replace("<a ", '<a class="refresh" ') : link(f.src, "Source").replace("<a ", '<a class="refresh" ')) +
       '<button type="button" class="refresh" data-mp-go="' + esc(f.id) + '">Map</button>' + (W.OSAP_ROUTE_SEED ? '<button type="button" class="refresh" data-mp-route="' + esc(f.id) + '">Route</button>' : "") +
-      '<button type="button" class="refresh" data-mp-set="recv" data-mp-id="' + esc(f.id) + '" title="Fill the receiving facility field with this one">Use</button>' +
+      (f.kind === "hospital" ? useAsSel("data-mp-useas", f.id, true) : '<button type="button" class="refresh" data-mp-set="recv" data-mp-id="' + esc(f.id) + '" title="Fill the receiving facility field with this one">Use</button>') +
       (f.kind === "hospital" ? '<button type="button" class="refresh" data-mp-assess="' + esc(f.id) + '" title="Full assessment of this hospital, as printable pages">Assessment</button>' : "") + "</div></td></tr>";
   }
   /* where the facility list came from, and what is missing from it */
@@ -2279,27 +2322,122 @@
       '<p class="obs">Above: the major trauma Primary, Secondary and Tertiary, which carry the routes, map and print. Times are from injury' + (airOn() ? " (road, or air at " + num("rwkn") + " kn)" : " (road; air evacuation is off)") +
       ". Confirm each by phone before relying on it.</p>";
   }
-  /* the planner's choice, one line per role: the computed pick first, then every hospital in the plan by time, each saying
-     whether a credible source documents what that role needs; with a reason, kept for this place */
+  /* the planner's choice (owner 2026-10-29, 2026-11-03: "I want to be able to dictate the primary, alt hospitals, if I don't
+     like the axiom plan"): a Primary, Secondary and Tertiary and an alternate for each, from every hospital the plan holds
+     (with no details listed too), plus any hospital found by name or entered by name and grid. The computed pick stays
+     beside each choice with its evidence. */
+  var USE_ROLES = [["primary", "Primary"], ["secondary", "Secondary"], ["tertiary", "Tertiary"], ["alt.primary", "Alternate Primary"], ["alt.secondary", "Alternate Secondary"], ["alt.tertiary", "Alternate Tertiary"]];
+  function useAsSel(attr, val, recv) {
+    return '<select class="mpuse" ' + attr + '="' + esc(val) + '" title="Make this hospital your own Primary, Secondary, Tertiary or alternate"><option value="">Use as…</option>' +
+      USE_ROLES.map(function (x) { return '<option value="' + x[0] + '">' + x[1] + "</option>"; }).join("") + (recv ? '<option value="recv">Receiving facility field (section 9)</option>' : "") + "</select>";
+  }
+  function optTxt(s, f, st, rn) {
+    var fit = stageFit(f, st), nd = fit.byDesig ? [] : st.required.filter(function (k) { return fit.met.indexOf(k) < 0; });
+    return (facTag(s, f) ? facTag(s, f) + " " : "") + clip(f.name, 60) + " · " + mins(bestWay(f)[0]) + (f.mine ? " · added by you" : "") + " · " + (nd.length ? "not documented: " + andList(capNames(nd)) : "documented for " + rn);
+  }
   function selHtml(s) {
     var R = planRoles(s).filter(function (r) { return r.casualty_category === "cat.major_trauma" && r.role !== "stabilization"; }), sel = selOf(), st0 = CATS.filter(function (c) { return c.id === "cat.major_trauma"; })[0].stages;
-    var H = s.fac.H.filter(function (f) { return !isOff(f) && bestWay(f); }).sort(function (a, b) { return bestWay(a)[0] - bestWay(b)[0]; });
-    if (!H.length) return "";
-    return '<div class="mpsel noprint"><b>Choose your own</b> <span class="obs">The computed pick stays shown on each card with its evidence. Your choice carries the routes, map and print.</span>' + R.map(function (r) {
-      var rn = ROLE_NAME[r.role], c = r.analyst ? r.computed : r.choice, d = sel[r.role] || {}, st = st0[r.role];
-      var opts = '<option value="">Computed: ' + esc(c ? facTag(s, c.f) + " " + c.f.name : "none documented") + "</option>" + H.map(function (f) {
-        var fit = stageFit(f, st), nd = fit.byDesig ? [] : st.required.filter(function (k) { return fit.met.indexOf(k) < 0; });
-        return '<option value="' + esc(f.id) + '"' + (d.id === f.id ? " selected" : "") + ">" + esc(facTag(s, f) + " " + clip(f.name, 60) + " · " + mins(bestWay(f)[0]) + " · " + (nd.length ? "not documented: " + andList(capNames(nd)) : "documented for " + rn)) + "</option>"; }).join("");
-      return '<div class="mpselr"><label>' + esc(rn) + ' <select data-mp-sel="' + r.role + '">' + opts + "</select></label>" +
-        (d.id ? '<label>Reason <input data-mp-selwhy="' + r.role + '" maxlength="200" placeholder="Optional" value="' + esc(d.reason || "") + '"></label>' : "") +
-        (r.analyst_missing ? '<span class="sub mpwarn">Your choice ' + esc(r.analyst_missing.name) + " is not in this plan (turned off or out of reach), so the computed pick is used.</span>" : "") + "</div>"; }).join("") + "</div>";
+    var H = choosable(s);
+    if (!H.length && !(s.fac && s.fac.H.length + (s.fac.U || []).length)) return "";
+    var mine = R.some(function (r) { return r.analyst || (r.alt && r.alt.analyst); });
+    function one(key, label, comp, st, rn, missing) {
+      var d = sel[key] || {};
+      var opts = '<option value="">AXIOM plan: ' + esc(comp ? (facTag(s, comp) ? facTag(s, comp) + " " : "") + comp.name : "none documented") + "</option>" + H.map(function (f) {
+        return '<option value="' + esc(f.id) + '"' + (d.id === f.id ? " selected" : "") + ">" + esc(optTxt(s, f, st, rn)) + "</option>"; }).join("");
+      return '<div class="mpselr' + (d.id ? " mine" : "") + '"><label>' + esc(label) + ' <select data-mp-sel="' + key + '">' + opts + "</select></label>" +
+        (d.id ? '<label>Reason <input data-mp-selwhy="' + key + '" maxlength="200" placeholder="Optional" value="' + esc(d.reason || "") + '"></label><button type="button" class="refresh" data-mp-selclr="' + key + '">Back to the AXIOM plan</button>' : "") +
+        (missing ? '<span class="sub mpwarn">Your choice ' + esc(missing.name) + " is not in this plan (turned off or out of reach), so the AXIOM plan's pick is used.</span>" : "") + "</div>";
+    }
+    return '<div class="mpsel noprint" id="mp-choose"><b>Choose your own hospitals</b> <span class="obs">Don\'t like the AXIOM plan? Pick your own Primary, Secondary, Tertiary and alternates here. Your choice carries the routes, map and print; the AXIOM plan\'s pick stays shown beside it with its evidence.</span>' +
+      (mine ? ' <button type="button" class="refresh" data-mp="selreset">Use the AXIOM plan for all</button>' : "") +
+      R.map(function (r) {
+        var rn = ROLE_NAME[r.role], c = r.analyst ? r.computed : r.choice, st = st0[r.role], ac = r.alt && r.alt.analyst ? r.alt_computed : r.alt;
+        return one(r.role, rn, c && c.f, st, rn, r.analyst_missing) + one("alt." + r.role, "Alternate " + rn, ac && ac.f, st, rn, r.alt_missing);
+      }).join("") +
+      '<div class="mpfind"><label>Not in the list? Find any hospital by name <input type="search" data-mp-find="1" maxlength="80" autocomplete="off" placeholder="e.g. Ananda Mahidol" value="' + esc(s.findQ || "") + '"></label><div id="mp-findres" role="status">' + findHtml(s) + "</div>" +
+      '<details class="mpown"><summary>Or enter a hospital by name and grid</summary><label>Name <input data-mp-own="name" maxlength="90" autocomplete="off"></label><label>Grid (MGRS or lat, lon) <input data-mp-own="grid" maxlength="60" autocomplete="off"></label>' +
+      useAsSel("data-mp-ownas", "1") + '<span class="sub">Added by you: nothing about its care is documented, so the plan says so wherever it is used.</span></details></div></div>';
+  }
+  /* hospitals found by name: the plan's own, OSAP's sourced list and the official records for the country, nearest first */
+  function findList(s, q) {
+    var c = q && q.trim().toLowerCase().normalize("NFKC"); if (!c || c.length < 3 || !s.fac) return [];
+    var out = [], seen = {};
+    function hit(n) { return String(n || "").toLowerCase().normalize("NFKC").replace(/\s+/g, " ").indexOf(c) >= 0 || String(n || "").toLowerCase().replace(/[\s.-]+/g, "").indexOf(c.replace(/[\s.-]+/g, "")) >= 0; }
+    function push(x) { if (x.lat == null || x.lon == null) return; var k = x.key; if (seen[k]) return; seen[k] = 1; x.m = distM(s.o, [x.lat, x.lon]); out.push(x); }
+    s.fac.H.concat(s.fac.U || []).forEach(function (f) {
+      if (hit(f.name) || hit(f.alias)) { push({ key: "id:" + f.id, id: f.id, name: f.name, lat: f.lat, lon: f.lon, from: f.mine ? "added by you" : "in this plan", inPlan: true });
+        if (f.gov) seen["gov:" + f.gov.hcode] = 1; if (f.sofRec) seen["sof:" + (f.sofRec.id || f.sofRec.name)] = 1; }
+    });
+    (s.sofList || []).forEach(function (h) { if (hit(h.name)) push({ key: "sof:" + (h.id || h.name), src: "sof", ref: h.id || h.name, name: h.name, lat: h.lat, lon: h.lon, from: "OSAP's sourced hospital list" }); });
+    if (GOV) GOV.placed.forEach(function (r) { if (r.kind === "hospital" && (hit(r.name_en) || hit(r.name_th))) push({ key: "gov:" + r.hcode, src: "gov", ref: r.hcode, name: r.name_en || r.name_th, lat: r.lat, lon: r.lon, from: "official hospital records" }); });
+    return out.sort(function (a, b) { return (b.inPlan ? 1 : 0) - (a.inPlan ? 1 : 0) || a.m - b.m; }).slice(0, 8);
+  }
+  function findHtml(s) {
+    var q = s.findQ || ""; if (!q.trim()) return "";
+    var L = s.findRes = findList(s, q);
+    if (q.trim().length < 3) return '<p class="obs">Type at least 3 letters.</p>';
+    if (!L.length) return '<p class="obs">No hospital named “' + esc(q) + '” in this plan, OSAP\'s sourced list or the official records' + (GOV ? "" : " (the official records are not read on this device)") + '. Enter it by name and grid below.</p>';
+    return '<ul class="mpfindl">' + L.map(function (x, i) {
+      return "<li><b>" + esc(x.name) + '</b> <span class="sub">' + esc(km(x.m)) + " · " + esc(grid(x.lat, x.lon)) + " · " + esc(x.from) + "</span>" + useAsSel("data-mp-resas", String(i)) + "</li>"; }).join("") + "</ul>";
+  }
+  /* a hospital the planner adds to this plan: kept for this place; built like the plan's own from the record it came from */
+  function addedOf(s) { var v = fieldVals().mtfadd; return Array.isArray(v) ? v.filter(function (x) { return x && x.id && x.lat != null && x.lon != null; }) : []; }
+  function addedFac(s, x, sofList) {
+    var o = s.o, m = distM(o, [x.lat, x.lon]), b = brg(o, [x.lat, x.lon]), f;
+    var h = x.src === "sof" ? (sofList || []).filter(function (y) { return (y.id || y.name) === x.ref; })[0] : null;
+    var r = x.src === "gov" && GOV ? GOV.placed.filter(function (y) { return y.hcode === x.ref; })[0] : null;
+    if (h) f = capability({ id: x.id, kind: "hospital", name: clip(h.name, 90), lat: h.lat, lon: h.lon, m: m, brg: b, osm: "", src: h.src, srcname: h.srcname, sofRec: h, er: "", addr: h.address ? clip(h.address, 160) : "", phone: "", web: "" }, sofList);
+    else if (r) f = capability({ id: x.id, kind: "hospital", name: clip(r.name_en || r.name_th, 90), alias: r.name_en ? clip(r.name_th, 90) : "", lat: r.lat, lon: r.lon, m: m, brg: b, osm: "", gov: r, govLoc: r.coord_basis, er: "", addr: "", phone: "", web: "" }, sofList);
+    else f = capability({ id: x.id, kind: "hospital", name: clip(x.name, 90), lat: x.lat, lon: x.lon, m: m, brg: b, osm: "", src: "", srcname: "entered by the planner", er: "", addr: "", phone: "", web: "", noSof: true }, []);
+    f.mine = true; f.mineFrom = x.src === "own" ? "entered by the planner" : x.from || "";
+    return f;
+  }
+  function addMine(s) {
+    var have = s.fac.H.concat(s.fac.U || []);
+    addedOf(s).forEach(function (x) {
+      if (have.some(function (f) { return f.id === x.id; })) return;
+      /* already in the plan from another source: the plan's own entry is used instead */
+      if (have.some(function (f) { return (x.src === "gov" && f.gov && f.gov.hcode === x.ref) || (x.src === "sof" && f.sofRec && (f.sofRec.id || f.sofRec.name) === x.ref); })) return;
+      var f = addedFac(s, x, s.sofList); s.fac.H.push(f); have.push(f);
+    });
+  }
+  /* the planner picked a hospital for a role: one in the plan is chosen as it is; one from outside is added first and timed */
+  function useAs(role, f0) {
+    var s = ST; if (!s || !s.fac || !role) return;
+    var f = f0.inPlan || f0.kind ? find(f0.id) : null;
+    if (!f) {
+      var x = { id: f0.src === "own" ? "own:" + Date.now().toString(36) : "add:" + f0.src + ":" + f0.ref, src: f0.src, ref: f0.ref || "", name: clip(f0.name, 90), lat: f0.lat, lon: f0.lon, from: f0.from || "", at: new Date().toISOString() };
+      var v = fieldVals(), L = Array.isArray(v.mtfadd) ? v.mtfadd.filter(function (y) { return y && y.id !== x.id; }) : [];
+      v.mtfadd = L.concat([x]).slice(-12); saveVals(v);
+      addMine(s);
+      f = find(x.id) || s.fac.H.filter(function (y) { return (x.src === "gov" && y.gov && y.gov.hcode === x.ref) || (x.src === "sof" && y.sofRec && (y.sofRec.id || y.sofRec.name) === x.ref); })[0];
+      if (!f) return;
+      if (f.s == null && s.leg !== false) {
+        selFor(role, f);
+        return driveTimes(s.ro, [f]).then(null, function () {}).then(function () { if (ST === s) { offChanged(); jumpChoose(); } });
+      }
+    }
+    selFor(role, f); offChanged(); jumpChoose();
+  }
+  function selFor(role, f) {
+    if (role === "recv") { var vals = fieldVals(), g = grid(f.lat, f.lon), t = vals.recv1 && vals.recv1.indexOf(f.name) < 0 && !vals.recv2 ? "recv2" : "recv1"; setField(t, f.name + " (" + g + ")"); return; }
+    var base = role.replace(/^alt\./, ""), row = planRoles(ST).filter(function (r) { return r.casualty_category === "cat.major_trauma" && r.role === base; })[0];
+    var cp = row && (/^alt\./.test(role) ? (row.alt && row.alt.analyst ? row.alt_computed : row.alt) : (row.analyst ? row.computed : row.choice));
+    setSel(role, f.id, null, cp ? { id: cp.f.id, name: cp.f.name } : null);
+  }
+  /* the plan's sheet opened far enough to show the planner's choices, scrolled to them */
+  function jumpChoose() {
+    var el = D.getElementById("medplan"), c = D.getElementById("mp-choose"); if (!el || !c) return;
+    if (SP() && SP().stop && dockOn() && SP().stop(el) === "min") SP().stop(el, "half");
+    var d = c.closest("details.mpsec"); if (d && !d.open) { d.open = true; secSet(d.getAttribute("data-sec"), true); }
+    try { c.scrollIntoView({ block: "start" }); } catch (e) {}
   }
   /* the alternate MTFs for major trauma, one line per role, each with how far it is confirmed */
   function altsHtml(s) {
     var R = planRoles(s).filter(function (r) { return r.casualty_category === "cat.major_trauma" && r.role !== "stabilization"; });
     if (!R.length) return "";
-    return '<p class="mpalts"><b>Alternate MTFs, major trauma</b> (documented by a credible source): ' + R.map(function (r) { var a = r.alt;
-      return '<span class="mpaltl"><span class="mprole r-alt">ALT ' + PK_TXT[ROLE_NAME[r.role]] + "</span>" + (a ? esc(facTag(s, a.f) + " " + a.f.name + ", " + mins(a.time_s) + " by " + a.way) : '<span class="obs">none documented</span>') + "</span>"; }).join("") + "</p>";
+    return '<p class="mpalts"><b>Alternate MTFs, major trauma</b> (documented by a credible source, unless you chose your own): ' + R.map(function (r) { var a = r.alt;
+      return '<span class="mpaltl"><span class="mprole r-alt">ALT ' + PK_TXT[ROLE_NAME[r.role]] + "</span>" + (a ? esc(facTag(s, a.f) + " " + a.f.name + ", " + mins(a.time_s) + " by " + a.way) + (a.analyst ? ' <span class="mpmine">Your choice</span>' + (a.analyst.not_documented.length ? ' <span class="sub mpwarn">Not documented by a credible source for ' + esc(ROLE_NAME[r.role]) + ": " + esc(andList(capNames(a.analyst.not_documented))) + ".</span>" : "") : "") : '<span class="obs">none documented</span>') + "</span>"; }).join("") + "</p>";
   }
   function facRender() {
     var el = D.getElementById("mp-fac"), s = ST; if (!el || !s.fac) return;
@@ -2935,7 +3073,7 @@
     var o = {};
     planRoles(s).forEach(function (r) {
       if (r.casualty_category !== "cat.major_trauma" || !r.alt || o[r.alt.facility_id]) return;
-      o[r.alt.facility_id] = { t: "ALT " + PK_TXT[ROLE_NAME[r.role]], tip: "Alternate " + ROLE_NAME[r.role] + " (documented by a credible source)" };
+      o[r.alt.facility_id] = { t: "ALT " + PK_TXT[ROLE_NAME[r.role]], f: r.alt.f, tip: "Alternate " + ROLE_NAME[r.role] + (r.alt.analyst ? " (your choice)" : " (documented by a credible source)") };
     });
     return o;
   }
@@ -3002,6 +3140,8 @@
         add(r ? "mtf" : "alt", ["mk", [f.lat, f.lon], r ? PK_TXT[r] : a.t, r === "Stabilization" ? "stb" : r ? "pk" : "alt", (r ? r + ": " : a.tip + ": ") + "H" + (i + 1) + " " + f.name + " · " + tierLabel(f), true, f.id]); });
       /* a stabilization stop from the hospitals with no details listed */
       P.forEach(function (p) { if (s.fac.H.indexOf(p.f) < 0) add("mtf", ["mk", [p.f.lat, p.f.lon], PK_TXT[p.role] || "H", p.role === "Stabilization" ? "stb" : "pk", p.role + ": " + facTag(s, p.f) + " " + p.f.name, true]); });
+      /* an alternate the planner chose from the hospitals with no details listed */
+      Object.keys(AM).forEach(function (id) { var a = AM[id]; if (!a.f || s.fac.H.indexOf(a.f) >= 0 || isOff(a.f) || pk(a.f)) return; add("alt", ["mk", [a.f.lat, a.f.lon], a.t, "alt", a.tip + ": " + facTag(s, a.f) + " " + a.f.name, true]); });
     }
     if (s.x) s.x.R.forEach(function (b, i) { add("air", ["mk", [b.lat, b.lon], "M" + (i + 1), "air", b.name + " (air rescue)"]); });
     if (s.x) s.x.D.forEach(function (b, i) { add("dc", ["mk", [b.lat, b.lon], "D" + (i + 1), "dc", b.name + " (decompression chamber)"]); });
@@ -3402,7 +3542,7 @@
   var KEY_CAPS = ["blood.bank", "surg.or_emergency", "ed.24_7", "dx.ct", "cc.icu", "cc.ventilator", "surg.neuro"];
   function planFac(f) {
     var c = {}, n = {}; KEY_CAPS.forEach(function (k) { c[k] = capOk(f, k); n[k] = f.caps && f.caps[k] && f.caps[k].now ? f.caps[k].now.state : "UNKNOWN"; });
-    var r = { id: f.id, name: f.name, name_local: f.alias && f.alias !== f.name ? f.alias : "", aliases: [], lat: f.lat, lon: f.lon, mgrs: grid(f.lat, f.lon), caps: c, caps_now: n, designation: f.trauma ? tierLabel(f) : NK_LVL, equivalent: f.eq && f.eq.level ? { level: ROMAN[f.eq.level], status: "INFERRED", rule: EQ_RULE_ID, basis: "documented capabilities" } : null, source: f.osm || f.src || "" };
+    var r = { id: f.id, name: f.name, name_local: f.alias && f.alias !== f.name ? f.alias : "", aliases: [], lat: f.lat, lon: f.lon, mgrs: grid(f.lat, f.lon), caps: c, caps_now: n, designation: f.trauma ? tierLabel(f) : NK_LVL, equivalent: f.eq && f.eq.level ? { level: ROMAN[f.eq.level], status: "INFERRED", rule: EQ_RULE_ID, basis: "documented capabilities" } : null, source: f.osm || f.src || (f.gov ? "MOPH " + f.gov.hcode : f.mine ? "entered by the planner" : ""), added_by_planner: !!f.mine };
     /* Build Plan v2's Facility object: every capability with who says it exists (V1 to U) and whether it can be used now */
     if (FI()) r.intel = FI().record({ id: f.id, name: f.name, aliases: r.name_local ? [r.name_local] : [], cc: ST ? ST.cc : "", lat: f.lat, lon: f.lon, mgrs: r.mgrs, caps: f.caps, designation: f.official_trauma_designation || null,
       contacts: { phone: f.phone || "", emergency_phone: f.ephone || "", hotline: f.hot || "", web: f.web || "", address: f.addr || "" }, sources: [f.osm, f.sofRec && f.sofRec.src, f.gov && "MOPH " + f.gov.hcode].filter(Boolean) }, checks(), new Date().toISOString());
@@ -3420,7 +3560,10 @@
       categories: CATS.map(function (c) {
         return { id: c.id, label: c.label, rows: R.filter(function (r) { return r.casualty_category === c.id; }).map(function (r) {
           return { role: r.role, state: r.state, stop: !!r.stop, stabilisation_option: !!r.stabilisation_option, way: r.choice ? r.choice.way : "", time_s: r.choice ? r.choice.time_to_required_care.s : null, facility: r.choice ? planFac(r.choice.f) : null,
-            alt: r.alt ? { facility: planFac(r.alt.f), way: r.alt.way, time_s: r.alt.time_s } : null,
+            alt: r.alt ? { facility: planFac(r.alt.f), way: r.alt.way, time_s: r.alt.time_s, decided_by: r.alt.analyst ? "analyst" : "rule",
+              analyst: r.alt.analyst ? { decided_at: r.alt.analyst.decided_at, decided_by: "planner on this device", reason: r.alt.analyst.reason, not_documented: r.alt.analyst.not_documented.slice(), not_documented_names: capNames(r.alt.analyst.not_documented) } : null,
+              computed: r.alt.analyst ? (r.alt_computed ? { facility: planFac(r.alt_computed.f), way: r.alt_computed.way, time_s: r.alt_computed.time_s } : { facility: null }) : null } : null,
+            alt_missing: r.alt_missing || null,
             /* the planner's own choice (analyst decision) and the rule's computed pick it overrode, kept apart */
             decided_by: r.analyst ? "analyst" : "rule",
             analyst: r.analyst ? { facility_id: r.analyst.facility_id, name: r.analyst.name, decided_at: r.analyst.decided_at, decided_by: r.analyst.decided_by, reason: r.analyst.reason, not_documented: r.analyst.not_documented.slice(), not_documented_names: capNames(r.analyst.not_documented),
@@ -3469,9 +3612,18 @@
       '<p class="mpvs mpvs-' + v.status.toLowerCase() + '"><b>' + esc(v.label) + "</b></p>") +
       '<ul class="mpvl">' + v.items.map(function (x) {
         return '<li class="mpv-' + x.level + '"><span class="mpvm">' + VAL_MARK[x.level] + "</span> <b>" + esc(x.label) + "</b>" + (x.detail ? ": " + esc(x.detail) : "") +
-          (x.code === "hospital.sources" ? ' <button type="button" class="refresh noprint" data-mp="retry">Try again</button>' : "") + "</li>";
+          (x.code === "hospital.sources" ? ' <button type="button" class="refresh noprint" data-mp="retry">Try again</button>' : "") + (x.code === "receiving.match" && x.level === "blocking" ? recvFix(p) : "") + "</li>";
       }).join("") + "</ul>" +
       '<p class="obs">Checked by fixed rules (' + esc(v.rule) + '): red stops printing, amber needs a planner or medic to confirm. Approval state: automatic draft.</p>';
+  }
+  /* the receiving facility the planner typed is not the plan's definitive hospital: make it the planner's own choice for that
+     role, or clear the field */
+  function recvFix(p) {
+    var s = ST, rec = (p.receiving && p.receiving.primary || "").toLowerCase(), M = W.OSAP_MEDPLAN_MODEL;
+    var f = s && choosable(s).filter(function (h) { return M && M.names ? M.names(rec, { name: h.name, name_local: h.alias || "" }) : rec.indexOf(h.name.toLowerCase()) >= 0; })[0];
+    var R = s ? planRoles(s).filter(function (r) { return r.casualty_category === "cat.major_trauma" && r.role !== "stabilization" && r.state === "filled"; }) : [], last = R[R.length - 1];
+    return (f && last ? ' <button type="button" class="refresh noprint" data-mp-recvas="' + esc(last.role) + '" data-mp-id="' + esc(f.id) + '">Make ' + esc(f.name) + " your " + esc(ROLE_NAME[last.role]) + "</button>" : "") +
+      ' <button type="button" class="refresh noprint" data-mp="recvclr">Clear the field</button>';
   }
   function valRender() {
     var el = D.getElementById("mp-val"), s = ST; if (!el || !s) return;
@@ -4187,7 +4339,9 @@
     if (e.target.id === "medplan") { close(); return; }
     var qb = e.target.closest && e.target.closest("[data-mp-sec]"); if (qb) { secShow(qb.getAttribute("data-mp-sec"), qb.getAttribute("data-mp-focus")); return; }
     var lb = e.target.closest && e.target.closest("[data-mp-lyr]"); if (lb) { layerClick(lb.getAttribute("data-mp-lyr")); return; }
-    var b = e.target.closest && e.target.closest("[data-mp],[data-mp-go],[data-mp-route],[data-mp-set],[data-mp-assess],[data-mp-offbtn],[data-mp-siteroute],[data-mpa-add],[data-mpa-del],[data-mpa-conf],[data-mp-cat],[data-mp-seatr]"); if (!b) return;
+    var b = e.target.closest && e.target.closest("[data-mp],[data-mp-go],[data-mp-route],[data-mp-set],[data-mp-assess],[data-mp-offbtn],[data-mp-siteroute],[data-mpa-add],[data-mpa-del],[data-mpa-conf],[data-mp-cat],[data-mp-seatr],[data-mp-selclr],[data-mp-recvas]"); if (!b) return;
+    if (b.hasAttribute("data-mp-selclr")) { setSel(b.getAttribute("data-mp-selclr"), ""); offChanged(); jumpChoose(); return; }
+    if (b.hasAttribute("data-mp-recvas")) { var rf = find(b.getAttribute("data-mp-id")); if (rf) useAs(b.getAttribute("data-mp-recvas"), rf); return; }
     if (b.hasAttribute("data-mp-seatr")) { var o = ST && ST.o; close(); W.OSAP_SEATRANSIT.open(o ? { at: o } : {}); return; }
     if (b.hasAttribute("data-mp-cat")) { lsSet(CAT_KEY, b.getAttribute("data-mp-cat")); conopRender(); var cb = D.querySelector('#mp-conop [data-mp-cat="' + b.getAttribute("data-mp-cat") + '"]'); if (cb) cb.focus(); return; }
     if (b.hasAttribute("data-mp-offbtn")) { setOff(b.getAttribute("data-mp-offbtn"), true); offChanged(); var pb = D.querySelector("#mp-pst [data-mp-assess]"); if (pb) pb.focus(); return; }
@@ -4195,6 +4349,9 @@
     if (k === "close") { close(); return; }
     if (k === "dock") { dockSet(!dockOn()); var db = D.querySelector('#medplan [data-mp="dock"]'); if (db) db.focus(); if (ST && ST.o) mapFocus(ST.o[0], ST.o[1]); return; }
     if (k === "retry") { build(); return; }
+    if (k === "choose") { jumpChoose(); var c0 = D.querySelector("#mp-choose select"); if (c0) c0.focus(); return; }
+    if (k === "selreset") { var vr = fieldVals(); vr.mtfsel = {}; saveVals(vr); offChanged(); jumpChoose(); return; }
+    if (k === "recvclr") { setField("recv1", ""); valRender(); return; }
     if (k === "allon") { lsSet(offKey(), []); offChanged(); return; }
     if (k === "pick") { pickStart(); return; }
     if (k === "setpoi") { setPoi(); return; }
@@ -4231,9 +4388,18 @@
   function offChanged() { if (ST && ST.fac) { facRender(); pickRender(); routes(ST); mevRender(); ghRender(); mapShow(); srcRender(); } }
   function onChange(e) {
     var t = e.target;
+    /* "Use as…" on a hospital row, a search result or a hospital entered by name and grid */
+    if (t.hasAttribute && (t.hasAttribute("data-mp-useas") || t.hasAttribute("data-mp-resas") || t.hasAttribute("data-mp-ownas"))) {
+      var ro = t.value; t.value = ""; if (!ro || !ST || !ST.fac) return;
+      if (t.hasAttribute("data-mp-useas")) { var uf = find(t.getAttribute("data-mp-useas")); if (uf) useAs(ro, uf); return; }
+      if (t.hasAttribute("data-mp-resas")) { var rx = (ST.findRes || [])[+t.getAttribute("data-mp-resas")]; if (rx) { ST.findQ = ""; useAs(ro, rx); } return; }
+      var on = D.querySelector('#medplan [data-mp-own="name"]'), og = D.querySelector('#medplan [data-mp-own="grid"]'), gg = og && parseGrid(og.value), nm = on && on.value.trim();
+      if (!nm || !gg) { var ms = D.querySelector("#medplan .mpown .sub"); if (ms) { ms.textContent = !nm ? "Give the hospital's name." : "Give a grid: MGRS or lat, lon."; ms.className = "sub mpwarn"; } return; }
+      useAs(ro, { src: "own", name: nm, lat: gg[0], lon: gg[1], from: "entered by the planner" }); return;
+    }
     if (t.hasAttribute && (t.hasAttribute("data-mp-sel") || t.hasAttribute("data-mp-selwhy"))) {
-      var sr = t.getAttribute("data-mp-sel") || t.getAttribute("data-mp-selwhy"), row = planRoles(ST).filter(function (r) { return r.casualty_category === "cat.major_trauma" && r.role === sr; })[0], cp = row && (row.analyst ? row.computed : row.choice);
-      if (t.hasAttribute("data-mp-sel")) setSel(sr, t.value, null, cp ? { id: cp.f.id, name: cp.f.name } : null); else setSel(sr, (selOf()[sr] || {}).id, t.value);
+      var sr = t.getAttribute("data-mp-sel") || t.getAttribute("data-mp-selwhy");
+      if (t.hasAttribute("data-mp-sel")) { var sf = t.value && find(t.value); if (sf) selFor(sr, sf); else setSel(sr, ""); } else setSel(sr, (selOf()[sr] || {}).id, t.value);
       offChanged(); var sb2 = D.querySelector('#medplan [' + (t.hasAttribute("data-mp-sel") ? "data-mp-sel" : "data-mp-selwhy") + '="' + sr + '"]'); if (sb2) sb2.focus(); return;
     }
     if (t.getAttribute && t.getAttribute("data-mpa")) { AIR_DRAFT[t.getAttribute("data-mpa")] = t.value; AIR_OPEN = true; return; }
@@ -4275,6 +4441,8 @@
   var siteDirty = false;
   function onInput(e) {
     var t = e.target;
+    if (t.hasAttribute && t.hasAttribute("data-mp-find")) { if (!ST) return; ST.findQ = String(t.value || "").slice(0, 80); var fr = D.getElementById("mp-findres"); if (fr) fr.innerHTML = findHtml(ST); return; }
+    if (t.hasAttribute && t.hasAttribute("data-mp-own")) return;
     if (t.getAttribute && t.getAttribute("data-mpa")) { AIR_DRAFT[t.getAttribute("data-mpa")] = String(t.value || "").slice(0, 160); AIR_OPEN = true; return; }
     if (t.getAttribute && t.getAttribute("data-mp-from")) {
       if (useFrom(t.value)) { var s2 = D.getElementById("mp-from"); if (s2) s2.focus(); }

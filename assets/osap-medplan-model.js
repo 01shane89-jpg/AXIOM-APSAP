@@ -165,7 +165,7 @@
       /* alternate MTFs: another hospital that also qualifies on documented care; never a planned stop */
       rows.forEach(function (r) {
         if (!r.alt || !r.alt.facility) return;
-        addFac(alts, r.alt.facility, { for: [c.id], role: r.role, why: "alternate " + r.role + ": also qualifies on documented care", way: r.alt.way, time_s: r.alt.time_s });
+        addFac(alts, r.alt.facility, { for: [c.id], role: r.role, why: r.alt.decided_by === "analyst" ? "alternate " + r.role + ": the planner's choice (analyst decision)" : "alternate " + r.role + ": also qualifies on documented care", way: r.alt.way, time_s: r.alt.time_s, decided_by: r.alt.decided_by || "rule" });
       });
       filled.filter(function (r) { return !r.stop && r.stabilisation_option; }).forEach(function (r) {
         addFac(alts, r.facility, { for: [c.id], role: r.role, why: "bypassed: going direct reaches the needed care sooner; stays the stabilization option", way: r.way, time_s: r.time_s });
@@ -183,6 +183,12 @@
         not_documented: r.analyst.not_documented, not_documented_names: r.analyst.not_documented_names || r.analyst.not_documented, computed: r.computed && r.computed.facility ? { facility_id: r.computed.facility.id, name: r.computed.facility.name, time_s: r.computed.time_s, way: r.computed.way, documented: r.computed.met } : null,
         computed_at_decision: r.analyst.computed_at_decision, replaced: r.analyst.replaced, same_as_computed: r.analyst.same_as_computed });
       else if (r.analyst_missing) mine.push({ casualty_category: c.id, role: r.role, chosen: { facility_id: r.analyst_missing.facility_id, name: r.analyst_missing.name }, decided_by: "planner on this device", in_plan: false });
+      /* the planner's own alternate for the role, beside the computed alternate it replaced */
+      var a = r.alt, aa = a && a.analyst;
+      if (aa && a.facility) mine.push({ casualty_category: c.id, role: "alternate " + r.role, chosen: { facility_id: a.facility.id, name: a.facility.name }, decided_by: aa.decided_by, decided_at: aa.decided_at, reason: aa.reason,
+        not_documented: aa.not_documented, not_documented_names: aa.not_documented_names || aa.not_documented, computed: a.computed && a.computed.facility ? { facility_id: a.computed.facility.id, name: a.computed.facility.name, time_s: a.computed.time_s, way: a.computed.way } : null,
+        same_as_computed: !!(a.computed && a.computed.facility && a.computed.facility.id === a.facility.id) });
+      else if (r.alt_missing) mine.push({ casualty_category: c.id, role: "alternate " + r.role, chosen: { facility_id: r.alt_missing.facility_id, name: r.alt_missing.name }, decided_by: "planner on this device", in_plan: false });
     }); });
     var trauma = profiles.filter(function (p) { return p.id === "cat.major_trauma"; })[0] || profiles[0] || null;
     var def = trauma ? trauma.pathway.filter(function (x) { return x.stage === "definitive"; })[0] : null;
