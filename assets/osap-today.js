@@ -283,7 +283,7 @@
         '<span class="tdtag ' + st[1] + '">' + st[0] + "</span></div>" + '<span class="tdsub tdalsrc">' + esc(g.src) + "</span>" +
         top.map(function (i) {
           var t = esc(i.title) + (isFinite(i.ms) ? ' <span class="tdt">' + esc(when(i.ms)) + "</span>" : "") + (MY() ? MY().newTag(CC, i.ms, 0) : "");
-          return i.id ? '<button type="button" class="tdrow" data-rec="' + esc(i.id) + '">' + t + "</button>"
+          return i.id ? '<button type="button" class="tdrow" data-rec="' + esc(i.id) + '" data-recu="' + esc(i.url || "") + '">' + t + "</button>"
             : i.url ? '<a class="tdrow" href="' + esc(i.url) + '" target="_blank" rel="noopener noreferrer">' + t + " ↗</a>" : '<span class="tdrow">' + t + "</span>";
         }).join("") + (g.n > 2 ? '<span class="tdmore">and ' + (g.n - 2) + " more</span>" : "") + "</div>";
     });
@@ -302,6 +302,12 @@
     if (!u) return null; var R = recs();
     if (BYU.R !== R || BYU.n !== R.length) { var m = new Map(); for (var i = 0; i < R.length; i++) if (R[i].url && !m.has(R[i].url)) m.set(R[i].url, R[i]); BYU = { R: R, n: R.length, m: m }; }
     var r = BYU.m.get(u); return r && r.url === u ? r : null;
+  }
+  /* A record gets a new id when a late file replaces the records it came with, and Today is not drawn again under a finger, so a
+     pressed story can hold an old id: its report page then opened empty (29 Dec 2026). The same report is found by its link. */
+  function liveId(id, u) {
+    if (recs().some(function (r) { return r.id === id; })) return id;
+    var r = recByUrl(u); return r ? r.id : id;
   }
   /* Top stories keep to the selected country. National outlets also carry world news (Bangkok Post's /world/ section, for
      example), so a headline is left out when it comes from a world section or names another country, unless the headline or
@@ -658,8 +664,9 @@
     var Q = window.OSAP_COVERAGEQ, n = c && c.src ? c.src.length : 0; if (!Q || !Q.rows || !n) return "";
     return '<details class="cvsrc tdpgsrc"><summary>Who carried it' + (named() ? "" : ": " + (c.n > n ? n + " of " + c.n : n) + " outlets") + "</summary><ul>" + Q.rows(c) + "</ul></details>";
   }
-  function pageOpen(id, s) {
+  function pageOpen(id, s, u) {
     var T = window.TSAP; if (!T || !T.select) return;
+    id = liveId(id, u);
     if (!page) {
       page = document.createElement("div"); page.id = "td-page"; page.setAttribute("role", "dialog"); page.setAttribute("aria-modal", "true"); page.setAttribute("aria-label", "Report");
       page.innerHTML = '<div class="tdpg"><div class="tdpgbar"><button type="button" class="tdpgback" data-pgback>‹ Back to Today</button></div><div class="tdpgtop"></div><div class="sec" id="td-rp" data-page></div></div>';
@@ -675,14 +682,14 @@
            panel's See on map shows it, exactly as from the map */
         if (t.closest("#td-rp [data-seemap]")) {
           e.preventDefault(); e.stopPropagation();
-          var rid = page.getAttribute("data-rec"), T2 = window.TSAP;
+          var rid = liveId(page.getAttribute("data-rec"), page.getAttribute("data-recu")), T2 = window.TSAP;
           pageClose(true); hide();
           if (T2 && rid) { T2.setView("timeline"); T2.select(rid, undefined); var sb = document.querySelector("#tl-pkg .pkghead [data-seemap]"); if (sb) sb.click(); }
         }
       }, true);
       document.body.appendChild(page);
     }
-    pageBack = document.activeElement; page.setAttribute("data-rec", id);
+    pageBack = document.activeElement; page.setAttribute("data-rec", id); page.setAttribute("data-recu", u || "");
     var top = page.querySelector(".tdpgtop");
     /* a grouped story's headline is the story's; the report below is its first outlet's, under that outlet's own words */
     var rec = (T.records || []).filter(function (r) { return r.id === id; })[0], own = s && rec && String(rec.title || "").trim() !== String(s.title || "").trim();
@@ -702,7 +709,7 @@
       var h = "", pic = window.OSAP_PIC ? window.OSAP_PIC(s.pic || (s.rec && s.rec.thumb) || "") : "", st = STATUS[s.status] || STATUS.event, url = safeUrl(s.url);
       h += '<article class="tdst' + (pic ? " haspic" : " nopic") + (lead ? " tdlead" : "") + '"' + (isFinite(s.nms) ? ' data-new="' + s.nms + '"' : "") + (isFinite(s.ms) ? ' data-ms="' + s.ms + '"' : "") + '>' +
         '<span class="tdpic">' + locHtml(s, lead) + (pic ? '<img src="' + esc(pic) + '" alt="" width="' + (lead ? 640 : 96) + '" height="' + (lead ? 360 : 72) + '" loading="' + (lead ? "eager" : "lazy") + '" decoding="async" fetchpriority="' + (lead ? "high" : "low") + '" referrerpolicy="no-referrer" onerror="this.style.visibility=\'hidden\'">' : "") + "</span>" +
-        '<div class="tdstb">' + (s.rec ? '<button type="button" class="tdsth" data-rec="' + esc(s.rec.id) + '"' + (isFinite(s.ti) ? ' data-tdi="' + s.ti + '"' : "") + '>' + esc(s.title) + "</button>"
+        '<div class="tdstb">' + (s.rec ? '<button type="button" class="tdsth" data-rec="' + esc(s.rec.id) + '" data-recu="' + esc(s.rec.url || "") + '"' + (isFinite(s.ti) ? ' data-tdi="' + s.ti + '"' : "") + '>' + esc(s.title) + "</button>"
           : url ? '<a class="tdsth" href="' + esc(url) + '" target="_blank" rel="noopener noreferrer">' + esc(s.title) + "</a>" : '<span class="tdsth">' + esc(s.title) + "</span>") +
         (s.cov ? covHtml(s.cov) : "") +
         '<span class="tdsub">' + (s.ev && !s.cov && !named() ? "<b>" + s.n + " sources</b>: " : "") + esc(s.src) + (isFinite(s.ms) ? " · " + esc(ago(s.ms) || when(s.ms)) : "") + "</span>" +
@@ -728,7 +735,7 @@
     N.slice(0, 4).forEach(function (x) {
       /* the same headline run by other outlets is one row that names them (assets/osap-work.js alsoOf) */
       var A = W.alsoOf ? W.alsoOf(x.r) : [], also = A.length ? " · also " + A.slice(0, 2).join(", ") + (A.length > 2 ? " +" + (A.length - 2) : "") : "";
-      h += '<button type="button" class="tdrow" data-rec="' + esc(x.r.id) + '">' + esc(x.r.title) + ' <span class="tdt">' + esc(x.r.src ? x.r.src.name : "") + esc(also) + (isFinite(x.ms) ? " · " + esc(ago(x.ms) || when(x.ms)) : "") + "</span></button>";
+      h += '<button type="button" class="tdrow" data-rec="' + esc(x.r.id) + '" data-recu="' + esc(x.r.url || "") + '">' + esc(x.r.title) + ' <span class="tdt">' + esc(x.r.src ? x.r.src.name : "") + esc(also) + (isFinite(x.ms) ? " · " + esc(ago(x.ms) || when(x.ms)) : "") + "</span></button>";
     });
     h += '<div class="tdlinks">' + (N.length ? '<button type="button" class="tdlink" data-go="@new">See all ' + N.length + "</button>" : "") + '<button type="button" class="tdlink" data-go="@mine">My work</button></div></section>';
     return h;
@@ -1044,7 +1051,7 @@
     box.addEventListener("click", function (e) {
       var t = e.target.closest ? e.target : null; if (!t) return;
       var b = t.closest("[data-rec]");
-      if (b) { pageOpen(b.getAttribute("data-rec"), b.hasAttribute("data-tdi") ? TOOLS.S[+b.getAttribute("data-tdi")] : null); return; }
+      if (b) { pageOpen(b.getAttribute("data-rec"), b.hasAttribute("data-tdi") ? TOOLS.S[+b.getAttribute("data-tdi")] : null, b.getAttribute("data-recu")); return; }
       b = t.closest("[data-kdall]"); if (b) { if (window.OSAP_KEYDATES) window.OSAP_KEYDATES.openAll(); return; }
       b = t.closest("[data-loc]"); if (b) { if (window.OSAP_LOC) window.OSAP_LOC.use(); return; }
       b = t.closest("[data-acct]"); if (b) { if (window.OSAP_TIER) window.OSAP_TIER.open(); return; }
