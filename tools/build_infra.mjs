@@ -226,7 +226,7 @@ function fuelClass(src, name, t = {}) {
   return "other";
 }
 /* palm, coconut and other food oils are not fuel */
-const EDIBLE = "palm|coconut|vegetable|olive|edible|cooking|soy|sunflower|rice bran|copra|food|crude palm|cpo";
+const EDIBLE = "palm|coconut|vegetable|olive|edible|cooking|soy|sunflower|rice bran|copra|food|crude palm|cpo|refiner[ií]a de aceite";
 const DEAD = /^(disused|abandoned|demolished|razed|removed|destroyed|was|proposed|construction)[:_]/;
 /* OpenStreetMap is read through Postpass (Geofabrik's keyless SQL API over a live OpenStreetMap database; public Overpass servers
    time out or refuse GitHub's runners on whole-world tag searches). The world is read in tiles (30 degrees of longitude by three
@@ -255,10 +255,12 @@ async function osm() {
   const W = { af: `tags->>'aeroway' IN ('aerodrome','heliport')`, port: `(tags->>'landuse' = 'port' OR tags->>'industrial' = 'port' OR (tags->>'amenity' = 'ferry_terminal' AND tags ? 'name'))`,
     dam: `tags->>'waterway' = 'dam' AND tags ? 'name'`, plant: `tags->>'power' = 'plant'`,
     /* few refineries carry industrial=refinery: also works that make oil, gas or fuel, storage that holds them, and sites named so */
-    fuelsite: `(tags->>'industrial' IN ('refinery','oil','gas','fuel','fuel_depot','oil_storage','lng','petroleum_terminal','oil_terminal','gas_terminal')` +
+    /* land tagged only "oil" or "gas", with no name, operator or product, is left out: that is a well pad (79,000 in the western United States alone) */
+    fuelsite: `(tags->>'industrial' IN ('refinery','fuel','fuel_depot','oil_storage','lng','petroleum_terminal','oil_terminal','gas_terminal')` +
+      ` OR (tags->>'industrial' IN ('oil','gas') AND coalesce(tags->>'name', tags->>'name:en', tags->>'operator', tags->>'product', tags->>'content', '') <> '')` +
       ` OR (tags->>'man_made' = 'works' AND tags->>'product' ~* '(oil|petrol|diesel|fuel|gasoline|kerosene|lng|lpg|natural gas|bitumen)' AND tags->>'product' !~* '${EDIBLE}')` +
       ` OR (tags->>'industrial' IN ('storage','depot','terminal') AND coalesce(tags->>'product', tags->>'content', '') ~* '(oil|petrol|diesel|fuel|gasoline|lng|lpg|gas)')` +
-      ` OR ((tags->>'landuse' = 'industrial' OR tags ? 'industrial' OR tags->>'man_made' = 'works') AND coalesce(tags->>'name:en', tags->>'name', '') ~* '(oil refinery|petroleum refinery|refinery|refineries|refiner[ií]a|lng terminal|oil terminal|fuel terminal|oil depot|fuel depot|petroleum depot|tank farm)'` +
+      ` OR ((tags->>'landuse' = 'industrial' OR tags ? 'industrial' OR tags->>'man_made' = 'works') AND NOT tags ? 'power' AND coalesce(tags->>'name:en', tags->>'name', '') ~* '(oil refinery|petroleum refinery|refinery|refineries|refiner[ií]a|lng terminal|oil terminal|fuel terminal|oil depot|fuel depot|petroleum depot|tank farm)'` +
       ` AND coalesce(tags->>'name:en', tags->>'name', '') !~* '(sugar|salt|az[uú]car|${EDIBLE})'))`,
     pipe: `tags->>'man_made' = 'pipeline' AND tags->>'substance' IN ('gas','oil','fuel','natural_gas','petroleum','crude_oil','lng','lpg','hydrocarbons','diesel','kerosene','gasoline')`,
     /* main-line railways: no sidings, yards or spurs (service=*), no industrial, tourist or test track */
