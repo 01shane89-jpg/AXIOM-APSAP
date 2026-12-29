@@ -606,8 +606,8 @@
     return '<span class="tdacts" role="group" aria-label="Tools for this story">' +
       b("deep", "Go deeper", "The story in layers: what happened, why, what officials say, who is affected, what happens next, Check it, and every outlet's headline.") +
       (window.OSAP_TRAILMAP ? b("map", "Claim trail", "Play this story's reporting trail on the map: each outlet lights up when it published, where it is based. Claims, never a verdict.") : "") +
-      (window.OSAP_TRAIL ? b("share", "Share this trail", "A phone-sized picture of the reporting trail: the earliest report OSAP holds, who repeated it, headlines that deny or dispute it, and the sources.") : "") +
-      (ld ? b("ledger", "Claim ledger", "This story followed for up to 30 days: who repeated it, the official line, denials and figures that changed. Claims, never a verdict.") : "") + fl +
+      (window.OSAP_TRAIL ? b("share", "Share this trail", "A phone-sized picture of the reporting trail: the earliest report OSAP holds, who else carried it, headlines that deny or dispute it, and the sources.") : "") +
+      (ld ? b("ledger", "Claim ledger", "This story followed for up to 30 days: who else carried it, the official line, denials and figures that changed. Claims, never a verdict.") : "") + fl +
       "</span>";
   }
   /* why a story has no tools: one outlet so far, or (several outlets) it is not among the most-carried stories Go deeper follows

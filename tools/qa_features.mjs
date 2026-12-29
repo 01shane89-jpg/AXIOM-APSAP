@@ -215,7 +215,7 @@ export const QA_FEATURES = {
    "name": "Claim ledger and source traceability",
    "tier": "full",
    "where": "Report details > Source traceability",
-   "check": "Disputed stories show who said what first, who repeated it, and follow-ups; no true/false ruling."
+   "check": "Disputed stories show who said what first, who else carried it, and follow-ups; no true/false ruling."
   },
   {
    "id": "news-trail",
@@ -263,7 +263,7 @@ export const QA_FEATURES = {
    "name": "Share this trail (story trail picture)",
    "tier": "mid",
    "where": "Go deeper > Share this trail",
-   "check": "Phone-sized picture shows the earliest report OSAP holds, repeats, denials and sources; it saves and shares."
+   "check": "Phone-sized picture shows the earliest report OSAP holds, who else carried it, denials and sources; it saves and shares."
   },
   {
    "id": "news-replevel",

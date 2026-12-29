@@ -2,7 +2,7 @@
    stop at 72 hours, so a disputed figure or allegation drops out just as the denials, corrections and revised tolls arrive).
    One disputed story followed for up to 30 days, from data/live/ledger/<cc>.js (window.OSAP_LEDGER, tools/claim_ledger.mjs with
    tools/ledger_lib.mjs, rules ledger-v1), in time order:
-     the first report OSAP holds, day by day, who repeated it (each outlet's first headline), the official line (officials' own
+     the first report OSAP holds, day by day, who else carried it (each outlet's first headline), the official line (officials' own
      words: claims), headlines that deny or dispute it (Share this trail's fixed word match), figures that differ and how they
      moved, and the strike reports on a conflict tab it carries, with their sensor picture and Check it from space.
    Opened from Go deeper ("Claim ledger", next to Share this trail and Play on the map) and from Story coverage on Today ("Claim
