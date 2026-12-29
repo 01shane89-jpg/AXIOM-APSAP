@@ -7740,7 +7740,9 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
         return "<tr><td>" + esc(x.start.replace("T", " ")) + '</td><td class="n">' + (x.minutes != null ? x.minutes + " min" : "–") + "</td><td>" + esc([x.source, x.region].filter(Boolean).join(" · ")) + "</td></tr>"; }).join("") + "</table>" : "")
       : whyEmpty(I, { what: "internet outage signal for " + C.name + (I && I.from ? " since " + fmtD(I.from) : ""), topic: "Internet outages", by: "IODA", file: "data/live/outages.js" })) +
       '<p class="note" style="margin-top:6px">Automated detection from routing, active probing and traffic telescopes. A drop can be a power cut, a cable fault or a shutdown; IODA does not say which. <a href="https://ioda.inetintel.cc.gatech.edu/country/' + esc((CC === "oki" ? "JP" : CC.toUpperCase())) + '" target="_blank" rel="noopener noreferrer">IODA dashboard</a>.</p></div>';
-    railO.innerHTML = SEC_BANNER + ih;
+    /* the attacks themselves, each with its documents and what it shares with others (assets/osap-cyber.js) */
+    railO.innerHTML = SEC_BANNER + (window.OSAP_CYBERQ ? '<div id="cyb"></div>' : "") + ih;
+    if (window.OSAP_CYBERQ) window.OSAP_CYBERQ.fill(document.getElementById("cyb"), CC, C.name);
   }
   function showMaritime() {
     sofLayer.clearLayers(); sofM = {};
@@ -8382,7 +8384,7 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
     });
     h1.textContent = l.title || l.name;
     srcline.textContent = (l.sof && { presence: "Public reporting · AidData · U.S. Consolidated Screening List · Wikidata · DoD 1260H list (Federal Register); reported, not verified",
-      rupresence: "Public reporting · U.S. Consolidated Screening List · Wikidata · GeoNames; reported, not verified", irpresence: "Public reporting · U.S. Consolidated Screening List · Wikidata · GeoNames; reported, not verified", crisis: "U.S. Department of State · OurAirports · UN/LOCODE · public sources", partners: "Organizers' announcements and public reporting", hazards: "JMA · JTWC · GDACS · USGS · Open-Meteo · national weather agencies", news: "National outlets' RSS feeds", social: "Bluesky · Telegram · Mastodon · YouTube (official and established accounts)", security: "UCDP candidate events", maritime: "NGA · NAVAREA coordinators · ASAM · UKMTO · IMB · ReCAAP · MARAD", cyber: "IODA (Georgia Tech)", sanctions: "U.S. Treasury OFAC SDN list", opendata: "NASA · NOAA · EMSC · WHO · World Bank · IMF · UN · UK · Canada · Germany · Australia · OONI · abuse.ch · Wikidata and more", et: "News outlets · U.S. War Department · AARO · The Black Vault · notable past cases; reported claims, not verified", route: "OpenStreetMap routing (FOSSGIS) · Open-Meteo elevation and forecast · worked out in this browser; a planning aid", comms: "OpenStreetMap masts and towers · Speedtest by Ookla open data · AWS Terrain Tiles · IODA; coverage and link figures are estimates, not a promise of signal; your plans stay on this device" }[v]) ||
+      rupresence: "Public reporting · U.S. Consolidated Screening List · Wikidata · GeoNames; reported, not verified", irpresence: "Public reporting · U.S. Consolidated Screening List · Wikidata · GeoNames; reported, not verified", crisis: "U.S. Department of State · OurAirports · UN/LOCODE · public sources", partners: "Organizers' announcements and public reporting", hazards: "JMA · JTWC · GDACS · USGS · Open-Meteo · national weather agencies", news: "National outlets' RSS feeds", social: "Bluesky · Telegram · Mastodon · YouTube (official and established accounts)", security: "UCDP candidate events", maritime: "NGA · NAVAREA coordinators · ASAM · UKMTO · IMB · ReCAAP · MARAD", cyber: "IODA (Georgia Tech) · company notices, breach registers, official advisories, security researchers and press; grouped by rules, not verified", sanctions: "U.S. Treasury OFAC SDN list", opendata: "NASA · NOAA · EMSC · WHO · World Bank · IMF · UN · UK · Canada · Germany · Australia · OONI · abuse.ch · Wikidata and more", et: "News outlets · U.S. War Department · AARO · The Black Vault · notable past cases; reported claims, not verified", route: "OpenStreetMap routing (FOSSGIS) · Open-Meteo elevation and forecast · worked out in this browser; a planning aid", comms: "OpenStreetMap masts and towers · Speedtest by Ookla open data · AWS Terrain Tiles · IODA; coverage and link figures are estimates, not a promise of signal; your plans stay on this device" }[v]) ||
       ((TH || v === "timeline" || v === "alerts") && SRCLINE[v]) || (TD[v] && TD[v].srcline) || "Not collected yet";
     railF.hidden = !(v === "flood" && TH);
     railB.hidden = !(v === "border" && TH);
@@ -11520,6 +11522,8 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
 <script src="assets/osap-trailmap.js"></script>
 <script src="assets/osap-gap.js"></script>
 <script src="assets/osap-ledger.js"></script>
+<!-- Cyber attack trail: attack records, their documents and what they share (assets/osap-cyber.js) -->
+<script src="assets/osap-cyber.js"></script>
 <!-- Follow the trail on every report, and every source document in one place (assets/osap-followtrail.js) -->
 <script src="assets/osap-followtrail.js"></script>
 <script src="assets/osap-outletfacts.js"></script>
