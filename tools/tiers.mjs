@@ -56,6 +56,8 @@ export const TIER_SEALED = [
   // the daily country summaries (owner 23 Dec 2026, CEO brief: finish sealing, these first). Their index, data/live/daily.js,
   // holds only counts and methods and stays plain: jobs, health and the team pages read it
   /^data\/live\/daily\//,
+  // the cyber attack records (tools/refresh_cyber.mjs, 29 Dec 2026). Their index, data/live/cyber.js, holds only counts
+  /^data\/live\/cyber\//,
 ];
 
 // Paid folders published sealed on a branch of their own (tools/paid_branch.mjs), because they change too often to be kept sealed on
