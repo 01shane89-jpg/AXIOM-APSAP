@@ -31,7 +31,7 @@ export const QA_FEATURES = {
    "name": "Plans sheet (Free, Mid, Full) and prices",
    "tier": "free",
    "where": "Settings > Plan and sign-in, or tap any lock",
-   "check": "Prices match the website; no trial wording; a locked tool opens this sheet naming the plan it needs."
+   "check": "Prices match the website; a Free account that has not had it sees the 14-day free trial of Full at the top (no card), an account on the trial sees its end date and can still buy; a locked tool opens this sheet naming the plan it needs."
   },
   {
    "id": "acct-buy",

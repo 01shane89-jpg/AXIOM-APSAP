@@ -788,7 +788,7 @@
     if (!box.querySelector("#td-body")) {
       /* News first, the way news front pages are laid out (owner 2026-12-19, option A of the Today layout study): the search,
          then Top stories with Warnings beside them (#td-body), then the daily summary, then OSAP's own finds, and the tools last (two a row on a wide screen) */
-      box.innerHTML = '<div class="tdwrap"><div id="td-head"></div><section id="td-news" class="tdcard tdq" aria-label="Search the news"></section>' +
+      box.innerHTML = '<div class="tdwrap"><div id="td-head"></div><section id="td-trial" class="tdtrial" aria-label="Free trial" hidden></section><section id="td-news" class="tdcard tdq" aria-label="Search the news"></section>' +
         '<div id="td-body"></div>' +
         '<section id="td-daily" class="tdcard" aria-label="Daily summary" hidden></section><section id="td-asia" class="tdcard" aria-label="Asia security" hidden></section>' +
         '<h2 class="tdband">OSAP finds</h2><div class="tdfinds"><section id="td-quiet" class="tdcard" aria-label="Nobody\'s reporting this" hidden></section><section id="td-spike" class="tdcard" aria-label="Reporting level" hidden></section><section id="td-since" class="tdcard" aria-label="Since when?" hidden></section><section id="td-attn" class="tdcard" aria-label="What the news is missing" hidden></section><section id="td-cover" class="tdcard" aria-label="Story coverage" hidden></section></div>' +
@@ -832,6 +832,7 @@
     /* nor between a press on the header and its release: the button pressed would be gone, and the tap lost with it */
     var pressing = Date.now() - headPress < 2000;
     if (head.getAttribute("data-h") !== hh) { if (cpOpen || pressing) setTimeout(renderSoon, cpOpen ? 1000 : 300); else { head.innerHTML = hh; head.setAttribute("data-h", hh); } }
+    trialRow();
     /* type to find a country, like the map's header (assets/osap-cpick.js; owner 2026-12-18): the drop-down stays the source of
        truth and its "change" below still opens the pick */
     if (window.OSAP_CPICK && window.OSAP_CPICK.today) window.OSAP_CPICK.today();
@@ -851,6 +852,14 @@
       '<a href="privacy.html" target="_blank" rel="noopener noreferrer">Privacy</a> · <a href="refunds.html" target="_blank" rel="noopener noreferrer">Refunds</a> · ' +
       '<a href="mailto:support@axiom-intelligence-systems.com">support@axiom-intelligence-systems.com</a></p></footer>';
     box.scrollTop = y;
+  }
+  /* the 14-day free trial (assets/osap-tier.js trialNote): one line under the header, the offer or that it ends soon. Closed, it stays
+     closed; nothing shows for anyone else. Drawn only when its words change, so a tap on it is never lost to a redraw. */
+  function trialRow() {
+    var el = box.querySelector("#td-trial"), T = window.OSAP_TIER, n = T && T.trialNote ? T.trialNote() : null;
+    var h = n ? "<p><b>" + esc(n.title) + "</b> <span>" + esc(n.text) + '</span></p><button type="button" class="tdtrgo" data-acct>' + esc(n.button) + '</button><button type="button" class="tdtrx" data-tdtrx aria-label="Close this note">&times;</button>' : "";
+    if (el.getAttribute("data-h") !== h) { el.innerHTML = h; el.setAttribute("data-h", h); }
+    el.hidden = !n;
   }
   var rs = 0;
   /* when a press on Today's header began, 0 once it is released (a release never seen counts for two seconds at most) */
@@ -941,6 +950,9 @@
     ".tdgomap{font:inherit;font-size:17px;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:8px 20px;border:2px solid #0b57d0;border-radius:24px;background:#0b57d0;color:#fff;box-shadow:0 2px 10px rgba(11,87,208,.35);white-space:nowrap}" +
     ".tdmine{font:inherit;font-size:15px;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:44px;padding:6px 14px;border:2px solid #0b57d0;border-radius:24px;background:var(--surface,#fff);color:var(--ink);white-space:nowrap}.tdmine svg{flex:none}" +
     ".tdminen{min-width:22px;box-sizing:border-box;padding:0 6px;border-radius:11px;background:#b3141a;color:#fff;font-size:12.5px;line-height:22px;text-align:center}" +
+    ".tdtrial{display:flex;align-items:center;gap:8px 12px;margin:0 0 12px;padding:6px 6px 6px 14px;border:1px solid var(--line);border-left:4px solid #2b8a3e;border-radius:6px;background:var(--surface);color:var(--ink);font-size:14.5px}.tdtrial[hidden]{display:none}.tdtrial p{margin:0;flex:1;min-width:0;line-height:1.4}" +
+    ".tdtrgo{font:inherit;font-weight:700;cursor:pointer;min-height:44px;padding:6px 16px;border-radius:6px;border:1px solid #2b8a3e;background:#2b8a3e;color:#fff;flex:none}.tdtrx{font:inherit;font-size:24px;line-height:1;cursor:pointer;min-width:44px;min-height:44px;border:0;background:none;color:var(--ink);flex:none}" +
+    "@media (max-width:600px){.tdtrial{flex-wrap:wrap;position:relative;padding:10px 12px}.tdtrial p{flex:1 1 100%;padding-right:36px}.tdtrial p b{display:block}.tdtrgo{flex:1}.tdtrx{position:absolute;right:0;top:0}}" +
     ".tdwrap{padding-bottom:calc(84px + env(safe-area-inset-bottom))}" +
     "#td-gofloat{position:fixed;z-index:5001;left:50%;transform:translateX(-50%);bottom:calc(16px + env(safe-area-inset-bottom));box-shadow:0 4px 18px rgba(0,0,0,.35)}#td-gofloat[hidden]{display:none}" +
     ".tdgomap:hover{background:#0842a0;border-color:#0842a0}.tdgomap:focus-visible{outline:3px solid #0b57d0;outline-offset:3px}.tdgomap svg{flex:none}.tdgoar{font-size:19px;line-height:1}" +
@@ -1032,6 +1044,7 @@
       b = t.closest("[data-kdall]"); if (b) { if (window.OSAP_KEYDATES) window.OSAP_KEYDATES.openAll(); return; }
       b = t.closest("[data-loc]"); if (b) { if (window.OSAP_LOC) window.OSAP_LOC.use(); return; }
       b = t.closest("[data-acct]"); if (b) { if (window.OSAP_TIER) window.OSAP_TIER.open(); return; }
+      b = t.closest("[data-tdtrx]"); if (b) { window.OSAP_TIER.trialNoteClose(); trialRow(); return; }
       b = t.closest("[data-tdalerts]"); if (b) { if (window.OSAP_WATCH && (!window.OSAP_TIER || !window.OSAP_TIER.tool || window.OSAP_TIER.tool("watch"))) window.OSAP_WATCH.open(); return; }
       b = t.closest("[data-tdset]"); if (b) { e.stopPropagation(); if (window.OSAP_TIDY) window.OSAP_TIDY.settings(b); return; }
       b = t.closest("[data-tdrefresh]"); if (b) { b.disabled = true; b.textContent = "Refreshing…"; window.OSAP_REFRESH(); return; }
