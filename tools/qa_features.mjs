@@ -250,6 +250,14 @@ export const QA_FEATURES = {
    "check": "Layers open (what happened, why, officials, who is affected, next); outlets and links match; a connection opens its story with a trail back."
   },
   {
+   "id": "news-lineage",
+   "area": "News and reports",
+   "name": "Who reported it, who repeated it",
+   "tier": "mid",
+   "where": "Go deeper > All reports (or See who repeats whom at the top); a claim ledger; Follow the trail on a report",
+   "check": "Each marked report's headline really gives that outlet as its source or runs the same wording; the link goes to the other report; no report is called original; no true/false ruling."
+  },
+  {
    "id": "news-sharetrail",
    "area": "News and reports",
    "name": "Share this trail (story trail picture)",

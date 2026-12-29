@@ -186,12 +186,14 @@
 
   /* who owns and pays for the outlet (assets/osap-outletfacts.js, its Wikidata record), when that file is in */
   function about(link) { var Q = W.OSAP_OUTLETFACTSQ; return Q && Q.of(link) ? Q.html(link) : ""; }
-  function rowLine(r, lead) {
+  /* who gives another outlet as its source, who shares another's wording (assets/osap-lineage.js), when that file is in */
+  function lin(fn, t, x) { var Q = W.OSAP_LINEAGE; return Q ? Q[fn](t, "thread", x) : ""; }
+  function rowLine(r, lead, mk) {
     /* [outlet, kind, home, outlet's country, date, link, headline, machine translated, country inferred] */
     var u = safeUrl(r[5]), place = r[3] ? cName(r[3]) + (r[8] ? " (placed by where its stories are filed)" : "") : "country not known";
     return "<li>" + (u ? '<a href="' + esc(u) + '" target="_blank" rel="noopener noreferrer"><b>' + esc(r[0]) + "</b></a>" : "<b>" + esc(r[0]) + "</b>") +
       ' <span class="tho" style="display:inline">· ' + esc(KIND[r[1]] || "") + (r[1] === "state" ? " (a claim)" : "") + " · based in " + esc(place) + " · " + esc(when(r[4])) + "</span>" +
-      (r[6] && r[6] !== lead ? '<span class="tho">' + esc(txt(r[6])) + (r[7] ? " (machine translated)" : "") + "</span>" : r[7] ? '<span class="tho">Same headline as above (machine translated)</span>' : "") + about(r[5]) + "</li>";
+      (r[6] && r[6] !== lead ? '<span class="tho">' + esc(txt(r[6])) + (r[7] ? " (machine translated)" : "") + "</span>" : r[7] ? '<span class="tho">Same headline as above (machine translated)</span>' : "") + (mk ? '<span class="tho">' + mk + "</span>" : "") + about(r[5]) + "</li>";
   }
   function storyLine(t, s, key) {
     var ix = s[0], n = s[1], lead = t.rows[ix[0]], u = safeUrl(lead[5]), hl = txt(lead[6]);
@@ -200,7 +202,7 @@
       (key === "said" ? '<span class="thclaim" title="What an official or agency says: their claim, not established fact">Claim</span>' : state ? '<span class="thclaim" title="At least one of these reports is by state media: that government\'s line">Incl. state media</span>' : "") +
       '<span class="tho">' + esc(n > 1 ? srcSay([lead[0]].concat(ix.map(function (i) { return t.rows[i][0]; })), lead[0] + " and " + plural(n - 1, "other outlet")) : lead[0]) + " · " + esc(when(lead[4])) + "</span>" +
       (fewWords(t, lead) ? OFFW : "") +
-      '<details class="threp"><summary>' + (ix.length > 1 ? "All " + ix.length + " reports" : "Source") + "</summary><ul>" + ix.map(function (i) { return rowLine(t.rows[i], lead[6]); }).join("") + "</ul></details></li>";
+      '<details class="threp"><summary>' + (ix.length > 1 ? "All " + ix.length + " reports" : "Source") + "</summary><ul>" + ix.map(function (i) { return rowLine(t.rows[i], lead[6], lin("mark", t, i)); }).join("") + "</ul></details></li>";
   }
   function partsHtml(t) {
     var by = {}; (t.parts || []).forEach(function (p) { by[p[0]] = p[1]; });
@@ -244,9 +246,9 @@
       (cur[2] > (cur[3] || []).length ? '<p class="tho">Showing ' + (cur[3] || []).length + " of " + cur[2] + ". Other stories first, then this event as reported elsewhere.</p>" : "");
   }
   function allHtml(t) {
-    return '<p class="thnote">Every report in this story, oldest first: each outlet\'s own headline and link, who owns it and where it is based.' + (t.r > t.rows.length ? " " + t.rows.length + " of " + t.r + " are listed: the first and the newest." : "") + '</p><ul class="ths" style="padding:0">' +
-      t.rows.map(function (r) { var u = safeUrl(r[5]); return "<li>" + (u ? '<a class="tht" href="' + esc(u) + '" target="_blank" rel="noopener noreferrer">' + esc(txt(r[6])) + "</a>" : esc(txt(r[6]))) +
-        '<span class="tho">' + esc(r[0]) + " · " + esc(KIND[r[1]] || "") + (r[1] === "state" ? " (a claim)" : "") + " · based in " + esc(r[3] ? cName(r[3]) : "country not known") + " · " + esc(when(r[4])) + (r[7] ? " · machine translated" : "") + "</span>" + about(r[5]) + "</li>"; }).join("") + "</ul>";
+    return '<p class="thnote">Every report in this story, oldest first: each outlet\'s own headline and link, who owns it and where it is based.' + (t.r > t.rows.length ? " " + t.rows.length + " of " + t.r + " are listed: the first and the newest." : "") + "</p>" + lin("section", t, function (h, n, note, inner) { return '<section class="thck"><h3>' + esc(h) + "</h3>" + inner + '<p class="tho">' + note + "</p></section>"; }) + '<ul class="ths" style="padding:0">' +
+      t.rows.map(function (r, i) { var mk = lin("mark", t, i), u = safeUrl(r[5]); return "<li>" + (u ? '<a class="tht" href="' + esc(u) + '" target="_blank" rel="noopener noreferrer">' + esc(txt(r[6])) + "</a>" : esc(txt(r[6]))) +
+        '<span class="tho">' + esc(r[0]) + " · " + esc(KIND[r[1]] || "") + (r[1] === "state" ? " (a claim)" : "") + " · based in " + esc(r[3] ? cName(r[3]) : "country not known") + " · " + esc(when(r[4])) + (r[7] ? " · machine translated" : "") + "</span>" + (mk ? '<span class="tho">' + mk + "</span>" : "") + about(r[5]) + "</li>"; }).join("") + "</ul>";
   }
   function checkHtml(t, cc) {
     var k = t.k || {}, o = t.o || {}, n = t.n || 0, H = "";
@@ -319,6 +321,8 @@
         '<p class="thm"><b>' + esc(srcSay(t.rows.map(function (r) { return r[0]; }), plural(t.n, "outlet"), t.r > t.rows.length)) + "</b>" + (named() ? "" : ", " + plural(t.r, "report")) + " · " + esc(cName(top.cc)) + " · " + esc(when(t.d0)) + " to " + esc(when(t.d)) + "</p>" +
         (named() ? "" : '<p class="thm">' + [k.state ? k.state + " state media" : "", k.public ? k.public + " public" : "", k.other ? k.other + " private or independent" : ""].filter(Boolean).join(", ") +
           " · " + [o.dom ? o.dom + " based in " + esc(cName(top.cc)) : "", o.out ? o.out + " elsewhere" : ""].filter(Boolean).join(", ") + "</p>") +
+        // who repeated whom, in one line; the list is at the top of All reports (assets/osap-lineage.js)
+        (t.lin && ((t.lin.k || [])[0] || (t.lin.k || [])[1]) && W.OSAP_LINEAGE && tab !== "all" ? '<p class="thm">' + esc(lin("line", t)) + ' <button type="button" class="thgo" data-thtab="all" style="font:inherit;background:none;border:0;padding:0;min-height:28px;color:var(--accent,#1f5f99);text-decoration:underline;cursor:pointer">See who repeats whom</button></p>' : "") +
         // Share this trail (assets/osap-trail.js): the first report, repeats, denials and sources as one vertical picture
         (W.OSAP_TRAIL ? '<button type="button" class="thshare" data-thshare title="A phone-sized picture of this story\'s reporting trail: the earliest report OSAP holds, who repeated it, headlines that deny or dispute it, and the sources. Claims, never a verdict.">Share this trail</button>' : "") +
         // Play on the map (assets/osap-trailmap.js): the same trail played over time, outlets lighting up where they are based

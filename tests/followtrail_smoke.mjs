@@ -14,10 +14,12 @@ const OUT = process.env.OUT || "", root = process.cwd();
 let fails = 0; function ok(c, m) { console.log((c ? "PASS " : "FAIL ") + m); if (!c) fails++; }
 const LID = "ldg-0123456789ab", TID = "9e7493c08f0c", U = (i) => "https://news.example.com/" + i, DAY = new Date().toISOString().slice(0, 10), DOCU = "https://records.example.gov/doc.pdf";
 const HEADS = ["Nvidia cuts ties with Megaspeed after chip diversion claims", "Megaspeed helped move Nvidia chips to China, panel hears"];
+/* who repeated whom (assets/osap-lineage.js): the second report gives Outlet 0 as its source, in the story and in the ledger */
+const LIN = { rules: "lineage-v1", o: 2, k: [1, 0], a: [[1, "n", "Outlet 0", 0, "", ""]] };
 const LEDGER = { schema: "osap-ledger/1", rules: "ledger-v1", asof: DAY + " 10:00Z", method: "fixture", cc: "us", days: 30, ledgers: [{ id: LID, t: HEADS[0], u: U(0), w: ["megaspe", "nvidia"], born: DAY + " 00:00Z", thread: TID, d0: DAY + "T01:18", d: DAY + "T03:13",
-  n: 2, r: 2, k: { state: 0, public: 0, other: 2 }, countries: 1, nd: 0, no: 1, dn: 1, days: [[DAY, 2, 2, 1, 0]], rows: [0, 1, 7].map((i) => ["Outlet " + i, "other", "us", DAY + "T01:18", U(i), HEADS[i] || "Older headline kept by the ledger", 0, "f"]), figs: [], sensor: [], fp: "0".repeat(64) }] };
+  n: 2, r: 2, k: { state: 0, public: 0, other: 2 }, countries: 1, nd: 0, no: 1, dn: 1, days: [[DAY, 2, 2, 1, 0]], rows: [0, 1, 7].map((i) => ["Outlet " + i, "other", "us", DAY + "T01:18", U(i), HEADS[i] || "Older headline kept by the ledger", 0, "f"]), figs: [], sensor: [], lin: LIN, fp: "0".repeat(64) }] };
 const THREADS = { schema: "osap-threads/1", asof: DAY + " 10:00Z", method: "fixture", cc: "us", hours: 72, threads: [{ id: TID, t: HEADS[0], u: U(0), s: "Outlet 0", d0: DAY + "T01:18", d: DAY + "T03:13", n: 2, r: 2, k: { state: 0, public: 0, other: 2 }, o: { dom: 2, out: 0, unk: 0 }, w: ["megaspe"], fp: "0".repeat(64),
-  rows: HEADS.map((h, i) => ["Outlet " + i, "other", "dom", "us", DAY + "T01:18", U(i), h, 0, 0]), parts: [], dev: [], names: [], links: [] }] };
+  rows: HEADS.map((h, i) => ["Outlet " + i, "other", "dom", "us", DAY + "T01:18", U(i), h, 0, 0]), parts: [], dev: [], names: [], links: [], lin: LIN }] };
 const PAPERS = { us: { schema: "osap-papers/1", rules: "paper-v1", cc: "us", p: { [LID]: [["us-congress", "vote record", "Hearing <img src=x onerror=window.__xss=1> on chip exports", DOCU, DAY + "T12:00", 0, ["chip"], [], 1]] } } };
 const TYPES = { ".html": "text/html", ".js": "text/javascript", ".json": "application/json", ".png": "image/png", ".svg": "image/svg+xml", ".webp": "image/webp" };
 const server = createServer(async (req, res) => {
@@ -43,6 +45,7 @@ const shot = async (p, n) => { if (OUT) await p.screenshot({ path: join(OUT, n +
 const openNews = (p) => p.evaluate(() => { const r = window.TSAP.records.find((x) => x.news && x.url); window.TSAP.select(r.id, true); return r.url; });
 const open = (p, o) => p.evaluate((x) => window.OSAP_FOLLOW.open(x), o);
 const reading = (p, k, o) => p.evaluate(([k, o]) => { const s = JSON.parse(localStorage.getItem("osap-srcread") || "{}"); (s[k] = s[k] || []).push(o); localStorage.setItem("osap-srcread", JSON.stringify(s)); }, [k, o]);
+const lineageShot = async (p, box, n) => { await p.evaluate((b) => { const h = [...document.querySelectorAll(b + " h3")].find((x) => /who repeated it/.test(x.textContent)); if (h) h.scrollIntoView({ block: "center" }); }, box); await shot(p, n); };
 const SEC = "#tl-pkg [data-pkgdeep]";
 {
   const { ctx, p, errors } = await start({ viewport: { width: 1300, height: 900 } });
@@ -60,9 +63,12 @@ const SEC = "#tl-pkg [data-pkgdeep]";
   await reading(p, "rp:" + U(1), { v: "diff", u: DOCU, t: "Hearing transcript", d: DAY, c: HEADS[1], q: "We <b>ended</b> the contract", n: "Differs on who acted", at: DAY + "T09:00:00Z", rep: { c: "us", u: U(1), t: HEADS[1], s: "Outlet 1", d: DAY } });
   await open(p, { u: U(1), t: HEADS[1], s: "Outlet 1", d: DAY + "T01:18", c: "us" });
   ok(await until(p, "2 outlets carried[\\s\\S]*Hearing transcript[\\s\\S]*Differs on who acted", "#flwv"), "a followed story: its size, and the document read for this report"); await shot(p, "2-sheet");
+  ok(await until(p, "Gives Outlet 0 as its source", "#flwv") && await p.evaluate((u) => !!document.querySelector(`#flwv a[href="${u}"]`), U(0)), "the section says which outlet this report gives as its source, and links to it");
   ok(await p.evaluate((l) => { const s = JSON.parse(localStorage.getItem("osap-srcread")); return Object.keys(s).join() === l && s[l].length === 1; }, LID), "the reading moved to the story's ledger, once");
-  await p.click("#flwv [data-flwledger]"); ok(await until(p, "The source itself[\\s\\S]*Hearing transcript", "#ldv") && !(await p.$("#flwv")), "Claim ledger opens the ledger, with the reading"); await p.keyboard.press("Escape");
-  await open(p, { u: U(0), t: HEADS[0], c: "us" }); await p.click("#flwv [data-pkgdeepgo]"); ok(await until(p, "Nvidia cuts ties", "#thv"), "Go deeper opens the story"); await p.keyboard.press("Escape");
+  await p.click("#flwv [data-flwledger]"); ok(await until(p, "The source itself[\\s\\S]*Hearing transcript", "#ldv") && !(await p.$("#flwv")), "Claim ledger opens the ledger, with the reading"); ok(/Who reported it, who repeated it[\s\S]*not the same as original[\s\S]*1 gives another outlet as its source[\s\S]*Given as the source by Outlet 1/.test(await text(p, "#ldv")), "the ledger shows who repeats whom"); await lineageShot(p, "#ldv", "2b-ledger-lineage"); await p.keyboard.press("Escape");
+  await open(p, { u: U(0), t: HEADS[0], c: "us" }); await p.click("#flwv [data-pkgdeepgo]"); ok(await until(p, "Nvidia cuts ties", "#thv"), "Go deeper opens the story");
+  ok(/Of 2 outlets, 1 gives another outlet as its source\. See who repeats whom/.test(await text(p, "#thv .thtop")), "Go deeper says it in one line at the top"); await p.click("#thv .thtop .thm [data-thtab]");
+  ok(await until(p, "Who reported it, who repeated it[\\s\\S]*Given as the source by Outlet 1[\\s\\S]*Gives Outlet 0 as its source", "#thv .thbody"), "the line opens All reports, with the list and a mark on the report"); await lineageShot(p, "#thv", "2c-deeper-lineage"); await p.keyboard.press("Escape");
   await open(p, { u: U(7), t: "Older", c: "us" }); ok(await until(p, "Part of a story", "#flwv") && await p.evaluate(() => !!document.querySelector("#flwv [data-flwledger]") && !document.querySelector("#flwv [data-pkgdeepgo]")), "a report past 72 hours is still found in its ledger");
   // the library
   await p.click("#flwv [data-flwlib]"); ok(await until(p, "Hearing transcript[\\s\\S]*on chip exports", "#srclib") && !(await p.$("#flwv")), "All source documents lists the one read and the one OSAP proposes");

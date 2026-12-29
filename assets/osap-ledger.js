@@ -77,7 +77,7 @@
     if (dis.length) { out.push("Deny or dispute (word match):"); dis.slice(0, 5).forEach(function (i) { out.push(one(rows[i])); }); }
     var figs = ((l && l.figs) || []).map(function (fg) { var p = figPath(fg); return p.steps.length ? "- " + plainTxt(fg[1]).slice(0, 60) + ": " + p.lo + (p.hi !== p.lo ? " to " + p.hi : "") + " across " + p.steps.length + " reports" : ""; }).filter(Boolean);
     if (figs.length) { out.push("Figures that differ:"); out.push.apply(out, figs); figMoveText(l).forEach(function (x) { out.push("- How first numbers move (OSAP's own record, not a forecast): " + plainTxt(x).slice(0, 400)); }); }
-    if (rep.length) { out.push("Who repeated it:"); rep.slice(0, 8).forEach(function (i) { out.push(one(rows[i])); }); if (rep.length > 8) out.push(named() ? "- and others" : "- and " + (rep.length - 8) + " more outlets"); }
+    if (rep.length) { out.push("Who else carried it:"); rep.slice(0, 8).forEach(function (i) { out.push(one(rows[i])); }); if (rep.length > 8) out.push(named() ? "- and others" : "- and " + (rep.length - 8) + " more outlets"); }
     var pp = paperRows(cur && cur.cc, l); if (pp.length) { out.push("Possible source documents (machine proposals, may relate):"); pp.forEach(function (x) { out.push("- " + x.title + " (" + x.kind + ", " + x.date.replace("T", " ") + "Z) " + x.u); }); }
     var vt = voicesText(l && l.v); if (vt && vt.head && !named()) { out.push("How many voices (" + vt.head + (vt.why ? " " + vt.why : "") + (vt.state ? " " + vt.state : "") + " An upper bound, not a rating.)"); }
     var t = out.join("\n");
@@ -217,12 +217,14 @@
     "#ldv .ldbody{flex:0 0 auto;overflow:visible}#ldv .ldbar{position:sticky;top:0;z-index:2;padding-bottom:6px;border-bottom:1px solid transparent}" +
     "#ldv .ldp.ldscr .ldbar{border-bottom-color:var(--line,#ccc)}}";
 
+  var shown = null; /* the ledger on screen, whose rows rowHtml draws */
   function rowHtml(r, cls) {
     /* [outlet, kind, outlet's country, date, link, headline, machine translated, roles] */
     var u = safeUrl(r[4]), roles = String(r[7] || "").split("").filter(function (c) { return ROLE[c] && c !== "r"; }).map(function (c) { return ROLE[c]; });
+    var mk = W.OSAP_LINEAGE && shown ? W.OSAP_LINEAGE.mark(shown, "ledger", shown.rows.indexOf(r)) : "";
     return '<li class="' + (cls || "") + '">' + (u ? '<a class="ldt" href="' + esc(u) + '" target="_blank" rel="noopener noreferrer">' + esc(txt(r[5])) + "</a>" : '<span class="ldt">' + esc(txt(r[5])) + "</span>") +
       '<span class="lds">' + esc(r[0]) + " · " + esc(KIND[r[1]] || "Outlet") + (r[1] === "state" ? " (a claim)" : "") + (r[2] ? " · " + esc(cName(r[2])) : "") + " · " + esc(when(r[3])) +
-      (r[6] ? " · machine translated" : "") + "</span>" + (roles.length ? '<span class="lds">' + esc(roles.join(" · ")) + "</span>" : "") + "</li>";
+      (r[6] ? " · machine translated" : "") + "</span>" + (roles.length ? '<span class="lds">' + esc(roles.join(" · ")) + "</span>" : "") + (mk ? '<span class="lds">' + mk + "</span>" : "") + "</li>";
   }
   function section(title, n, note, inner) {
     return "<section><h3>" + esc(title) + (n != null ? '<span class="ldn">' + esc(n) + "</span>" : "") + "</h3>" + (note ? '<p class="ldo">' + note + "</p>" : "") + inner + "</section>";
@@ -248,6 +250,7 @@
       "Reports in this story that are strike reports on a conflict tab. Each sensor reading may relate; none confirms a report. A pass is when a satellite flies over, not a picture of the event.", h);
   }
   function ledgerHtml(cc, l, f) {
+    shown = l;
     var first = rowsWith(l, "f"), rep = rowsWith(l, "r").filter(function (i) { return first.indexOf(i) < 0; }), off = rowsWith(l, "o"), dis = rowsWith(l, "d");
     var mx = Math.max.apply(null, (l.days || []).map(function (d) { return d[1]; }).concat([1]));
     var H = "";
@@ -263,7 +266,9 @@
     if (W.OSAP_GAP) H += W.OSAP_GAP.html(cc, l);
     H += section("Deny or dispute", plural(l.nd, "headline"), "Headlines with words like deny, reject, false or no evidence. This is a word match, not a judgment: read each one in full to see who disputes what.",
       dis.length ? capped(dis, l, "ldd", "dis", 6) : "<p>No headline in this story denies or disputes it in words OSAP matches. That does not mean nobody did.</p>");
-    H += section("Who repeated it", named() ? null : plural(rep.length, "outlet"), "Each outlet's first headline on it, in time order.", rep.length ? capped(rep, l, "", "rep", 8) : "<p>No other outlet in the rows kept.</p>");
+    /* which outlets show in their own headline that they repeat another (assets/osap-lineage.js, rules lineage-v1) */
+    if (W.OSAP_LINEAGE) H += W.OSAP_LINEAGE.section(l, "ledger", section);
+    H += section("Who else carried it", named() ? null : plural(rep.length, "outlet"), "Each outlet's first headline on it, in time order.", rep.length ? capped(rep, l, "", "rep", 8) : "<p>No other outlet in the rows kept.</p>");
     H += section("Day by day", plural(l.dn, "day"), "Every report that joined, by UTC day." + (named() ? "" : " New outlets are those carrying it for the first time."),
       '<table class="lddays"><thead><tr><th>Day</th><th>Reports</th><th class="ldbarc"></th>' + (named() ? "" : "<th>New outlets</th>") + '<th>Deny or dispute</th><th class="ldhide">Officials</th></tr></thead><tbody>' +
       (l.days || []).map(function (d) { return "<tr><td>" + esc(day(d[0])) + "</td><td>" + d[1] + '</td><td class="ldbarc"><span style="width:' + Math.round(d[1] / mx * 100) + '%"></span></td>' + (named() ? "" : "<td>" + d[2] + "</td>") + "<td>" + d[3] + '</td><td class="ldhide">' + d[4] + "</td></tr>"; }).join("") + "</tbody></table>");

@@ -14,6 +14,7 @@
 // are their claims. Nothing is added to an outlet's headline. Rebuildable at any time from the pool.
 import crypto from "node:crypto";
 import { words, unent } from "./daily_lib.mjs";
+import { lineage } from "./lineage_lib.mjs";
 
 export const TSCHEMA = "osap-threads/1";
 // words every casualty or politics headline carries: two threads that share only these, and agree on nothing else, are not one
@@ -303,6 +304,8 @@ export function buildThreads(R, groups, names, opt = {}) {
       // [outlet, kind, home, outlet's country, date, link, headline, machine translated 1/0, country inferred 1/0, story index]
       rows: rows.map((i) => { const r = R[i]; return [r.outlet, r.kind, r.home, r.occ || "", r.date, r.link, r.title, /m/.test(r.flags) ? 1 : 0, r.how === "inferred" ? 1 : 0]; }),
       parts: P, dev, names: nameList.map(([x, c]) => [x, c]),
+      // who gives another outlet as its source, and who shares another's wording (tools/lineage_lib.mjs), over every report
+      lin: lineage(reps.map((r) => ({ outlet: r.outlet, link: r.link, title: r.title, ms: r.ms, mt: /m/.test(r.flags), approx: /s/.test(r.flags) })), (j) => rowAt.get(ix[j])),
     });
   }
   return out.sort((a, b) => b.n - a.n || b.r - a.r || (b.d > a.d ? 1 : -1)).slice(0, opt.max || MAX_THREADS);
