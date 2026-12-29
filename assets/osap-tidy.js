@@ -209,7 +209,7 @@
     popClose();
     var kind = btn.getAttribute("data-tidy");
     pop.innerHTML = ""; pop.classList.remove("tprep");
-    if (kind === "rep" && W.OSAP_REPORTS) { pop.innerHTML = W.OSAP_REPORTS.menuHtml(); pop.classList.add("tprep"); }
+    if (kind === "rep" && W.OSAP_REPORTS) { pop.innerHTML = '<div class="tpcols">' + W.OSAP_REPORTS.menuHtml() + "</div>"; pop.classList.add("tprep"); }
     else if (kind === "rep") {
       var items = [["#brief-btn", "Country brief", "One page to print or save as PDF"], ["#report-btn", "Country report", "PMESII summary and threat assessment (AI draft)"], ["#tlrep-btn", "Timeline report", "The timeline as it is filtered now"]];
       pop.innerHTML = items.filter(function (it) { var b = q(it[0]); return b && !b.hidden; }).map(function (it) {
@@ -401,9 +401,11 @@
     "#tidy-pop [data-tp]{display:flex;flex-direction:column;align-items:flex-start;gap:1px;text-align:left;font:inherit;font-size:14px;background:none;border:0;border-radius:6px;padding:8px 10px;color:var(--ink);cursor:pointer;min-height:40px}" +
     "#tidy-pop [data-tp]:hover,#tidy-pop [data-tp]:focus-visible{background:var(--accent-soft,rgba(0,0,0,.06))}#tidy-pop [data-tp] span{font-size:12px;color:var(--muted)}" +
     "#tidy-pop .tplbl{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);padding:4px 10px 4px}#tidy-pop .tpset{display:flex;flex-direction:column;gap:6px}#tidy-pop #theme-seg{display:flex!important;margin:0 10px 4px}#tidy-pop{min-width:250px}" +
-    "#tidy-pop .tpplan{font:700 11px/1.5 inherit;font-style:normal;border:1px solid var(--line,#ccc);border-radius:8px;padding:0 6px;margin-left:4px;color:var(--muted)}#tidy-pop.tprep{box-sizing:border-box;max-height:calc(100vh - 16px);overflow:auto;display:block}#tidy-pop .tprg{break-inside:avoid;padding-bottom:4px}#tidy-pop .tprg [data-tp],#tidy-pop .tprg .tpoff{width:100%}" +
+    "#tidy-pop .tpplan{font:700 11px/1.5 inherit;font-style:normal;border:1px solid var(--line,#ccc);border-radius:8px;padding:0 6px;margin-left:4px;color:var(--muted)}#tidy-pop.tprep{box-sizing:border-box;max-height:calc(100vh - 16px);overflow:auto;display:block}#tidy-pop .tprg{break-inside:avoid;padding-bottom:4px}#tidy-pop .tprg [data-tp],#tidy-pop .tprg .tpoff{width:100%;box-sizing:border-box}" +
     "#tidy-pop .tpoff{display:flex;flex-direction:column;align-items:flex-start;gap:1px;text-align:left;font-size:14px;padding:8px 10px;min-height:40px;border-radius:6px;color:var(--muted)}#tidy-pop .tpoff b{font-weight:600}#tidy-pop .tpoff span{font-size:12px;font-style:italic}" +
-    "@media (min-width:760px) and (min-height:500px){#tidy-pop.tprep{column-count:2;column-gap:8px;width:min(620px,calc(100vw - 16px))}}" +
+    /* the two columns sit on an inner block with no height limit: on the capped panel itself the browser laid the rest of the
+       list out as more columns off its right edge, so it could not be scrolled down to (tester's note 2026-12-29) */
+    "@media (min-width:760px) and (min-height:500px){#tidy-pop.tprep{width:min(620px,calc(100vw - 16px))}#tidy-pop .tpcols{column-count:2;column-gap:8px}}" +
     "#tidy-pop .tphd{font:700 12px/1.2 system-ui,-apple-system,sans-serif;color:var(--ink);padding:10px 10px 2px;margin-top:4px;border-top:1px solid var(--line)}#tidy-pop .tphd:first-child{border-top:0;margin-top:0;padding-top:4px}" +
     "#tidy-pop .tpnone{margin:6px 10px;font-size:13px;color:var(--muted)}" +
     ".ohp .tpref{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin:4px 0 8px}.ohp .tpref .obs{font-size:12px}" +
