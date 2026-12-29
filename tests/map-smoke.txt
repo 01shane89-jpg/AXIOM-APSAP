@@ -545,3 +545,5 @@ tests/renew_first_smoke.mjs
 tests/today_breaking_smoke.mjs
 # a Top story's headline, picture and reports are of one event, and breaking stories lead for Free and Mid accounts (owner 2026-12-28)
 tests/today_headline_smoke.mjs
+# counts of sources give way to the list of outlets, and come back (owner 2026-12-29, docs/SOURCE_COUNT_CHECK.md)
+tests/source_count_smoke.mjs

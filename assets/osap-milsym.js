@@ -1,19 +1,22 @@
 /* AXIOM OSAP: icons for your own map points.
    - A point's icon is one short string kept with the point (localStorage "osap-atak-pts", field "sym"):
        "ms:<20-digit code>"        a military or planning icon. The digits are the MIL-STD-2525D code, kept because KML, ATAK and TAK
-                                   exports carry it to other programs; OSAP itself draws a plain picture for it (PICS below, pictures
+                                   exports carry it to other programs; OSAP itself draws a plain picture for all but units (PICS below, pictures
                                    in assets/osap-symbols.js), with the side the user picked as the color of its edge
        "sh:<shape>:<rrggbb>"       a plain shape       "pn:<rrggbb>"  a pin       none: the default marker
        "ic:<icon id>:<rrggbb>"     an icon from one of the marker palettes (assets/osap-icons-cat.js, built by
                                    tools/build_icon_palettes.mjs: incident command, hazards, responders and medical, air
                                    operations, field and navigation, places): its frame drawn in the colour. The colour is
                                    part of the string, so KML and ATAK exports keep it without the palette file.
-   - No NATO symbol is drawn anywhere (owner 2026-12-28: "lets replace all nato symbols"). Points saved with one before that keep
-     their code and show the matching picture.
+   - Military units, and the tanks, artillery, missile launchers and air defense weapons units are known by, are drawn as NATO symbols from
+     their code by milsymbol (MIT, assets/vendor), with the side, size and headquarters staff in the code (owner 2026-12-29: "Only the
+     military specific symbols stay nato style"). Everything else gets a plain picture (owner 2026-12-28: "lets replace all nato
+     symbols"), also on points saved with a NATO symbol before. isNato() below is the one place that decides.
    - The picker's Military and plans tab: the side (none unless picked), common icons by group, a search over every function name
      (assets/osap-milsym-cat.js, built by tools/build_milsym_catalog.mjs) and the size of a unit. The other palettes and plain shapes
      and pins are one tab away each (owner 2026-10-31: "more map marker palettes"); recently used icons sit on top.
-   - The function names load only when the picker opens or a saved military icon is named; the palette file loads only when a palette
+   - milsymbol loads only when the picker opens or a saved point is a unit; until then, or offline without it, a unit shows its plain
+     picture. The function names load only when the picker opens or a saved military icon is named; the palette file loads only when a palette
      tab opens or a stored point uses one of its icons.
    The icon is the analyst's own mark on their own point: it is not a report and nothing is sent anywhere. */
 (function () {
@@ -21,7 +24,7 @@
   var W = window, D = document, L = W.L, map = W.__asapMap;
   if (!L || !map) return;
   var mapEl = map.getContainer();
-  var CAT = "assets/osap-milsym-cat.js", ICONS = "assets/osap-icons-cat.js", K_RECENT = "osap-sym-recent";
+  var LIB = "assets/vendor/milsymbol-3.0.4.js", CAT = "assets/osap-milsym-cat.js", ICONS = "assets/osap-icons-cat.js", K_RECENT = "osap-sym-recent";
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
   function lsGet(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
   function lsSet(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
@@ -57,6 +60,8 @@
     for (var n = 6; n >= 0; n--) { var k = PICS[set + ":" + ent.slice(0, n)]; if (k) return k; }
     return "u_point";
   }
+  /* drawn NATO style: every land unit, and the weapons units are known by */
+  function isNato(set, ent) { return set === "10" || (set === "15" && /^u_(tank|art|missile|ad)$/.test(picOf(set, ent))); }
   /* the icons offered before a search: group, then [set:function, plain name] */
   var COMMON = [
     ["Units", [["10:000000", "Unit"], ["10:110000", "Headquarters"], ["10:121100", "Infantry"], ["10:120500", "Armor, tanks"], ["10:130300", "Artillery"], ["10:130100", "Air defense"], ["10:130700", "Missile unit"], ["10:121300", "Reconnaissance"],
@@ -102,6 +107,18 @@
     return libP;
   }
   function ready() { return !!W.OSAP_MSCAT; }
+  /* the NATO drawing library, loaded when the first unit is drawn; then the points and the open picker are drawn again */
+  var ntP = null;
+  function loadNato() {
+    if (!ntP) {
+      ntP = (W.ms && W.ms.Symbol ? Promise.resolve() : inject(LIB)).then(function () { if (!W.ms || !W.ms.Symbol) throw new Error("NATO symbols did not load"); });
+      ntP.then(function () {
+        var A = W.OSAP_ATAK; if (A && A.pts) { A.pts.draw(); A.pts.paint(); }
+        if (!pk.hidden) { paintRecent(); paintList(); paintNow(); }
+      }, function () { setTimeout(function () { ntP = null; }, 30000); });
+    }
+    return ntP;
+  }
   /* the marker palettes: one data file, loaded on first use */
   var icP = null, icIdx = null;
   function loadIcons() {
@@ -117,7 +134,23 @@
 
   /* ---------- drawing ---------- */
   function sideOf(d) { if (d.substr(4, 2) === "25") return ""; var a = AFF.filter(function (x) { return x[0] === d.charAt(3); })[0]; return a ? a[3] : ""; }
+  /* a unit as its NATO symbol, or null while the library is not here (or cannot draw the code) */
+  var NC = {};
+  function nato(d, px) {
+    if (!isNato(d.substr(4, 2), d.substr(10, 6))) return null;
+    if (!W.ms || !W.ms.Symbol) { loadNato().catch(function () {}); return null; }
+    var k = d + "@" + px;
+    if (!(k in NC)) {
+      NC[k] = null;
+      try {
+        var s = new W.ms.Symbol(d, { size: px, outlineWidth: 3, outlineColor: "rgba(255,255,255,.9)" });
+        if (s.isValid()) { var z = s.getSize(), a = s.getAnchor(), o = s.getOctagonAnchor(); NC[k] = { html: s.asSVG(), w: Math.ceil(z.width), h: Math.ceil(z.height), ax: Math.round(a.x), ay: Math.round(a.y), cy: Math.round(o.y) }; }
+      } catch (e) {}
+    }
+    return NC[k];
+  }
   function msSvg(d, px) {
+    var n = nato(d, Math.round(px * 0.7)); if (n) return n.html;
     var k = picOf(d.substr(4, 2), d.substr(10, 6)), S = W.OSAP_SYM;
     if (k === "+") return shapeSvg("medcross", "e03131", px);
     return S && S.d[k] ? S.side(k, sideOf(d)).replace("<svg ", '<svg width="' + px + '" height="' + px + '" aria-hidden="true" ') : "";
@@ -163,7 +196,7 @@
   function draw(sym, size) {
     if (!valid(sym)) return null;
     var px = size || 24, m;
-    if ((m = RE_MS.exec(sym))) { var mp = Math.round(px * 1.35), mh = msSvg(m[1], mp); return mh ? { html: mh, w: mp, h: mp, ax: mp / 2, ay: mp / 2, cy: mp / 2 } : null; }
+    if ((m = RE_MS.exec(sym))) { var nt = nato(m[1], px); if (nt) return nt; var mp = Math.round(px * 1.35), mh = msSvg(m[1], mp); return mh ? { html: mh, w: mp, h: mp, ax: mp / 2, ay: mp / 2, cy: mp / 2 } : null; }
     if ((m = RE_IC.exec(sym))) {
       if (!icReady()) { needIcons(); return null; }
       var ir = icIdx[m[1]], ip = px + 6;
@@ -282,7 +315,7 @@
   }
   function paintMods() {
     var el = pk.querySelector(".ms-mods"); if (!el) return;
-    el.innerHTML = st.set === "10" || st.set === "11" ? '<label class="pt-f"><span>Size of the unit (shown with its name)</span><select data-md="ech">' + selectOpts(ECH, st.ech, ["00", "Not set"]) + "</select></label>" : "";
+    el.innerHTML = st.set === "10" || st.set === "11" ? '<label class="pt-f"><span>Size of the unit (drawn above the symbol)</span><select data-md="ech">' + selectOpts(ECH, st.ech, ["00", "Not set"]) + "</select></label>" : "";
   }
   function paintNow() {
     var el = pk.querySelector(".ms-now"), use = pk.querySelector('[data-mk="use"]');
@@ -444,10 +477,10 @@
     ".ms-pq{width:100%;box-sizing:border-box;font:inherit;font-size:14px;padding:8px;border:1px solid var(--line);border-radius:6px;background:var(--surface,#fff);color:inherit;margin-bottom:4px}@media (pointer:coarse){.ms-pq{font-size:16px}}" +
     ".ms-seg{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin:4px 0 6px}.ms-seg button{display:flex;align-items:center;justify-content:center;gap:5px;min-height:36px;border:1px solid var(--line);border-radius:6px;background:var(--surface,#fff);color:inherit;font:600 12.5px system-ui,-apple-system,sans-serif;cursor:pointer;padding:0 6px}" +
     ".ms-seg i{width:12px;height:12px;border:1px solid #333;border-radius:50%}.ms-seg [aria-checked=true]{background:#0b7285;border-color:#0b7285;color:#fff}" +
-    ".ms-cgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(76px,1fr));gap:4px}.ms-c{display:flex;flex-direction:column;align-items:center;gap:3px;min-height:64px;padding:5px 2px;border:1px solid transparent;border-radius:6px;background:none;color:inherit;font:11px/1.2 system-ui,-apple-system,sans-serif;text-align:center;cursor:pointer}.ms-c:hover{background:var(--surface2,#f1f3f5)}.ms-c[aria-pressed=true]{border-color:#1a73e8;box-shadow:inset 0 0 0 1px #1a73e8}.ms-c svg{flex:0 0 auto}" +
+    ".ms-cgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(76px,1fr));gap:4px}.ms-c{display:flex;flex-direction:column;align-items:center;gap:3px;min-height:64px;padding:5px 2px;border:1px solid transparent;border-radius:6px;background:none;color:inherit;font:11px/1.2 system-ui,-apple-system,sans-serif;text-align:center;cursor:pointer}.ms-c:hover{background:var(--surface2,#f1f3f5)}.ms-c[aria-pressed=true]{border-color:#1a73e8;box-shadow:inset 0 0 0 1px #1a73e8}.ms-c svg{flex:0 0 auto;max-width:48px;max-height:34px}" +
     ".ms-q{width:100%;box-sizing:border-box;font:inherit;font-size:14px;padding:8px;border:1px solid var(--line);border-radius:6px;background:var(--surface,#fff);color:inherit}@media (pointer:coarse){.ms-q,#ms-pick select{font-size:16px}}" +
     ".ms-list{margin-top:4px}.ms-fn{display:flex;align-items:center;gap:8px;width:100%;min-height:44px;padding:3px 6px;border:1px solid transparent;border-radius:6px;background:none;color:inherit;text-align:left;cursor:pointer;font:13px system-ui,-apple-system,sans-serif}" +
-    ".ms-fn svg{flex:0 0 auto}.ms-fn span{display:flex;flex-direction:column;min-width:0}.ms-fn b{font-weight:600}.ms-fn small{color:var(--muted);font-size:11px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}" +
+    ".ms-fn svg{flex:0 0 auto;max-width:44px;max-height:36px}.ms-fn span{display:flex;flex-direction:column;min-width:0}.ms-fn b{font-weight:600}.ms-fn small{color:var(--muted);font-size:11px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}" +
     ".ms-more{width:100%;margin-top:6px}#ms-pick select{width:100%;font:inherit;font-size:14px;padding:6px;border:1px solid var(--line);border-radius:5px;background:var(--surface,#fff);color:inherit}" +
     "#ms-pick .ms-foot{display:flex;align-items:center;gap:8px;padding:8px 12px calc(8px + env(safe-area-inset-bottom));border-top:1px solid var(--line)}.ms-now{flex:1;display:flex;align-items:center;gap:8px;min-width:0}" +
     ".ms-big svg{display:block;max-width:64px;max-height:52px}.ms-desc{display:flex;flex-direction:column;font-size:12px;min-width:0;overflow:hidden}" +
@@ -456,5 +489,5 @@
   D.head.appendChild(css);
   mapEl.appendChild(pk);
 
-  W.OSAP_MSYM = { draw: draw, label: label, pick: pick, close: close, valid: valid, load: load, loadIcons: loadIcons, recent: recent, picOf: picOf };
+  W.OSAP_MSYM = { draw: draw, label: label, isNato: isNato, pick: pick, close: close, valid: valid, load: load, loadIcons: loadIcons, recent: recent, picOf: picOf };
 })();

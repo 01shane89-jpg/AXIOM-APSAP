@@ -95,11 +95,11 @@
       var list = function (a) { return "<ul>" + a.map(function (p) { return "<li>" + cite(p.text + " " + refTags(p, refs), refs) + "</li>"; }).join("") + "</ul>"; };
       var ai = s.method !== "extract";
       sec.innerHTML = '<h4 class="pkgh">Summary <span class="evsdraft aitag" tabindex="0" title="' + (ai ? "Draft, AI-generated, not analyst-approved." : "Automatic extract by fixed rules (no AI), not analyst-approved") + '">' + (ai ? "AI generated" : "Automatic") + "</span></h4>" +
-        '<p class="evstext">' + cite(s.summary, refs) + "</p>" +
+        '<p class="evstext">' + cite((window.OSAP_SRCS && window.OSAP_SRCS.list()) ? String(s.summary || "").replace(/^(\d+ reports?) from \d+ sources?/, "$1") : s.summary, refs) + "</p>" +
         (s.points && s.points.length ? list(s.points) : "") +
         (s.differ && s.differ.length ? '<h5 class="evsh">' + (ai ? "Where reports differ" : "Figures that differ") + "</h5>" + list(s.differ) : "") +
         (s.unclear ? '<p class="obs"><b>Not established:</b> ' + esc(s.unclear) + "</p>" : "") +
-        '<details class="evsfrom"><summary>Drawn from ' + refs.length + " report" + (refs.length === 1 ? "" : "s") + " by " + esc(uniq(refs.map(function (r) { return r.source; })).length) + " sources</summary><ol>" +
+        '<details class="evsfrom"><summary>Drawn from ' + refs.length + " report" + (refs.length === 1 ? "" : "s") + " by " + esc((window.OSAP_SRCS ? window.OSAP_SRCS.say(refs.map(function (r) { return r.source; }), uniq(refs.map(function (r) { return r.source; })).length + " sources", false) : uniq(refs.map(function (r) { return r.source; })).length + " sources")) + "</summary><ol>" +
           refs.map(function (r) {
             var u = safeUrl(r.url);
             return "<li>" + esc(r.source) + " · " + esc(T().asofT(String(r.ts || ""))) + " · " + (u ? '<a href="' + esc(u) + '" target="_blank" rel="noopener noreferrer">' + esc(r.title) + "</a>" : esc(r.title)) +

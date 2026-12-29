@@ -62,10 +62,15 @@ jobs:
       # Stripe: webhook signature and events, checkout bodies, and plan changes that never open a second subscription
       - run: node tests/stripe.test.mjs
       - run: node tests/mail.test.mjs
+      # the 14-day free trial of Full (docs/FREE_TRIAL.md): one per account, back to Free by itself, one reminder, the count. Here and not in
+      # tests/unit.txt, which runs before the Netlify packages are installed
+      - run: node tests/trial.test.mjs
       # the OSAP course (tools/course.mjs, netlify/edge-functions/osap-course.js): which plan watches which lesson
       - run: node tests/course.test.mjs
       # CEO analytics snapshots (tools/ceo_metrics.mjs, netlify/functions/ceo-snapshot.mjs, ceo-metrics.mjs): server token, read-only Stripe
       - run: node tests/ceo_metrics.test.mjs
+      # the nightly check on source counts (tools/event_check.mjs, netlify/functions/osap-source-count.mjs): a failing week lists the outlets
+      - run: node tests/event_check.test.mjs
       # the buyers line (tools/buyers.mjs): real outside buyers only, and Stripe against OSAP's own accounts
       - run: node tests/buyers.test.mjs
       # anonymous feature use counts (tools/usage.mjs, netlify/functions/osap-usage.mjs): no ids, locked tools one bucket
