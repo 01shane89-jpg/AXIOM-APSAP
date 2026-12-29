@@ -154,8 +154,8 @@
     map.getContainer().classList.toggle("osap-poi-far", z < 16);
     if (z < POIZ) {
       layer.clearLayers(); lastKey = "";
-      /* the street and topographic maps stop at zoom 13 (index.html setBase); only the imagery maps reach street level */
-      setMsg(map.getMaxZoom() < POIZ ? "Zoom in to street level to see points of interest: pick Satellite or Hybrid in Base map, which zoom that close (the street maps show their own places)." : "Zoom in to street level to see points of interest.");
+      /* a map that stops short of street level (Daily satellite, Sea floor) cannot show them */
+      setMsg(map.getMaxZoom() < POIZ ? "Zoom in to street level to see points of interest: pick Streets, Satellite or Hybrid in Base map, which zoom that close." : "Zoom in to street level to see points of interest.");
       return;
     }
     if (!W.OSAP_OSM) { setMsg("Points of interest need the OpenStreetMap reader, which did not load."); return; }

@@ -110,7 +110,7 @@ const fin = await p.evaluate(() => window.__asapMap.getZoom());
 ok(fin === 11, `the jump still goes where it was sent (zoom ${fin})`);
 
 /* 6. the map limits hold: notches past the closest zoom stop there */
-await reset(12);
+await reset(await p.evaluate(() => window.__asapMap.getMaxZoom() - 1));
 await p.mouse.move(at.x, at.y);
 for (let i = 0; i < 4; i++) { await p.mouse.wheel(0, -100); await p.waitForTimeout(30); }
 await idle(); s = await state();
