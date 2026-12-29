@@ -152,7 +152,7 @@ export function joinEvents(groups, opt = {}) {
   // matches: the cosine of their words, each story's words counted over its groups and weighted by reports, must stay at least
   // EVENT_SIM. Two single groups get exactly the pair test, so nothing that joined alone changes; what changes is a chain. On
   // 28 Dec 2026 the 7-report group "Serbia to elect president in shadow of deadly factory blasts" matched the Trump-on-the-blasts
-  // groups and the election groups in turn, so the election story (173 outlets, Cenia's day 3 exercise) opened with Trump's
+  // groups and the election groups in turn, so the election story (173 outlets, a new analyst's day 3 exercise) opened with Trump's
   // 25 Dec remarks as its first report although the two never matched each other.
   const pairs = [];
   G.forEach((a, i) => {

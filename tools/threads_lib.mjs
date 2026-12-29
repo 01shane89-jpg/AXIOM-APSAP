@@ -240,7 +240,7 @@ export function buildThreads(R, groups, names, opt = {}) {
   // with what it joins (each side's words summed over the threads it holds): a third thread close to both can still bring two
   // together (the ground stop), but one headline about two events no longer chains them. On 28 Dec 2026 Serbia's election
   // thread (213 outlets) opened with Trump's 25 Dec remarks on the factory blasts, joined through "Serbia to elect president in
-  // shadow of deadly factory blasts", so the claim ledger built on it gave Cenia the wrong first report.
+  // shadow of deadly factory blasts", so the claim ledger built on it gave a new analyst the wrong first report.
   pairs.sort((p, q) => q[0] - p[0] || p[1] - q[1] || p[2] - q[2]);
   const add = (A, B) => { for (const [x, n] of B) A.set(x, (A.get(x) || 0) + n); };
   const CR = VR.map((v) => new Map(v)), CW = VW.map((v) => new Map(v));
