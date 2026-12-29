@@ -107,7 +107,7 @@ export const KB = {
    "tools": [
     "Data sets"
    ],
-   "text": "The toolbar runs down the right of the map. The arrow at its top folds it away; tap again to bring it back. On a phone, scroll the toolbar when a down arrow shows more tools below. The strip along the bottom shows the grid of the map center. Tap the grid to switch between MGRS, decimal degrees and DMS, or tap the copy icon to copy it. When Use my location is on, the strip also shows your own position. The target button locks the map on you until you move the map. The reports list sits under the map on a phone. Tap or drag it up to read it. On a computer, View , Layout chooses Map only, Map and list, or List. On a computer you can size and move the side panels (Details, Reports and windows such as the medical plan). Drag the small grip on a panel's edge to make it wider or narrower; double-click it for the normal width. Click the grip to Dock on the left , Dock on the right , Float over the map or Reset size and place. A floating panel moves by the bar on its top and gets taller or shorter by its bottom edge. Your choice is kept on this device. The title at the top names what you are looking at. Tap it to open Data sets and change it. The Data badge says how fresh the data is: green is fresh, amber means one or a few feeds are late (it names them, for example “Conflict tabs late”; everything else is fresh), red means data has stopped or most key feeds are down. Tap it for details and Refresh now."
+   "text": "The toolbar runs down the right of the map. The arrow at its top folds it away; tap again to bring it back. On a phone, scroll the toolbar when a down arrow shows more tools below. The strip along the bottom shows the grid of the map center. Tap the grid to switch between MGRS, decimal degrees and DMS, or tap the copy icon to copy it. On a satellite map, the top left corner says when the picture at the map center was taken and by whom. Tap it to see older pictures of the same spot, with their dates, on Esri's Wayback page. Pictures close by can be from another day, so move the map onto the place you are checking. When Use my location is on, the strip also shows your own position. The target button locks the map on you until you move the map. The reports list sits under the map on a phone. Tap or drag it up to read it. On a computer, View , Layout chooses Map only, Map and list, or List. On a computer you can size and move the side panels (Details, Reports and windows such as the medical plan). Drag the small grip on a panel's edge to make it wider or narrower; double-click it for the normal width. Click the grip to Dock on the left , Dock on the right , Float over the map or Reset size and place. A floating panel moves by the bar on its top and gets taller or shorter by its bottom edge. Your choice is kept on this device. The title at the top names what you are looking at. Tap it to open Data sets and change it. The Data badge says how fresh the data is: green is fresh, amber means one or a few feeds are late (it names them, for example “Conflict tabs late”; everything else is fresh), red means data has stopped or most key feeds are down. Tap it for details and Refresh now."
   },
   {
    "id": "g:toolbar:0",
@@ -1133,6 +1133,17 @@ export const KB = {
     "Settings"
    ],
    "text": "Use my location. Where: Settings > Use my location."
+  },
+  {
+   "id": "f:map-imgdate",
+   "src": "feature",
+   "title": "Date and source of the satellite picture on screen, in the corner of the map",
+   "area": "Map screen",
+   "tier": "free",
+   "tools": [
+    "Base map"
+   ],
+   "text": "Date and source of the satellite picture on screen, in the corner of the map. Where: Toolbar > Base map > Satellite, zoomed in to street level: top left corner of the map."
   },
   {
    "id": "f:map-basemap",

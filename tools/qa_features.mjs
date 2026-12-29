@@ -418,6 +418,14 @@ export const QA_FEATURES = {
    "check": "Off by default; asks permission; target button follows you until you move the map."
   },
   {
+   "id": "map-imgdate",
+   "area": "Map screen",
+   "name": "Date and source of the satellite picture on screen, in the corner of the map",
+   "tier": "free",
+   "where": "Toolbar > Base map > Satellite, zoomed in to street level: top left corner of the map",
+   "check": "The date changes as the map moves between pictures; tapping it opens Esri's older pictures at the same spot; no line on Streets, Gray or Topographic."
+  },
+  {
    "id": "map-basemap",
    "area": "Map screen",
    "name": "Base maps (gray, streets in English, topo, satellite, Esri)",
