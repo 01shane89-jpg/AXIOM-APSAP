@@ -40,6 +40,9 @@
   function ms(d) { return Date.parse(String(d || "").slice(0, 16) + "Z"); }
   function when(d) { var T = W.OSAP_TIME, t = ms(d); return isFinite(t) && T && T.dualT ? T.dualT(t, { date: true }) : String(d || "").replace("T", " ") + "Z"; }
   function plural(n, one, many) { return n + " " + (n === 1 ? one : many || one + "s"); }
+  /* the count of sources, or the outlets by name while the count is withheld (assets/osap-srcs.js) */
+  function srcSay(a, text, more) { var S = typeof window !== "undefined" && window.OSAP_SRCS; return S ? S.say(a, text, more) : text; }
+  function named() { var S = typeof window !== "undefined" && window.OSAP_SRCS; return !!(S && S.list()); }
   var NAMES = null;
   function cName(id) {
     if (!id) return "";
@@ -195,7 +198,7 @@
     var state = ix.some(function (i) { return t.rows[i][1] === "state"; });
     return "<li>" + (u ? '<a class="tht" href="' + esc(u) + '" target="_blank" rel="noopener noreferrer">' + esc(hl) + "</a>" : '<span class="tht">' + esc(hl) + "</span>") +
       (key === "said" ? '<span class="thclaim" title="What an official or agency says: their claim, not established fact">Claim</span>' : state ? '<span class="thclaim" title="At least one of these reports is by state media: that government\'s line">Incl. state media</span>' : "") +
-      '<span class="tho">' + esc(lead[0]) + (n > 1 ? " and " + plural(n - 1, "other outlet") : "") + " · " + esc(when(lead[4])) + "</span>" +
+      '<span class="tho">' + esc(n > 1 ? srcSay([lead[0]].concat(ix.map(function (i) { return t.rows[i][0]; })), lead[0] + " and " + plural(n - 1, "other outlet")) : lead[0]) + " · " + esc(when(lead[4])) + "</span>" +
       (fewWords(t, lead) ? OFFW : "") +
       '<details class="threp"><summary>' + (ix.length > 1 ? "All " + ix.length + " reports" : "Source") + "</summary><ul>" + ix.map(function (i) { return rowLine(t.rows[i], lead[6]); }).join("") + "</ul></details></li>";
   }
@@ -251,11 +254,11 @@
     var nc = Object.keys(ctry).length, sig = [];
     // who carried it: plain signals from the thread's own counts (OSAP's outlet list), never a verdict
     if (k.state && k.state >= n) sig.push(["warn", "Only state media carried this. It is that government's account until other outlets report it."]);
-    else if (k.state) sig.push(["", plural(k.state, "state media outlet") + " and " + plural(n - k.state, "other outlet") + " carried this. State media give their government's line."]);
+    else if (k.state) sig.push(["", (named() ? "State media and other outlets" : plural(k.state, "state media outlet") + " and " + plural(n - k.state, "other outlet")) + " carried this. State media give their government's line."]);
     if (nc === 1 && n >= 2) sig.push(["warn", "Every outlet that carried it is based in one country (" + esc(cName(Object.keys(ctry)[0])) + ")."]);
-    else if (nc > 1) sig.push(["", "Outlets based in " + plural(nc, "country", "countries") + " carried it" + (o.dom ? ", " + o.dom + " of them in " + esc(cName(cc)) : "") + "."]);
+    else if (nc > 1) sig.push(["", "Outlets based in " + plural(nc, "country", "countries") + " carried it" + (o.dom && !named() ? ", " + o.dom + " of them in " + esc(cName(cc)) : "") + "."]);
     if (mt) sig.push(["", plural(mt, "headline") + " here " + (mt === 1 ? "is" : "are") + " machine translated: a word can be wrong."]);
-    H += '<section class="thck"><h3>Who carried it</h3><p><b>' + plural(n, "outlet") + "</b>, " + plural(t.r, "report") + ".</p><ul>" +
+    H += '<section class="thck"><h3>Who carried it</h3><p><b>' + esc(srcSay(t.rows.map(function (r) { return r[0]; }), plural(n, "outlet"), t.r > t.rows.length)) + "</b>" + (named() ? "" : ", " + plural(t.r, "report")) + ".</p><ul>" +
       sig.map(function (x) { return '<li class="thsig' + (x[0] ? " thsig-" + x[0] : "") + '">' + x[1] + "</li>"; }).join("") +
       '</ul><p class="tho">Many outlets repeat one news agency\'s report, so more outlets is not more evidence. See who owns each one under All reports.</p></section>';
     // figures the reports give differently
@@ -313,9 +316,9 @@
     p.innerHTML = '<div class="thtop"><div class="thbar"><div class="thtrail">' + (trail.length > 1 ? crumbs.join(" › ") : "Go deeper") + "</div>" +
       '<button type="button" class="thx" data-thclose aria-label="Close">×</button></div>' +
       (t ? "<h2>" + (safeUrl(t.u) ? '<a href="' + esc(t.u) + '" target="_blank" rel="noopener noreferrer">' + esc(txt(t.t)) + "</a>" : esc(txt(t.t))) + "</h2>" +
-        '<p class="thm"><b>' + plural(t.n, "outlet") + "</b>, " + plural(t.r, "report") + " · " + esc(cName(top.cc)) + " · " + esc(when(t.d0)) + " to " + esc(when(t.d)) + "</p>" +
-        '<p class="thm">' + [k.state ? k.state + " state media" : "", k.public ? k.public + " public" : "", k.other ? k.other + " private or independent" : ""].filter(Boolean).join(", ") +
-          " · " + [o.dom ? o.dom + " based in " + esc(cName(top.cc)) : "", o.out ? o.out + " elsewhere" : ""].filter(Boolean).join(", ") + "</p>" +
+        '<p class="thm"><b>' + esc(srcSay(t.rows.map(function (r) { return r[0]; }), plural(t.n, "outlet"), t.r > t.rows.length)) + "</b>" + (named() ? "" : ", " + plural(t.r, "report")) + " · " + esc(cName(top.cc)) + " · " + esc(when(t.d0)) + " to " + esc(when(t.d)) + "</p>" +
+        (named() ? "" : '<p class="thm">' + [k.state ? k.state + " state media" : "", k.public ? k.public + " public" : "", k.other ? k.other + " private or independent" : ""].filter(Boolean).join(", ") +
+          " · " + [o.dom ? o.dom + " based in " + esc(cName(top.cc)) : "", o.out ? o.out + " elsewhere" : ""].filter(Boolean).join(", ") + "</p>") +
         // Share this trail (assets/osap-trail.js): the first report, repeats, denials and sources as one vertical picture
         (W.OSAP_TRAIL ? '<button type="button" class="thshare" data-thshare title="A phone-sized picture of this story\'s reporting trail: the earliest report OSAP holds, who repeated it, headlines that deny or dispute it, and the sources. Claims, never a verdict.">Share this trail</button>' : "") +
         // Play on the map (assets/osap-trailmap.js): the same trail played over time, outlets lighting up where they are based
