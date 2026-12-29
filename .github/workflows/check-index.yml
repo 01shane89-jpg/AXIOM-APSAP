@@ -377,6 +377,7 @@ jobs:
       - run: node tests/wire_elsewhere.test.mjs
       - run: node tests/feedparse_image.test.mjs
       - run: node tests/news_pics.test.mjs
+      - run: node tests/pic_link.test.mjs
       # news item dates: outlets that write local time as UTC, and no item dated in the future (tools/news_date.mjs)
       - run: node tests/news_date.test.mjs
       # SITREP gap fixes 16 Dec 2026: Chinese page encodings, plain user agent for The Guardian, Beijing and CENTCOM feeds

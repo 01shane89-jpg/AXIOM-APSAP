@@ -13,6 +13,7 @@
 // Writes data/live/conflicts/index.js, <id>.js and front/<id>.js. PROBE=1 prints what each source returns and writes nothing
 // under data/ (probe-out/conflicts.json instead).
 import fs from "node:fs";
+import { cleanPic } from "./pic_link.mjs";
 import { parseFeed } from "./feedparse.mjs";
 import { bingDate, isBing } from "./news_date.mjs";
 import { conflictFits, itemLang, classify, figure, KILLED, INJURED, sha256, shrink, fcKm2, KIND_NAMES, staleSearchResult, mergeReport } from "./conflict_lib.mjs";
@@ -21,6 +22,7 @@ import { zonesFront } from "./front_zones.mjs";
 import { tgItems } from "./tg_preview.mjs";
 import { stripOutletText, postOnly } from "./outlet_text.mjs";
 import { dropSuspectMt } from "./mt_guard.mjs";
+import { protectTerms, GLOSSARY_V } from "./mt_glossary.mjs";
 import { clientFor, isUs } from "./client_name.mjs";
 
 const PROBE = process.env.PROBE === "1", ONLY = (process.env.CONFLICTS || "").split(",").filter(Boolean);
@@ -129,7 +131,7 @@ for (const c of LIST) {
     const kept = items.filter((i) => fits([i.title, i.summary, i.title_en, i.summary_en].filter(Boolean).join(" ")))
       .map((i) => ({ title: i.title, summary: (i.summary || "").slice(0, 300), date: i.date, link: i.link, outlet: i.outlet, lang: i.lang, via: "news step", cc,
         ...(i.title_en && i.title_en !== i.title ? { title_en: i.title_en } : {}), ...(i.summary_en && i.summary_en !== i.summary ? { summary_en: i.summary_en.slice(0, 400) } : {}),
-        ...(i.mt ? { mt: i.mt } : {}), ...(i.state ? { state: true } : {}), ...(i.nc ? { nc: true } : {}), ...(i.img ? { img: i.img } : {}),
+        ...(i.mt ? { mt: i.mt } : {}), ...(i.state ? { state: true } : {}), ...(i.nc ? { nc: true } : {}), ...(i.img ? { img: cleanPic(i.img) } : {}),
         ...(i.geo && i.geo.la != null ? { geo: { n: i.geo.n, la: i.geo.la, lo: i.geo.lo, p: i.geo.p || "approx" } } : {}), feed: "news:" + cc }));
     fresh.push(...kept);
     status.push({ id: "news:" + cc, source: "National outlets of " + cc.toUpperCase() + " (news step)", ok: true, n: items.length, kept: kept.length });
@@ -144,7 +146,7 @@ for (const c of LIST) {
     const kept = items.filter((i) => fits([i.title, i.summary, i.title_en, i.summary_en].filter(Boolean).join(" "), false, NX.terms))
       .map((i) => ({ title: i.title, summary: (i.summary || "").slice(0, 300), date: i.date, link: i.link, outlet: i.outlet, lang: i.lang, via: "news step", cc,
         ...(i.title_en && i.title_en !== i.title ? { title_en: i.title_en } : {}), ...(i.summary_en && i.summary_en !== i.summary ? { summary_en: i.summary_en.slice(0, 400) } : {}),
-        ...(i.mt ? { mt: i.mt } : {}), ...(i.state ? { state: true } : {}), ...(i.nc ? { nc: true } : {}), ...(i.img ? { img: i.img } : {}),
+        ...(i.mt ? { mt: i.mt } : {}), ...(i.state ? { state: true } : {}), ...(i.nc ? { nc: true } : {}), ...(i.img ? { img: cleanPic(i.img) } : {}),
         feed: "news:" + cc }));
     fresh.push(...kept);
     status.push({ id: "news:" + cc, source: "Outlets of " + cc.toUpperCase() + " (news step, " + c.short + " terms only)", ok: true, n: items.length, kept: kept.length });
@@ -447,13 +449,21 @@ for (const c of LIST) {
   for (const i of items) i.lang = itemLang(i.lang, i.title);
   let mtDrop = 0;
   for (const i of items) if (i.mt && i.title_en && dropSuspectMt(i)) { if (!i.title_en) i.mt_rejected = true; mtDrop++; }
+  // a headline whose translation failed is asked for once more when the glossary now gives the model one of its words in English
+  // (tools/mt_glossary.mjs GLOSSARY_V): on 29 Dec 2026 ten Sudan headlines had lost Gallabat, and would have stayed untranslated
+  const again = (i) => i.mt_rejected && i.mt_try !== GLOSSARY_V && protectTerms(i.title) !== i.title;
   if (mtDrop) console.log(c.id + ": " + mtDrop + " stored machine translations failed the guard; their original headlines are used");
   if (!PROBE && translateAll) {
-    const todo = items.filter((i) => !/^en\b/i.test(i.lang || "") && !i.title_en && !i.mt_rejected && i.via !== "Telegram" && !i.notext);
+    const todo = items.filter((i) => !/^en\b/i.test(i.lang || "") && !i.title_en && (!i.mt_rejected || again(i)) && i.via !== "Telegram" && !i.notext);
     if (todo.length) {
       // headlines only: summaries are not translated, as outlet text is never stored (tools/outlet_text.mjs)
       const tr = await translateAll(todo.map((i) => ({ text: i.title, lang: i.lang })));
-      todo.forEach((i, n) => { if (tr[n].en) { i.title_en = tr[n].en.slice(0, 300); i.mt = tr[n].tool; } });
+      todo.forEach((i, n) => {
+        const second = !!i.mt_rejected; if (second) i.mt_try = GLOSSARY_V;
+        if (!tr[n].en) return;
+        i.title_en = tr[n].en.slice(0, 300); i.mt = tr[n].tool;
+        if (second) { delete i.mt_rejected; delete i.geo_c; }   // placed again by the new English
+      });
     }
   }
   for (const i of items) for (const k of ["title", "summary", "title_en", "summary_en", "outlet"]) if (i[k]) i[k] = unent(i[k]).replace(/\uFFFD/g, "");   // a search engine cuts long Khmer titles mid-character
