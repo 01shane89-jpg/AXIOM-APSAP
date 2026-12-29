@@ -559,6 +559,7 @@
   var WM = { W: 2000, H: 980, YN: miller(83), K: 2000 / (2 * Math.PI) };
   function locHtml(s, lead) {
     var r = s.at || s.rec || {}, lat = +r.lat, lon = +r.lon, place = r.place || "";
+    if (s.cov && s.cov.pl && !(r.lat != null && isFinite(lat))) { lat = s.cov.pl.la; lon = s.cov.pl.lo; place = s.cov.pl.n; r = { lat: lat }; }
     if (r.lat === null || !(isFinite(lat) && isFinite(lon) && (lat || lon))) {
       /* else the capital of the story's country: the open country's, or on World the country Story coverage files it under */
       var cc = CC === "ww" && s.cov && s.cov.cc ? s.cov.cc : CC, c = CAPS[cc];
@@ -702,6 +703,12 @@
     rp.hidden = false;
     var h = page.querySelector(".tdpgback"); if (h) h.focus();
   }
+  /* where the story is, beside its outlet and time (onboarding note 29 Dec 2026: "just about all of them didn't have a where"): the
+     same answer the report's Where row gives (index.html whereOf). A story that names no place shows none here */
+  function whereTxt(s) {
+    var W = window.TSAP && window.TSAP.whereOf, r = s.at || s.rec; if (!W || !r) return "";
+    var w = W(r); return w.none ? "" : w.main;
+  }
   function storyHtml(s, lead) {
       lead = lead === true;
       /* the outlet's own picture, loaded through OSAP's server (assets/osap-pic.js) so the outlet never sees the reader, small and lazy: a fixed 96 x 72 box, so the list does not
@@ -712,7 +719,7 @@
         '<div class="tdstb">' + (s.rec ? '<button type="button" class="tdsth" data-rec="' + esc(s.rec.id) + '" data-recu="' + esc(s.rec.url || "") + '"' + (isFinite(s.ti) ? ' data-tdi="' + s.ti + '"' : "") + '>' + esc(s.title) + "</button>"
           : url ? '<a class="tdsth" href="' + esc(url) + '" target="_blank" rel="noopener noreferrer">' + esc(s.title) + "</a>" : '<span class="tdsth">' + esc(s.title) + "</span>") +
         (s.cov ? covHtml(s.cov) : "") +
-        '<span class="tdsub">' + (s.ev && !s.cov && !named() ? "<b>" + s.n + " sources</b>: " : "") + esc(s.src) + (isFinite(s.ms) ? " · " + esc(ago(s.ms) || when(s.ms)) : "") + "</span>" +
+        '<span class="tdsub">' + (s.ev && !s.cov && !named() ? "<b>" + s.n + " sources</b>: " : "") + esc(s.src) + (isFinite(s.ms) ? " · " + esc(ago(s.ms) || when(s.ms)) : "") + (whereTxt(s) ? '<span class="tdwhere">Where: ' + esc(whereTxt(s)) + "</span>" : "") + "</span>" +
         '<span class="tdtags">' + (MY() ? MY().newTag(CC, s.nms) : "") + (s.brk ? '<span class="tdtag brk" title="Many outlets have only just started to report this. It says how fast the story is spreading, not that it is confirmed.">Breaking' + (named() ? "" : " · " + s.brk.n + " outlets in 3 hours") + "</span>" : "") + '<span class="tdtag ' + st[1] + '">' + st[0] + "</span>" + (s.state ? '<span class="tdtag claim">State media</span>' : "") +
         (s.mt ? '<span class="tdtag mt">Machine translated</span>' : "") + (s.xb ? '<span class="tdtag xb">Across the border</span>' : "") +
         (url && s.rec ? '<a class="tdsrcl" href="' + esc(url) + '" target="_blank" rel="noopener noreferrer">Source ↗</a>' : "") + "</span>" + subHtml(s) +
@@ -989,7 +996,7 @@
     "@media (min-width:768px){.tdtools{grid-template-columns:repeat(2,minmax(0,1fr))}}" +
     ".tdcard{background:color-mix(in srgb,var(--surface) 80%,transparent);border:1px solid var(--line);border-radius:10px;padding:12px 14px;min-width:0}" +
     ".tdcard h2{font-size:16px;margin:0}.tdh{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;margin-bottom:8px}.tdh h2{flex:1}" +
-    ".tdcount,.tdsub,.tdt,.tdsrc,.tdobs,.tdplace{font-size:12px;color:var(--muted)}.tdsub{display:block}.tdsrc{margin:8px 0 0}.tdobs{margin:4px 0}" +
+    ".tdcount,.tdsub,.tdt,.tdsrc,.tdobs,.tdplace{font-size:12px;color:var(--muted)}.tdsub,.tdwhere{display:block}.tdsrc{margin:8px 0 0}.tdobs{margin:4px 0}" +
     ".tdreg{min-height:32px;max-width:100%;font-size:12px;padding:3px 6px}.tdplaces{display:flex;gap:4px;flex-wrap:wrap}.tdplaces button{min-height:32px;padding:3px 9px;font-size:12px}.tdplaces button[aria-pressed=true],.tdhome button[aria-pressed=true]{background:var(--ink);color:var(--surface);border-color:var(--ink)}" +
     ".tdnow{display:flex;align-items:center;gap:12px}.tdbig{font-size:44px;line-height:1}.tdtemp{font-size:40px;font-weight:600;line-height:1;font-variant-numeric:tabular-nums}.tdtemp .tdf{font-size:.5em;font-weight:500;color:var(--muted,#667)}.tddf{font-size:11px;color:var(--muted,#667)}.tdnowd{font-size:13px}" +
     ".tddays{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px;margin-top:10px}@media (max-width:420px){.tddays{grid-template-columns:repeat(3,minmax(0,1fr))}}" +

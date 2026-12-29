@@ -4943,6 +4943,40 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
       '<svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5" fill="none" stroke="currentColor" stroke-width="2"/></svg>' +
       "<span>See on map</span></button>";
   }
+  /* WHERE, for a news report (onboarding note 29 Dec 2026: "just about all of them didn't have a where"). In order: the place it was
+     put at; the town the other outlets on the same story name (Story coverage's pl, tools/story_place.mjs); the countries its headline
+     names; else plainly that it names none. Never a guess from the page it is filed under. { main, sub, none } */
+  var WCN = null, WCN_MANY = /^(Georgia|Jordan|Chad|Guinea|Palestine|World)$/;
+  function countriesIn(t) {
+    if (!WCN) WCN = PLACES.filter(function (c) { return c.name.length > 3 && !WCN_MANY.test(c.name) && c.id !== "ww"; })
+      .map(function (c) { return [c.name, c.name]; }).concat([["U.S.", "United States"], ["US", "United States"], ["UK", "United Kingdom"], ["Britain", "United Kingdom"]])
+      .sort(function (a, b) { return b[0].length - a[0].length; });
+    var s = " " + String(t || "") + " ", hits = [], out = [];
+    /* the longest name first, blanked once found, so "South Sudan" is not also Sudan */
+    WCN.forEach(function (c) {
+      var at = s.indexOf(c[0]);
+      while (at > 0) {
+        if (!/[\p{L}\p{N}]/u.test(s.charAt(at - 1)) && !/[\p{L}\p{N}]/u.test(s.charAt(at + c[0].length))) { hits.push([at, c[1]]); s = s.slice(0, at) + new Array(c[0].length + 1).join("_") + s.slice(at + c[0].length); }
+        at = s.indexOf(c[0], at + 1);
+      }
+    });
+    hits.sort(function (a, b) { return a[0] - b[0]; }).forEach(function (h) { if (out.indexOf(h[1]) < 0) out.push(h[1]); });
+    return out;
+  }
+  function storyPl(r) {
+    var S = window.OSAP_STORIES; if (!S || S.cc !== CC || !r.url) return null;
+    var s = (S.stories || []).filter(function (x) { return x && x.pl && (x.u === r.url || (x.src || []).some(function (q) { return q && q[5] === r.url; })); })[0];
+    return s ? s.pl : null;
+  }
+  function whereOf(r) {
+    var p = [r.place, r.prov].filter(Boolean).join(", ");
+    if (p || !r.news) return { main: p || "Not stated", sub: (PREC[r.prec] || r.prec) + (p && r.news ? ". The story may be about somewhere else" : ""), none: !p };
+    var pl = storyPl(r);
+    if (pl) return { main: pl.n, sub: "Named by other outlets' headlines on the same story, not by this one" };
+    var c = countriesIn(r.title);
+    if (c.length) return { main: c.slice(0, 3).join(", "), sub: (c.length > 1 ? "Countries" : "Country") + " named in the headline; no town given" };
+    return { main: "No place named", sub: "The headline names no town or country. The original article may", none: true };
+  }
   if (!map.getPane("seepane")) { map.createPane("seepane"); map.getPane("seepane").style.zIndex = 655; map.getPane("seepane").style.pointerEvents = "none"; }
   var seeRing = null, seeTimer = 0;
   function seeClear() { clearTimeout(seeTimer); if (seeRing) { map.removeLayer(seeRing); seeRing = null; } }
@@ -5226,8 +5260,8 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
         (r.killed != null || r.injured != null ? "<dt>Casualties</dt><dd>" + (r.killed != null ? r.killed + " killed" : "Deaths not stated") +
           ", " + (r.injured != null ? r.injured + " injured" : "injuries not stated") +
           (r.victims ? '<span class="sub">' + esc(r.victims) + "</span>" : "") + '<span class="sub">As reported by the source</span></dd>' : "") +
-        "<dt>Where</dt><dd>" + esc([r.place, r.prov].filter(Boolean).join(", ") || "Not stated") +
-          '<span class="sub">' + esc(PREC[r.prec] || r.prec) + "</span>" +
+        "<dt>Where</dt><dd>" + esc(whereOf(r).main) +
+          '<span class="sub">' + esc(whereOf(r).sub) + "</span>" +
           (r.lat != null && isFinite(r.lat) ? '<span class="sub">' + esc(r.lat.toFixed(4) + ", " + r.lon.toFixed(4)) + ' · MGRS <b class="mgrs">' + esc(mgrsFor(r)) + "</b></span>" : "") +
           /* band views at the report's place and day (assets/osap-sat.js): a picture to check the report against, not a finding */
           (r.lat != null && isFinite(r.lat) && isFinite(r.lon) && r.prec !== "province" && r.prec !== "none" && window.OSAP_SAT && window.OSAP_SAT.openAt ?
@@ -7120,7 +7154,7 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
       if (layer === "social" && i.notext) ep = notextParts(i, ep);
       var rec = { layer: layer, type: layer === "social" || i.state ? "claim" : "event", cat: layer === "news" ? "News report" : "Social media post", kind: "other", live: true,
         title: ep.t, detail: ep.s, untr: ep.untr || undefined, notext: layer === "social" && i.notext ? true : undefined, orig: ep.orig, origLang: ep.lang, held: ep.held || undefined,
-        derived: [ep.note, ep.untr ? "" : mtNote(i), pl ? "Placed at " + pl.name + (pl.prec === "province" ? " (the rough center of that region)" : pl.gn ? " (the town center, from GeoNames)" : "") + (namesPlace([i.title_en, i.title].filter(Boolean).join(" \n "), pl.name) ? " because the headline names it" : layer === "news" ? " because the outlet's own summary names it" : " because the post names it") + "; the story may be about somewhere else there." : ""].filter(Boolean).join(" ") || undefined,
+        derived: [ep.note, ep.untr ? "" : mtNote(i), pl ? "Placed at " + pl.name + (pl.prec === "province" ? " (the rough center of that region)" : pl.gn ? " (the town center, from GeoNames)" : "") + (g && i.geo.o ? " because " + (window.OSAP_SRCS && window.OSAP_SRCS.list() ? "other" : i.geo.o) + " outlets' headlines on the same story name it" : namesPlace([i.title_en, i.title].filter(Boolean).join(" \n "), pl.name) ? " because the headline names it" : layer === "news" ? " because the outlet's own summary names it" : " because the post names it") + "; the story may be about somewhere else there." : ""].filter(Boolean).join(" ") || undefined,
         ts: i.date || w.asof.slice(0, 10), tsLabel: i.date ? i.date.replace("T", " ") + "Z" : "", place: pl ? pl.name : "", prov: "",
         lat: pl ? pl.lat : null, lon: pl ? pl.lon : null, prec: pl ? pl.prec || "approx" : "none", sev: 1, src: s, url: i.link, issued: i.date, recorded: w.asof,
         thumb: /^https:\/\/i\.ytimg\.com\/vi\/[\w-]{11}\/[a-z]+\.jpg$/.test(i.thumb || "") ? i.thumb : undefined, st: i.st || undefined,
@@ -11168,7 +11202,7 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
   })(0);
   /* the open country's map and lists are built: take the loading screen away once the map has drawn its first frame */
   requestAnimationFrame(function () { setTimeout(function () { if (window.OSAP_BOOT) window.OSAP_BOOT.done(); }, 80); });
-  window.TSAP = { country: CC, records: R, sources: SOURCES, setView: setView, select: select, fingerprint: fingerprint, canon: canon, fingerprints: FP, storyDedup: storyDedup,
+  window.TSAP = { country: CC, records: R, sources: SOURCES, setView: setView, select: select, whereOf: whereOf, fingerprint: fingerprint, canon: canon, fingerprints: FP, storyDedup: storyDedup,
     /* the Master timeline as the reader sees it: its topic scope (null for the whole country), the view open now, the records it lists and
        the filters in force; read by the Timeline report */
     timeline: function () {

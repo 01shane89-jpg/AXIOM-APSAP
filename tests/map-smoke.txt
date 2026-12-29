@@ -421,6 +421,8 @@ tests/today_hold_smoke.mjs
 tests/today_refresh_smoke.mjs
 # a Today story opens as a full-page report; on World it lists the outlets behind the count (owner and QA note 2026-12-21)
 tests/today_report_page_smoke.mjs
+# every Today story says where it is, or that it names no place (onboarding note 2026-12-29)
+tests/today_where_smoke.mjs
 # a tap shows the report or the list first, then the related reports and the ranking fill in
 tests/report_first_smoke.mjs
 tests/press_smoke.mjs

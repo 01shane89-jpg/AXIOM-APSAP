@@ -92,7 +92,7 @@
     var src = (r.src && r.src.name) || "Source not named", whenT = when ? when.main : String(r.ts || "");
     var link = deepLink(recKey(r), pageCC(), marks(r));
     var lines = [r.title, src + (whenT ? " · " + whenT : "")];
-    if (where && where.main && where.main !== "Not stated") lines.push("Where: " + where.main);
+    if (where && where.main && !/^No(t stated|\b.* named)/.test(where.main)) lines.push("Where: " + where.main);
     lines.push("Reported, not verified." + (status ? " OSAP status: " + status + "." : ""));
     lines.push(url ? "Original: " + url : "No link to the original is archived.");
     var rel = relItems(box).filter(function (x) { return x.url; }).slice(0, 8);
@@ -102,7 +102,7 @@
     }
     return {
       kind: "story", title: r.title, text: lines.join("\n"), link: link,
-      pic: { head: r.title, sub: src + (whenT ? " · " + whenT : ""), where: where && where.main !== "Not stated" ? where.main : "",
+      pic: { head: r.title, sub: src + (whenT ? " · " + whenT : ""), where: where && !/^No(t stated|\b.* named)/.test(where.main) ? where.main : "",
         tag: "Reported, not verified", pts: hasLL(r) ? [{ lat: +r.lat, lon: +r.lon, main: true, prec: r.prec }] : [] }
     };
   }
