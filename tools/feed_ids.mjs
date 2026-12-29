@@ -11,13 +11,14 @@ import { pathToFileURL } from "node:url";
 
 const FILE = new URL("./feed_ids.json", import.meta.url);
 const read = (f) => JSON.parse(fs.readFileSync(new URL("./" + f, import.meta.url), "utf8"));
-/** every feed the news, topic, Deep South and fact-check jobs read -> [{ url, name, cc }] */
+/** every feed the news, topic, Deep South, fact-check and cyber jobs read -> [{ url, name, cc }] */
 export function listedFeeds() {
   const out = [];
   for (const f of read("news_feeds.json").feeds) out.push({ url: f.url, name: f.outlet, cc: f.cc });
   for (const f of read("deepsouth_feeds.json").feeds) out.push({ url: f.url, name: f.outlet, cc: "th" });
   for (const t of read("topics.json").topics) for (const f of t.feeds || []) out.push({ url: f.url, name: f.name, cc: t.id });
   for (const f of read("factcheck_feeds.json").feeds) for (const u of [f.url, ...(f.alt || [])]) out.push({ url: u, name: f.name, cc: f.cc });
+  { const c = read("cyber_sources.json"); for (const f of c.feeds) out.push({ url: f.url, name: f.name, cc: "cyber" }); }
   return out;
 }
 let ids = {};
