@@ -88,6 +88,8 @@ const shot = async (p, name) => { if (OUT) { fs.mkdirSync(OUT, { recursive: true
   ok(fr && v.first.trim() === fr[5].replace(/\s+/g, " ").trim(), "the first report is the earliest one held");
   ok(v.foot.includes(LG.fp) && /No AI wrote any of this/.test(v.foot) && /ledger-v1/.test(v.foot), "the record fingerprint, rules and no-AI line are in the footer");
   ok(v.links.every((u) => /^https?:\/\//.test(u)), "every link is http(s)");
+  ok(JSON.stringify(v.h3.slice(0, 4)) === JSON.stringify(["First report OSAP holds", "How many voices, really", "The official line", "Deny or dispute"]),
+    "the four checks a new analyst writes down come first, in that order " + JSON.stringify(v.h3.slice(0, 4)));
   // How many voices, really (tools/voices_lib.mjs, voices-v1): the line beside Who repeated it is the ledger's own count
   const vt = await p.evaluate(() => { const h = [...document.querySelectorAll("#ldv h3")].find((x) => /How many voices, really/.test(x.textContent)); const sec = h && h.closest("section");
     return sec ? { head: (sec.querySelector(".ldvh b") || {}).textContent || "", note: sec.textContent } : null; });
