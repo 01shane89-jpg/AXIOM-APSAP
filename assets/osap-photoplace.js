@@ -8,9 +8,13 @@
    - The answer is "strong match", "possible match" or "no match in this box", from an independent check of 24 pieces of the photo. It is
      a proposal: it says where the picture was taken, not when, by whom, or what happened there. Nothing is saved until the
      analyst presses "Save as a point".
+   - "Match by eye" (rules photoplace-eye-v1) is for close-ups the search cannot place: look the site up by the name on the photo or in the
+     news, size the photo from something of known length, turn and move the satellite picture beside it, and mark the same features on both.
+     OSAP works out the turn, size and place from the marks and how far each mark misses where the others put it. The analyst decides.
+     The typed name goes to the place search host (Photon); the list of named sites asks OpenStreetMap about the map area.
    - Off inside an active war zone (tools/warzones.json through OSAP_RADARSITE.warZoneAt), like the other placing tools.
    - OWNER-ONLY (tools/locked.mjs "photoplace", docs/LOCKED_FEATURES.md): this file, the matcher and the worker go to the owner only.
-   API: window.OSAP_PHOTOPLACE { open(o), close(), isOpen(), setFile(file), run(), state(), result() } */
+   API: window.OSAP_PHOTOPLACE { open(o), close(), isOpen(), setFile(file), run(), state(), result(), eye } */
 (function () {
   "use strict";
   if (typeof window === "undefined" || /[?&](watchscan|wopen)=/.test(location.search)) return;
@@ -19,7 +23,7 @@
   var RAD = Math.PI / 180, MAXPX = 900, MAXFILE = 60e6, WIDTHS = [100, 150, 200, 300, 400, 600, 1000], BOXES = [1, 2, 4], MAXTILES = 420, NCOLOR = "#0b7285";
   var P = { width: 0, box: 2 }, KEY = "osap-photoplace";
   try { var v0 = JSON.parse(localStorage.getItem(KEY) || "null"); if (v0) { if (v0.width === 0 || WIDTHS.indexOf(v0.width) >= 0) P.width = v0.width; if (BOXES.indexOf(v0.box) >= 0) P.box = v0.box; } } catch (e) {}
-  var S = { photo: null, view: "above", covers: [], busy: false, prog: 0, stage: "", err: "", res: null, sel: 0, run: 0, note: "" }, el = null, lay = Lf.layerGroup(), PANE = "pplacepane", boxLay = Lf.layerGroup();
+  var S = { photo: null, view: "above", covers: [], busy: false, prog: 0, stage: "", err: "", res: null, sel: 0, run: 0, note: "", mode: "auto" }, el = null, lay = Lf.layerGroup(), PANE = "pplacepane", boxLay = Lf.layerGroup();
   /* its own pane: a QA screenshot or map picture leaves owner-only panes out (LOCKED_PANES in assets/osap-tier.js) */
   map.createPane(PANE); map.getPane(PANE).style.zIndex = 645;
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
@@ -49,7 +53,7 @@
       });
     }).catch(function (e) { if (run !== S.run) return false; S.stage = ""; S.err = "Could not read the photo: " + (e && e.message || e); paint(); return false; });
   }
-  function wipe() { if (S.photo && S.photo.url) try { URL.revokeObjectURL(S.photo.url); } catch (e) {} S.photo = null; S.covers = []; S.res = null; S.sel = 0; S.err = ""; S.note = ""; lay.clearLayers(); }
+  function wipe() { if (S.photo && S.photo.url) try { URL.revokeObjectURL(S.photo.url); } catch (e) {} S.photo = null; S.covers = []; S.res = null; S.sel = 0; S.err = ""; S.note = ""; eyeReset(); lay.clearLayers(); }
   function grey(cv) {
     var d = cv.getContext("2d", { willReadFrequently: true }).getImageData(0, 0, cv.width, cv.height).data, o = new Float32Array(cv.width * cv.height);
     for (var i = 0; i < o.length; i++) o[i] = 0.299 * d[i * 4] + 0.587 * d[i * 4 + 1] + 0.114 * d[i * 4 + 2];
@@ -156,24 +160,126 @@
       if (!r) throw new Error(fails.join("; ") || "no answer");
       S.busy = false; S.stage = "";
       r.tried = list.slice(0, i); r.fails = fails; r.box = P.box; r.centre = [+c.lat.toFixed(5), +c.lng.toFixed(5)]; r.secs = Math.round((Date.now() - t0) / 1000);
-      if (r.grade === "none") r.shown = []; else r.shown = r.grade === "strong" ? r.list.slice(0, 1) : r.list.filter(function (q) { return q.odds >= LB.GRADE.possible; });
+      r.leads = r.grade === "none" ? r.list.slice() : []; if (r.grade === "none") r.shown = []; else r.shown = r.grade === "strong" ? r.list.slice(0, 1) : r.list.filter(function (q) { return q.odds >= LB.GRADE.possible; });
       r.record = { rules: LB.RULES, made: new Date().toISOString(), photo: { name: S.photo.name, sha256: S.photo.sha, position_in_file: S.photo.gps ? { lat: S.photo.gps.lat, lon: S.photo.gps.lon } : null }, inputs: { box_km: r.box, centre: r.centre, width_m: P.width || "not given", widths_tried: r.tried, parts_covered: S.covers.length },
         imagery: "Esri World Imagery, zoom " + r.M.z + " (" + r.sharp + " m a pixel); its date is in Image date", answer: r.grade === "strong" ? "strong match" : r.grade === "possible" ? "possible match" : "no match in this box",
-        proposals: r.shown.map(function (q) { return { lat: q.lat, lon: q.lon, mgrs: mgrs(q.lat, q.lon), top_of_photo_points_deg: Math.round(q.rot * 10) / 10, ground_width_m: q.width, pieces_agree: q.agree + " of " + q.of, by_luck_1_in: Math.round(Math.pow(10, Math.min(12, q.odds))) }; }), not_finished: fails, status: "proposal, not verified" };
+        proposals: r.shown.map(function (q) { return { lat: q.lat, lon: q.lon, mgrs: mgrs(q.lat, q.lon), top_of_photo_points_deg: Math.round(q.rot * 10) / 10, ground_width_m: q.width, pieces_agree: q.agree + " of " + q.of, by_luck_1_in: Math.round(Math.pow(10, Math.min(12, q.odds))) }; }), spots_to_compare_not_matches: r.leads.map(function (q) { return { lat: q.lat, lon: q.lon, pieces_agree: q.agree + " of " + q.of }; }), not_finished: fails, status: "proposal, not verified" };
       S.res = r; S.sel = 0; paint(); drawMap(true); return r.record;
     }).catch(function (e) { if (id !== S.run) return null; S.busy = false; S.stage = ""; S.err = "Could not finish: " + (e && e.message || e); paint(); return null; });
   }
   function stop() { S.run++; if (S.ac) try { S.ac.abort(); } catch (e) {} killPool(); S.busy = false; S.stage = ""; }
 
+  /* ---------- match by eye ---------- */
+  var E = null, CLUE = { q: "", list: null, msg: "", seq: 0 };
+  var KNOWN = [["car", "Car", 4.6], ["truck", "Army truck", 8], ["bus", "Bus or large truck", 12], ["c20", "20 ft container", 6.1], ["c40", "40 ft container", 12.2], ["lane", "Road, two lanes wide", 7], ["track", "Railway track gauge", 1.44]];
+  function eyeReset() { E = { width: 60, rot: 0, X: null, Y: null, M: null, load: false, err: "", pairs: [], pend: null, tool: "mark", known: "car", over: 0, fit: null, seq: E ? E.seq + 1 : 1 }; }
+  eyeReset();
+  function M0(lat) { return 40075016.686 * Math.cos(lat * RAD); }                         /* metres round the Earth at that latitude */
+  function eLat() { return latOf(E.Y, 1); }
+  function eyeAt(lat, lon, o) { E.X = wx(lon, 1); E.Y = wy(lat, 1); if (o) { if (o.width) E.width = o.width; if (o.rot != null) E.rot = o.rot; } return eyeLoad(); }
+  /* satellite pictures round the middle of the view, sharp enough for its width; asked again when the view nears their edge */
+  function eyeLoad() {
+    var lat = eLat(), c = { lat: lat, lng: lonOf(E.X, 1) }, km = Math.min(4, Math.max(0.4, E.width * 4 / 1000)), bad = zoneMsg(c, km), id = ++E.seq, me = E; E.err = "";
+    if (bad) { E.err = bad; E.M = null; E.load = false; if (S.mode === "eye") paint(); return Promise.resolve(false); }
+    E.load = true; if (S.mode === "eye") paint();
+    return sharpest(c, km, zoomFor(lat, E.width / 500), null).then(function (M) { if (me !== E || id !== E.seq) return false; E.M = M; E.km = km; E.load = false; paint(); return true; }, function (e) { if (me !== E || id !== E.seq) return false; E.load = false; E.err = "Satellite pictures did not load: " + (e && e.message || e); paint(); return false; });
+  }
+  function eyeNear() { if (!E.M || E.load) return; var M = E.M, k = M.n, far = Math.max(Math.abs(E.X * k - M.x0 - M.size / 2), Math.abs(E.Y * k - M.y0 - M.size / 2)); if (far > M.size * 0.36 || E.width > E.km * 500 || (E.width < E.km * 120 && M.z < 19 && E.km > 0.4)) eyeLoad(); }
+  function eyeFit() {
+    E.fit = null; S.note = ""; if (E.pairs.length < 2) return; var o = E.pairs[0].b, k = M0(latOf(o[1], 1)), p = S.photo;
+    var f = LB.eye(E.pairs.map(function (q) { return { a: [q.a[0] * p.w, q.a[1] * p.h], b: [(q.b[0] - o[0]) * k, (q.b[1] - o[1]) * k] }; }), p.w, p.h);
+    if (!f.centre) return; function ll(q) { return [latOf(o[1] + q[1] / k, 1), lonOf(o[0] + q[0] / k, 1)]; }
+    f.X = o[0] + f.centre[0] / k; f.Y = o[1] + f.centre[1] / k; f.lat = +latOf(f.Y, 1).toFixed(6); f.lon = +lonOf(f.X, 1).toFixed(6);
+    f.ring = [[0, 0], [p.w, 0], [p.w, p.h], [0, p.h]].map(function (q) { return ll(f.at(q)); }); E.fit = f;
+  }
+  function eyeText(f) {
+    var n = E.pairs.length;
+    if (!f || f.why === "few") return "<b>Not enough yet.</b> " + (n ? n + " marked. " : "") + "Mark at least " + LB.EYE.few + " features, spread over the photo; " + LB.EYE.many + " or more is better.";
+    if (f.why === "miss") return "<b>The marks do not fit together.</b> The worst is " + f.worst.toFixed(1) + " m from where the others put it; the limit is " + f.limit.toFixed(1) + " m. Either a mark is off, or this is not the place.";
+    if (f.why === "narrow") return "<b>The marks are too close together.</b> Add features near the other edges of the photo.";
+    return (f.why === "good" ? "<b>Good lead.</b> " : "<b>Possible.</b> ") + f.n + " features fit within " + f.worst.toFixed(1) + " m at one turn and size. " + (f.why === "good" ? "" : LB.EYE.many + " or more would make it firmer. ") + "Check that no neighboring building or street has the same layout.";
+  }
+  function eyeRecord() {
+    var f = E.fit, p = S.photo; if (!f) return null;
+    return { rules: LB.EYE.rules, made: new Date().toISOString(), photo: { name: p.name, sha256: p.sha, position_in_file: p.gps ? { lat: p.gps.lat, lon: p.gps.lon } : null }, clue_typed: CLUE.q || null,
+      imagery: E.M ? "Esri World Imagery, zoom " + E.M.z + " (" + E.M.mpp.toFixed(2) + " m a pixel); its date is in Image date" : "", answer: f.why === "good" ? "good lead" : f.why === "some" ? "possible" : "not shown", why: f.why,
+      place: f.grade === "none" ? null : { lat: f.lat, lon: f.lon, mgrs: mgrs(f.lat, f.lon), top_of_photo_points_deg: Math.round(f.rot * 10) / 10, ground_width_m: Math.round(f.width * 10) / 10 },
+      worst_miss_m: f.worst == null ? null : +f.worst.toFixed(2), limit_m: +f.limit.toFixed(2),
+      features: E.pairs.map(function (q, i) { return { n: i + 1, what: q.name || "", photo_x: +q.a[0].toFixed(4), photo_y: +q.a[1].toFixed(4), lat: +latOf(q.b[1], 1).toFixed(7), lon: +lonOf(q.b[0], 1).toFixed(7), miss_m: f.miss[i] == null ? null : +f.miss[i].toFixed(2) }; }), matched_by: "analyst, by eye", status: "proposal, not verified" };
+  }
+  /* view <-> ground: the view is as wide as E.width metres and turned so that its top points E.rot degrees */
+  function vk(cv) { return cv.width / E.width * M0(eLat()); }
+  function toView(cv, b) { var k = vk(cv), x = (b[0] - E.X) * k, y = (b[1] - E.Y) * k, c = Math.cos(E.rot * RAD), s = Math.sin(E.rot * RAD); return [cv.width / 2 + x * c + y * s, cv.height / 2 - x * s + y * c]; }
+  function toGround(cv, v) { var k = vk(cv), x = v[0] - cv.width / 2, y = v[1] - cv.height / 2, c = Math.cos(E.rot * RAD), s = Math.sin(E.rot * RAD); return [E.X + (x * c - y * s) / k, E.Y + (x * s + y * c) / k]; }
+  function dot(g, x, y, t, col, z) { g.save(); g.translate(x, y); g.scale(z, z); g.beginPath(); g.arc(0, 0, 2.5, 0, 7); g.fillStyle = col; g.fill(); g.lineWidth = 1.2; g.strokeStyle = "#111"; g.stroke(); g.beginPath(); g.moveTo(0, -3); g.lineTo(0, -8); g.stroke(); g.beginPath(); g.arc(0, -17, 9, 0, 7); g.fill(); g.stroke(); g.fillStyle = "#111"; g.font = "bold 12px sans-serif"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(String(t), 0, -16.5); g.restore(); }
+  function eyeDraw(line) {
+    var A = el && el.querySelector("[data-eye=photo]"), B = el && el.querySelector("[data-eye=sat]"); if (!A || !B) return; var p = S.photo, w = A.width, h = A.height, z = w / (A.clientWidth || w), g = A.getContext("2d");
+    g.drawImage(p.cv, 0, 0, w, h);
+    E.pairs.forEach(function (q, i) { dot(g, q.a[0] * w, q.a[1] * h, i + 1, bad(i) ? "#ff8787" : "#ffd400", z); }); if (E.pend) dot(g, E.pend[0] * w, E.pend[1] * h, E.pairs.length + 1, "#74c0fc", z);
+    if (line) { g.beginPath(); g.moveTo(line[0] * w, line[1] * h); g.lineTo(line[2] * w, line[3] * h); g.lineWidth = 3 * z; g.strokeStyle = "#74c0fc"; g.stroke(); }
+    g = B.getContext("2d"); g.fillStyle = "#cfd6d9"; g.fillRect(0, 0, w, h);
+    if (E.M) { var M = E.M, k = vk(B) / M.n; g.save(); g.translate(w / 2, h / 2); g.rotate(-E.rot * RAD); g.scale(k, k); g.imageSmoothingQuality = "high"; g.drawImage(M.cv, M.x0 - E.X * M.n, M.y0 - E.Y * M.n); g.restore(); }
+    else { g.fillStyle = "#333"; g.font = 15 * z + "px sans-serif"; g.textAlign = "center"; g.fillText(E.load ? "Loading satellite pictures…" : "No satellite picture yet", w / 2, h / 2); }
+    if (E.over > 0) { var f = E.fit && E.fit.n >= 2 ? E.fit : { X: E.X, Y: E.Y, rot: E.rot, width: E.width }, c = toView(B, [f.X, f.Y]), q = f.width / E.width * w / p.w; g.save(); g.globalAlpha = E.over / 100; g.translate(c[0], c[1]); g.rotate((f.rot - E.rot) * RAD); g.scale(q, q); g.drawImage(p.cv, -p.w / 2, -p.h / 2); g.restore(); }
+    E.pairs.forEach(function (q, i) { var v = toView(B, q.b); dot(g, v[0], v[1], i + 1, bad(i) ? "#ff8787" : "#ffd400", z); });
+    function bad(i) { return E.fit && E.fit.miss[i] != null && E.fit.miss[i] > E.fit.limit; }
+  }
+  function eyeMark(which, v) {
+    if (which === "photo") { E.pend = v; paint(); return true; }
+    if (!E.pend || !E.M || E.pairs.length >= 20) return false;
+    E.pairs.push({ a: E.pend, b: v, name: "" }); E.pend = null; eyeFit(); paint(); drawMap(); return true;
+  }
+  /* clue: place search (the same host as the magnifying glass; GeoNames towns when it does not answer) */
+  function getJ(u) { return fetch(u, W.AbortSignal && AbortSignal.timeout ? { signal: AbortSignal.timeout(12000) } : {}).then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); }); }
+  function lookup(q) {
+    q = String(q || "").trim().slice(0, 120); CLUE.q = q; if (q.length < 2) return Promise.resolve([]); var id = ++CLUE.seq, c = map.getCenter(); CLUE.list = null; CLUE.msg = "Looking it up…"; paint();
+    return getJ("https://photon.komoot.io/api/?q=" + encodeURIComponent(q) + "&limit=8&lang=en&lat=" + c.lat.toFixed(1) + "&lon=" + Lf.Util.wrapNum(c.lng, [-180, 180], true).toFixed(1) + "&location_bias_scale=0.3").then(function (j) {
+      return (j.features || []).map(function (f) { var p = f.properties || {}, xy = f.geometry && f.geometry.coordinates || []; return { name: p.name || p.street || p.city || "", sub: [String(p.osm_value || "").replace(/_/g, " "), p.city, p.country].filter(function (x) { return x && x !== "yes" && x !== p.name; }).join(", "), lat: +xy[1], lon: +xy[0] }; });
+    }).catch(function () { return getJ("https://geocoding-api.open-meteo.com/v1/search?name=" + encodeURIComponent(q) + "&count=8&language=en&format=json").then(function (j) { return (j.results || []).map(function (g) { return { name: g.name, sub: [g.admin1, g.country].filter(Boolean).join(", "), lat: g.latitude, lon: g.longitude }; }); }); })
+      .then(function (l) { return got(id, l, "Nothing found. Try the town first, then list the named sites there."); }, function () { return got(id, [], "The place search did not answer. Move the map there yourself, then press Use the middle of the map."); });
+  }
+  function got(id, l, none) { if (id !== CLUE.seq) return []; CLUE.list = l.filter(function (x) { return x.name && isFinite(x.lat) && isFinite(x.lon); }).slice(0, 30); CLUE.msg = CLUE.list.length ? "" : none; paint(); return CLUE.list; }
+  /* named sites within 3 km of the middle of the map, the ones sharing a word with the clue first */
+  function sites() {
+    var c = map.getCenter(), a = "(around:3000," + c.lat.toFixed(4) + "," + Lf.Util.wrapNum(c.lng, [-180, 180], true).toFixed(4) + ")[name]", id = ++CLUE.seq; CLUE.list = null; CLUE.msg = "Asking OpenStreetMap for named sites…"; paint();
+    var ql = "[out:json][timeout:25];(nwr" + ["[military]", "[landuse~\"^(military|industrial|port|harbour|depot|railway)$\"]", "[industrial]", "[waterway~\"^(dock|boatyard)$\"]", "[aeroway~\"^(aerodrome|hangar|terminal)$\"]", "[man_made~\"^(works|pier)$\"]", "[power~\"^(plant|substation)$\"]", "[harbour]"].map(function (t) { return a + t; }).join(";nwr") + ";);out tags center 80;", O = ["https://overpass.private.coffee/api/interpreter", "https://overpass-api.de/api/interpreter", "https://overpass.kumi.systems/api/interpreter"];
+    function ask(i) { return getJ(O[i] + "?data=" + encodeURIComponent(ql)).catch(function (e) { if (i + 1 < O.length) return ask(i + 1); throw e; }); }
+    function plain(t) { return String(t).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, ""); }
+    var ws = plain(CLUE.q).split(/[^a-z0-9]+/).filter(function (w) { return w.length > 3; });
+    return ask(0).then(function (j) {
+      var seen = {}; return got(id, (j.elements || []).map(function (e) { var t = e.tags || {}, q = e.center || e; return { name: t["name:en"] || t.name, sub: [t.military && "military " + t.military, t.industrial, t.landuse, t.waterway, t.aeroway, t.man_made, t.power].filter(Boolean).join(", ").replace(/_/g, " "), lat: q.lat, lon: q.lon, hit: ws.filter(function (w) { return plain((t.name || "") + " " + (t["name:en"] || "") + " " + (t.industrial || "") + " " + (t.waterway || "")).indexOf(w) >= 0; }).length, mil: t.military || t.landuse === "military" ? 1 : 0 }; })
+        .filter(function (x) { var k = x.name + (+x.lat).toFixed(3); if (seen[k]) return false; seen[k] = 1; return true; }).sort(function (a, b) { return b.hit - a.hit || b.mil - a.mil; }), "OpenStreetMap has no named sites within 3 km of the middle of the map.");
+    }, function () { return got(id, [], "OpenStreetMap did not answer. Try again in a minute, or move the map yourself."); });
+  }
+  function eyeHtml() {
+    var f = E.fit, p = S.photo, h = '<h3>1. Narrow it down</h3><p class="mut">Start with what the photo or the news says: a caption, a town, a base, a shipyard.</p><div class="row"><input type="search" data-pp="clue" value="' + esc(CLUE.q) + '" placeholder="Name on the photo or in the news" aria-label="Name on the photo or in the news"><button type="button" data-pp="look">Look it up</button><button type="button" data-pp="sites">Named sites near the middle of the map</button></div>';
+    if (CLUE.msg) h += '<p class="mut" role="status">' + esc(CLUE.msg) + "</p>";
+    if (CLUE.list && CLUE.list.length) h += '<div class="sites" role="group" aria-label="Places to look at">' + CLUE.list.map(function (x, i) { return '<button type="button" data-pp="go:' + i + '"><b>' + esc(x.name) + "</b>" + (x.sub ? " <span>" + esc(x.sub) + "</span>" : "") + "</button>"; }).join("") + "</div>";
+    h += '<div class="row"><button type="button" data-pp="mid">Use the middle of the map</button></div>';
+    h += '<h3>2. Turn, size and move the satellite picture until it looks like the photo</h3>';
+    h += '<div class="row"><label>Something you know in the photo <select data-pp="known">' + KNOWN.map(function (k) { return '<option value="' + k[0] + '"' + (k[0] === E.known ? " selected" : "") + ">" + k[1] + " (" + k[2] + " m)</option>"; }).join("") + '</select></label><button type="button" data-pp="size" aria-pressed="' + (E.tool === "size") + '">' + (E.tool === "size" ? "Now drag along it on the photo" : "Size the photo from it") + "</button></div>";
+    h += '<div class="row"><label class="sl">Turn <input type="range" min="0" max="359" step="1" value="' + Math.round(E.rot) % 360 + '" data-pp="rot"><output>' + Math.round(E.rot) % 360 + '°</output></label><label class="sl">Ground across <input type="range" min="0" max="100" step="1" value="' + Math.round(Math.log(E.width / 15) / Math.log(1000 / 15) * 100) + '" data-pp="ew"><output>' + Math.round(E.width) + ' m</output></label><label class="sl">Photo laid over <input type="range" min="0" max="100" step="5" value="' + E.over + '" data-pp="over"><output>' + E.over + "%</output></label></div>";
+    var H = Math.round(900 * p.h / p.w);
+    h += '<div class="eye"><figure><canvas width="900" height="' + H + '" data-eye="photo" role="img" aria-label="The photo, with the marked features numbered"></canvas><figcaption>The photo</figcaption></figure><figure><canvas width="900" height="' + H + '" data-eye="sat" role="img" aria-label="Satellite picture, with the same features numbered"></canvas><figcaption>Satellite, drag to move. Imagery © Esri and its suppliers' + (E.load ? ". Loading…" : "") + "</figcaption></figure></div>";
+    if (E.err) h += '<p class="err" role="alert">' + esc(E.err) + "</p>";
+    h += '<h3>3. Mark the same features on both</h3><p role="status">' + (E.tool === "size" ? "Drag from one end of it to the other on the photo." : E.pend ? "<b>Now click the same feature " + (E.pairs.length + 1) + " on the satellite picture.</b>" : "Click a feature on the photo: a roof corner, the end of a wall, a curb, a road corner. Leave out things that move, such as vehicles.") + "</p>";
+    if (E.pairs.length) h += '<ol class="marks">' + E.pairs.map(function (q, i) { var m = f && f.miss[i], b = m != null && m > f.limit; return "<li" + (b ? ' class="err"' : "") + '><input type="text" maxlength="60" data-pp="nm:' + i + '" value="' + esc(q.name) + '" placeholder="What is it?" aria-label="What feature ' + (i + 1) + ' is"><span>' + (m == null ? "" : m.toFixed(1) + " m off") + '</span><button type="button" data-pp="rm:' + i + '" aria-label="Remove feature ' + (i + 1) + '">Remove</button></li>'; }).join("") + "</ol>";
+    if (f) h += '<div class="row"><button type="button" data-pp="line">Turn and size the satellite picture from the marks</button></div>';
+    h += '<h3>4. Does it fit?</h3><div class="verd ' + (f && f.why === "good" ? "strong" : f && f.why === "some" ? "possible" : "") + '" role="status">' + eyeText(f) + "</div>";
+    if (f && f.grade !== "none") h += "<p><b>" + f.lat.toFixed(5) + ", " + f.lon.toFixed(5) + "</b>" + (mgrs(f.lat, f.lon) ? " · " + esc(mgrs(f.lat, f.lon)) : "") + "<br>The photo covers about " + Math.round(f.width) + " m of ground. Its top edge points " + ("00" + Math.round(f.rot) % 360).slice(-3) + '°.</p><div class="row"><button type="button" data-pp="show">Show it on the map</button><button type="button" data-pp="point">Save as a point</button><button type="button" data-pp="copy">Copy the record</button>' + (S.note ? '<span role="status">' + esc(S.note) + "</span>" : "") + "</div><p>This shows where the photo was taken. It does not show when, who took it, or what happened there.</p>";
+    return h + '<div class="note">The photo stays on this device. The name you type goes to the place search, and the map host and OpenStreetMap see which area you look at. The satellite picture may be years older than the photo.</div>';
+  }
+
   /* ---------- on the map ---------- */
   function drawBox() {
-    boxLay.clearLayers(); if (!isOpen() || !S.photo || S.view !== "above" || S.busy || S.res) return;
+    boxLay.clearLayers(); if (!isOpen() || !S.photo || S.view !== "above" || S.mode === "eye" || S.busy || S.res) return;
     if (!map.hasLayer(boxLay)) boxLay.addTo(map);
     var c = map.getCenter(), a = P.box / 2 / 111.195, b = a / Math.cos(c.lat * RAD);
     Lf.rectangle([[c.lat - a, c.lng - b], [c.lat + a, c.lng + b]], { color: NCOLOR, weight: 2, dashArray: "6 5", fill: false, interactive: false, pane: PANE }).addTo(boxLay);
   }
   function drawMap(go) {
-    lay.clearLayers(); boxLay.clearLayers(); var r = S.res; if (!r || !r.shown.length) return; if (!map.hasLayer(lay)) lay.addTo(map);
+    lay.clearLayers(); boxLay.clearLayers(); if (S.mode === "eye") { var f = E.fit; if (f && f.grade !== "none") { if (!map.hasLayer(lay)) lay.addTo(map); Lf.polygon(f.ring, { color: "#d9480f", weight: 3, fillOpacity: 0.05, interactive: false, pane: PANE }).addTo(lay); Lf.circleMarker([f.lat, f.lon], { radius: 6, color: "#fff", weight: 2, fillColor: "#d9480f", fillOpacity: 1, pane: PANE }).bindTooltip("Matched by eye: where the photo was taken, not verified").addTo(lay); if (go) map.setView([f.lat, f.lon], Math.max(map.getZoom(), 18)); } return; }
+    var r = S.res; if (!r || !r.shown.length) return; if (!map.hasLayer(lay)) lay.addTo(map);
     r.shown.forEach(function (q, i) {
       var on = i === S.sel, col = on ? "#d9480f" : "#5c7cfa";
       Lf.polygon(q.ring, { color: col, weight: on ? 3 : 2, fillOpacity: 0.05, interactive: false, pane: PANE }).addTo(lay);
@@ -197,16 +303,17 @@
   /* ---------- the window ---------- */
   var CSS = "#pplace{position:fixed;inset:0;z-index:100000;overflow:auto;background:rgba(0,0,0,.45);padding:16px}#pplace[hidden]{display:none}" +
     "#pplace .cbox{max-width:820px;margin:0 auto;background:var(--surface,#fff);color:var(--ink,#111);border-radius:8px;padding:10px 16px 72px;font-size:13px;line-height:1.45;box-shadow:0 6px 24px rgba(0,0,0,.3)}" +
-    "#pplace .chead{display:flex;align-items:center;gap:8px;position:sticky;top:-16px;background:var(--surface,#fff);padding:6px 0;z-index:1}#pplace .chead h2{margin:0;font-size:16px;flex:1}" +
+    "#pplace.wide .cbox{max-width:1240px}#pplace .chead{display:flex;align-items:center;gap:8px;position:sticky;top:-16px;background:var(--surface,#fff);padding:6px 0;z-index:1}#pplace .chead h2{margin:0;font-size:16px;flex:1}" +
     "#pplace button,#pplace select{font:inherit;font-size:13px;min-height:40px;border:1px solid var(--line,#bbb);background:var(--surface,#fff);color:inherit;border-radius:6px;padding:4px 10px}#pplace button{cursor:pointer}" +
-    "#pplace button.pri{background:#0b7285;border-color:#0b7285;color:#fff;font-weight:700}#pplace button[aria-pressed=true]{background:var(--accent-soft,#e3f2f4);border-color:var(--accent,#0b7285);font-weight:600}" +
+    "#pplace h3{font-size:14px;margin:14px 0 2px}#pplace input[type=search],#pplace input[type=text]{font:inherit;min-height:40px;border:1px solid var(--line,#bbb);border-radius:6px;padding:4px 10px;background:var(--surface,#fff);color:inherit;flex:1 1 220px;min-width:0}#pplace .sites{display:flex;flex-direction:column;gap:4px;max-height:200px;overflow:auto;margin:6px 0}#pplace .sites button{text-align:left}#pplace .sites span{color:var(--muted,#555)}" +
+    "#pplace .sl{display:flex;align-items:center;gap:6px;flex:1 1 220px}#pplace .sl input{flex:1;min-width:80px;min-height:32px}#pplace .sl output{min-width:46px}#pplace .eye{display:grid;grid-template-columns:1fr 1fr;gap:10px}#pplace figure{margin:0;min-width:0}#pplace figcaption{font-size:11.5px;color:var(--muted,#555)}#pplace .eye canvas{width:100%;height:auto;display:block;border-radius:4px;touch-action:none;cursor:crosshair}#pplace .marks{margin:4px 0;padding-left:26px}#pplace .marks li{padding:2px 0}#pplace .marks li>*{vertical-align:middle;margin-right:8px}#pplace .marks span{display:inline-block;min-width:66px}#pplace button.pri{background:#0b7285;border-color:#0b7285;color:#fff;font-weight:700}#pplace button[aria-pressed=true]{background:var(--accent-soft,#e3f2f4);border-color:var(--accent,#0b7285);font-weight:600}" +
     "#pplace .row{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;margin:8px 0}#pplace .mut{color:var(--muted,#555)}#pplace .err{color:#b71c1c}" +
     "#pplace .drop{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:150px;border:2px dashed var(--line,#999);border-radius:8px;padding:16px;text-align:center;cursor:pointer;margin:8px 0}#pplace .drop b{font-size:15px}#pplace .drop.over,#pplace .drop:focus-within{border-color:#0b7285;background:var(--accent-soft,#e3f2f4)}" +
     "#pplace .drop input{position:absolute;width:1px;height:1px;opacity:0}#pplace .pic{position:relative;display:inline-block;max-width:100%;touch-action:none;cursor:crosshair;user-select:none}#pplace .pic img{display:block;max-width:100%;max-height:38vh;-webkit-user-drag:none}" +
     "#pplace .pic i{position:absolute;background:rgba(20,20,20,.72);border:1px solid #ffd400;pointer-events:none}#pplace .bar{height:8px;background:var(--line,#ddd);border-radius:4px;overflow:hidden}#pplace .bar i{display:block;height:100%;background:#0b7285;width:0}" +
     "#pplace .verd{border-left:4px solid #5f6b73;padding:6px 10px;background:var(--surface2,#f4f7f8);margin:10px 0}#pplace .verd.strong{border-color:#2b8a3e}#pplace .verd.possible{border-color:#e67700}#pplace .pair canvas{width:100%;height:auto;display:block;border-radius:4px}" +
     "#pplace .note{font-size:11.5px;color:var(--muted,#555);border-top:1px solid var(--line,#ddd);margin-top:10px;padding-top:6px}#pplace .tag{font-size:10.5px;font-weight:400;border:1px solid var(--line,#bbb);border-radius:3px;padding:0 4px;white-space:nowrap}" +
-    "@media (max-width:700px){#pplace{padding:6px}#pplace button,#pplace select{font-size:16px}}";
+    "#pplace .cbox{container-type:inline-size}@container (max-width:620px){#pplace .eye{grid-template-columns:1fr}}@media (max-width:700px){#pplace{padding:6px}#pplace .eye{grid-template-columns:1fr}#pplace .marks input{width:46%}#pplace input[type]{font-size:16px}#pplace button,#pplace select{font-size:16px}}";
   function ensure() {
     if (el) return el;
     var st = D.createElement("style"); st.id = "pplace-css"; st.textContent = CSS; D.head.appendChild(st);
@@ -215,19 +322,47 @@
       if (e.target === el) return close();
       var b = e.target.closest && e.target.closest("[data-pp]"); if (!b || b.tagName !== "BUTTON") return; var k = b.getAttribute("data-pp"), m;
       if (k === "close") close(); else if (k === "new") { stop(); wipe(); paint(); } else if (k === "above" || k === "ground") { stop(); S.view = k; paint(); }
+      else if (k === "auto" || k === "eye") eyeMode(k); else if (k === "look") lookup(el.querySelector('[data-pp="clue"]').value); else if (k === "sites") { CLUE.q = el.querySelector('[data-pp="clue"]').value.trim().slice(0, 120); sites(); }
+      else if (k === "mid") { var mc = map.getCenter(); eyeAt(mc.lat, Lf.Util.wrapNum(mc.lng, [-180, 180], true)); } else if (k === "size") { E.tool = E.tool === "size" ? "mark" : "size"; E.pend = null; paint(); }
+      else if (k === "line") { E.X = E.fit.X; E.Y = E.fit.Y; E.rot = E.fit.rot; E.width = Math.max(15, Math.min(1000, E.fit.width)); paint(); eyeNear(); } else if (k === "show") drawMap(true);
+      else if ((m = /^go:(\d+)$/.exec(k))) { var gs = CLUE.list[+m[1]]; map.setView([gs.lat, gs.lon], Math.max(map.getZoom(), 16), { animate: false }); eyeAt(gs.lat, gs.lon); }
+      else if ((m = /^rm:(\d+)$/.exec(k))) { E.pairs.splice(+m[1], 1); eyeFit(); paint(); drawMap(); }
+      else if ((m = /^lead:(\d)$/.exec(k))) { var ld = S.res.leads[+m[1]]; eyeMode("eye", ld); }
       else if (k === "run") run(); else if (k === "stop") { stop(); paint(); } else if (k === "uncover") { S.covers.pop(); S.res = null; lay.clearLayers(); paint(); }
       else if (k === "gps") { map.setView([S.photo.gps.lat, S.photo.gps.lon], Math.max(map.getZoom(), 16)); drawBox(); }
       else if (k === "sky") { var ph = S.photo; W.OSAP_SKYLINE.open({ url: ph.url, name: ph.name, sha: ph.sha }); el.hidden = true; boxLay.clearLayers(); }
-      else if (k === "copy") { try { navigator.clipboard.writeText(JSON.stringify(S.res.record, null, 2)).then(function () { b.textContent = "Copied"; }, function () { b.textContent = "Copy was blocked"; }); } catch (x) { b.textContent = "Copy was blocked"; } }
-      else if (k === "point") { var q = S.res.shown[S.sel]; try { W.OSAP_ATAK.pts.add(Lf.latLng(q.lat, q.lon), "Photo place (" + (S.res.grade === "strong" ? "strong" : "possible") + " match, not verified)"); S.note = "Saved as a point on this device."; } catch (x) { S.note = "The point could not be saved."; } paint(); }
+      else if (k === "copy") { try { navigator.clipboard.writeText(JSON.stringify(S.mode === "eye" ? eyeRecord() : S.res.record, null, 2)).then(function () { b.textContent = "Copied"; }, function () { b.textContent = "Copy was blocked"; }); } catch (x) { b.textContent = "Copy was blocked"; } }
+      else if (k === "point") { var ey = S.mode === "eye", q = ey ? E.fit : S.res.shown[S.sel]; try { W.OSAP_ATAK.pts.add(Lf.latLng(q.lat, q.lon), "Photo place (" + (ey ? "by eye, " + (q.why === "good" ? "good lead" : "possible") : (S.res.grade === "strong" ? "strong" : "possible") + " match") + ", not verified)"); S.note = "Saved as a point on this device."; } catch (x) { S.note = "The point could not be saved."; } paint(); }
       else if ((m = /^sel:(\d)$/.exec(k))) { S.sel = +m[1]; paint(); drawMap(true); }
     });
     el.addEventListener("change", function (e) {
       var k = e.target.getAttribute("data-pp"), v = +e.target.value;
       if (k === "file") { if (e.target.files && e.target.files[0]) setFile(e.target.files[0]); return; }
+      if (k === "known") { E.known = e.target.value; return; } if (k === "rot" || k === "ew") { eyeNear(); return; } if (/^(clue|over|nm:)/.test(k || "")) return;
       if (k === "width" && (v === 0 || WIDTHS.indexOf(v) >= 0)) P.width = v; else if (k === "box" && BOXES.indexOf(v) >= 0) P.box = v; else return;
       save(); S.res = null; S.err = ""; lay.clearLayers(); paint();
     });
+    /* sliders and names keep the page as it is while they move */
+    el.addEventListener("input", function (e) {
+      var k = e.target.getAttribute("data-pp") || "", v = +e.target.value, o = e.target.nextElementSibling, m;
+      if (k === "rot") { E.rot = v; o.textContent = v + "°"; } else if (k === "ew") { E.width = 15 * Math.pow(1000 / 15, v / 100); o.textContent = Math.round(E.width) + " m"; } else if (k === "over") { E.over = v; o.textContent = v + "%"; }
+      else if (k === "clue") { CLUE.q = e.target.value; return; } else if ((m = /^nm:(\d+)$/.exec(k))) { E.pairs[+m[1]].name = e.target.value.slice(0, 60); return; } else return; eyeDraw();
+    });
+    el.addEventListener("keydown", function (e) { if (e.key === "Enter" && e.target.getAttribute("data-pp") === "clue") lookup(e.target.value); });
+    var ed = null; function cpos(e, c) { var r = c.getBoundingClientRect(); return [(e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height]; }
+    el.addEventListener("pointerdown", function (e) { var c = e.target; if (!c.getAttribute || !c.getAttribute("data-eye")) return; e.preventDefault(); ed = { c: c, w: c.getAttribute("data-eye"), a: cpos(e, c), sx: e.clientX, sy: e.clientY, X: E.X, Y: E.Y, far: false }; });
+    D.addEventListener("pointermove", function (e) {
+      if (!ed) return; var b = cpos(e, ed.c); if (Math.hypot(e.clientX - ed.sx, e.clientY - ed.sy) > 5) ed.far = true; if (!ed.far) return;
+      if (ed.w === "photo") { if (E.tool === "size") eyeDraw(ed.a.concat(b)); return; } if (E.X == null) return;
+      E.X = ed.X; E.Y = ed.Y; var p = toGround(ed.c, [ed.a[0] * ed.c.width, ed.a[1] * ed.c.height]), q = toGround(ed.c, [b[0] * ed.c.width, b[1] * ed.c.height]); E.X = ed.X - (q[0] - p[0]); E.Y = ed.Y - (q[1] - p[1]); eyeDraw();
+    });
+    D.addEventListener("pointerup", function (e) {
+      if (!ed) return; var d = ed, b = cpos(e, d.c); ed = null;
+      if (d.w === "photo" && E.tool === "size") { if (d.far) { var len = Math.hypot((b[0] - d.a[0]) * S.photo.w, (b[1] - d.a[1]) * S.photo.h) / S.photo.w, kn = KNOWN.filter(function (x) { return x[0] === E.known; })[0]; if (len > 0.005) { E.width = Math.max(15, Math.min(1000, kn[2] / len)); E.tool = "mark"; paint(); eyeNear(); } } return; }
+      if (d.far) { if (d.w === "sat") eyeNear(); return; }
+      if (d.w === "photo") eyeMark("photo", d.a); else if (E.X != null) eyeMark("sat", toGround(d.c, [d.a[0] * d.c.width, d.a[1] * d.c.height]));
+    });
+    D.addEventListener("pointercancel", function () { ed = null; });
     /* drop anywhere on the window; without this the browser would open the picture in place of OSAP */
     ["dragenter", "dragover", "dragleave", "drop"].forEach(function (t) { el.addEventListener(t, function (e) {
       e.preventDefault(); var d = el.querySelector(".drop"); if (d) d.classList.toggle("over", t === "dragenter" || t === "dragover");
@@ -244,6 +379,10 @@
     if (W.OSAP_SPLIT) W.OSAP_SPLIT.add(el, ".chead");
     return el;
   }
+  function eyeMode(k, at) {
+    stop(); S.mode = k; S.note = ""; var c = map.getCenter(); lay.clearLayers(); boxLay.clearLayers(); paint(); drawMap();
+    if (k === "eye" && at) { E.pairs = []; E.pend = null; E.fit = null; eyeAt(at.lat, at.lon, { width: Math.max(15, at.width), rot: at.rot }); } else if (k === "eye" && E.X == null) eyeAt(c.lat, Lf.Util.wrapNum(c.lng, [-180, 180], true));
+  }
   function cover(n, b) { n.style.left = b[0] * 100 + "%"; n.style.top = b[1] * 100 + "%"; n.style.width = (b[2] - b[0]) * 100 + "%"; n.style.height = (b[3] - b[1]) * 100 + "%"; }
   function open(o) { ensure(); el.hidden = false; paint(); if (o && o.file) setFile(o.file); return true; }
   function close() { if (!el) return; stop(); el.hidden = true; lay.clearLayers(); boxLay.clearLayers(); }
@@ -253,7 +392,7 @@
     var q = r.shown[0];
     if (r.grade === "strong") return "<b>Strong match.</b> " + q.agree + " of " + q.of + " pieces of the photo land in the right place on their own, and no other place in the box comes close.";
     if (r.grade === "possible") return "<b>Possible match.</b> " + q.agree + " of " + q.of + " pieces agree, which is not enough to be sure. Compare the two pictures by eye before you use it.";
-    return "<b>No match in this box.</b> OSAP found nowhere here that fits the photo well enough to show you. The place may be outside the box, the ground width may be off, the photo may be slanted, or the site may have changed.";
+    return "<b>No match in this box.</b> OSAP found nowhere here that fits the photo well enough to call a match. The place may be outside the box, the ground width may be off, the photo may be slanted, or the site may have changed.";
   }
   function paint() {
     if (!el) return; var p = S.photo, r = S.res;
@@ -263,9 +402,10 @@
       h += '<div class="row"><span>' + esc(p.name) + '</span><button type="button" data-pp="new">Use another photo</button></div>';
       if (p.gps) h += '<div class="verd strong"><b>The camera saved a position in this file:</b> ' + p.gps.lat.toFixed(5) + ", " + p.gps.lon.toFixed(5) + (mgrs(p.gps.lat, p.gps.lon) ? " (" + esc(mgrs(p.gps.lat, p.gps.lon)) + ")" : "") + '. It can be edited, so check it. <button type="button" data-pp="gps">Go there</button></div>';
       h += '<div class="row" role="group" aria-label="How the photo was taken"><button type="button" data-pp="above" aria-pressed="' + (S.view === "above") + '">Taken from above</button><button type="button" data-pp="ground" aria-pressed="' + (S.view === "ground") + '">Taken from the ground</button></div>';
-      h += '<div class="pic"><img alt="' + esc(p.name) + '" src="' + esc(p.url) + '" draggable="false"></div>';
+      if (S.view === "above") h += '<div class="row" role="group" aria-label="How to match it"><button type="button" data-pp="auto" aria-pressed="' + (S.mode === "auto") + '">OSAP searches</button><button type="button" data-pp="eye" aria-pressed="' + (S.mode === "eye") + '">Match by eye</button><span class="mut">' + (S.mode === "eye" ? "For close-ups: you compare, OSAP measures." : "For photos covering about 300 m or more.") + "</span></div>";
+      if (S.view === "above" && S.mode === "eye") h += eyeHtml(); else h += '<div class="pic"><img alt="' + esc(p.name) + '" src="' + esc(p.url) + '" draggable="false"></div>';
       if (S.view === "ground") h += "<p>OSAP cannot match a street or room by itself: satellite pictures show roofs, not walls. If hills or mountains show behind the scene, Skyline match can search the map area for the spot.</p>" + (W.OSAP_SKYLINE ? '<div class="row"><button type="button" class="pri" data-pp="sky">Open Skyline match with this photo</button></div>' : "");
-      else {
+      else if (S.mode !== "eye") {
         h += '<div class="row"><span class="mut">Drag over labels, arrows or logos to leave them out.</span>' + (S.covers.length ? '<button type="button" data-pp="uncover">Remove the last cover</button>' : "") + "</div>";
         h += '<div class="row"><label>Ground across the photo <select data-pp="width"' + (S.busy ? " disabled" : "") + '><option value="0">Not sure</option>' + WIDTHS.map(function (v) { return '<option value="' + v + '"' + (v === P.width ? " selected" : "") + ">about " + v + " m</option>"; }).join("") + "</select></label>" +
           '<label>Search <select data-pp="box"' + (S.busy ? " disabled" : "") + ">" + BOXES.map(function (v) { return '<option value="' + v + '"' + (v === P.box ? " selected" : "") + ">" + v + " × " + v + " km</option>"; }).join("") + "</select></label></div>";
@@ -279,15 +419,15 @@
             h += '<div class="pair"></div><p class="mut">Left: the photo. Right: satellite, turned to match. Numbers mark pieces that agree. Imagery © Esri and its suppliers.</p>';
             h += "<p><b>" + q.lat.toFixed(5) + ", " + q.lon.toFixed(5) + "</b>" + (mgrs(q.lat, q.lon) ? " · " + esc(mgrs(q.lat, q.lon)) : "") + "<br>The photo covers about " + q.width + " m of ground. Its top edge points " + ("00" + Math.round(q.rot) % 360).slice(-3) + "°.</p>";
             h += '<div class="row"><button type="button" data-pp="point">Save as a point</button><button type="button" data-pp="copy">Copy the record</button>' + (S.note ? '<span role="status">' + esc(S.note) + "</span>" : "") + "</div><p>This shows where the photo was taken. It does not show when, who took it, or what happened there.</p>";
-          } else h += '<div class="row"><button type="button" data-pp="copy">Copy the record</button></div>';
+          } else h += (r.leads.length ? '<p>These fit least badly. They are <b>not matches</b>, only spots to compare yourself:</p>' : "") + '<div class="row">' + r.leads.map(function (x, i) { return '<button type="button" data-pp="lead:' + i + '">Compare spot ' + (i + 1) + " (" + x.agree + "/" + x.of + ")</button>"; }).join("") + '<button type="button" class="pri" data-pp="eye">Match it by eye</button><button type="button" data-pp="copy">Copy the record</button></div>';
         }
-        h += '<div class="note">Works best looking straight down, on built-up ground, when the photo covers 600 m or more; about half are found at 300 m, and close-ups usually give no match. Slanted views, forest, water, sand and rows of identical houses usually give no match. The photo stays on this device; the map host sees only which area was searched.</div>';
+        h += '<div class="note">Works best looking straight down, on built-up ground, when the photo covers 600 m or more; about half are found at 300 m, and close-ups usually give no match: use Match by eye for those. Slanted views, forest, water, sand and rows of identical houses usually give no match. The photo stays on this device; the map host sees only which area was searched.</div>';
       }
     }
     if (S.err) h += '<p class="err" role="alert">' + esc(S.err) + "</p>";
-    el.firstElementChild.innerHTML = h;
+    el.firstElementChild.innerHTML = h; el.classList.toggle("wide", !!p && S.view === "above" && S.mode === "eye");
     var pic = el.querySelector(".pic"); if (pic) S.covers.forEach(function (b) { var n = D.createElement("i"); cover(n, b); pic.appendChild(n); });
-    pair(el.querySelector(".pair")); paintProg(); drawBox();
+    pair(el.querySelector(".pair")); eyeDraw(); paintProg(); drawBox();
   }
   function paintProg() { if (!el) return; var i = el.querySelector(".bar i"), s = el.querySelector("[data-pp-stage]"); if (i) i.style.width = Math.round(S.prog * 100) + "%"; if (s && s.textContent !== S.stage) s.textContent = S.stage; }
 
@@ -299,5 +439,6 @@
   });
 
   W.OSAP_PHOTOPLACE = { open: open, close: close, isOpen: isOpen, setFile: setFile, run: run, set: function (o) { if (o.width != null) P.width = o.width; if (o.box) P.box = o.box; paint(); }, result: function () { return S.res ? S.res.record : null; },
+    eye: { at: eyeAt, mark: eyeMark, lookup: lookup, sites: sites, record: eyeRecord, state: function () { return { mode: S.mode, ready: !!E.M && !E.load, err: E.err, width: E.width, rot: E.rot, lat: E.Y == null ? null : eLat(), lon: E.X == null ? null : lonOf(E.X, 1), pairs: E.pairs.length, pend: !!E.pend, why: E.fit ? E.fit.why : "", found: CLUE.list ? CLUE.list.map(function (x) { return x.name; }) : [], msg: CLUE.msg }; } },
     state: function () { return { busy: S.busy, stage: S.stage, err: S.err, photo: !!S.photo, view: S.view, covers: S.covers.length, grade: S.res ? S.res.grade : "", secs: S.res ? S.res.secs : 0, onMap: lay.getLayers().length }; } };
 })();
