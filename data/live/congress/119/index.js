@@ -1,4 +1,4 @@
-window.OSAP_BILLS_IX={"asof":"2026-12-29 13:00Z","congress":119,"rows":[
+window.OSAP_BILLS_IX={"asof":"2026-12-29 15:06Z","congress":119,"rows":[
 ["hr1","H.R. 1","An act to provide for reconciliation pursuant to title II of H. Con. Res. 14.","One Big Beautiful Bill Act","law","2025-07-04","Became Public Law No: 119-21."],
 ["hr2","H.R. 2","Reserved for the Speaker.","","intro","2025-01-03",""],
 ["hr3","H.R. 3","Reserved for the Speaker.","","intro","2025-01-03",""],
@@ -223,7 +223,7 @@ window.OSAP_BILLS_IX={"asof":"2026-12-29 13:00Z","congress":119,"rows":[
 ["hr228","H.R. 228","To amend the Internal Revenue Code of 1986 to increase and adjust for inflation the above-the-line deduction for teachers.","","committee","2025-01-07","Referred to the House Committee on Ways and Means."],
 ["hr229","H.R. 229","To prohibit the implementation of the Rock Springs Field Office Record of Decision and Approved Resource Management Plan.","","committee","2025-01-07","Referred to the House Committee on Natural Resources."],
 ["hr230","H.R. 230","To prohibit the implementation of the Approved Resource Management Plan Amendment for the Buffalo, Wyoming Field Office of the Bureau of Land Management.","","committee","2025-01-07","Referred to the House Committee on Natural Resources."],
-["hr231","H.R. 231","Colorado River Basin System Conservation Extension Act of 2025","","committee","2025-01-07","Ordered to be Reported (Amended) by Unanimous Consent."],
+["hr231","H.R. 231","Colorado River Basin System Conservation Extension Act of 2025","","reported","2026-12-28","Placed on the Union Calendar, Calendar No. 831."],
 ["hr232","H.R. 232","SALT Fairness and Marriage Penalty Elimination Act","","committee","2025-01-07","Referred to the House Committee on Ways and Means."],
 ["hr233","H.R. 233","HELP PETS Act","","committee","2025-01-07","Referred to the House Committee on Education and Workforce."],
 ["hr234","H.R. 234","HOV Lanes for Heroes Act","","committee","2025-01-07","Referred to the Subcommittee on Highways and Transit."],
@@ -8863,7 +8863,7 @@ window.OSAP_BILLS_IX={"asof":"2026-12-29 13:00Z","congress":119,"rows":[
 ["hr8868","H.R. 8868","Restoring Overtime Pay Act of 2026","","committee","2026-05-15","Referred to the House Committee on Education and Workforce."],
 ["hr8869","H.R. 8869","Traumatic Births Research Act of 2026","","committee","2026-05-15","Referred to the House Committee on Energy and Commerce."],
 ["hr8870","H.R. 8870","BUILD America 250 Act","","committee","2026-05-19","Ordered to be Reported (Amended) by the Yeas and Nays: 62 - 2."],
-["hr8871","H.R. 8871","DME Scammer Prevention Act of 2026","","committee","2026-05-19","Ordered to be Reported in the Nature of a Substitute by the Yeas and Nays: 25 - 19."],
+["hr8871","H.R. 8871","DME Scammer Prevention Act of 2026","","reported","2026-12-28","Reported (Amended) by the Committee on Ways and Means. H. Rept. 119-953, Part I."],
 ["hr8872","H.R. 8872","Preventing Waste, Fraud, and Abuse in TANF Act","","reported","2026-05-29","POSTPONED PROCEEDINGS - Pursuant to clause 1(c) of rule XIX, the Chair announced further proceedings on H.R. 8872 is postponed."],
 ["hr8873","H.R. 8873","Recover COVID Unemployment Fraud in Banks Act","","passed-h","2026-06-29","Received in the Senate and Read twice and referred to the Committee on Finance."],
 ["hr8874","H.R. 8874","Homeland Security Capabilities Preservation Reporting Act of 2026","","passed-h","2026-07-13","Received in the Senate and Read twice and referred to the Committee on Homeland Security and Governmental Affairs."],
@@ -15538,7 +15538,7 @@ window.OSAP_BILLS_IX={"asof":"2026-12-29 13:00Z","congress":119,"rows":[
 ["s3920","S. 3920","UASI Act","","intro","2026-02-25","Read twice and referred to the Committee on Homeland Security and Governmental Affairs."],
 ["s3921","S. 3921","Sanctuary Jurisdiction Event Security Enhancement Act","","intro","2026-02-25","Read twice and referred to the Committee on Homeland Security and Governmental Affairs."],
 ["s3922","S. 3922","Traditional Cigar Manufacturing and Small Business Jobs Preservation Act of 2026","","intro","2026-02-25","Read twice and referred to the Committee on Health, Education, Labor, and Pensions."],
-["s3923","S. 3923","Weather Research and Forecasting Innovation Reauthorization Act of 2026","","passed-both","2026-12-21","Motion to reconsider laid on the table Agreed to without objection."],
+["s3923","S. 3923","Weather Research and Forecasting Innovation Reauthorization Act of 2026","","president","2026-12-28","Presented to President."],
 ["s3924","S. 3924","We Can't Wait Act of 2026","","intro","2026-02-25","Read twice and referred to the Committee on Finance."],
 ["s3925","S. 3925","Julius Rosenwald and Rosenwald Schools National Historical Park Act","","intro","2026-02-25","Committee on Energy and Natural Resources Subcommittee on National Parks. Hearings held."],
 ["s3926","S. 3926","E-Access Act","","intro","2026-02-26","Read twice and referred to the Committee on Energy and Natural Resources."],
