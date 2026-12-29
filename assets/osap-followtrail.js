@@ -44,7 +44,7 @@
     unread: "OSAP could not read this country's story file just now, so it cannot say who else carried this report. That does not mean nobody did.",
     old: "No trail kept: Go deeper covers the last 72 hours, and no claim ledger followed this report.",
     none: "No trail yet: this report is not part of a story OSAP follows. OSAP follows the most-carried stories in each country, so another outlet may still have it.",
-    plan: "Who repeated this report, who denied it and what changed is part of the Mid plan. The Free plan opens one full trail a day."
+    plan: "Who else carried this report, who denied it and what changed is part of the Mid plan. The Free plan opens one full trail a day."
   };
   var T = { keyOf: keyOf, ledgerOf: ledgerOf, state: state, SAY: SAY };
   if (typeof module === "object" && module.exports) module.exports = T;
