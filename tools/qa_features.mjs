@@ -538,6 +538,14 @@ export const QA_FEATURES = {
    "check": "The nearest airfield's METAR is decoded with its time and age; a TAF in force is named; none within range says so."
   },
   {
+   "id": "wx-heatdates",
+   "area": "Weather and hazards",
+   "name": "Heat detections by date: any day since November 2000, with exact time and satellite",
+   "tier": "free",
+   "where": "Data sets > Natural disasters > Heat detections by date",
+   "check": "Pick an old day and today: dots change; tapping one gives UTC and local time, satellite, confidence and position; a satellite or day that did not load is named."
+  },
+  {
    "id": "wx-flood",
    "area": "Weather and hazards",
    "name": "Flood map and flood warnings",
