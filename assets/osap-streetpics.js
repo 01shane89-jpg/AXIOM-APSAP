@@ -1,0 +1,114 @@
+/* AXIOM OSAP: street pictures on the map (asked for by a daily geolocator, 29 Dec 2026: Street View, Panoramas and Mapillary; owner the
+   same day: "Let's add all his suggestions", and "Yes" to a free Mapillary key). Map overlays > Map display > Street pictures.
+   Zoomed in to street level, each dot is one street-level picture, with a short line the way the camera faced; tap it for the picture,
+   the day it was taken, the direction and who made it. Sources, one interface (assets/osap-preview.js PROVIDERS): KartaView and
+   Panoramax with no key, and Mapillary once the site has its token. Google Street View and Yandex Panoramas may not be shown on
+   another map, so they stay links.
+   KartaView answers for a circle of at most 500 m, so the view is asked in fixed squares of about 700 m, each kept for this visit;
+   the others are asked for the same squares. Only the squares' positions are sent. No picture is stored.
+   A picture shows how a place looked that day, not now. window.OSAP_STREETPICS {start, stop, state}. */
+(function () {
+  "use strict";
+  var W = window, D = document, L = W.L, map = W.__asapMap, ZMIN = 16, MAXCELL = 24, STEP = 0.0063;
+  var COL = { kartaview: "#1c7ed6", panoramax: "#e8590c", mapillary: "#05a65b" }, FACE = ["north", "north-east", "east", "south-east", "south", "south-west", "west", "north-west"];
+  var MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+  var on = false, grp = null, rend = null, cells = {}, order = [], run = 0, T = 0, say = function () {}, pics = [], bad = [], P = null, wait = null;
+  function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
+  function providers() {
+    if (P) return Promise.resolve(P);
+    if (!wait) wait = new Promise(function (ok, no) {
+      function got() { if (!W.OSAP_PREVIEW) { wait = null; no(new Error("did not load")); return; } var A = W.OSAP_PREVIEW.PROVIDERS; P = W.OSAP_PREVIEW.STREET.map(function (k) { return A[k]; }); ok(P); }
+      if (W.OSAP_PREVIEW) { got(); return; }
+      var s = D.createElement("script"); s.src = "assets/osap-preview.js"; s.onload = got; s.onerror = function () { s.remove(); wait = null; no(new Error("did not load")); }; D.head.appendChild(s);
+    });
+    return wait;
+  }
+  /* the fixed squares over the view: rows STEP degrees high, as wide on the ground as they are high */
+  function squares(b) {
+    var out = [], r0 = Math.floor(b.getSouth() / STEP), r1 = Math.floor(b.getNorth() / STEP);
+    for (var r = r0; r <= r1; r++) {
+      var la = (r + 0.5) * STEP, w = STEP / Math.max(0.05, Math.cos(la * Math.PI / 180));
+      for (var c = Math.floor(b.getWest() / w); c <= Math.floor(b.getEast() / w); c++) out.push({ k: r + "," + c, la: la, lo: (c + 0.5) * w });
+    }
+    return out;
+  }
+  function ask(p, q) {
+    var k = p.id + "|" + q.k, c = cells[k]; if (c) return c;
+    c = cells[k] = p.find(q.la, q.lo, 500, p.id === "panoramax" ? 300 : p.id === "mapillary" ? 500 : 150); order.push(k);
+    c.catch(function () { if (cells[k] === c) delete cells[k]; });
+    while (order.length > 300) delete cells[order.shift()];
+    return c;
+  }
+  function soon() { clearTimeout(T); T = setTimeout(load, 500); }
+  function load() {
+    if (!on) return;
+    var my = ++run, b = map.getBounds();
+    if (map.getZoom() < ZMIN) { pics = []; bad = []; draw(); say("Zoom in to street level to see street pictures" + (map.getMaxZoom() < ZMIN ? ": pick Satellite or Hybrid in Base map, which zoom that close." : ".")); return; }
+    var qs = squares(b); if (qs.length > MAXCELL) { pics = []; bad = []; draw(); say("Zoom in a little more to see street pictures."); return; }
+    say("Looking for street pictures…");
+    providers().then(function (ps) {
+      var jobs = [], all = {}, miss = {}, i = 0, n = 0;
+      qs.forEach(function (q) { ps.forEach(function (p) { jobs.push([p, q]); }); });
+      function next() {
+        if (my !== run || i >= jobs.length) return Promise.resolve();
+        var j = jobs[i++];
+        return ask(j[0], j[1]).then(function (cs) { cs.forEach(function (c) { all[c.prov + c.id] = c; }); }, function () { miss[j[0].name] = 1; }).then(function () {
+          if (my !== run) return; n++;
+          if (n === jobs.length || n % 6 === 0) { pics = Object.keys(all).map(function (k) { return all[k]; }); bad = Object.keys(miss); draw(); if (n === jobs.length) tell(ps); }
+          return next();
+        });
+      }
+      for (var t = 0; t < 4; t++) next();
+    }, function () { if (my === run) say("Street pictures could not start. Check the connection, then switch them off and on."); });
+  }
+  function seen() { var b = map.getBounds(), cx = b.getCenter().lng; return pics.map(function (c) { return { c: c, ll: L.latLng(c.lat, c.lon + 360 * Math.round((cx - c.lon) / 360)) }; }).filter(function (x) { return b.contains(x.ll); }); }
+  function tell(ps) {
+    var n = seen().length, names = ps.map(function (p) { return p.name; }), good = names.filter(function (x) { return bad.indexOf(x) < 0; });
+    say((n ? n + (n === 1 ? " street picture" : " street pictures") + " in view." : good.length ? good.join(" and ") + (good.length > 1 ? " hold" : " holds") + " no street picture in this view." : "") +
+      (bad.length ? " " + bad.join(" and ") + " did not answer, so pictures may be missing; move the map to try again." : ""));
+  }
+  function draw() {
+    if (!grp) return;
+    /* the dot whose box is open stays, or opening it (which can move the map) would close it again */
+    var open = null; grp.eachLayer(function (l) { if (on && l.pid && l.isPopupOpen()) open = l; else grp.removeLayer(l); }); if (!on) return;
+    var z = map.getZoom();
+    seen().forEach(function (x) {
+      var c = x.c, col = COL[c.prov] || "#555", id = c.prov + c.id, m; if (open && open.pid === id) return;
+      if (c.hd != null && !c.pano && z >= 17) {
+        var a = map.project(x.ll, z), h = c.hd * Math.PI / 180;
+        L.polyline([x.ll, map.unproject([a.x + 15 * Math.sin(h), a.y - 15 * Math.cos(h)], z)], { renderer: rend, pane: "streetpane", color: col, weight: 3, interactive: false }).addTo(grp);
+      }
+      m = L.circleMarker(x.ll, { renderer: rend, pane: "streetpane", radius: z >= 18 ? 6 : 4.5, color: "#fff", weight: c.pano ? 2.5 : 1, fillColor: col, fillOpacity: 1, bubblingMouseEvents: false })
+        .bindPopup(function () { return pop(c); }, { maxWidth: 320 }); m.pid = id; m.addTo(grp);
+    });
+    key();
+  }
+  function pop(c) {
+    var p = P.filter(function (x) { return x.id === c.prov; })[0], d = c.date ? new Date(c.date) : null, age = d ? Math.floor((Date.now() - c.date) / 864e5) : 0;
+    var ago = !d ? "" : age < 60 ? age + (age === 1 ? " day ago" : " days ago") : age < 730 ? Math.round(age / 30.44) + " months ago" : Math.floor(age / 365.25) + " years ago";
+    var g = W.OSAP_ATAK && W.OSAP_ATAK.fmt ? W.OSAP_ATAK.fmt(c.lat, c.lon) : c.lat.toFixed(5) + ", " + c.lon.toFixed(5);
+    return '<div class="pop osap-stp"><div class="tier">Street picture · ' + esc(p.name) + "</div>" +
+      '<a href="' + esc(c.full || c.img) + '" target="_blank" rel="noopener noreferrer" title="Open the full picture in a new tab"><img src="' + esc(c.img) + '" alt="Street picture' + (d ? " taken " + d.getUTCDate() + " " + MON[d.getUTCMonth()] + " " + d.getUTCFullYear() : "") + '" referrerpolicy="no-referrer"></a>' +
+      "<dl><dt>Taken</dt><dd>" + (d ? "<b>" + d.getUTCDate() + " " + MON[d.getUTCMonth()] + " " + d.getUTCFullYear() + "</b> (" + ago + ")" : "date not given") + "</dd>" +
+      "<dt>Facing</dt><dd>" + (c.pano ? "all round (360° picture)" : c.hd == null ? "not given" : FACE[Math.round(c.hd / 45) % 8] + " (" + Math.round(c.hd) % 360 + "°)") + "</dd><dt>Position</dt><dd>" + esc(g) + "</dd></dl>" +
+      '<p class="obs">How it looked that day, not now. The date, place and direction come from the camera and can be wrong. ' + p.attribution(c).replace(/[&<>]/g, function (x) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;" }[x]; }) +
+      (c.page ? ' · <a href="' + esc(c.page) + '" target="_blank" rel="noopener noreferrer">Open on ' + esc(p.name) + "</a>" : "") + "</p></div>";
+  }
+  function key() {
+    if (!W.OSAP_LEGEND) return;
+    W.OSAP_LEGEND.set("streetpics", !on || !P ? "" : "<h3>Street pictures</h3>" + P.map(function (p) { return '<p class="mlkey" style="margin:2px 0"><span style="background:' + COL[p.id] + ';border-radius:50%"></span>' + esc(p.name) + "</p>"; }).join("") +
+      '<p class="mlkey" style="margin:2px 0">The short line shows which way the camera faced; a thick white ring is a 360° picture.</p>', null);
+  }
+  var css = D.createElement("style"); css.textContent = ".osap-stp img{display:block;width:100%;min-height:120px;max-height:260px;object-fit:contain;background:#111;border-radius:4px;margin:4px 0}"; D.head.appendChild(css);
+  W.OSAP_STREETPICS = {
+    /* tell: called with each line about what is on the map, for the switch's own note */
+    start: function (tellFn) {
+      if (tellFn) say = tellFn; if (on) return; on = true;
+      if (!map.getPane("streetpane")) { map.createPane("streetpane"); map.getPane("streetpane").style.zIndex = 588; }
+      rend = rend || L.canvas({ pane: "streetpane", padding: 0.1, tolerance: 5 }); grp = grp || L.layerGroup(); grp.addTo(map);
+      map.on("moveend", soon); load();
+    },
+    stop: function () { if (!on) return; on = false; run++; clearTimeout(T); map.off("moveend", soon); grp.clearLayers(); map.removeLayer(grp); map.removeLayer(rend); pics = []; bad = []; say(""); key(); },
+    state: function () { return { on: on, n: pics.length, seen: on ? seen().length : 0, bad: bad.slice(), from: P ? P.map(function (p) { return p.id; }) : [] }; }
+  };
+})();
