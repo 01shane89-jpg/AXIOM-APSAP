@@ -295,7 +295,7 @@
     if (a) h.authorization = "Bearer " + a.access_token;
     if (mark) h["x-osap-signin"] = "1";
     return fetch("api/osap-account", { cache: "no-store", headers: h })
-      .then(function (r) { if (!r.ok) throw 0; return r.json(); }).then(function (j) { if (!j || !j.gate) throw 0; if (mark && j.signedIn) sSet(K_SIGNIN, null); return j; });
+      .then(function (r) { if (!r.ok) throw r.status >= 500 ? { down: true } : 0; return r.json(); }).then(function (j) { if (!j || !j.gate) throw 0; if (mark && j.signedIn) sSet(K_SIGNIN, null); return j; });
   }
   function tier() { return (CFG && CFG.tier) || "free"; }
   /* the 14-day free trial of Full (tools/trial.mjs): tier() is what this account can use now, payTier() is the plan it has without
@@ -511,7 +511,7 @@
     /* shown reviews under the sign-in form (assets/osap-reviews.js) */
     if (wall) h += '<div id="tr-reviews"></div>';
     /* Google Play Misleading Claims policy (rejection 23 Dec 2026): an easy-to-see line that OSAP is not a government app */
-    h += '<p class="trlegal trgov">AXIOM OSAP is an independent app from Axiom Intelligence Systems LLC. It is not a government app and does not represent any government entity. Government information in OSAP links to its official source.</p>';
+    h += '<p class="trlegal trgov">AXIOM OSAP is an independent app from Axiom Intelligence Systems LLC. It is not a government app and does not represent any government entity. Government information in OSAP links to its official source. <a href="sources.html" target="_blank" rel="noopener noreferrer">See every government source</a>.</p>';
     h += '<p class="trlegal"><a href="terms.html" target="_blank" rel="noopener noreferrer">Terms</a> · <a href="privacy.html" target="_blank" rel="noopener noreferrer">Privacy</a> · <a href="refunds.html" target="_blank" rel="noopener noreferrer">Refunds</a></p>';
     BOX.className = wall ? "trwall" : "";
     BOX.innerHTML = h + "</div>";
@@ -720,8 +720,10 @@
     var cc = D.querySelector('#country-seg [aria-current="true"]');
     var tab = D.querySelector('#view-seg button[aria-selected="true"]');
     var top = hs.length ? hs[hs.length - 1] : null;
+    /* an open report covers all of that; only the country report is named, since others can be owner-only */
+    var rep = D.documentElement.classList.contains("briefing") ? (D.querySelector("#brief #report") ? "Country report" : "Report page") : "";
     /* an owner-only tool's own window is not named in the note (the QA log is read by the team) */
-    var ctx = { screen: top ? (top.closest(LOCKED_HIDE) ? "Owner-only tool" : txt(top)) : today ? "Today" : "Map", view: [txt(cc), txt(tab)].filter(Boolean).join(" > "),
+    var ctx = { screen: rep && !top ? rep : top ? (top.closest(LOCKED_HIDE) ? "Owner-only tool" : txt(top)) : today ? "Today" : "Map", view: [txt(cc), txt(tab)].filter(Boolean).join(" > "),
       path: location.pathname, device: (/iPhone|iPad|Android|Windows|Mac/.exec(navigator.userAgent || "") || ["other"])[0] + " " + W.innerWidth + "x" + W.innerHeight, version: "" };
     if (!ctx.view) ctx.view = String(D.title || "").slice(0, 60);
     return ctx;
@@ -1656,6 +1658,8 @@
       /* the QA button sits above Today (#today, z-index 5000) and the photo viewer (5000), below menus and sheets (5100+):
          at 1200 Today covered it, so it never showed there (owner 2026-12-10) */
       "#osap-qa-fab{position:fixed;left:10px;bottom:84px;z-index:5050;min-width:44px;min-height:44px;border-radius:22px;border:2px solid #fff;background:#5f3dc4;color:#fff;font:700 14px/1 system-ui,sans-serif;box-shadow:0 2px 6px rgba(0,0,0,.35);cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none}#osap-qa-fab.dragging{cursor:grabbing;opacity:.85}" +
+      /* an open report (#brief, z-index 100000) covered the button and the "Note saved" line; the note form itself is 100002 (owner 2026-12-30) */
+      "html.briefing #osap-qa-fab{z-index:100001}html.briefing #osap-qa-toast{z-index:100003}@media print{#osap-qa-fab,#osap-qa-toast{display:none!important}}" +
       "#tierdlg .trshot{margin:8px 0}#tierdlg .trshot img{display:block;max-width:100%;max-height:240px;border:1px solid var(--line,#ccc);border-radius:4px}#tierdlg .trshot figcaption{font-size:12px;color:var(--muted)}" +
       "#tierdlg .trqaerr{background:#fff5f5;color:#a51111;border-left:3px solid #e03131;padding:6px 10px;margin:8px 0}" +
       "#osap-qa-toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:5100;width:max-content;max-width:min(420px,calc(100vw - 32px));box-sizing:border-box;background:#2b8a3e;color:#fff;font:600 15px/1.35 system-ui,sans-serif;padding:12px 16px;border-radius:8px;box-shadow:0 2px 10px rgba(0,0,0,.35)}" +
@@ -1737,7 +1741,16 @@
         } else sessionStorage.removeItem(K_RELOAD);
       } catch (e) { /* no reload */ }
       if (W.OSAP_DATA && W.OSAP_DATA.release) W.OSAP_DATA.release();
-    }, function () {
+    }, function (err) {
+      /* the host answers with a server error: this is still the Netlify site, so nothing is remembered to the contrary. Signed in,
+         the app goes on with this device's saved copies (sw.js broke). Signed out, it stays shut and says why: taking the error for
+         "no paywall here" would open the copies an earlier account left on this device. tests/sw_host_error_smoke.mjs */
+      if (err && err.down) {
+        readyDone();
+        if (W.OSAP_DATA && W.OSAP_DATA.dark && W.OSAP_DATA.dark()) { if (W.OSAP_SIGNIN_FAIL) W.OSAP_SIGNIN_FAIL("OSAP's server is having trouble.", "You can sign in once it is back. Try again in a few minutes."); return; }
+        if (W.OSAP_DATA && W.OSAP_DATA.release) W.OSAP_DATA.release();
+        return;
+      }
       readyDone(); /* not the Netlify site: no paywall here */
       /* a start that held back its data because the address looked like the Netlify site: remember it is not, and start again */
       if (W.OSAP_DATA && W.OSAP_DATA.site) { W.OSAP_DATA.site(false); if (W.OSAP_DATA.dark && W.OSAP_DATA.dark()) { location.reload(); return; } }

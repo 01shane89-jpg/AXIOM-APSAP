@@ -6,6 +6,8 @@ probe-out/
 .push-state/
 desktop/dist/
 _site/
+_standby/
+.wrangler/
 .netlify/
 netlify/node_modules/
 android/project/

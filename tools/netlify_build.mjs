@@ -18,6 +18,13 @@ for (const k of KEEP) {
   fs.cpSync(src, path.join(OUT, k), { recursive: true });
   n++;
 }
+// the Government sources page (Google Play's Misleading Claims policy, 30 Dec 2026): built fresh from the app's own source
+// lists on every deploy, so the page the store listing links to always names every government source the app uses
+{
+  const { render } = await import("./build_gov_sources.mjs");
+  fs.writeFileSync(path.join(OUT, "sources.html"), render());
+  n++;
+}
 // what this deploy was built from: tools/netlify_ignore.mjs reads it back from the live site to batch production deploys
 const COMMIT = /^[0-9a-f]{40}$/.test(process.env.COMMIT_REF || "") ? process.env.COMMIT_REF : null;
 fs.writeFileSync(path.join(OUT, "build.json"), JSON.stringify({ commit: COMMIT, built_at: new Date().toISOString(), context: process.env.CONTEXT || null }) + "\n");

@@ -41,3 +41,9 @@ tests/breaking.test.mjs
 tests/refresh_lanes.test.mjs
 # the cyber attack trail: who a headline names as hit, traits with their document, planted attacks (owner 2026-12-29, docs/CYBER_TRAIL.md)
 tests/cyber.test.mjs
+# the Government sources page the Play listing links to (Google Play Misleading Claims policy, 30 Dec 2026)
+tests/gov_sources.test.mjs
+# the daily private backup: sealed before it leaves, off by default, restores to an empty test site only (docs/BACKUP.md)
+tests/backup.test.mjs
+# the read-only standby: the same locks as the live site or stricter, for every plan (docs/STANDBY.md)
+tests/standby.test.mjs
