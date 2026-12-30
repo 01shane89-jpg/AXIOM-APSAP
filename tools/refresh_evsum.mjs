@@ -23,7 +23,8 @@ import path from "node:path";
 import crypto from "node:crypto";
 import { createRequire } from "node:module";
 import { gateway, parseJsonReply } from "./ai_gateway.mjs";
-import { readStore, writeStore, writeIndex, markShared } from "./evsum_store.mjs";
+import { clientFor } from "./client_name.mjs";
+import { readStore, restoreLost, writeStore, writeIndex, markShared } from "./evsum_store.mjs";
 import { unsupportedFigures, unsupportedNames, unsupportedDeaths, normCites, figureContext, flashpointMentions, mentionLine } from "./evsum_lib.mjs";
 
 const OUT = "data/live/evsum.js", OUT_AI = "data/live/evsum_ai.js", PROMPT_V = "evsum/2";
@@ -68,11 +69,17 @@ function readOld(file) {
     return JSON.parse(s.slice(i + 1).replace(/;\s*$/, ""));
   } catch (e) { return null; }
 }
-const old = (!AI_ONLY && readStore(OUT)) || { items: {}, day: { date: today, n: 0 } };
+let old = (!AI_ONLY && readStore(OUT)) || { items: {}, day: { date: today, n: 0 } };
 if (!process.env.EVSUM_FORCE && !AI_ONLY && old.ran) {
   const age = (now - Date.parse(old.ran.replace(" ", "T"))) / 60e3;
   if (age < EVERY_MIN) { console.log(`evsum: last run ${Math.round(age)} min ago (gate ${EVERY_MIN} min); nothing to do`); process.exit(0); }
 }
+if (!AI_ONLY && TOKEN && process.env.GITHUB_REPOSITORY) old = await restoreLost(old, async (sha) => {
+  const r = await fetch(`https://api.github.com/repos/${process.env.GITHUB_REPOSITORY}/git/blobs/${sha}`, { signal: AbortSignal.timeout(120e3),
+    headers: { authorization: "Bearer " + TOKEN, accept: "application/vnd.github.raw+json", "user-agent": clientFor("https://api.github.com/") } });
+  if (!r.ok) throw new Error("HTTP " + r.status);
+  return r.text();
+});
 
 // ---------- 1. the page's own events, country by country ----------
 function loadPlaywright() {
@@ -361,7 +368,7 @@ Object.entries(oldItems).forEach(([id, s]) => { if (!items[id] && !replaced.has(
 const waiting = todo.filter((t) => !items[t.id]).length;
 const res = { asof: stamp, ran: stamp, prompt: PROMPT_V, model: MODEL, label: "Draft, AI-generated, not analyst-approved", day,
   scan: { countries, failed, events: events.length, multiSource: multi, drafted: made, extracted, waiting, stopped: stopModel || "", errors: errors.slice(0, 4) },
-  items };
+  ...(old.restored ? { restored: old.restored } : {}), items };
 markShared(items, events);
 console.log(`evsum: ${made} drafted by AI, ${extracted} plain extracts this run (${day.n}/${PER_DAY} today), ${waiting} waiting, ${Object.keys(items).length} kept` + (stopModel ? `; stopped: ${stopModel}` : ""));
 errors.forEach((e) => console.log("  error: " + e));
