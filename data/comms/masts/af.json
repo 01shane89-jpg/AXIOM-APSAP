@@ -1,4 +1,4 @@
-{"cc":"af","at":"2026-12-01T04:00:36Z","base":"2026-12-01T03:58:48Z","m":[
+{"cc":"af","at":"2026-12-30T03:45:50Z","base":"2026-12-30T03:43:44Z","m":[
 ["n10001170586",33.72267,66.14885,{"man_made":"mast","tower:type":"communication"}],
 ["n10008907720",33.6881,66.14969,{"man_made":"mast","tower:type":"communication"}],
 ["n10008907721",33.68705,66.14965,{"man_made":"mast","tower:type":"communication"}],
@@ -111,6 +111,11 @@
 ["n14211272889",34.38161,62.14527,{"man_made":"mast","tower:type":"communication"}],
 ["n14211272926",34.37574,62.1463,{"man_made":"mast","tower:type":"communication"}],
 ["n1445191999",34.25725,70.56971,{"communication:mobile_phone":"yes","man_made":"mast","name":"Etisalat Tower","tower:type":"communication"}],
+["n14461636946",33.83882,68.60833,{"man_made":"mast","tower:type":"communication"}],
+["n14461669456",33.83878,68.60833,{"man_made":"mast","tower:type":"communication"}],
+["n14461692992",33.76255,68.5398,{"communication:mobile_phone":"yes","man_made":"mast","tower:construction":"lattice","tower:type":"communication"}],
+["n14482231317",34.08788,68.76049,{"communication:mobile_phone":"yes","man_made":"communications_tower","tower:type":"communication"}],
+["n14482232234",33.97868,68.71228,{"man_made":"communications_tower","tower:type":"communication"}],
 ["n1669844338",31.61125,65.76559,{"man_made":"tower","tower:type":"communication"}],
 ["n1669844339",31.61162,65.76602,{"man_made":"tower","tower:type":"communication"}],
 ["n1669844340",31.61173,65.76592,{"man_made":"tower","tower:type":"communication"}],
@@ -331,8 +336,8 @@
 ["n6130500470",34.42045,68.88036,{"communication:mobile_phone":"yes","man_made":"mast","tower:type":"communication"}],
 ["n6130500471",34.42066,68.87986,{"communication:mobile_phone":"yes","man_made":"mast","tower:type":"communication"}],
 ["n6130500472",34.42205,68.8772,{"communication:mobile_phone":"yes","man_made":"mast","tower:type":"communication"}],
-["n6130571369",33.74172,68.53134,{"man_made":"mast","tower:type":"communication"}],
-["n6130571373",33.73564,68.52725,{"man_made":"mast","tower:type":"communication"}],
+["n6130571369",33.74168,68.53137,{"man_made":"mast","tower:type":"communication"}],
+["n6130571373",33.73561,68.52724,{"man_made":"mast","tower:type":"communication"}],
 ["n6130573499",33.68492,68.48774,{"communication:mobile_phone":"yes","man_made":"tower","tower:type":"communication"}],
 ["n6132744885",32.11118,66.89739,{"communication:mobile_phone":"yes","man_made":"mast","tower:type":"communication"}],
 ["n6132744886",31.89957,66.53191,{"man_made":"mast","tower:type":"communication"}],
