@@ -6484,7 +6484,7 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
       "<h3>PMESII summary</h3>" + (B.researched ? '<p class="bm">Background as researched on ' + esc(fmtD(B.researched)) + "; dated updates from the reports OSAP collected in the week before each refresh.</p>" : "") +
       "<div class=\"rgrid\">" + names.map(function (n) { var p = P[n[0]] || {}; return p.text || p.recent ? "<div><h4>" + n[1] + "</h4>" + (p.text ? "<p>" + esc(p.text) + cite(p.src) + "</p>" : "") + recentHtml(p) + "</div>" : ""; }).join("") + "</div>" +
       advOfficialHtml() +
-      "<h3>Threat assessment: " + rt(ov.rating) + ' <span class="aitag" title="Draft, AI-generated, not analyst-approved." tabindex="0">AI generated</span></h3>' + (ov.reason ? '<p class="bm">' + esc(ov.reason) + (B.researched ? " (overall rating as researched " + esc(fmtD(B.researched)) + ")" : "") + "</p>" : "") +
+      "<h3>Threat assessment: " + rt(ov.rating) + ' <span class="aitag" title="Draft, AI-generated, not analyst-approved." tabindex="0">AI generated</span></h3>' + (ov.reason ? '<p class="bm">' + esc(ov.reason) + (B.researched ? " (overall rating as researched " + esc(fmtD(B.researched)) + (ov.as_of ? ", reason updated " + esc(fmtD(ov.as_of)) : "") + ")" : "") + "</p>" : "") +
       '<table class="btwo"><tr><th style="width:34%">Category</th><th style="width:14%">Rating</th><th>Why</th></tr>' + (T.categories || []).map(function (c) {
         var moved = c.prev && fresh(c.as_of) ? ' <span class="bm">(changed ' + esc(fmtD(c.as_of)) + ", was " + esc(c.prev.rating) + ")</span>" : "";
         return "<tr><td>" + esc(c.name) + "</td><td>" + rt(c.rating) + '</td><td class="w">' + esc(c.reason || "") + cite(c.src) + moved + "</td></tr>";
