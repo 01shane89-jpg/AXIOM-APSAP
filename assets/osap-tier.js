@@ -720,8 +720,10 @@
     var cc = D.querySelector('#country-seg [aria-current="true"]');
     var tab = D.querySelector('#view-seg button[aria-selected="true"]');
     var top = hs.length ? hs[hs.length - 1] : null;
+    /* an open report covers all of that; only the country report is named, since others can be owner-only */
+    var rep = D.documentElement.classList.contains("briefing") ? (D.querySelector("#brief #report") ? "Country report" : "Report page") : "";
     /* an owner-only tool's own window is not named in the note (the QA log is read by the team) */
-    var ctx = { screen: top ? (top.closest(LOCKED_HIDE) ? "Owner-only tool" : txt(top)) : today ? "Today" : "Map", view: [txt(cc), txt(tab)].filter(Boolean).join(" > "),
+    var ctx = { screen: rep && !top ? rep : top ? (top.closest(LOCKED_HIDE) ? "Owner-only tool" : txt(top)) : today ? "Today" : "Map", view: [txt(cc), txt(tab)].filter(Boolean).join(" > "),
       path: location.pathname, device: (/iPhone|iPad|Android|Windows|Mac/.exec(navigator.userAgent || "") || ["other"])[0] + " " + W.innerWidth + "x" + W.innerHeight, version: "" };
     if (!ctx.view) ctx.view = String(D.title || "").slice(0, 60);
     return ctx;
@@ -1656,6 +1658,8 @@
       /* the QA button sits above Today (#today, z-index 5000) and the photo viewer (5000), below menus and sheets (5100+):
          at 1200 Today covered it, so it never showed there (owner 2026-12-10) */
       "#osap-qa-fab{position:fixed;left:10px;bottom:84px;z-index:5050;min-width:44px;min-height:44px;border-radius:22px;border:2px solid #fff;background:#5f3dc4;color:#fff;font:700 14px/1 system-ui,sans-serif;box-shadow:0 2px 6px rgba(0,0,0,.35);cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none}#osap-qa-fab.dragging{cursor:grabbing;opacity:.85}" +
+      /* an open report (#brief, z-index 100000) covered the button and the "Note saved" line; the note form itself is 100002 (owner 2026-12-30) */
+      "html.briefing #osap-qa-fab{z-index:100001}html.briefing #osap-qa-toast{z-index:100003}@media print{#osap-qa-fab,#osap-qa-toast{display:none!important}}" +
       "#tierdlg .trshot{margin:8px 0}#tierdlg .trshot img{display:block;max-width:100%;max-height:240px;border:1px solid var(--line,#ccc);border-radius:4px}#tierdlg .trshot figcaption{font-size:12px;color:var(--muted)}" +
       "#tierdlg .trqaerr{background:#fff5f5;color:#a51111;border-left:3px solid #e03131;padding:6px 10px;margin:8px 0}" +
       "#osap-qa-toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:5100;width:max-content;max-width:min(420px,calc(100vw - 32px));box-sizing:border-box;background:#2b8a3e;color:#fff;font:600 15px/1.35 system-ui,sans-serif;padding:12px 16px;border-radius:8px;box-shadow:0 2px 10px rgba(0,0,0,.35)}" +
