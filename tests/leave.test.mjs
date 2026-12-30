@@ -14,7 +14,7 @@ const flagged = {
   "https://www.presstv.ir/Detail/1": "Iran", "https://en.irna.ir/news/1": "Iran", "https://kcna.kp/en": "North Korea", "https://www.belta.by/": "Belarus",
   "https://sana.sy/en/": "Syria", "https://tass.com/world/1": "Russia", "https://www.rt.com/news/1/": "Russia", "https://news.cgtn.com/news/1": "China",
   "https://www.tehrantimes.com/news/1": "Iran", "https://en.mehrnews.com/news/1": "Iran", "https://weibo.com/u/1": "China", "https://news.rthk.hk/x": "China",
-  "https://CGTN.COM/x": "China", "https://tass.com./x": "Russia",
+  "https://CGTN.COM/x": "China", "https://tass.com./x": "Russia", "https://2gis.ae/dubai": "Russia",
 };
 for (const [u, c] of Object.entries(flagged)) { const r = L.risk(u); ok(!!r && r.country === c, "flagged (" + c + "): " + u + (r ? " — " + r.why : "")); }
 

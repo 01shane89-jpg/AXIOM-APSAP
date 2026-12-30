@@ -96,10 +96,12 @@
        { id, name, tier (1 street, 3 aerial, 4 terrain, 5 map), kind, cachePolicy (NONE | METADATA_ONLY | TEMPORARY | OFFLINE_ALLOWED | LOCAL),
          licence, home, isAvailable(), find(lat, lon, radiusM) -> Promise [candidate], attribution(c) }
      candidate = { prov, id, lat, lon, date (ms or null), hd (degrees or null), pano (true for a 360° picture), img, thumb, page, lic } */
-  var KV_API = "https://api.openstreetcam.org/1.0/list/nearby-photos/";
+  var KV_API = "https://api.kartaview.org/2.0/photo/", ML_API = "https://graph.mapillary.com/images";
+  /* Mapillary needs the site's own free token (OSAP_MAPILLARY_TOKEN, written in by the Netlify build); without one it is left out */
+  var ML_TOK = /^MLY\|\d+\|[0-9a-f]+$/i.test((W.OSAP_SOLD_HOSTS || {}).mapillary || "") ? W.OSAP_SOLD_HOSTS.mapillary : "";
   /* more Panoramax servers can be added here (the federation's meta-catalogue covers the public instances) */
   var PX_API = ["https://api.panoramax.xyz/api"];
-  function kvUrl(n) { var m = String(n || "").match(/^(storage\d+)\/(files\/photo\/[\w/.-]+\.jpg)$/); return m ? "https://" + m[1] + ".openstreetcam.org/" + m[2] : ""; }
+  function kvUrl(u) { return /^https:\/\/cdn\.kartaview\.org\/[\w:=/.+-]+$/.test(String(u || "")) ? String(u) : ""; }
   function pdate(s) { var t = Date.parse(String(s || "").replace(" ", "T").replace(/(\.\d+)?$/, "") + (/[zZ]|[+-]\d\d:?\d\d$/.test(s) ? "" : "Z")); return isFinite(t) && t > Date.UTC(2000, 0, 1) && t < Date.now() + DAY ? t : null; }
   /* the Satellite map's tiles: "" in the sold version until it has its own imagery host (assets/osap-sold.js); street
      pictures, terrain and the map then carry the preview on their own */
@@ -108,14 +110,16 @@
     kartaview: {
       id: "kartaview", name: "KartaView", tier: 1, kind: "street", cachePolicy: "METADATA_ONLY", licence: "CC BY-SA 4.0", home: "https://kartaview.org/",
       isAvailable: online,
+      /* the 2.0 service (29 Dec 2026: the old api.openstreetcam.org stopped answering, its certificate names another site, and the old
+         picture hosts with it): circles of at most 500 m, 150 pictures an answer, and pictures only from cdn.kartaview.org */
       find: function (lat, lon, R, n) {
-        var body = "lat=" + lat.toFixed(6) + "&lng=" + G.wrap(lon).toFixed(6) + "&radius=" + Math.round(R) + "&ipp=" + (n || 40);
-        return getJSON(KV_API, 12000, { method: "POST", body: body, headers: { "Content-Type": "application/x-www-form-urlencoded" } }).then(function (j) {
-          if (!j || !j.status || String(j.status.httpCode) !== "200") throw new Error("no answer");
-          return (j.currentPageItems || []).map(function (x) {
-            var img = kvUrl(x.name), th = kvUrl(x.lth_name) || kvUrl(x.th_name);
-            return { prov: "kartaview", id: String(x.id), lat: +x.lat, lon: +x.lng, date: pdate(x.shot_date) || null, hd: x.heading != null && x.heading !== "" && isFinite(+x.heading) ? +x.heading : null,
-              pano: /sphere|360/i.test(String(x.projection || "")), img: th || img, full: img, seq: "kv" + clean(x.sequence_id, 20), page: /^\d+$/.test(x.sequence_id) ? "https://kartaview.org/details/" + x.sequence_id + "/" + (+x.sequence_index || 0) + "/track-info" : "", lic: "CC BY-SA 4.0" };
+        return getJSON(KV_API + "?lat=" + lat.toFixed(6) + "&lng=" + G.wrap(lon).toFixed(6) + "&radius=" + Math.max(1, Math.min(500, Math.round(R))) + "&itemsPerPage=" + Math.min(150, n || 40), 12000).then(function (j) {
+          if (!j || !j.status || String(j.status.httpCode) !== "200" || !j.result) throw new Error("no answer");
+          return (j.result.data || []).filter(function (x) { return !x.visibility || x.visibility === "public"; }).map(function (x) {
+            /* heading is 0 when it was never worked out; "headers" then holds the phone's own compass */
+            var hd = +x.heading || +x.headers || null, sq = String(x.sequenceId || ""), img = kvUrl(x.imageLthUrl) || kvUrl(x.imageProcUrl);
+            return { prov: "kartaview", id: String(x.id), lat: +x.lat, lon: +x.lng, date: pdate(x.shotDate) || null, hd: hd,
+              pano: /sphere|360/i.test(String(x.projection || "")), img: img, full: kvUrl(x.imageProcUrl) || img, seq: "kv" + clean(sq, 20), page: /^\d+$/.test(sq) ? "https://kartaview.org/details/" + sq + "/" + (+x.sequenceIndex || 0) + "/track-info" : "", lic: "CC BY-SA 4.0" };
           }).filter(function (c) { return isFinite(c.lat) && isFinite(c.lon) && c.img; });
         });
       },
@@ -141,6 +145,24 @@
         })).then(function (all) { return [].concat.apply([], all); });
       },
       attribution: function (c) { return "Panoramax contributors, " + (c && c.lic ? c.lic : "open license"); }
+    },
+    mapillary: {
+      id: "mapillary", name: "Mapillary", tier: 1, kind: "street", cachePolicy: "METADATA_ONLY", licence: "CC BY-SA 4.0", home: "https://www.mapillary.com/",
+      isAvailable: function () { return !!ML_TOK && online(); },
+      find: function (lat, lon, R, n) {
+        var dy = R / 111320, dx = R / (111320 * Math.max(0.05, Math.cos(lat * RAD))), lo = G.wrap(lon);
+        var u = ML_API + "?access_token=" + encodeURIComponent(ML_TOK) + "&fields=id,geometry,computed_geometry,captured_at,compass_angle,computed_compass_angle,is_pano,sequence,thumb_1024_url,thumb_2048_url,creator" +
+          "&bbox=" + [lo - dx, lat - dy, lo + dx, lat + dy].map(function (v) { return v.toFixed(6); }).join(",") + "&limit=" + (n || 40);
+        return getJSON(u, 15000).then(function (j) {
+          if (!j || !Array.isArray(j.data)) throw new Error("no answer");
+          return j.data.map(function (x) {
+            var g = (x.computed_geometry || x.geometry || {}).coordinates, h = x.computed_compass_angle != null ? x.computed_compass_angle : x.compass_angle, img = safeUrl(x.thumb_1024_url);
+            return { prov: "mapillary", id: String(x.id || ""), lat: g ? +g[1] : NaN, lon: g ? +g[0] : NaN, date: +x.captured_at > 0 ? +x.captured_at : null, hd: h != null && isFinite(+h) ? (+h % 360 + 360) % 360 : null,
+              pano: !!x.is_pano, img: img, full: safeUrl(x.thumb_2048_url) || img, seq: "ml" + clean(x.sequence, 40), page: /^\d+$/.test(String(x.id || "")) ? "https://www.mapillary.com/app/?pKey=" + x.id + "&focus=photo" : "", lic: "CC BY-SA 4.0", by: clean(x.creator && x.creator.username, 40) };
+          }).filter(function (c) { return isFinite(c.lat) && isFinite(c.lon) && c.img; });
+        });
+      },
+      attribution: function (c) { return "© Mapillary" + (c && c.by ? ", picture by " + c.by : "") + ", CC BY-SA 4.0"; }
     },
     google: {
       id: "google", name: "Google Street View", tier: 1, kind: "street-external", cachePolicy: "NONE", licence: "Google terms (opens in Google, nothing is shown or kept in OSAP)", home: "https://www.google.com/maps",
@@ -170,7 +192,7 @@
     terrain: { id: "terrain", name: "Modeled terrain (Copernicus GLO-90 DEM, Open-Meteo)", tier: 4, kind: "terrain", cachePolicy: "TEMPORARY", simulated: true, licence: "Copernicus DEM, open", home: "https://open-meteo.com/en/docs/elevation-api", isAvailable: online },
     map: { id: "map", name: "Analytical map (OpenStreetMap)", tier: 5, kind: "map", cachePolicy: "LOCAL", licence: "ODbL", home: "https://www.openstreetmap.org/copyright", isAvailable: function () { return true; } }
   };
-  var STREET = ["kartaview", "panoramax"];
+  var STREET = ["kartaview", "panoramax"].concat(ML_TOK ? ["mapillary"] : []);
   var MERC = function (lat, lon) { return [G.wrap(lon) * 20037508.34 / 180, Math.log(Math.tan((90 + lat) * RAD / 2)) * 6378137]; };
 
   /* imagery age, from the capture date: the picture is a visual reference, never a sign of current conditions */
@@ -768,7 +790,7 @@
       '<label class="rtchk"><input type="checkbox" data-pvs="show-feat"' + (S.show.feat ? " checked" : "") + "> Bridges, crossings and support</label></div>" +
       '<p class="obs">The Route tab\'s hazard dots stay on the map as they are. Tap the route line while this is open to preview that exact place.</p>' +
       (S.featErr ? '<p class="rtbad">' + E(S.featErr) + ' <button type="button" class="linkish" data-pv="refeat">Try again</button></p>' : "") +
-      '<p class="obs">Picture services (cache policy): ' + ["kartaview", "panoramax", "google", "satellite", "terrain", "map"].map(function (k) { var x = PROVIDERS[k]; return E(x.name) + " (" + E(x.cachePolicy.toLowerCase().replace("_", " ")) + ")"; }).join(", ") +
+      '<p class="obs">Picture services (cache policy): ' + STREET.concat(["google", "satellite", "terrain", "map"]).map(function (k) { var x = PROVIDERS[k]; return E(x.name) + " (" + E(x.cachePolicy.toLowerCase().replace("_", " ")) + ")"; }).join(", ") +
       ". Only picture details are held, in memory, until you close the preview; no picture is stored. Google is a link only, offered where no open picture exists.</p>";
     var d = S.el.querySelector('[data-pvs="dens"]'); if (d) d.value = S.dens;
   }
@@ -1414,7 +1436,7 @@
     "@media (pointer:coarse){#rtpv select,#rtpv input,#rtdv select{font-size:16px!important}}";
   D.head.appendChild(st);
 
-  W.OSAP_PREVIEW = { open: open, close: function () { close(); }, isOpen: function () { return !!(S.el && !S.el.hidden); }, PROVIDERS: PROVIDERS,
+  W.OSAP_PREVIEW = { open: open, close: function () { close(); }, isOpen: function () { return !!(S.el && !S.el.hidden); }, PROVIDERS: PROVIDERS, STREET: STREET,
     state: function () { return { n: S.pts.length, cur: S.cur, pts: S.pts.map(function (p) { return { id: p.id, m: p.m, cat: p.cat, crit: p.crit, dep: !!p.dep, hd: p.hd, label: p.label, live: !!p.live, state: p.state, street: p.street ? { prov: p.street.prov, date: p.street.date, off: p.street.off } : null, sat: p.sat && p.sat.date || null }; }),
       feats: S.feats.length, featErr: S.featErr, stats: stats(),
       drive: S.drv ? { on: S.drv.on, mode: S.drv.mode, gl: !!S.drv.gl, no3d: S.drv.no3d || null, hd: S.drv.hd, ins: S.drv.inF && S.drv.mode === "3d" ? S.drv.inF.c.prov : null, playing: S.drv.playing, m: S.drv.m, wait: S.drv.wait, pip: S.drv.pip, yaw: S.drv.yaw, kind: S.drv.f ? S.drv.f.kind : null, prov: S.drv.f && S.drv.f.c ? S.drv.f.c.prov : null, pano: !!(S.drv.f && S.drv.f.c && S.drv.f.c.pano), date: S.drv.f && S.drv.f.c ? S.drv.f.c.date : null,

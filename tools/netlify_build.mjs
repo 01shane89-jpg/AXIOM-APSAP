@@ -36,12 +36,12 @@ if (/^(1|true|yes|on)$/i.test(String(process.env.OSAP_COMMERCIAL || "").trim()))
 // not sold: the free version still gets the site's Esri key (2026-10-29), for the Esri maps that only the key opens (the
 // Basemap Styles service: assets/osap-sold.js OSAP_ESRI_STYLE). Imagery, labels and hillshade stay on Esri's public servers.
 else {
-  const ek = soldHosts(process.env).esriKey;
-  if (ek) {
+  const { esriKey, mapillary } = soldHosts(process.env), own = { ...(esriKey && { esriKey }), ...(mapillary && { mapillary }) };
+  if (esriKey || mapillary) {
     const f = path.join(OUT, "assets", "osap-sold.js"), t = fs.readFileSync(f, "utf8");
     if (!/window\.OSAP_SOLD_HOSTS = \{\};/.test(t)) throw new Error("netlify_build: assets/osap-sold.js has no hosts line");
-    fs.writeFileSync(f, t.replace("window.OSAP_SOLD_HOSTS = {};", "window.OSAP_SOLD_HOSTS = " + JSON.stringify({ esriKey: ek }) + ";"));
-    console.log("netlify_build: free version, with the Esri key for the Esri base maps");
+    fs.writeFileSync(f, t.replace("window.OSAP_SOLD_HOSTS = {};", "window.OSAP_SOLD_HOSTS = " + JSON.stringify(own) + ";"));
+    console.log("netlify_build: free version, with its own keys: " + Object.keys(own).join(", "));
   }
 }
 console.log("netlify_build: copied " + n + " entries into _site");
@@ -70,5 +70,9 @@ function soldHosts(env) {
   // used in the browser, as Esri intends for basemap keys, so restrict it to the site's address in the Esri dashboard
   const ek = String(env.OSAP_ESRI_KEY || "").trim();
   if (/^[A-Za-z0-9._-]{20,600}$/.test(ek)) out.esriKey = ek;
+  // OSAP_MAPILLARY_TOKEN: Mapillary's free client token (29 Dec 2026, owner "Yes" to street pictures). Like every map site that shows
+  // Mapillary, the browser uses it; it can only read public pictures (assets/osap-preview.js)
+  const mt = String(env.OSAP_MAPILLARY_TOKEN || "").trim();
+  if (/^MLY\|\d+\|[0-9a-f]+$/i.test(mt)) out.mapillary = mt;
   return out;
 }

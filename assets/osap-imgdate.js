@@ -33,7 +33,7 @@
   /* what the base map is, as far as its date goes */
   function kind() {
     var B = W.OSAP_BASEMAP; if (!B || !B.get) return null;
-    var id = B.get(), it = (B.list() || []).filter(function (x) { return x.id === id; })[0]; if (!it) return null;
+    var id = B.shown ? B.shown() : B.get(), it = (B.list() || []).filter(function (x) { return x.id === id; })[0]; if (!it) return null;
     var note = it.note || "";
     if (id === "daily") return { k: "daily" };
     if (/Sentinel-2 cloudless/i.test(note) && (id === "sat" || id === "offline")) return { k: "s2" };
@@ -114,14 +114,14 @@
     if (o.date) show("current to " + o.date, o.src, "Capture date of the picture at the map centre, from Esri World Imagery" + (clar ? " (Clarity)" : "") + "'s metadata" + (o.res ? " (" + o.res + " m per pixel)" : "") + ". Pictures nearby can be older or newer.", true);
     else show("date not published", o.src, "At this zoom Esri shows a mosaic with no single capture date. Zoom in for the date of the picture.", true);
   }
-  function paint() {
+  function paint(wait) {
     if (!bar()) return;
     var k = kind();
     if (!k) { hide(); return; }
     if (k.k === "daily") { var y = new Date(Date.now() - 864e5); show("current to " + fmt(y.getUTCFullYear(), y.getUTCMonth() + 1, y.getUTCDate()), "NASA VIIRS", "NASA VIIRS (NOAA-20) true color for this UTC day, worldwide."); return; }
     if (k.k === "s2") { show("from 2016", "Sentinel-2 cloudless", "One cloud-free mosaic of 2016 Sentinel-2 pictures for the whole world."); return; }
     if (k.k === "none") { show("date not published", k.src, "This imagery does not publish its capture dates."); return; }
-    clearTimeout(T); T = setTimeout(function () { askEsri(k.k === "clarity"); }, 700);
+    clearTimeout(T); T = setTimeout(function () { askEsri(k.k === "clarity"); }, wait === 0 ? 0 : 700);
   }
   var css = D.createElement("style");
   css.textContent = "#map .osap-imgchip{position:absolute;z-index:800;top:10px;left:50px;max-width:calc(100% - 150px);box-sizing:border-box;padding:4px 8px;border-radius:4px;background:rgba(16,24,32,.82);color:#fff;font:600 12.5px/1.35 'IBM Plex Sans',system-ui,sans-serif;text-decoration:none}@media(max-width:600px){#map .osap-imgchip{font-size:12px;padding:4px 7px;max-width:calc(100% - 118px)}}#map .osap-imgchip[hidden]{display:none}#map .osap-imgchip[href]:hover,#map .osap-imgchip[href]:focus-visible{text-decoration:underline}" +
@@ -134,6 +134,8 @@
     m.on("moveend zoomend", paint);
     /* a new base map adds its tile layer */
     m.on("layeradd", function (e) { if (e.layer && e.layer instanceof L.TileLayer) { clearTimeout(T); setTimeout(paint, 50); } });
+    /* a base map that is not tiles (Streets, Gray) was picked, or the previous map is being looked at with the space bar */
+    D.addEventListener("osap:base", function () { clearTimeout(T); seq++; paint(0); });
     paint();
   })(0);
   /* ---------- printed maps ---------- */
