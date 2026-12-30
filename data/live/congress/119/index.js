@@ -1,4 +1,4 @@
-window.OSAP_BILLS_IX={"asof":"2026-12-30 21:13Z","congress":119,"rows":[
+window.OSAP_BILLS_IX={"asof":"2026-12-30 21:36Z","congress":119,"rows":[
 ["hr1","H.R. 1","An act to provide for reconciliation pursuant to title II of H. Con. Res. 14.","One Big Beautiful Bill Act","law","2025-07-04","Became Public Law No: 119-21."],
 ["hr2","H.R. 2","Reserved for the Speaker.","","intro","2025-01-03",""],
 ["hr3","H.R. 3","Reserved for the Speaker.","","intro","2025-01-03",""],
@@ -17607,7 +17607,7 @@ window.OSAP_BILLS_IX={"asof":"2026-12-30 21:13Z","congress":119,"rows":[
 ["s5988","S. 5988","Connecting Community Behavioral Health Act","","intro","2026-12-16","Read twice and referred to the Committee on Finance."],
 ["s5989","S. 5989","A bill to improve academic performance by decreasing digital distractions, and for other purposes.","","intro","2026-12-16","Read twice and referred to the Committee on Health, Education, Labor, and Pensions."],
 ["s5990","S. 5990","A bill to amend the Energy Policy Act of 2005 to establish a commercial fishing vessel program within the diesel emissions reduction program, and for other purposes.","","intro","2026-12-16","Read twice and referred to the Committee on Environment and Public Works."],
-["s5991","S. 5991","A bill to amend titles XVIII and XIX of the Social Security Act to reform and improve mental health and substance use care under the Medicare and Medicaid programs, and for other purposes.","","intro","2026-12-16","Read twice and referred to the Committee on Finance."],
+["s5991","S. 5991","Better Mental Health Care for Americans Act","","intro","2026-12-16","Read twice and referred to the Committee on Finance."],
 ["s5992","S. 5992","A bill to assess the biotechnology workforce needs of certain Federal agencies, to establish biotechnology workforce training programs for certain Federal employees, and for other purposes.","","intro","2026-12-16","Read twice and referred to the Committee on Homeland Security and Governmental Affairs."],
 ["s5993","S. 5993","Veterans Mental Health Continuity Act","","intro","2026-12-16","Read twice and referred to the Committee on Veterans' Affairs."],
 ["s5994","S. 5994","A bill to safeguard ethics in Government.","","intro","2026-12-16","Read twice and referred to the Committee on Homeland Security and Governmental Affairs."],
@@ -21052,5 +21052,5 @@ window.OSAP_BILLS_IX={"asof":"2026-12-30 21:13Z","congress":119,"rows":[
 ["sres1010","S.Res. 1010","A resolution commemorating the 150th anniversary of the American Library Association.","","committee","2026-12-20","Referred to the Committee on the Judiciary."],
 ["sres1011","S.Res. 1011","A resolution amending the Standing Rules of the Senate to ban sexual relationships between Senators and Senate employees.","","agreed","2026-12-20","Submitted in the Senate, considered, and agreed to without amendment by Unanimous Consent."],
 ["sres1012","S.Res. 1012","A resolution honoring the courage and humanitarian legacy of Archbishop Damaskinos of Athens during the Holocaust.","","agreed","2026-12-20","Submitted in the Senate, considered, and agreed to without amendment and with a preamble by Unanimous Consent."],
-["sres1013","S.Res. 1013","A resolution commending the unwavering service and commitment of the South Carolina Air National Guard.","","committee","2026-12-20","Referred to the Committee on Armed Services. (text: CR S6824)"]
+["sres1013","S.Res. 1013","A resolution commending the unwavering service and commitment of the South Carolina Air National Guard.","","committee","2026-12-20","Referred to the Committee on Armed Services."]
 ]};
