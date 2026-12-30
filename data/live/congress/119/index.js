@@ -1,4 +1,4 @@
-window.OSAP_BILLS_IX={"asof":"2026-12-29 22:21Z","congress":119,"rows":[
+window.OSAP_BILLS_IX={"asof":"2026-12-30 02:41Z","congress":119,"rows":[
 ["hr1","H.R. 1","An act to provide for reconciliation pursuant to title II of H. Con. Res. 14.","One Big Beautiful Bill Act","law","2025-07-04","Became Public Law No: 119-21."],
 ["hr2","H.R. 2","Reserved for the Speaker.","","intro","2025-01-03",""],
 ["hr3","H.R. 3","Reserved for the Speaker.","","intro","2025-01-03",""],
@@ -17520,7 +17520,7 @@ window.OSAP_BILLS_IX={"asof":"2026-12-29 22:21Z","congress":119,"rows":[
 ["s5901","S. 5901","Stillbirth Paid Leave Act","","intro","2026-12-10","Read twice and referred to the Committee on Homeland Security and Governmental Affairs."],
 ["s5902","S. 5902","TRIP Act of 2026","","intro","2026-12-10","Read twice and referred to the Committee on Veterans' Affairs."],
 ["s5903","S. 5903","AIR CARE for Vets Act of 2026","","intro","2026-12-10","Read twice and referred to the Committee on Veterans' Affairs."],
-["s5904","S. 5904","A bill to establish a Federal Public Defender Commission, and for other purposes.","","intro","2026-12-10","Read twice and referred to the Committee on the Judiciary."],
+["s5904","S. 5904","Federal Public Defense Commission Act of 2026","","intro","2026-12-10","Read twice and referred to the Committee on the Judiciary."],
 ["s5905","S. 5905","A bill to amend the Public Health Service Act with respect to the National Vaccine Injury Compensation Program, and for other purposes.","","intro","2026-12-10","Read twice and referred to the Committee on Finance."],
 ["s5906","S. 5906","Grijalva-McEachin Environmental Justice For All Act","","intro","2026-12-10","Read twice and referred to the Committee on Environment and Public Works."],
 ["s5907","S. 5907","CDFI Crisis Fund Act","","intro","2026-12-10","Read twice and referred to the Committee on Banking, Housing, and Urban Affairs."],
