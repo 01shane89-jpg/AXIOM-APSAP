@@ -193,7 +193,7 @@
      so its text cannot be selected; the print engine stays the first choice wherever a print dialog opens. */
   var H2C = "assets/vendor/html2canvas-1.4.1.min.js";
   var A4 = { w: 595.28, h: 841.89, l: 28, r: 28, t: 44, b: 38 }, CW = 760;
-  var KEEP = "header,tr,li,p,figure,img,canvas,svg,h1,h2,h3,h4,h5,h6,pre,blockquote,dt,dd,summary,.pdfx-keep,.tlrfig,.arpfig,.arpmap,.mru";
+  var KEEP = "header,tr,li,p,figure,img,canvas,svg,h1,h2,h3,h4,h5,h6,pre,blockquote,dt,dd,summary,.pdfx-keep,.tlrfig,.arpfig,.arpmap,.mru,.radv";
   function loadH2c() {
     if (W.html2canvas) return Promise.resolve(W.html2canvas);
     return new Promise(function (res, rej) {
