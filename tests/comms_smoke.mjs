@@ -69,9 +69,22 @@ const COV = (() => {
     bands: ["under 2 Mbps", "2 to 10 Mbps", "10 to 50 Mbps", "over 50 Mbps"], n }, files };
 })();
 
+/* stand-in cells by network (data/comms/cells, the tools/build_comms_cells.py layout): three Thai networks round Bangkok */
+const CELLS = (() => {
+  const SIDE = SS * 16, N = N14 * 16, files = {}, n = {};
+  for (const [lat, lon, id] of [[13.731, 100.531, "520-1"], [13.757, 100.503, "520-1"], [13.732, 100.529, "520-5"], [13.745, 100.495, "520-5"], [13.765, 100.49, "520-4"], [13.761, 100.512, "520-4"]]) {
+    const s = Math.sin(lat * Math.PI / 180), x = Math.floor((lon + 180) / 360 * N), y = Math.floor((0.5 - Math.log((1 + s) / (1 - s)) / (4 * Math.PI)) * N);
+    const q = quadkey(Math.floor(x / SIDE), Math.floor(y / SIDE), SZ), f = files[q] || (files[q] = { q, c: {} });
+    (f.c[id] || (f.c[id] = [])).push((y % SIDE) * SIDE + (x % SIDE)); n[q] = (n[q] || 0) + 1;
+  }
+  for (const f of Object.values(files)) for (const id in f.c) f.c[id] = f.c[id].sort((a, b) => a - b).map((v, i, l) => (i ? v - l[i - 1] : v));
+  return { index: { v: 1, at: "2026-12-03", from: "2025-06-01", z: CZ, shard: SZ, sub: 16, n }, files };
+})();
+let cellReads = 0, cellsDown = false;
+
 const SOLD_JS = readFileSync("assets/osap-sold.js", "utf8");
 let covAsked = 0;
-async function open(opts, stored, sold) {
+async function open(opts, stored, sold, cc = "th") {
   const ctx = await browser.newContext({ serviceWorkers: "block", ...opts });
   if (sold) await ctx.route(/\/assets\/osap-sold\.js/, (r) => r.fulfill({ contentType: "text/javascript", body: SOLD_JS.replace("window.OSAP_SOLD = false;", "window.OSAP_SOLD = true;") }));
   await ctx.route(/\/data\/comms\/cov\//, (r) => {
@@ -79,6 +92,14 @@ async function open(opts, stored, sold) {
     const m = /\/cov\/(index|[0-3]{7})\.json/.exec(r.request().url());
     if (m && m[1] === "index") return r.fulfill({ contentType: "application/json", body: JSON.stringify(COV.index) });
     if (m && COV.files[m[1]]) return r.fulfill({ contentType: "application/json", body: JSON.stringify(COV.files[m[1]]) });
+    return r.fulfill({ status: 404, body: "" });
+  });
+  // the US section reads the real files; Thailand's checks need cells at known places
+  if (cc === "th") await ctx.route(/\/data\/comms\/cells\//, (r) => {
+    const m = /\/cells\/(index|[0-3]{7})\.json/.exec(r.request().url());
+    if (cellsDown) return r.fulfill({ status: 503, body: "" });
+    if (m && m[1] === "index") return r.fulfill({ contentType: "application/json", body: JSON.stringify(CELLS.index) });
+    if (m && CELLS.files[m[1]]) { cellReads++; return r.fulfill({ contentType: "application/json", body: JSON.stringify(CELLS.files[m[1]]) }); }
     return r.fulfill({ status: 404, body: "" });
   });
   await ctx.route(/\/data\/comms\/masts\//, (r) => {
@@ -103,33 +124,8 @@ async function open(opts, stored, sold) {
   });
   await ctx.route(/elevation-tiles-prod\/terrarium/, (r) => r.fulfill({ contentType: "image/png", headers: { "Access-Control-Allow-Origin": "*" }, body: PNG }));
   await ctx.addInitScript(() => { try { localStorage.setItem("osap-home", "map"); } catch (e) {} });
-  // stand-in OpenCelliD PMTiles reader: cells of three Thai networks round Bangkok, encoded as vector-tile points (mcc, net)
-  await ctx.addInitScript(() => {
-    const CELLS = [[13.731, 100.531, 520, 1], [13.757, 100.503, 520, 1], [13.732, 100.529, 520, 5], [13.745, 100.495, 520, 5], [13.765, 100.49, 520, 4], [13.761, 100.512, 520, 4]];
-    const vi = (a, v) => { while (v > 127) { a.push((v & 127) | 128); v = Math.floor(v / 128); } a.push(v); };
-    const fld = (a, f, bytes) => { vi(a, f * 8 + 2); vi(a, bytes.length); a.push(...bytes); };
-    const zz = (v) => (v << 1) ^ (v >> 31);
-    window.__ocidReads = 0;
-    window.pmtiles = { PMTiles: function () { this.getZxy = (z, x, y) => {
-      window.__ocidReads++;
-      const n = 2 ** z, feats = [], vals = [];
-      CELLS.forEach((c) => {
-        const fx = (c[1] + 180) / 360 * n, s = Math.sin(c[0] * Math.PI / 180), fy = (0.5 - Math.log((1 + s) / (1 - s)) / (4 * Math.PI)) * n;
-        if (Math.floor(fx) !== x || Math.floor(fy) !== y) return;
-        const iv = (v) => { let i = vals.indexOf(v); if (i < 0) { vals.push(v); i = vals.length - 1; } return i; };
-        const f = [], tags = [0, iv(c[2]), 1, iv(c[3])], geom = []; vi(geom, 9); vi(geom, zz(Math.round((fx - x) * 4096))); vi(geom, zz(Math.round((fy - y) * 4096)));
-        const t = []; tags.forEach((v) => vi(t, v)); fld(f, 2, t); vi(f, 3 * 8); vi(f, 1); fld(f, 4, geom); feats.push(f);
-      });
-      if (!feats.length) return Promise.resolve(null);
-      const L = []; vi(L, 15 * 8); vi(L, 2); fld(L, 1, [...new TextEncoder().encode("a")]);
-      feats.forEach((f) => fld(L, 2, f)); fld(L, 3, [...new TextEncoder().encode("mcc")]); fld(L, 3, [...new TextEncoder().encode("net")]);
-      vals.forEach((v) => { const V = []; vi(V, 5 * 8); vi(V, v); fld(L, 4, V); }); vi(L, 5 * 8); vi(L, 4096);
-      const T = []; fld(T, 3, L);
-      return Promise.resolve({ data: new Uint8Array(T).buffer });
-    }; } };
-  });
   const p = await ctx.newPage(); p.on("pageerror", (e) => errors.push(e.message));
-  await p.goto(base + "#th/timeline", { waitUntil: "domcontentloaded" }); await p.waitForFunction(() => window.TSAP && window.__asapMap, null, { timeout: 60000 }); await p.waitForTimeout(3000);
+  await p.goto(base + "#" + cc + "/timeline", { waitUntil: "domcontentloaded" }); await p.waitForFunction(() => window.TSAP && window.__asapMap, null, { timeout: 60000 }); await p.waitForTimeout(3000);
   await p.evaluate(() => { if (window.OSAP_TODAY && window.OSAP_TODAY.isOpen()) document.querySelector(".tdmap").click(); }); await p.waitForTimeout(400);
   return { ctx, p, errors };
 }
@@ -325,7 +321,8 @@ const st = (p) => p.evaluate(() => window.OSAP_COMMSTAB.state());
   ok(overpassCalls === calls0 && (await st(p)).drawn >= 1, "city zoom inside a stored country: no live Overpass request");
   // coverage by network: where phones picked up each network's cells (stand-in OpenCelliD), each network in its own colour
   await p.click('[data-cptab="networks"]');
-  await p.waitForFunction(() => document.querySelectorAll(".compcov canvas").length > 0 && window.__ocidReads > 0, null, { timeout: 15000 }).catch(() => {});
+  await p.waitForFunction(() => document.querySelectorAll(".compcov canvas").length > 0 && window.OSAP_COMMSTAB.state().cellsAt, null, { timeout: 15000 }).catch(() => {});
+  ok(cellReads > 0, "coverage by network reads OSAP's own cell files (" + cellReads + ")");
   await p.waitForTimeout(800);
   const painted = (hex) => p.evaluate((hex) => {
     const t = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)); let n = 0;
@@ -340,6 +337,8 @@ const st = (p) => p.evaluate(() => window.OSAP_COMMSTAB.state());
   ok(plist.some((x) => /^dtac \(network in Thailand\)/.test(x)) && plist.some((x) => /^AIS/.test(x)) && plist.some((x) => /^my by NT/.test(x)), "the networks list adds Thailand's mobile networks from the MCC-MNC list: " + plist.join(" | "));
   ok(!plist.some((x) => /AIS GSM 1800|WE PCT/.test(x)), "networks no longer operating are left out of the country list");
   ok(/picked up each network's cells \(OpenCelliD/.test(await p.textContent("#com-ops")) && /OpenCelliD/.test(await p.textContent("#com-src")), "the panel and sources say the coloured areas come from OpenCelliD cells");
+  ok(/OpenCelliD, December 2026 copy/.test(await p.textContent("#com-ops")) && /made 2026-12-03, readings since 2025-06-01/.test(await p.textContent("#com-src")), "the date shown is the copy's own date");
+  ok(!(await p.$('[data-comtg="fcc"]')) && (await st(p)).fcc === 0, "outside the US there is no FCC switch and no FCC structure");
   await p.uncheck('#com-ops [data-comprov="dtac"]'); await p.waitForTimeout(800);
   ok(await painted(pc.dtac) === 0 && await painted(pc.ais) > 0, "dtac off: its coloured area goes, AIS stays");
   await p.check('#com-ops [data-comprov="dtac"]'); await p.waitForTimeout(800);
@@ -348,7 +347,7 @@ const st = (p) => p.evaluate(() => window.OSAP_COMMSTAB.state());
   ok(near.length === 2 && near.some((x) => x.name === "AIS") && near.some((x) => x.name === "dtac"), "networks heard within 500 m of an unnamed mast: " + JSON.stringify(near));
   await p.evaluate(() => { const m = window.__asapMap; Object.values(m._layers).find((l) => l.options && /104$/.test(l.options.mid || "")).openPopup(); });
   const popTxt = await p.waitForFunction(() => { const e = document.querySelector(".leaflet-popup [data-comnear]"); return e && /Networks heard within 500 m/.test(e.textContent) && e.textContent; }, null, { timeout: 10000 }).then((h) => h.jsonValue(), () => "");
-  ok(/True \(1 cell\)/.test(popTxt), "a mast's info box lists the networks phones heard within 500 m: " + popTxt.replace(/\s+/g, " ").slice(0, 160));
+  ok(/True \(1 spot\)/.test(popTxt), "a mast's info box lists the networks phones heard within 500 m: " + popTxt.replace(/\s+/g, " ").slice(0, 160));
   await p.evaluate(() => window.__asapMap.closePopup());
   await p.uncheck('[data-comtg="pcov"]'); await p.waitForTimeout(300);
   ok(!(await st(p)).pcov && await p.evaluate(() => JSON.parse(localStorage.getItem("osap-comms")).pcov === false), "coverage by network switches off and that is remembered");
@@ -368,6 +367,58 @@ const st = (p) => p.evaluate(() => window.OSAP_COMMSTAB.state());
   ok(took < 6000 && overpassCalls === calls0, "tap in a stored country: answered in " + took + " ms with no live Overpass request");
   ok(!errors.length, "stored: no page errors" + (errors.length ? ": " + errors.join(" | ") : ""));
   if (OUT) await p.evaluate(() => window.__asapMap.setView([13.5, 101], 6, { animate: false })), await p.waitForTimeout(800), await p.screenshot({ path: OUT + "/comms-country.png" });
+  await ctx.close();
+}
+// ---------- cells cannot be read: said, and the mast box does not claim "none recorded" ----------
+{
+  cellsDown = true;
+  const { ctx, p, errors } = await open({ viewport: { width: 1360, height: 860 } }, true);
+  await view(p, "comms");
+  await p.waitForFunction(() => window.OSAP_COMMSTAB && document.querySelector("#com-tg input"), null, { timeout: 20000 });
+  await p.evaluate(() => { window.__asapMap.setView([13.755, 100.51], 12, { animate: false }); }); await p.waitForTimeout(2000);
+  ok(/Some of the coverage by network did not load/.test(await p.textContent("#com-st")), "cells down: the panel says so");
+  ok(await p.evaluate(() => window.OSAP_COMMSTAB.netsNear(13.73, 100.53).then(() => false, () => true)), "cells down: networks near a mast are reported as not read, not as none");
+  ok(!errors.length, "cells down: no page errors" + (errors.length ? ": " + errors.join(" | ") : ""));
+  cellsDown = false; await ctx.close();
+}
+// ---------- the US: structures on the FCC's register, from the real files ----------
+{
+  const { ctx, p, errors } = await open({ viewport: { width: 1360, height: 860 } }, false, false, "us");
+  await view(p, "comms");
+  await p.waitForFunction(() => window.OSAP_COMMSTAB && document.querySelector('[data-comtg="fcc"]'), null, { timeout: 20000 });
+  await p.click('[data-cptab="networks"]');
+  await p.evaluate(() => { window.__asapMap.setView([40.72, -74.0], 6, { animate: false }); }); await p.waitForTimeout(900);
+  ok((await st(p)).fcc === 0 && /zoom in to see them/.test(await p.textContent('[data-comn="fcc"]')), "US, zoomed out: no FCC structure drawn and the switch says to zoom in");
+  await p.evaluate(() => { window.__asapMap.setView([40.72, -74.0], 12, { animate: false }); });
+  await p.waitForFunction(() => window.OSAP_COMMSTAB.state().fcc > 0, null, { timeout: 15000 }).catch(() => {});
+  await p.waitForTimeout(1500);
+  const n = (await st(p)).fcc;
+  ok(n > 5, "US, city zoom: FCC structures on the map (" + n + ")");
+  ok(/not a list of cell sites/.test(await p.textContent("#com-tg")), "US: the panel says the register is not a list of cell sites");
+  ok(/copy of 20\d\d-\d\d-\d\d, constructed structures only/.test(await p.textContent("#com-src")), "US: the sources give the register's date");
+  const uc = (await st(p)).pcol;
+  ok(uc.verizon && uc.att && uc.t && new Set([uc.verizon, uc.att, uc.t]).size === 3, "US: Verizon, AT&T and T-Mobile each have their own color: " + [uc.verizon, uc.att, uc.t]);
+  if (OUT) await p.screenshot({ path: OUT + "/comms-fcc-ny.png" });
+  // a real click on a diamond opens its box and does not start a coverage check
+  const at = await p.evaluate(() => { const m = window.__asapMap, r = m.getContainer().getBoundingClientRect();
+    const all = Object.values(m._layers).filter((l) => l.options && l.options.mid).map((l) => ({ mid: l.options.mid, q: m.latLngToContainerPoint(l.getLatLng()) }));
+    const c = all.filter((a) => /^fcc\//.test(a.mid) && a.q.x > r.width * 0.25 && a.q.x < r.width * 0.75 && a.q.y > r.height * 0.45 && a.q.y < r.height * 0.8 && all.every((b) => b === a || Math.hypot(a.q.x - b.q.x, a.q.y - b.q.y) > 25))[0];
+    return c && { x: r.x + c.q.x, y: r.y + c.q.y, id: c.mid.slice(4) }; });
+  ok(!!at, "US: a structure standing apart to click");
+  if (at) {
+    await p.mouse.click(at.x, at.y);
+    const txt = await p.waitForFunction(() => { const e = document.querySelector(".leaflet-popup"); return e && /Networks heard within 500 m/.test(e.textContent) && e.textContent; }, null, { timeout: 15000 }).then((h) => h.jsonValue(), () => "");
+    ok(txt.includes("FCC registered structure " + at.id) && /does not say which networks are on this one/.test(txt) && /Owner/.test(txt), "US: the box names the registration and says what the register is not: " + txt.replace(/\s+/g, " ").slice(0, 200));
+    ok(!(await st(p)).result, "US: the click does not start a coverage check");
+    if (OUT) await p.screenshot({ path: OUT + "/comms-fcc-box.png" });
+    await p.evaluate(() => { window.__asapMap.closePopup(); });
+  }
+  await p.evaluate(() => { window.OSAP_COMMSTAB.check(40.72, -74.0); });
+  await p.waitForFunction(() => { const r = window.OSAP_COMMSTAB.state().result; return r && r.v && !r.partial; }, null, { timeout: 30000 });
+  ok((await st(p)).result.rows.every((x) => x.kind !== "fcc"), "US: the coverage check does not count FCC structures");
+  await p.uncheck('[data-comtg="fcc"]'); await p.waitForTimeout(300);
+  ok((await st(p)).fcc === 0 && await p.evaluate(() => JSON.parse(localStorage.getItem("osap-comms")).fcc === false), "US: the switch takes them off the map and is remembered");
+  ok(!errors.length, "US: no page errors" + (errors.length ? ": " + errors.join(" | ") : ""));
   await ctx.close();
 }
 // ---------- a slow mast server: the place and an early answer show at once, the check gives up waiting after 25 s ----------

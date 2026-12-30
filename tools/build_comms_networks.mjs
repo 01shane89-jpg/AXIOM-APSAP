@@ -8,13 +8,18 @@ const rows = process.argv[2] ? JSON.parse(fs.readFileSync(process.argv[2], "utf8
 const ST = { operational: 1, "temporary operational": 1, "not operational": 0 };
 const clean = (s) => String(s || "").replace(/\[[^\]]*\]/g, "").replace(/[\u0000-\u001f\u007f]+/g, " ").replace(/\s+/g, " ").trim().slice(0, 60);
 const out = {};
+// neighbors share some country codes (310 is the US and Bermuda, 234 the UK and Guernsey): a code belongs to the country most of
+// its networks are in, not to whichever is listed first
+const tally = {};
+for (const r of rows) { const t = (tally[r.mcc] = tally[r.mcc] || {}), c = String(r.countryCode || "").slice(0, 2).toLowerCase(); t[c] = (t[c] || 0) + 1; }
+const home = (mcc) => Object.keys(tally[mcc]).sort((a, b) => tally[mcc][b] - tally[mcc][a])[0];
 let n = 0;
 for (const r of rows) {
   if (r.type === "Test" || !/^\d{3}$/.test(String(r.mcc)) || !/^\d{2,3}$/.test(String(r.mnc))) continue;
   const brand = clean(r.brand), op = clean(r.operator);
   if (!brand && !op) continue;
   const st = ST[String(r.status || "").toLowerCase()] ?? 2; // 1 operational, 0 not operational, 2 unknown
-  const m = (out[r.mcc] = out[r.mcc] || { cc: String(r.countryCode || "").slice(0, 2).toLowerCase(), n: {} });
+  const m = (out[r.mcc] = out[r.mcc] || { cc: home(r.mcc), n: {} });
   // OpenCelliD stores the network code as a number, so "01" and "001" both arrive as 1: keep the operational one
   const k = String(+r.mnc), was = m.n[k];
   if (was && !(was[2] !== 1 && st === 1)) continue;
