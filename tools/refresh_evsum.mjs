@@ -1,6 +1,7 @@
 // Event summaries (run by .github/workflows/refresh-flood.yml, step "evsum", or by hand with Node 18+).
 // For every grouped event backed by two or more different sources, writes a short summary drafted by a language model, with each
-// statement citing the numbered reports it came from. Output: data/live/evsum.js (window.OSAP_EVSUM), read by assets/osap-evsum.js.
+// statement citing the numbered reports it came from. Output: data/live/evsum/<cc>.js and their index data/live/evsum.js
+// (tools/evsum_store.mjs), read by assets/osap-evsum.js.
 //   1. Events are found by the page itself: each country is opened headless (index.html?watchscan=1, network cut off, the repo's own
 //      data files only) and window.OSAP_EVENTS.list() gives its events. So the job and the app group reports by the same rules.
 //   2. A summary is drafted through GitHub Models with the workflow's own GITHUB_TOKEN (permission models: read). No personal key.
@@ -22,6 +23,8 @@ import path from "node:path";
 import crypto from "node:crypto";
 import { createRequire } from "node:module";
 import { gateway, parseJsonReply } from "./ai_gateway.mjs";
+import { clientFor } from "./client_name.mjs";
+import { readStore, restoreLost, writeStore, writeIndex, markShared } from "./evsum_store.mjs";
 import { unsupportedFigures, unsupportedNames, unsupportedDeaths, normCites, figureContext, flashpointMentions, mentionLine } from "./evsum_lib.mjs";
 
 const OUT = "data/live/evsum.js", OUT_AI = "data/live/evsum_ai.js", PROMPT_V = "evsum/2";
@@ -60,17 +63,23 @@ if (process.env.EVSUM_PROBE) {
   }
   process.exit(0);
 }
-function readOld(file = OUT) {
+function readOld(file) {
   try {
     const s = fs.readFileSync(file, "utf8"), i = s.indexOf("=");
     return JSON.parse(s.slice(i + 1).replace(/;\s*$/, ""));
   } catch (e) { return null; }
 }
-const old = readOld() || { items: {}, day: { date: today, n: 0 } };
+let old = (!AI_ONLY && readStore(OUT)) || { items: {}, day: { date: today, n: 0 } };
 if (!process.env.EVSUM_FORCE && !AI_ONLY && old.ran) {
   const age = (now - Date.parse(old.ran.replace(" ", "T"))) / 60e3;
   if (age < EVERY_MIN) { console.log(`evsum: last run ${Math.round(age)} min ago (gate ${EVERY_MIN} min); nothing to do`); process.exit(0); }
 }
+if (!AI_ONLY && TOKEN && process.env.GITHUB_REPOSITORY) old = await restoreLost(old, async (sha) => {
+  const r = await fetch(`https://api.github.com/repos/${process.env.GITHUB_REPOSITORY}/git/blobs/${sha}`, { signal: AbortSignal.timeout(120e3),
+    headers: { authorization: "Bearer " + TOKEN, accept: "application/vnd.github.raw+json", "user-agent": clientFor("https://api.github.com/") } });
+  if (!r.ok) throw new Error("HTTP " + r.status);
+  return r.text();
+});
 
 // ---------- 1. the page's own events, country by country ----------
 function loadPlaywright() {
@@ -359,11 +368,12 @@ Object.entries(oldItems).forEach(([id, s]) => { if (!items[id] && !replaced.has(
 const waiting = todo.filter((t) => !items[t.id]).length;
 const res = { asof: stamp, ran: stamp, prompt: PROMPT_V, model: MODEL, label: "Draft, AI-generated, not analyst-approved", day,
   scan: { countries, failed, events: events.length, multiSource: multi, drafted: made, extracted, waiting, stopped: stopModel || "", errors: errors.slice(0, 4) },
-  items };
+  ...(old.restored ? { restored: old.restored } : {}), items };
+markShared(items, events);
 console.log(`evsum: ${made} drafted by AI, ${extracted} plain extracts this run (${day.n}/${PER_DAY} today), ${waiting} waiting, ${Object.keys(items).length} kept` + (stopModel ? `; stopped: ${stopModel}` : ""));
 errors.forEach((e) => console.log("  error: " + e));
 if (process.env.EVSUM_LIST) todo.slice(0, 40).forEach((t) => console.log(`  ${t.e.cc} ${t.srcN} src  ${new Date(t.recent).toISOString().slice(0, 10)}  ${t.e.title}`));
-fs.writeFileSync(OUT, "window.OSAP_EVSUM=" + JSON.stringify(res) + ";\n");
+const index = writeStore(OUT, res);
 
 // ---------- 4. watch lists for conflict areas ----------
 // For each country with a key terrain and flashpoints file: "flashpoints and events to watch", drafted from the past 30 days of
@@ -488,8 +498,7 @@ for (const cc of TERR) {
   const T = loadWin(`data/terrain/${cc}.js`, "OSAP_TERRAIN"), D = T && T[cc]; if (!D) continue;
   areas[cc] = plainWatch(cc, D, watchInputs(cc), watchInputs(cc, true)); wPlain++;
 }
-res.day = day;
-fs.writeFileSync(OUT, "window.OSAP_EVSUM=" + JSON.stringify(res) + ";\n");
+writeIndex(OUT, { ...index, day });
 fs.writeFileSync(WOUT, "window.OSAP_AIWATCH=" + JSON.stringify({ asof: stamp, prompt: "aiwatch/1", model: MODEL, label: "Draft, AI-generated, not analyst-approved",
   days: WATCH_DAYS, everyHours: WATCH_EVERY_H, drafted: wMade, plain: wPlain, due: due.length - wMade, stopped: stopModel || "", errors: wErr.slice(0, 4), areas }) + ";\n");
 console.log(`aiwatch: ${wMade} watch lists drafted by AI, ${wPlain} plain lists, ${Math.max(0, due.length - wMade)} still due, ${Object.keys(areas).length} kept` + (stopModel ? `; stopped: ${stopModel}` : ""));
