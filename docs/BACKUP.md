@@ -17,8 +17,8 @@
 - `ceo-secrets` (access tokens) and daily counters, on purpose.
 
 ## Turning it on (owner)
-1. Publish the privacy wording below.
-2. In Cloudflare, make an R2 bucket. Add a lock rule of 30 days and a rule that deletes objects after 35 days.
+1. Email account holders about the new Privacy Policy version, as its section 11 promises. Do not start before its effective date.
+2. In Cloudflare, make an R2 bucket. Add a lock rule of 30 days and a rule that deletes objects after 34 days (removal can take a day more, and the Privacy Policy says 35).
 3. Make an R2 API token with Object Read & Write for that bucket only.
 4. On your own computer run `node tools/make_backup_key.mjs backup`. Keep the private file in your password manager and one offline copy, then delete the file. Commit `tools/backup-key.json`.
 5. In Netlify, add `BACKUP_R2_ACCOUNT`, `BACKUP_R2_BUCKET`, `BACKUP_R2_KEY_ID` and `BACKUP_R2_SECRET`, scope Functions, Production only. Add `OSAP_BACKUP` = `on` last, then deploy.
@@ -31,7 +31,7 @@ Download one day's folder from the bucket to your computer, then:
 - `node tools/backup_restore.mjs check <folder> <key file>` opens everything, compares every hash and count, and prints counts only. Do this monthly.
 - `node tools/backup_restore.mjs restore <folder> <key file> <site id>` copies the stores into a new, empty Netlify project whose name starts with `osap-restore-test-`. Any other site is refused. Owner-only stores are left out unless you add `--with-locked`. Delete that project and the downloaded folder afterward.
 
-## Privacy page wording (publish before the first run)
+## Privacy page wording (published in version 2026-12-31, effective 2 January 2027: no run before then, and email account holders first)
 Section 6, after Netlify:
 
 > **Cloudflare, Inc.**, which stores our encrypted daily backup of account and server records. The backup is encrypted before it is sent, and Cloudflare does not hold the key.
@@ -40,7 +40,7 @@ Section 2, below the table:
 
 > **Backups.** We keep an encrypted daily copy of account and server records so that we can restore OSAP after a failure. Each copy is deleted within 35 days. When something is deleted from OSAP, it can remain in these copies until then. If we restore a copy, we delete again every account that was deleted before the failure, as far as our deletion records show.
 
-In the "Email address" row, "at once" becomes "at once from OSAP, and within 35 days from encrypted backups".
+The "Email address" row says encrypted backups keep it for up to 35 days more.
 
 If the standby is turned on, also add to the Cloudflare line:
 
