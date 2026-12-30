@@ -31,7 +31,7 @@ const r = await p.evaluate(() => {
   const first = redraw(), n0 = E.builds(), again = redraw();
   out.events = E.list().length; out.kept = E.builds() - n0; out.same = first === again;
   const ids = new Set(E.list().flatMap((e) => e.reports.map((x) => x.url))), rec = R.find((x) => x.url && ids.has(x.url) && x.lat != null && !x.untr && !x.notext);
-  const to = { title: "Zebra crossing repainted", ts: "2020-01-01", issued: "2020-01-01T00:00:00Z", lat: 1.5, lon: 1.5, place: "Nowhere", prec: "province", magnitude: 5, quake: true, type: "observation", ongoing: true, own: "quite other words", notext: true, untr: true, src: { name: "Somebody else" } };
+  const to = { title: "Zebra crossing repainted", ts: "2020-01-01", issued: "2020-01-01T00:00:00Z", lat: 1.5, lon: 1.5, place: "Nowhere", prec: "province", magnitude: 5, quake: true, type: rec.type === "observation" ? "report" : "observation", ongoing: true, own: "quite other words", notext: true, untr: true, src: { name: "Somebody else" } };
   for (const k of Object.keys(to)) {
     const had = k in rec, old = rec[k], n = E.builds(); rec[k] = to[k]; redraw(); const a = E.builds() - n;
     if (had) rec[k] = old; else delete rec[k];
