@@ -552,7 +552,7 @@
     var T = R.business && R.business.team;
     var price = r.t === "team" ? (T ? "US$" + T.seat.year + " a seat a year or US$" + T.seat.month + " a seat a month, " + T.minSeats + " seats or more" : "") : (R.prices && R.prices[r.t]) || "";
     if (!price) return "";
-    return '<div class="trasked"><h3>OSAP ' + esc(r.t === "team" ? "Team" : name(r.t)) + '</h3><p class="trprice">' + esc(price) + "</p>" + (r.was === "mid" ? "<p>Your link was for the Mid plan, which is no longer sold. Full has everything Mid had.</p>" : "") + "<p>" + esc(ASKED[r.t]) + "</p>" +
+    return '<div class="trasked"><h3>OSAP ' + esc(r.t === "team" ? "Team" : name(r.t)) + '</h3><p class="trprice">' + esc(price) + "</p>" + (r.was === "mid" ? "<p>Your link was for the Mid plan, which is no longer sold. The trail behind a story and key dates are now free. Full has everything else Mid had, at the price shown here.</p>" : "") + "<p>" + esc(ASKED[r.t]) + "</p>" +
       '<p><a href="' + SAMPLE + '" target="_blank" rel="noopener noreferrer">Read a finished trail first</a> (no account needed)</p></div>' +
       '<p class="obs">After you sign in, this plan is ready to choose. Nothing is charged until you finish checkout.</p>';
   }
@@ -573,7 +573,7 @@
     if (r.t === "team") { if (CFG.seat) return false; open("plans"); UI.mode = "team"; TM.data = null; TM.cases = null; render(); loadTeam(); return true; }
     if (rank(r.t) <= rank(payTier())) return false;
     UI.src = r.src || null;
-    open("plans", (r.was === "mid" ? "Your link was for the Mid plan, which is no longer sold. Full has everything Mid had. Its button" : "You followed a link to the " + name(r.t) + " plan. Its button") + " is below. Nothing is charged until you finish Stripe's checkout.", r.t, "the plan in your link");
+    open("plans", (r.was === "mid" ? "Your link was for the Mid plan, which is no longer sold. The trail behind a story and key dates are now free. Full has everything else Mid had. The price and button are" : "You followed a link to the " + name(r.t) + " plan. Its button is") + " below. Nothing is charged until you finish Stripe's checkout.", r.t, "the plan in your link");
     return true;
   }
   /* signed in but not yet agreed to this version of the Terms (tools/terms.mjs): OSAP waits on the Terms screen until then */

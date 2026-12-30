@@ -955,7 +955,7 @@ env.STRIPE_SECRET_KEY = "sk_test_planlink"; env.STRIPE_PRICE_FULL = "price_full_
   const sent = [];
   await ctx.route(/\/api\/stripe-checkout$/, (r) => { sent.push(r.request().postDataJSON()); r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ url: base + "#stripe-stand-in" }) }); });
   const w = ((await wall(p)) || {}).text || "";
-  ok(/Your link was for the Mid plan, which is no longer sold\. Full has everything Mid had\./.test(w) && !sent.length, "old Mid link: the plans open on Full and say why " + w.slice(0, 200));
+  ok(/Your link was for the Mid plan, which is no longer sold\. The trail behind a story and key dates are now free\. Full has everything else Mid had/.test(w) && !sent.length, "old Mid link: the plans open on Full and say why " + w.slice(0, 200));
   await p.click('#tierdlg [data-tr-buy="full"][data-tr-period="year"]'); await p.waitForTimeout(1500);
   ok(sent.length === 1 && sent[0].tier === "full" && sent[0].src === "ct01", "old Mid link: the tag goes with the Full checkout " + JSON.stringify(sent));
   ok(errors.length === 0, "old Mid link: no page errors " + errors.join(" | "));
