@@ -20,6 +20,8 @@ import { WW, PER_COUNTRY, worldStories, worldNews } from "./world_lib.mjs";
 import { dayTrail } from "./trail_day.mjs";
 import { breakingFirst, spreadBreaking, BRULES, BR_WORLD } from "./breaking_lib.mjs";
 import { loadPics, cachedPic } from "./news_pics.mjs";
+import { dropWeakCapitalPin } from "./capital_pin.mjs";
+import { placeStories } from "./story_place.mjs";
 
 const IX = process.env.STORIES_IX || "data/live/news-index", OUT = process.env.STORIES_OUT || "data/live/stories";
 const FC = process.env.STORIES_FACTCHECKS || "data/live/factchecks.js";
@@ -86,6 +88,18 @@ for (const cc of [...want].sort()) {
 }
 // a story breaking in one country leads the other countries' pages that carry the same reports (tools/breaking_lib.mjs)
 console.log(`stories: ${spreadBreaking(built)} stories marked breaking from another country's reports`);
+// where each story is, from the headlines of the outlets on it (tools/story_place.mjs): s.pl, only when they agree. Read for each
+// country's PLACED most carried stories, which hold every story Today and World lead with (all of them would add half a minute).
+// Without the place names (GeoNames unreachable, or STORIES_PLACES=0 in the tests) stories simply carry none.
+const PLACED = 15;
+let ownAt = {};
+if (process.env.STORIES_PLACES !== "0") try {
+  const t1 = Date.now(), at = [];
+  for (const [cc, c] of built) for (const s of [...c.stories].sort((a, b) => b.n - a.n).slice(0, PLACED)) at.push([cc, s]);
+  const r = placeStories(at.map(([cc, s]) => [cc, s.src])); let n = 0;
+  ownAt = r.own; r.pl.forEach((pl, i) => { if (pl) { at[i][1].pl = pl; n++; } });
+  console.log(`stories: ${n} of ${at.length} placed by the outlets on them, ${Date.now() - t1} ms`);
+} catch (e) { console.error("stories: no place names, stories left unplaced:", e.message); }
 // connections: every headline in the window that names one of a thread's names, in any country, newest first
 const all = [], linkAt = new Map();
 for (const r of inWin) { if (linkAt.has(r.link)) continue; linkAt.set(r.link, all.length); all.push({ cc: r.ccs[0] || "", title: r.title, outlet: r.outlet, link: r.link, date: r.date, ms: Date.parse(r.date.slice(0, 16) + "Z"), thread: "" }); }
@@ -153,13 +167,21 @@ for (const [cc, c] of built) {
   const newsOf = (cc) => { try { return (readJs(NEWS + "/" + cc + ".js").items || {})[cc] || []; } catch (e) { return []; } };
   // a lead headline that has left its country's snapshot keeps the outlet's picture from the picture cache or the history
   const cache = loadPics(), hist = new Map();
+  const histOf = (cc, u) => {
+    if (!hist.has(cc)) { const m = new Map(); try { for (const i of readJs("data/history/" + cc + ".js").news || []) m.set(i.link, i); } catch (e) {} hist.set(cc, m); }
+    return hist.get(cc).get(u) || null;
+  };
   const picOf = (u) => {
     const c = cachedPic(cache, u); if (c) return c;
     const s0 = world.stories.find((x) => x.u === u); if (!s0) return "";
-    if (!hist.has(s0.cc)) { const m = new Map(); try { for (const i of readJs("data/history/" + s0.cc + ".js").news || []) if (i.img) m.set(i.link, i.img); } catch (e) {} hist.set(s0.cc, m); }
-    return hist.get(s0.cc).get(u) || "";
+    return (histOf(s0.cc, u) || {}).img || "";
   };
-  if (fs.existsSync(NEWS)) fs.writeFileSync(NEWS + "/" + WW + ".js", "window.ASAP_NEWS=" + JSON.stringify(worldNews(world, newsOf, stamp, picOf)).replace(/<\//g, "<\\/") + ";\n");
+  // the place the news job gave this headline (kept in the history), else one it names itself, else the one the other outlets name
+  const placeOf = (s) => {
+    const own = { title: s.t, title_en: s.t, geo: (ownAt[s.cc] || {})[s.u] || null };
+    return (histOf(s.cc, s.u) || {}).geo || dropWeakCapitalPin(s.cc, own).geo || s.pl || null;
+  };
+  if (fs.existsSync(NEWS)) fs.writeFileSync(NEWS + "/" + WW + ".js", "window.ASAP_NEWS=" + JSON.stringify(worldNews(world, newsOf, stamp, picOf, placeOf)).replace(/<\//g, "<\\/") + ";\n");
   console.log(`stories: World ${world.stories.length} stories from ${world.countries} countries`);
 }
 for (const f of fs.readdirSync(TOUT)) if (/\.js$/.test(f) && !tw.has(f)) fs.rmSync(TOUT + "/" + f);

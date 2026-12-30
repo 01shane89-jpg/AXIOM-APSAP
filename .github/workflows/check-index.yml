@@ -434,6 +434,8 @@ jobs:
       - run: node tests/keydates.test.mjs
       # World view (tools/world_lib.mjs): the world list is a projection of every country's stories
       - run: node tests/world.test.mjs
+      # where a story is, from the headlines on it: agreement needed, never the capital (tools/story_place.mjs)
+      - run: node tests/story_place.test.mjs
       - run: node tests/an_auto.test.mjs
       - run: node tests/rb_core.test.mjs
       - run: node tests/osirdraft.test.mjs
