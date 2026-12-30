@@ -187,7 +187,7 @@
     ".ecflag{display:inline-block;font-size:10.5px;font-weight:700;border-radius:9px;padding:0 7px;line-height:17px;background:var(--near,#c80);color:#000}" +
     ".ectag{display:inline-block;font-size:10.5px;font-weight:600;border:1px solid currentColor;border-radius:9px;padding:0 6px;line-height:16px;color:var(--accent)}" +
     ".eccard .tdlink{min-height:40px}.becon table.btwo td,.becon table.btwo th{vertical-align:middle}" +
-    ".becon .ecspark{width:100%;height:auto}" +
+    ".becon .ecspark{width:100%;max-width:100%;height:auto}" +
     "@media print{.becon{break-before:page}.ecspark{color:#000}.ecflag{border:1px solid #000;background:none}}";
   (function () { var s = D.createElement("style"); s.textContent = CSS; (D.head || D.documentElement).appendChild(s); })();
 
