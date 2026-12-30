@@ -39,7 +39,10 @@ async function send(res, r) {
   res.writeHead(r.status, h); res.end(Buffer.from(await r.arrayBuffer()));
 }
 const body = (req) => new Promise((r) => { let s = ""; req.on("data", (c) => (s += c)); req.on("end", () => r(s)); });
+// The live site's own browser protections (the "/*" block of netlify.toml), sent with every response here too
+const SITE_HEADERS = [...(/for = "\/\*"\s+\[headers\.values\]\n([^[]*)/.exec(await readFile(join(root, "netlify.toml"), "utf8")) || ["", ""])[1].matchAll(/^\s*([\w-]+) = "(.*)"$/gm)].map((m) => [m[1], m[2]]);
 const server = createServer(async (req, res) => {
+  for (const [k, v] of SITE_HEADERS) res.setHeader(k, v);
   const u = new URL(req.url, "http://x"), p = normalize(decodeURIComponent(u.pathname)).replace(/^([/\\])+/, "") || "index.html";
   // GitHub Pages, where the gate fetches the data from
   if (p.startsWith("AXIOM-APSAP/")) return file(res, p.slice("AXIOM-APSAP/".length));
@@ -128,6 +131,7 @@ delFn.useWho(async (req) => { const t = (req.headers.get("authorization") || "")
 const browser = await chromium.launch(process.env.CHROME ? { executablePath: process.env.CHROME } : {});
 let fails = 0;
 function ok(c, m) { console.log((c ? "PASS " : "FAIL ") + m); if (!c) fails++; }
+ok(["X-Frame-Options", "Referrer-Policy", "X-Content-Type-Options", "Content-Security-Policy"].every((k) => SITE_HEADERS.some((h) => h[0] === k)), "every page here carries the live site's browser protections from netlify.toml");
 async function open(token, path = "", until = 3600e3, rt, viewport = { width: 1400, height: 900 }) {
   const ctx = await browser.newContext({ viewport, serviceWorkers: "block" });
   await ctx.route(/^https?:\/\/(?!127\.0\.0\.1)/, (r) => r.abort());
