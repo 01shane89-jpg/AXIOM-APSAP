@@ -13,9 +13,10 @@ ok(["fr", "pl", "ch", "lu"].every((c) => ix.countries[c]), "France, Poland, Swit
 // a place in each country whose tile must hold sites, and the boxes its sites may stand in (France with its overseas territories)
 const AT = { fr: [48.8566, 2.3522], pl: [52.2297, 21.0122], ch: [46.948, 7.4474], lu: [49.6116, 6.1319] };
 const BOX = { pl: [48.9, 14, 55, 24.2], ch: [45.7, 5.9, 47.9, 10.6], lu: [49.4, 5.7, 50.2, 6.6] };
-const FIELDS = ["at", "licence", "n", "note", "ops", "source", "total", "url"];
+const FIELDS = ["at", "licence", "n", "note", "ops", "source", "total", "url"], PERMIT = { pl: true }; // Poland lists radio permits, not stations on air
 for (const [cc, c] of Object.entries(ix.countries)) {
-  ok(Object.keys(c).sort().join() === FIELDS.join(), cc + ": index holds only the known fields");
+  ok(Object.keys(c).sort().join() === (PERMIT[cc] ? [...FIELDS, "permit"].sort() : FIELDS).join(), cc + ": index holds only the known fields");
+  ok(!!c.permit === !!PERMIT[cc], cc + ": marked as permits only where the list is of permits");
   ok(c.source && c.licence && /^https:\/\//.test(c.url) && /^\d{4}-\d\d-\d\d$/.test(c.at), cc + ": source, licence, link and date");
   const files = readdirSync(D + cc).map((f) => f.replace(/\.json$/, "")).sort();
   ok(files.join() === Object.keys(c.n).sort().join(), cc + ": one file per tile in the index");
