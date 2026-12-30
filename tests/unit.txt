@@ -47,3 +47,5 @@ tests/gov_sources.test.mjs
 tests/backup.test.mjs
 # the read-only standby: the same locks as the live site or stricter, for every plan (docs/STANDBY.md)
 tests/standby.test.mjs
+# the event summaries' files, one per country with a small index: nothing lost in the move, small enough for GitHub (tools/evsum_store.mjs)
+tests/evsum_store.test.mjs

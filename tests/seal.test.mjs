@@ -66,6 +66,7 @@ const TEST_SEALED = ["^data/layers/us/", "^data/infra/us/", "^data/(sof|brief|hi
   w("data/live/news.js", 'window.ASAP_NEWS={"sources":[{"cc":"us","source":"Feed"}],"items":{"us":[{"title":"US only"}],"th":[{"title":"Thai"}]}};\n');
   w("data/live/topics.js", 'window.OSAP_TOPICS={"items":[{"title":"a","cc":"us"},{"title":"b","cc":["us","ca"]},{"title":"c","cc":"th"}]};\n');
   w("data/live/evsum.js", 'window.OSAP_EVSUM={"items":{"k1":{"cc":"us","title":"x"},"k2":{"cc":"kr","title":"y"}}};\n');
+  w("data/live/evsum/kr.js", 'window.OSAP_EVSUM_CC={"cc":"kr","items":{"k1":{"cc":"us","title":"x"},"k2":{"cc":"kr","title":"y"}}};\n');
   w("data/live/news-index/2026-10-05.js", 'window.OSAP_NEWSIX_DAY=window.OSAP_NEWSIX_DAY||{};window.OSAP_NEWSIX_DAY["2026-10-05"]=[["us","t1"],["vn","t2"],[["us","mx"],"t3"]];\n');
   w("data/cams/index.json", JSON.stringify({ built: "b", sources: [{ id: "sg-lta", cc: "sg" }, { id: "us-x", cc: "us" }] }, null, 1) + "\n");
   w("data/cams/us-x.json", '{"id":"us-x","cams":[]}\n');
@@ -87,6 +88,8 @@ const TEST_SEALED = ["^data/layers/us/", "^data/infra/us/", "^data/(sof|brief|hi
   ok(!news.items.us && news.items.th && news.sources.length === 1, "news.js: US items gone, Thai items and the source list kept");
   ok(JSON.stringify(topics.items.map((i) => [i.title, i.cc])) === JSON.stringify([["b", ["ca"]], ["c", "th"]]), "topics: US-only item gone, US dropped from a shared one");
   ok(!ev.items.k1 && ev.items.k2, "event summaries: the US one is gone");
+  const evKr = L("data/live/evsum/kr.js").OSAP_EVSUM_CC;
+  ok(!evKr.items.k1 && evKr.items.k2, "a country's event summaries: a US one shared with it is gone");
   ok(JSON.stringify(day) === JSON.stringify([["vn", "t2"], [["mx"], "t3"]]), "news index: US-only rows gone, US dropped from shared rows");
   const cams = JSON.parse(rd("data/cams/index.json"));
   ok(cams.sources.length === 1 && cams.sources[0].id === "sg-lta", "camera index: the US agency moved out");
