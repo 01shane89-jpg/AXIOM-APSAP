@@ -292,6 +292,8 @@ jobs:
       - run: node tests/picrelay.test.mjs
       # the "Leaving OSAP" card (assets/osap-leave.js): which links are flagged, look-alikes left alone
       - run: node tests/leave.test.mjs
+      # addresses of the outside maps and the number keys (assets/osap-mapkeys.js)
+      - run: node tests/mapkeys.test.mjs
       # each aircraft's current flight and where it left from, kept by the air traffic sweep (tools/air_tracks.mjs)
       - run: node tests/air_tracks.test.mjs
       # aircraft gone quiet mid-flight near hot spots (tools/airdark_lib.mjs, rules airdark-v3)

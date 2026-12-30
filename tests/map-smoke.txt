@@ -197,6 +197,8 @@ tests/protect_offer_smoke.mjs
 tests/safety_smoke.mjs
 # the "Leaving OSAP" card before a flagged site opens (assets/osap-leave.js)
 tests/leave_smoke.mjs
+# map controls for geolocation: the view stays put when the base map changes, number keys, hold space, Open in (assets/osap-mapkeys.js)
+tests/mapkeys_smoke.mjs
 tests/wipe_smoke.mjs
 tests/signout_smoke.mjs
 tests/sync_smoke.mjs
