@@ -6,7 +6,7 @@
 // Crisis24 publish (Minimal, Low, Moderate, High, Extreme), per category and overall.
 // Every category is a score from 0 (no risk seen) to 100, made of indicators that each keep their raw value, year or window,
 // the points they gave and their source link, so anyone can redo the sum.
-export const RULE = "osap.risk/0.4";
+export const RULE = "osap.risk/0.5";
 export const LEVELS = ["", "Minimal", "Low", "Moderate", "High", "Extreme"];
 // score -> level: 0-19 Minimal, 20-39 Low, 40-59 Moderate, 60-79 High, 80-100 Extreme
 export function levelOf(score) { return score == null || !isFinite(score) ? 0 : score >= 80 ? 5 : score >= 60 ? 4 : score >= 40 ? 3 : score >= 20 ? 2 : 1; }
@@ -72,7 +72,19 @@ export function security(I) {
   // without the governance estimate the score rests on conflict deaths alone, and no deaths reads as 0 even under sustained military
   // pressure (Taiwan, 21 Nov): that is a gap, not calm, so the category is Partial with no level of its own
   if (m.score != null && m.parts[0].pts == null) { m.partial = true; m.rests_on = "conflict deaths only"; }
+  // a military strike many outlets report (tools/strike_lib.mjs) that the inputs cannot have counted yet: the governance estimate is
+  // yearly and the deaths lag one to two months, so a Minimal or Low here would read as calm (Cuba, 28 Dec 2026). No points are added
+  // and no level is raised: the level is withheld. Moderate and above already say the country is not calm, and keep their level.
+  if (I.strike && m.score != null) {
+    m.strike = I.strike;
+    if (!m.partial && levelOf(m.score) <= 2) { m.partial = true; m.rests_on = "figures that may not yet count strikes reported " + strikeDates(I.strike); }
+  }
   return m;
+}
+/** "on 28 Dec 2026" or "between 1 Dec 2026 and 27 Dec 2026" (UTC days of the reports) */
+export function strikeDates(s) {
+  const f = (t) => new Date(t).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }), a = f(s.first), b = f(s.last);
+  return a === b ? "on " + a : "between " + a + " and " + b;
 }
 // Crime: intentional homicide rate 60%, World Bank "Rule of Law" 40%
 export function crime(I) {
