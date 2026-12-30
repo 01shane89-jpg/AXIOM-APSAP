@@ -35,8 +35,8 @@ const server = createServer(async (req, res) => {
   const send = (o, s = 200) => { res.writeHead(s, { "Content-Type": "application/json" }); res.end(JSON.stringify(o)); };
   if (path === "api/source-docs") {
     asked.push(url.searchParams); const u = url.searchParams.get("open");
-    if (mode === "out") return send({ error: "Sign in to search source documents.", need: "mid" }, 401);
-    if (mode === "plan") return send({ error: "Following a claim to its source needs the Mid plan.", need: "mid" }, 402);
+    if (mode === "out") return send({ error: "Sign in to search source documents.", need: "full" }, 401);
+    if (mode === "plan") return send({ error: "Following a claim to its source needs the Full plan.", need: "full" }, 402);
     if (mode === "pages") { res.writeHead(404); return res.end("no"); }
     if (url.searchParams.get("company")) return send({ rules: "srcdoc-v1", ok: true, who: "NVIDIA CORP", words: ["Nvidia", "Megaspeed"], rows: [{ form: "10-Q", date: "2026-12-09", u: SEC, ok: true, counts: { Nvidia: 90, Megaspeed: 17 } }, { form: "10-Q", date: "2026-08-27", u: SEC, ok: false, why: "The site did not answer in time." }] });
     if (url.searchParams.has("site")) return send(url.searchParams.get("site") === "shut.example.com" ? { rules: "srcdoc-v1", collections: [{ id: "site", name: "One site: shut.example.com", covers: "", state: "failed", why: "The site does not let OSAP search it.", total: 0, items: [] }] } : SITE);
@@ -106,7 +106,7 @@ const shot = async (p, n) => { if (OUT) await p.screenshot({ path: join(OUT, n +
   ok(/SOURCE DOCUMENTS READ \(the analyst's own reading/.test(note) && /PDF page 61/.test(note) && note.includes(PDF), "Save this trail carries the readings with page and link");
   // who may not
   await p.click("#ldv .ldtop [data-srcopen]"); mode = "out"; await p.click("[data-srcfind]"); ok(await until(p, "Sign in to search source documents"), "signed out: it asks to sign in");
-  mode = "plan"; await p.click("[data-srcfind]"); ok(await until(p, "needs the Mid plan[\\s\\S]*See plans"), "without the plan it says which plan opens it");
+  mode = "plan"; await p.click("[data-srcfind]"); ok(await until(p, "needs the Full plan[\\s\\S]*See plans"), "without the plan it says which plan opens it");
   mode = "pages"; await p.click("[data-srcfind]"); ok(await until(p, "searched on the OSAP site"), "where the server is absent it says where to do this"); mode = "ok";
   ok(!errors.length, "no page errors " + JSON.stringify(errors)); await ctx.close();
 }

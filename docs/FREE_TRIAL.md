@@ -10,7 +10,7 @@ Free accounts; a reminder on day 11 with the yearly price first; count how many 
 - **It is Full and nothing more.** Owner-only features ask who the account is, not its plan, so they stay locked.
 - **Starting it**: Settings > Plan and sign-in > Start my 14 days, which is `POST /api/osap-account { trial: "start" }`. The server
   refuses an unconfirmed email, an account that has not agreed to the Terms, one on any other plan, and a second trial.
-- **Buying during a trial** works as for a Free account. Mid bought early keeps Full until the trial ends, then is Mid.
+- **Buying during a trial** works as for a Free account.
   `planWithoutTrial` is the plan without the trial; buying and the reminder go by that.
 - **The reminder**: `netlify/functions/osap-trial-remind.mjs`, hourly at :37, one email from support@ from the start of day 11. It needs
   `OSAP_MAIL_USER` and `OSAP_MAIL_PASS` (`tools/mail.mjs`). Today shows the same reminder in the app with or without the email.

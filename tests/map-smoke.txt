@@ -529,8 +529,8 @@ tests/axopen_smoke.mjs
 tests/zoom_smooth_smoke.mjs
 # Named in this report on the full-page report: names, counts, every report naming one, decisions, locked line on Mid (owner 2026-12-21)
 tests/entities_report_smoke.mjs
-# the Free plan's one full trail a day (tools/trail_day.mjs, assets/osap-threads.js loadDay): one open, every other locked
-tests/trail_day_smoke.mjs
+# the trail behind a story opens on every plan, a country's Today and World; coverage and claim ledgers stay Full (owner 2026-12-30)
+tests/trail_free_smoke.mjs
 # the Terms, Privacy and Refund pages fit a 390 px phone; Privacy tables become one card per row there, ordinary tables on desktop
 tests/legal_pages_phone_smoke.mjs
 # the Measure box opens small, drags by its top row and stays inside the map (assets/osap-measure.js)

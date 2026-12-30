@@ -3,7 +3,7 @@
 // OSRM form. Only GET, only for pages of this site (Sec-Fetch-Site), bounded point counts, so the key cannot be borrowed by
 // another site. Nothing is logged or kept: no coordinates, no key.
 // Every answered request counts against the site's Esri allowance and Esri has no spending cap, so only a signed-in account
-// whose plan opens the tool is answered (tools/tiers.mjs TOOLS: Route is Mid, the medical plan's drive-time table is Full),
+// whose plan opens the tool is answered (tools/tiers.mjs TOOLS: Route and the medical plan's drive-time table are Full),
 // at most PER_MIN requests a minute and PER_DAY a day each. The counts live in this edge instance's memory, so they are a
 // brake on a runaway page or script, not an exact quota.
 import { parseOsrm, routeForm, tableForm, osrmRoute, osrmTable, ROUTE_URL, OD_URL, NOT_SET_UP } from "../../tools/esri_route.mjs";

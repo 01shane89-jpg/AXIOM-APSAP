@@ -183,7 +183,7 @@ async function type(p, text) { await openBox(p); await p.fill("#srch-q", ""); aw
   ok(await shown(p, "#tierdlg") && !(await shown(p, "#medplan")), "plan: picking a locked tool opens Plan and sign-in, not the tool");
   await p.evaluate(() => { const b = document.querySelector('#tierdlg [data-tr="close"],#tierdlg .trx,#tierdlg button[aria-label="Close"]'); if (b) b.click(); else document.getElementById("tierdlg").hidden = true; }); await p.waitForTimeout(200);
   await type(p, "public health"); R = await rows(p);
-  ok(R[0] && R[0].t === "Public health" && /Needs the Mid plan/.test(R[0].s), "plan: a locked data set says so");
+  ok(R[0] && R[0].t === "Public health" && /Needs the Full plan/.test(R[0].s), "plan: a locked data set says so");
   await p.keyboard.press("Enter"); await p.waitForTimeout(400);
   ok(await shown(p, "#tierdlg") && !(await p.evaluate(() => window.OSAP_DATASETS.list().find((x) => x.id === "health").on)), "plan: picking a locked data set opens the plans and leaves it off");
   await p.evaluate(() => { document.getElementById("tierdlg").hidden = true; });

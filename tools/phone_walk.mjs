@@ -68,7 +68,7 @@ async function signedOut() {
   const up = await until(sees, "#tierdlg.trwall input[name=email]", 20000);
   if (!ok(up, "a plan link, signed out: the sign-in screen comes up")) return false;
   const card = await p.evaluate(() => { const d = document.querySelector("#tierdlg .trasked"); return d ? d.textContent : null; });
-  ok(!!card && card.includes("Mid") && card.includes(PRICES.mid), "the sign-in screen names the plan and its price", card ? "" : "the plan is not on the card");
+  ok(!!card && card.includes("OSAP Full") && card.includes(PRICES.full), "the sign-in screen names the plan and its price", card ? "" : "the plan is not on the card");
   return true;
 }
 async function signIn() {
@@ -78,9 +78,9 @@ async function signIn() {
   const why = inn ? "" : await p.evaluate(() => (document.querySelector("#tierdlg h2, #tierdlg .trmsg") || {}).textContent || "").catch(() => "");
   if (!ok(inn, "signing in opens OSAP", why)) return false;
   // the plan the link asked for opens by itself once
-  const plans = await until(() => { const b = document.getElementById("tierdlg"); return !!b && !b.hidden && !!b.querySelector('[data-tr-buy="mid"]'); }, null, 15000);
+  const plans = await until(() => { const b = document.getElementById("tierdlg"); return !!b && !b.hidden && !!b.querySelector('[data-tr-buy="full"]'); }, null, 15000);
   const text = plans ? await p.evaluate(() => document.getElementById("tierdlg").textContent) : "";
-  ok(plans && text.includes("link to the Mid plan") && text.includes(PRICES.mid), "the plan link opens the plans with the right name and price");
+  ok(plans && text.includes("Mid plan, which is no longer sold") && text.includes(PRICES.full), "the plan link opens the plans with the right name and price");
   await p.evaluate(() => { const x = document.querySelector("#tierdlg .x"); if (x) x.click(); });
   return true;
 }

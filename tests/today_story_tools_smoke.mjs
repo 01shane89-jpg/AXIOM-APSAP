@@ -1,8 +1,8 @@
 // Headless check of the story tools on Today's Top stories (owner 2026-12-21: "I want every story to have the options that OSAP
 // claims to have- and i dont want to have to look for the feature"; assets/osap-today.js toolsHtml). Every story shows Go deeper,
 // Claim trail and Share this trail (and Claim ledger where one follows it), or says why it has none yet; Go deeper opens the story
-// in layers and Claim trail plays it on the map. On a plan without them (Mid) the buttons still show, marked Mid, and open the
-// plans instead, and the separate-voices count says Mid. Desktop and phone, no sideways scroll, no page errors. External hosts are
+// in layers and Claim trail plays it on the map. A plan without the claim ledger (Free) keeps Go deeper, Claim trail
+// and Share, unmarked; only Claim ledger is marked Full and opens the plans; the separate-voices count is held back. Desktop and phone, no sideways scroll, no page errors. External hosts are
 // blocked. Run from the repo root: node tests/today_story_tools_smoke.mjs   (needs playwright)
 import { createServer } from "node:http";
 import { readFile } from "node:fs/promises";
@@ -50,13 +50,16 @@ async function run(label, opts) {
   ok(await p.evaluate(() => window.OSAP_TRAILMAP.isOpen() && !window.OSAP_TODAY.isOpen()), `${label}: Claim trail plays the trail on the map`);
   await p.evaluate(() => { window.OSAP_TRAILMAP.close(); window.OSAP_TODAY.show(); });
   await p.waitForSelector(".tdnews [data-tdtool]", { timeout: 20000 }).catch(() => {});
-  // a plan without Mid: the tools still show, marked Mid, and open the plans
-  await p.evaluate(() => { window.__plans = 0; window.OSAP_TIER = Object.assign({}, window.OSAP_TIER || {}, { on: () => true, allows: () => false, open: () => { window.__plans++; } }); window.dispatchEvent(new Event("osap-plan")); });
-  await p.waitForFunction(() => document.querySelector(".tdnews [data-tdtool] .tdmid"), null, { timeout: 5000 }).catch(() => {});
-  const lk = await p.evaluate(() => ({ mid: document.querySelectorAll(".tdnews [data-tdtool] .tdmid").length, tools: document.querySelectorAll(".tdnews [data-tdtool]").length, voices: [...document.querySelectorAll(".tdnews .tdcovt")].some((x) => /at most \d+ separate/.test(x.textContent)) }));
-  ok(lk.tools > 0 && lk.mid === lk.tools, `${label}: on a plan without Mid every tool still shows, marked Mid (${lk.mid} of ${lk.tools})`);
-  await p.click(".tdnews [data-tdtool=deep]"); await p.waitForTimeout(300);
-  ok(await p.evaluate(() => window.__plans === 1 && !document.querySelector("#thv")), `${label}: pressing one opens the plans, not the tool`);
+  // the Free plan: the trail's own tools are there unmarked and work; only what is built from them (the claim ledger) says Full
+  await p.evaluate(() => { window.__plans = 0; window.OSAP_TIER = Object.assign({}, window.OSAP_TIER || {}, { on: () => true, allows: (t) => t === "free", open: () => { window.__plans++; } }); window.dispatchEvent(new Event("osap-plan")); });
+  await p.waitForFunction(() => ![...document.querySelectorAll(".tdnews .tdcovt")].some((x) => /at most \d+ separate/.test(x.textContent)), null, { timeout: 20000 }).catch(() => {}); await p.waitForSelector(".tdnews [data-tdtool=deep]", { timeout: 20000 }).catch(() => {});
+  const lk = await p.evaluate(() => { const all = [...document.querySelectorAll(".tdnews [data-tdtool]")], mark = (b) => !!b.querySelector(".tdmid"), led = all.filter((b) => b.dataset.tdtool === "ledger");
+    return { deep: all.filter((b) => b.dataset.tdtool === "deep").length, open: all.filter((b) => b.dataset.tdtool !== "ledger" && mark(b)).length, led: led.length, ledm: led.filter(mark).length, mid: /\bMid\b/.test(document.getElementById("today").textContent), voices: [...document.querySelectorAll(".tdnews .tdcovt")].some((x) => /at most \d+ separate/.test(x.textContent)) }; });
+  ok(lk.deep > 0 && !lk.open && lk.led === lk.ledm && !lk.mid, `${label}: on Free the trail's tools carry no plan mark, a claim ledger is marked Full, and Mid is named nowhere ${JSON.stringify(lk)}`);
+  await p.click(".tdnews [data-tdtool=deep]"); await p.waitForSelector("#thv h2", { timeout: 10000 }).catch(() => {});
+  ok(await p.evaluate(() => window.__plans === 0 && document.querySelectorAll("#thv [data-thtab]").length >= 5), `${label}: on Free Go deeper opens the story, not the plans`);
+  await p.evaluate(() => window.OSAP_THREADSQ.close());
+  if (lk.led) { await p.click(".tdnews [data-tdtool=ledger]"); await p.waitForTimeout(300); ok(await p.evaluate(() => window.__plans === 1), `${label}: on Free Claim ledger opens the plans`); }
   ok(!lk.voices, `${label}: the separate-voices count is held back on that plan`);
   const sx = await p.evaluate(() => { const t = document.getElementById("today"); return t.scrollWidth - t.clientWidth; });
   ok(sx <= 1, `${label}: nothing scrolls sideways (${sx} px)`);

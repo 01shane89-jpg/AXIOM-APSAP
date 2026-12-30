@@ -2,7 +2,7 @@
 //   POST {cmd:"lookup", email}                          one account by its exact email
 //   POST {cmd:"confirm", uid, reason, op}               confirm its email by hand
 //   POST {cmd:"reset",   uid, reason, op}               send it a password reset email
-//   POST {cmd:"comp",    uid, tier, days|null, reason, op}  comp Mid or Full (support: 1-30 days; owner: up to 731 or no end)
+//   POST {cmd:"comp",    uid, tier, days|null, reason, op}  comp Full (support: 1-30 days; owner: up to 731 or no end)
 //   POST {cmd:"uncomp",  uid, reason, op}               end a comp
 //   POST {cmd:"staff",   uid, on, reason, op}           owner only: give or take the support role
 //   POST {cmd:"log"}                                    audit records (owner: all; support: its own)
