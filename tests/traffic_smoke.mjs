@@ -235,7 +235,7 @@ const popWhere = (p, grp, test) => p.evaluate(([g, t]) => {
   ok((mode.relayed || []).length === 1, "sold: the relay is asked once, then not again on this page (" + (mode.relayed || []).length + ")");
   ok(/^Off in the paid version for now\./.test(s) && /free for personal use only/.test(s) && c.sea === 0, "sold: ships say they are off in the paid version, no ships drawn: " + s);
   const why = () => p.evaluate(() => (document.querySelector(".trs-why") || {}).textContent || "");
-  ok(/^No ships are shown\. Ship positions are off in the paid version/.test(await why()) && !(await p.evaluate(() => />Tankers</.test(document.querySelector(".leaflet-control-container").innerHTML))), "sold: the legend on the map says why no ship shows, not a color key: " + await why());
+  ok(/Ship positions are off in the paid version/.test(await why()) && !(await p.evaluate(() => />Tankers</.test(document.querySelector(".leaflet-control-container").innerHTML))), "sold: the legend on the map says why no ship shows, not a color key: " + await why());
   ok(!(await shown(p, "#ml-sea .trkinds")) && await shown(p, "#trs-st"), "sold: no ship types to pick, the reason sits under the switch");
   ok(errors.length === 0, "sold: no page errors " + errors.join(" | "));
   if (OUT) await p.screenshot({ path: OUT + "/ships-off-desktop.png" });
@@ -250,7 +250,7 @@ const popWhere = (p, grp, test) => p.evaluate(([g, t]) => {
   await p.evaluate(() => { window.__asapMap.setView([22.5, -80], 7, { animate: false }); }); await om(p);
   await p.check('#ml-sea input[data-trf="sea"]'); await p.waitForTimeout(1500);
   if (OUT) await p.screenshot({ path: OUT + "/ships-off-phone-panel.png" });
-  ok(/^No ships are shown\. Ship positions are off/.test(await p.evaluate(() => (document.querySelector(".trs-why") || {}).textContent || "")), "sold phone: the legend says why no ship shows");
+  ok(/Ship positions are off/.test(await p.evaluate(() => (document.querySelector(".trs-why") || {}).textContent || "")), "sold phone: the legend says why no ship shows");
   { const t = await p.evaluate(() => window.__toasts.filter((x) => /Ship positions are off/.test(x)).length); ok(t === 1, "sold phone: switching ships on says so once (" + t + ")"); }
   ok(await shown(p, "#trs-st") && !(await shown(p, "#ml-sea .trkinds")), "sold phone: the reason sits right under the switch");
   ok(errors.length === 0, "sold phone: no page errors " + errors.join(" | "));

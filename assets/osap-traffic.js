@@ -594,17 +594,18 @@
         .map(function (r) { return '<p class="mlkey" style="margin:2px 0"><span style="background:' + r[0] + '"></span>' + r[1] + "</p>"; }).join("") +
       '<p class="mlkey" style="margin:2px 0">Pointed to the heading.' + (S.trail ? " Line behind: positions seen in the last 10 min." : "") + "</p>" + selLegend("air") + airAge() : "");
     var why = S.sea ? seaWhy() : "";
-    W.OSAP_LEGEND.set("traffic-sea", why ? '<h3>Ships (AIS)</h3><p class="mlkey trs-why" style="margin:2px 0">' + why + "</p>" : S.sea ? "<h3>Ships (AIS)</h3>" +
+    W.OSAP_LEGEND.set("traffic-sea", why ? '<h3>Ships (AIS)</h3><div class="trs-why" style="margin:2px 0">' + why + "</div>" : S.sea ? "<h3>Ships (AIS)</h3>" +
       KINDS.filter(function (k) { return S.k[k[0]]; }).map(function (k) { return '<p class="mlkey" style="margin:2px 0"><span style="background:' + k[2] + '"></span>' + esc(k[1]) + "</p>"; }).join("") +
       '<p class="mlkey" style="margin:2px 0">Pointed to the heading when moving; small dot when stopped.' + (S.trail ? " Line behind: positions seen in the last hour." : "") + "</p>" + selLegend("sea") : "");
   }
   /* why the ships switch is on and no ship is drawn, for the legend on the map itself: a color key alone looked like a layer that
      had failed to draw (QA note, 30 Dec 2026). "" while ships are drawn or still loading */
   function seaWhy() {
+    var E = W.OSAP_EMPTY; if (!E) return "";
     if (V.note === "zoom") return "Zoom in to see ships.";
-    if (V.soff && !V.at) return "<b>No ships are shown.</b> Ship positions are off in the paid version for now.";
-    if (V.err && !V.at) return "<b>No ships are shown.</b> They could not be loaded (" + esc(V.err) + ").";
-    if (V.at && !V.err && !Object.keys(V.list).length) return "No ship was heard in this area. That does not mean no ship is there.";
+    if (V.soff && !V.at) return E.why({ cant: "Ship positions are off in the paid version for now, so none will show." });
+    if (V.err && !V.at) return E.why({ topic: "Ships", src: [{ name: "Open Waters AIS", ok: false }] });
+    if (V.at && !V.err && !Object.keys(V.list).length) return E.why({ what: "ship heard in this area", src: [{ name: "Open Waters AIS", asof: V.at }], note: "A ship no receiver hears is not shown." });
     return "";
   }
   function selLegend(kind) {
