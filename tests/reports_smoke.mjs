@@ -71,6 +71,15 @@ async function closeBrief(p) { await p.evaluate(() => { const b = document.getEl
   ok(item(m, "Route plan (print)").off, "Route plan greyed: " + item(m, "Route plan (print)").hint);
   ok(item(m, "Report list (print)").off, "conflict report list greyed off a conflict tab");
   if (OUT) await p.screenshot({ path: OUT + "/reports-menu-desktop.png" });
+  /* a tester on a 1374 x 673 laptop could not scroll down to the rest of the menu (2026-12-29): the two columns ran off the
+     right edge of the panel. Every report must be inside the panel's width, and the wheel must bring the last one into view */
+  for (const vp of [{ width: 1374, height: 673 }, { width: 1440, height: 900 }]) {
+    await p.setViewportSize(vp); m = await menu(p);
+    const off = await p.evaluate(() => { const r = document.getElementById("tidy-pop").getBoundingClientRect(); return [...document.querySelectorAll("#tidy-pop [data-tp], #tidy-pop .tpoff")].filter((x) => { const q = x.getBoundingClientRect(); return q.left < r.left || q.right > r.right + 1; }).length; });
+    ok(m.n === IDS.length && off === 0, `${vp.width} x ${vp.height}: no report sits off the side of the menu (${off})`);
+    const b = await p.locator("#tidy-pop").boundingBox(); await p.mouse.move(b.x + b.width / 2, b.y + b.height / 2); await p.mouse.wheel(0, 5000); await p.waitForTimeout(300);
+    ok(await p.evaluate(() => { const r = document.getElementById("tidy-pop").getBoundingClientRect(); let low = 0; document.querySelectorAll("#tidy-pop [data-tp], #tidy-pop .tpoff").forEach((x) => { low = Math.max(low, x.getBoundingClientRect().bottom); }); return low > 0 && low <= Math.min(r.bottom, innerHeight) + 1; }), `${vp.width} x ${vp.height}: the wheel scrolls to the end of the menu`);
+  }
 
   await pick(p, "brief"); ok(await briefOpen(p), "Country brief opens"); await closeBrief(p);
   m = await menu(p); await pick(p, "report"); ok(await briefOpen(p, "#report"), "Country report opens"); await closeBrief(p);
