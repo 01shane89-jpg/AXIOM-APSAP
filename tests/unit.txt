@@ -49,3 +49,4 @@ tests/backup.test.mjs
 tests/standby.test.mjs
 # the event summaries' files, one per country with a small index: nothing lost in the move, small enough for GitHub (tools/evsum_store.mjs)
 tests/evsum_store.test.mjs
+tests/layersync.test.mjs

@@ -370,11 +370,11 @@
         "If the passphrase is lost the file cannot be opened. Four or more random words make a strong one.",
         "Offline map downloads, Use my location and On-device AI settings stay behind."]) +
       "<h3>Sync my devices</h3>" +
-      ul(["Keeps your saved points, areas, routes, shapes, watches, plans and workspaces the same on your phone and computer. No account.",
+      ul(["Keeps your saved points, areas, routes, shapes, watches, plans and workspaces, and which map layers you have on, the same on your phone and computer. No account.",
         "On the first device press " + b("Start on this device") + ", note the sync code and press " + b("Turn on sync on this device") + ".",
         "On the other device press " + b("I have a code") + " and type it. What each device has is joined; nothing is replaced.",
         "Each item is merged on its own and the newest change wins. Deleted items stay deleted. Changes from the other device show when OSAP opens, or press " + b("Show them") + ".",
-        "Photos, settings, offline maps and the hidden areas stay on each device. Keep the code private: anyone with it can read your synced data.",
+        "Photos, the base map and other settings, offline maps and the hidden areas stay on each device. Keep the code private: anyone with it can read your synced data.",
         "Data is locked on your device before it is passed through free public relays, which cannot read it. Keep a backup with Move to another device too."]) +
       "<h3>On-device AI</h3>" +
       ul(["AI summaries (area, route and tab summaries) run on your device, never on a server.",
