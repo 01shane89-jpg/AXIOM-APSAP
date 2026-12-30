@@ -70,14 +70,15 @@ tests/signin_first_smoke.mjs */(function () {
       return;
     }
     /* the sign-in screen did not come up (no connection, or its files did not load): say so, with a way to try again */
-    setTimeout(function () {
-      var b = D.getElementById("tierdlg"); if (b && !b.hidden && b.firstChild) return;
+    W.OSAP_SIGNIN_FAIL = function (what, next) {
+      var b = D.getElementById("tierdlg"); if ((b && !b.hidden && b.firstChild) || D.getElementById("osap-signin-fail")) return;
       var m = D.createElement("div"); m.id = "osap-signin-fail"; m.setAttribute("role", "alert");
       m.style.cssText = "position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:24px;text-align:center;font:15px/1.4 system-ui,sans-serif;background:#DEE3E9;color:#141B23";
-      m.innerHTML = '<b>OSAP could not reach its sign-in.</b><span>Check the connection, then try again.</span><button type="button" style="font:inherit;min-height:44px;padding:8px 18px;border-radius:6px;border:0;background:#1D5A86;color:#fff">Try again</button>';
+      m.innerHTML = '<b>' + (what || "OSAP could not reach its sign-in.") + '</b><span>' + (next || "Check the connection, then try again.") + '</span><button type="button" style="font:inherit;min-height:44px;padding:8px 18px;border-radius:6px;border:0;background:#1D5A86;color:#fff">Try again</button>';
       m.querySelector("button").onclick = function () { location.reload(); };
       D.body.appendChild(m);
-    }, 15000);
+    };
+    setTimeout(function () { W.OSAP_SIGNIN_FAIL(); }, 15000);
   });
 })();</script>
 <title>AXIOM OSAP</title>
@@ -6563,7 +6564,7 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
     if (e) e.preventDefault();
     creditsEl.innerHTML = '<div class="cbox"><div class="chead"><h2 id="credits-h">Credits and data sources</h2><button type="button" class="x" aria-label="Close">&times;</button></div>' +
       '<p class="obs">AXIOM OSAP gathers public information. Each item keeps a link to where it came from. The sources below are credited as their terms ask.</p>' +
-      '<p class="obs"><strong>Not a government app.</strong> AXIOM OSAP is an independent app from Axiom Intelligence Systems LLC. It does not represent, and is not endorsed by, any government entity. Information from government agencies (for example USGS, NOAA, NASA, the U.S. Department of State and CDC) links to the agency&rsquo;s own page.</p>' +
+      '<p class="obs"><strong>Not a government app.</strong> AXIOM OSAP is an independent app from Axiom Intelligence Systems LLC. It does not represent, and is not endorsed by, any government entity. Information from government agencies (for example USGS, NOAA, NASA, the U.S. Department of State and CDC) links to the agency&rsquo;s own page. <a class="govsrc" href="sources.html" target="_blank" rel="noopener">See every government source OSAP uses, with official links</a>.</p>' +
       CREDITS.map(function (g) {
         return "<h3>" + g[0] + "</h3><ul>" + g[1].map(function (x) {
           return x[0] === "metservice" ? '<li>New Zealand weather warnings: MetService, under its <a href="https://about.metservice.com/our-data-access-policy">Open Access data policy</a>:<blockquote>' + esc(METSERVICE) + "</blockquote></li>" : "<li>" + x[0] + "</li>";
@@ -7356,8 +7357,10 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
      about different things into one event with several sources (26 Dec 2026: 7,557 of 55,608 event summaries). own: a
      neighbouring country's report, which comes with its words already worked out (xbExport) */
   function ownText(r) { return r.own != null ? r.own : r.notext ? "" : r.untr ? String(r.orig || "").split(" — ")[0] : String(r.title || ""); }
+  /* every run of four or more letters or digits, small letters */
+  function headWords(t) { return String(t || "").toLowerCase().match(/[a-z0-9À-ɏ]{4,}/g) || []; }
   function nWords(t) {
-    var o = {}; String(t || "").toLowerCase().replace(/[^a-z0-9À-ɏ ]+/g, " ").split(/\s+/).forEach(function (w) { if (w.length >= 4 && !NSTOP[w]) o[w] = 1; });
+    var o = {}, m = headWords(t); for (var i = 0; i < m.length; i++) if (!NSTOP[m[i]]) o[m[i]] = 1;
     return o;
   }
   function nSame(a, b) {
@@ -9710,11 +9713,24 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
   var EV_GENERIC = /^(\d+|dead|death|deaths|died|dies|kill|kills|killed|killing|killings|injure|injured|injures|injuring|injury|injuries|wound|wounds|wounded|hurt|people|person|persons|police|policeman|policemen|officer|officers|official|officials|soldier|soldiers|ranger|rangers|army|military|troops|security|forces|attack|attacks|attacked|attackers|shooting|shootings|shot|shoots|gunmen|gunman|clash|clashes|fight|fighting|fighters|incident|incidents|province|provinces|provincial|district|districts|village|villages|town|city|area|areas|today|yesterday|tonight|update|updates|latest|breaking|live|video|watch|midday|morning|evening|night|week|weekend|report|reports|reported|reporting|man|men|woman|women|local|residents|three|four|five|seven|eight|nine|more|least|after|near|over|during|before|amid|says|said|told|following|january|february|march|april|june|july|august|september|october|november|december|monday|tuesday|wednesday|thursday|friday|saturday|sunday)$/;
   /* a headline's word numbers never change (EVW_ID only grows), so each title is split once per page, not on every rebuild: the
      neighbours' reports come back as fresh copies each time a hidden scan returns, and their titles repeat */
-  var EVW_T = new Map();
+  var EVW_T = new Map(), EVW_RAW = new Map(), EVW_SEEN = [], EVW_TURN = 0;
+  /* a headline word's number, worked out once per word; 0 for a word that is never counted (NSTOP). Plurals as their singular, so
+     "fence wires" and "border wire" share a word */
+  function evWordId(k0) {
+    if (NSTOP[k0]) return 0;
+    var k = k0.length > 4 && /[^s]s$/.test(k0) ? k0.slice(0, -1) : k0;
+    if (!EVW_ID[k]) { EVW_ID[k] = ++EVW_N; if (EV_GENERIC.test(k)) EVW_GEN[EVW_N] = 1; }
+    return EVW_ID[k];
+  }
   function evWords(r) {
     var t = ownText(r), ids = EVW_T.get(t); if (ids) return ids;
-    /* plurals as their singular, so "fence wires" and "border wire" share a word */
-    ids = []; for (var k0 in nWords(t)) { var k = k0.length > 4 && /[^s]s$/.test(k0) ? k0.slice(0, -1) : k0; if (ids.indexOf(EVW_ID[k]) >= 0 && EVW_ID[k]) continue; if (!EVW_ID[k]) { EVW_ID[k] = ++EVW_N; if (EV_GENERIC.test(k)) EVW_GEN[EVW_N] = 1; } ids.push(EVW_ID[k]); }
+    ids = []; EVW_TURN++;
+    /* a title with a bare number in it goes through nWords, whose list gives numbers first; the rest are read straight through */
+    var m = /\d{4}/.test(t) ? Object.keys(nWords(t)) : headWords(t);
+    for (var i = 0; i < m.length; i++) {
+      var id = EVW_RAW.get(m[i]); if (id === undefined) EVW_RAW.set(m[i], id = evWordId(m[i]));
+      if (id && EVW_SEEN[id] !== EVW_TURN) { EVW_SEEN[id] = EVW_TURN; ids.push(id); }
+    }
     EVW_T.set(t, ids); return ids;
   }
   function evMark(r) { EVW_STAMP++; EVW_CUR = r; for (var i = 0; i < r.__wi.length; i++) EVW_MARK[r.__wi[i]] = EVW_STAMP; }
@@ -9826,7 +9842,7 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
     });
   }
   xbLoad();
-  var EVC = { sig: "", byRec: {}, list: [] };
+  var EVC = { sig: "", byRec: {}, list: [] }, EV_BUILDS = 0;
   /* sport, entertainment and programme headlines, decided once per title */
   var EVR_T = new Map();
   function evRoutine(t) { var v = EVR_T.get(t); if (v === undefined) { v = NROUTINE.test(t) || EV_SHOW.test(t); EVR_T.set(t, v); } return v; }
@@ -9838,25 +9854,33 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
      placed reports of both name the same town or district (not only a province), as long as the joined event spans no more
      than three days. Only events sharing a distinctive headline word are compared. */
   function evMerge(all) {
-    var n = all.length, par = new Array(n), lo = new Array(n), hi = new Array(n), plc = new Array(n), WI = Object.create(null), D = 864e5, i, w;
+    var n = all.length, par = new Array(n), lo = new Array(n), hi = new Array(n), plc = new Array(n), wl = new Array(n), WI = [], D = 864e5, i;
     function town(r) { return r.place && r.prec !== "province" && !/\b(province|state|region|country)\b/i.test(r.place) ? r.place : ""; }
     for (i = 0; i < n; i++) {
       par[i] = i; lo[i] = all[i].m[0].__t.ms; hi[i] = all[i].m[all[i].m.length - 1].__t.ms;
       var pc = {}, pn = 0, top = "";
       all[i].m.forEach(function (r) { if (!r.place) return; pn++; var t = town(r); if (t && (pc[t] = (pc[t] || 0) + 1) > (pc[top] || 0)) top = t; });
       plc[i] = top && pc[top] * 2 > pn ? top : "";
-      for (w in all[i].w) if (!evGen(w)) (WI[w] || (WI[w] = [])).push(i);
+      /* the event's words as a plain list of numbers (in number order, as for-in gave them): walking the word object itself for
+         every pair of events was most of the time spent here */
+      wl[i] = Object.keys(all[i].w).map(Number);
+      wl[i].forEach(function (x) { if (!evGen(x)) (WI[x] || (WI[x] = [])).push(i); });
     }
     function root(x) { while (par[x] !== x) x = par[x] = par[par[x]]; return x; }
+    var seen = new Int32Array(n), at0 = new Int32Array(EVW_N + 1), has = new Int32Array(EVW_N + 1);
     for (i = 0; i < n; i++) {
-      var e = all[i], seen = Object.create(null);
-      for (w in e.w) {
-        if (evGen(w)) continue;
-        var l = WI[w];
-        for (var q = 0; q < l.length; q++) {
-          var j = l[q]; if (j <= i || seen[j]) continue;
+      var e = all[i], ew = wl[i], wi;
+      for (wi = 0; wi < ew.length; wi++) has[ew[wi]] = i + 1;
+      for (wi = 0; wi < ew.length; wi++) {
+        var w = ew[wi]; if (evGen(w)) continue;
+        /* the list is in opening order and i only goes up, so the events before i are passed once per word, not once per event */
+        var l = WI[w], q = at0[w]; while (q < l.length && l[q] <= i) q++; at0[w] = q;
+        for (; q < l.length; q++) {
+          var j = l[q]; if (seen[j] === i + 1) continue;
           var f = all[j]; if (f.m[0].__t.ms > hi[i] + D) break;
-          seen[j] = 1;
+          seen[j] = i + 1;
+          /* two reports pair on two shared words or more, or on a magnitude each: without either, no pair of theirs can match */
+          if (!(e.mag && f.mag)) { var fw = wl[j], sw = 0; for (var fi = 0; fi < fw.length && sw < 2; fi++) if (has[fw[fi]] === i + 1) sw++; if (sw < 2) continue; }
           var ri = root(i), rj = root(j); if (ri === rj) continue;
           if (Math.max(hi[ri], hi[rj]) - Math.min(lo[ri], lo[rj]) > 3 * D) continue;
           var need = plc[i] && plc[i] === plc[j] ? 1 : e.m.length <= 2 || f.m.length <= 2 ? 1 : 2, got = 0;
@@ -9875,11 +9899,32 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
     out.forEach(function (e) { e.m.sort(function (a, b) { return a.__t.ms - b.__t.ms; }); });
     return out;
   }
+  /* everything the grouping below reads: the reports themselves, in order, with each field it uses, and the reports split out.
+     A field evBuild, evMerge or evPair starts to read must be added here (tests/event_regroup_smoke.mjs) */
+  function evSnap() {
+    var s = [Object.keys(EV_SPLIT).sort().join("|"), R.length];
+    [R, XR].forEach(function (l) {
+      for (var i = 0; i < l.length; i++) {
+        var r = l[i];
+        s.push(r, r.id, r.ts, r.tsLabel, r.issued, r.title, r.orig, r.own, r.notext, r.untr, r.type, r.ongoing, r.news, r.social, r.quake, r.magnitude,
+          r.lat, r.lon, r.place, r.prec, r.xcc, r.src, r.src && r.src.name);
+      }
+    });
+    return s;
+  }
+  function evSnapSame(a, b) {
+    if (!b || a.length !== b.length) return false;
+    for (var i = 0; i < a.length; i++) if (!Object.is(a[i], b[i])) return false;
+    return true;
+  }
   /* clusters: records in time order, each joins the open event it matches best (an event stays open for 48 h after its first
      report and holds at most 40 reports), or starts its own */
   function evBuild() {
     var sig = evSig(); if (sig === EVC.sig) return EVC;
-    EVW_CUR = null;
+    /* asked to look again (evRefresh), but every report is as it was: the same grouping stands. Opening on Today grouped
+       everything once for Top stories and again, moments later, for the list behind it (30 Dec 2026) */
+    var snap = evSnap(); if (evSnapSame(snap, EVC.snap)) { EVC.sig = sig; return EVC; }
+    EVW_CUR = null; EV_BUILDS++;
     var recs = R.concat(XR).filter(function (r) {
       if (EV_SPLIT[rk(r)] || r.ongoing) return false;
       if (r.type === "observation" && r.magnitude == null) return false;
@@ -9939,7 +9984,7 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
       e.m.forEach(function (r) { r.__cen = 0; });
       if (e.m.length <= 300) e.m.forEach(function (r, i) { for (var j = i + 1; j < e.m.length; j++) if (evSame(r, e.m[j])) { r.__cen++; e.m[j].__cen++; } });
     });
-    EVC = { sig: sig, byRec: byRec, list: list };
+    EVC = { sig: sig, snap: snap, byRec: byRec, list: list };
     return EVC;
   }
   /* the view of one event for the records a tab shows: at least two of its reports must be showing */
@@ -11266,7 +11311,7 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
     }
     return (ev.lines = out);
   }
-  window.OSAP_EVENTS = { country: CC, neighbours: NB, lines: function () {
+  window.OSAP_EVENTS = { country: CC, neighbours: NB, builds: function () { return EV_BUILDS; }, lines: function () {
     var out = []; evBuild().list.forEach(function (ev) {
       /* all: every report of the whole event, so one that matches no line's headline is not listed again as a story of its own */
       evLines(ev).forEach(function (l, i) { var o = evOut(evMake(ev, l.m), l.head); if (!i) o.all = ev.m.map(function (r) { return r.url; }); out.push(o); });

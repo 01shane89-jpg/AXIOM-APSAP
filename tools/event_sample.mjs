@@ -8,6 +8,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { randomInt } from "node:crypto";
 import { execFileSync } from "node:child_process";
+import { readStore } from "./evsum_store.mjs";
 import { population, drawSample, makeNight, VERDICTS } from "./event_check.mjs";
 
 const SITE = process.env.OSAP_SITE || "https://osap.axiom-intelligence-systems.com", TOKEN = String(process.env.QA_RUN_TOKEN || "").trim();
@@ -18,7 +19,7 @@ const load = (f) => JSON.parse(fs.readFileSync(path.join(dir, f), "utf8"));
 
 if (cmd === "draw" && dir) {
   if (fs.existsSync(path.join(dir, "key.json"))) { console.error("A sample is already in " + dir + ". A night is drawn once."); process.exit(1); }
-  const evsum = readJs(LIVE + "/evsum.js"), stories = [], headlines = new Map();
+  const evsum = readStore(LIVE + "/evsum.js"), stories = [], headlines = new Map();
   for (const f of fs.readdirSync(LIVE + "/stories").filter((f) => /^[a-z]{2,3}\.js$/.test(f) && f !== "ww.js")) stories.push(readJs(LIVE + "/stories/" + f));
   // the last days' headlines as each outlet wrote them: a pool row is an array whose link starts with http
   for (const f of fs.readdirSync(LIVE + "/news-index").filter((f) => /^\d{4}-\d\d-\d\d\.js$/.test(f)).sort().slice(-5))

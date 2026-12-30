@@ -185,6 +185,8 @@ tests/spikes_smoke.mjs
 tests/maploading_smoke.mjs
 tests/streets_english_smoke.mjs
 tests/sw_data_smoke.mjs
+# the host answers with a server error (an outage at Netlify): the saved copy opens, sign-in and plan answers are never replaced
+tests/sw_host_error_smoke.mjs
 tests/sw_offline_shell_smoke.mjs
 tests/offline_smoke.mjs
 tests/workspaces_smoke.mjs
@@ -275,6 +277,8 @@ tests/archive_section_smoke.mjs
 tests/news_filter_smoke.mjs
 tests/news_readable_smoke.mjs
 tests/news_speed_smoke.mjs
+# reports are grouped into events again only when one of them changed (opening on Today grouped everything twice, 30 Dec 2026)
+tests/event_regroup_smoke.mjs
 tests/neighbour_redraw_smoke.mjs
 tests/grid_smoke.mjs
 # Map picture: the camera on the readout strip saves the map with grid, Zulu/local time and credits; owner-only layers only for those allowed (assets/osap-mapshot.js)
