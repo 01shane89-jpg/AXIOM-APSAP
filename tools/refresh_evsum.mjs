@@ -23,6 +23,7 @@ import path from "node:path";
 import crypto from "node:crypto";
 import { createRequire } from "node:module";
 import { gateway, parseJsonReply } from "./ai_gateway.mjs";
+import { clientFor } from "./client_name.mjs";
 import { readStore, restoreLost, writeStore, writeIndex, markShared } from "./evsum_store.mjs";
 import { unsupportedFigures, unsupportedNames, unsupportedDeaths, normCites, figureContext, flashpointMentions, mentionLine } from "./evsum_lib.mjs";
 
@@ -75,7 +76,7 @@ if (!process.env.EVSUM_FORCE && !AI_ONLY && old.ran) {
 }
 if (!AI_ONLY && TOKEN && process.env.GITHUB_REPOSITORY) old = await restoreLost(old, async (sha) => {
   const r = await fetch(`https://api.github.com/repos/${process.env.GITHUB_REPOSITORY}/git/blobs/${sha}`, { signal: AbortSignal.timeout(120e3),
-    headers: { authorization: "Bearer " + TOKEN, accept: "application/vnd.github.raw+json", "user-agent": "osap-evsum" } });
+    headers: { authorization: "Bearer " + TOKEN, accept: "application/vnd.github.raw+json", "user-agent": clientFor("https://api.github.com/") } });
   if (!r.ok) throw new Error("HTTP " + r.status);
   return r.text();
 });
