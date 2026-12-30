@@ -14,7 +14,7 @@ WHAT IS LEFT OUT ON PURPOSE (docs/LOCKED_FEATURES.md: tools for awareness, not t
 channel, transmit power, permit numbers and cell identifiers. Only place, height, network and generation are ever written.
 Addresses are not kept either. tests/comms_sites.test.mjs fails if a file carries anything else.
 
-  data/comms/sites/index.json      {"v":1, "shard":7, "countries": {"fr": {source, licence, url, at, total, note, ops:[names], n:{"<z7 quadkey>": sites}}}}
+  data/comms/sites/index.json      {"v":1, "shard":7, "countries": {"fr": {source, licence, url, at, total, note, ops:[names], permit?, n:{"<z7 quadkey>": sites}}}}
   data/comms/sites/<cc>/<z7 quadkey>.json   {"q": quadkey, "m": [[id, lat, lon, height in m or null, [op, gen, op, gen, ...]], ...]}
       op is an index into the country's ops; gen is a sum of 1 (2G), 2 (3G), 4 (4G), 8 (5G); 0 means the list does not say.
 
@@ -322,6 +322,7 @@ def build(cc, idx):
         with open(os.path.join(d, q + ".json"), "w", encoding="utf-8") as f:
             f.write('{"q":"' + q + '","m":[\n' + ",\n".join(dump(x) for x in rows) + "\n]}\n")
     idx["countries"][cc] = {"source": source, "licence": licence, "url": url, "at": at, "total": total, "note": note, "ops": ops,
+                            **({"permit": True} if cc == "pl" else {}),  # radio permits, not proof a station is on
                             "n": {q: len(tiles[q]) for q in sorted(tiles)}}
     print(f"{cc}: {total} sites of {at}, {len(tiles)} tiles; " + ", ".join(f"{o} {cnt[o]}" for o in ops))
 
