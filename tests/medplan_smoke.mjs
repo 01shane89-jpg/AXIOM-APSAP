@@ -1221,6 +1221,12 @@ for (const dev of [{ name: "desktop", opts: { viewport: { width: 1400, height: 9
   ok(await p.evaluate(() => document.querySelector('#medplan details[data-sec="ems"]').open && JSON.parse(localStorage.getItem("osap-medplan-open")).ems === 1), dev.name + " flow: Contacts unfolds section 4 and remembers it");
   await p.click('#mp-quick [data-mp-sec="pst"]'); await p.waitForTimeout(400);
   ok(await p.evaluate(() => document.activeElement && document.activeElement.matches("[data-mp-sel]")), dev.name + " flow: Change goes to the hospital choice");
+  /* easy to read: Close stays on the title's row, Set is beside Pick on map, the sentences under a casualty type are not in capitals,
+     and the Secondary and Tertiary badges stand out from a dark page */
+  const rd = await p.evaluate(() => { const R = (q) => document.querySelector("#medplan " + q).getBoundingClientRect(), mid = (r) => r.top + r.height / 2, h = R(".mphead h2"), c = R('[data-mp="close"]'), subs = [...document.querySelectorAll("#medplan th .sub")];
+    document.documentElement.setAttribute("data-map", "dark"); const bg = getComputedStyle(document.querySelector("#medplan .mprole.r-sec")).backgroundColor; document.documentElement.removeAttribute("data-map");
+    return { close: Math.round(Math.abs(mid(h) - mid(c))), closeW: Math.round(innerWidth - c.right), set: Math.round(Math.abs(mid(R('[data-mp="pick"]')) - mid(R('[data-mp="setpoi"]')))), subs: subs.length, caps: subs.filter((x) => getComputedStyle(x).textTransform !== "none").length, bg }; });
+  ok(rd.close < 12 && rd.closeW >= 0 && rd.set < 3 && rd.subs > 0 && !rd.caps && rd.bg === "rgb(74, 85, 99)", dev.name + " flow: Close on the title's row, Set beside Pick on map, no sentence in capitals, badges visible in the dark " + JSON.stringify(rd));
   if (OUT) {
     await p.evaluate(() => { const b = document.querySelector("#medplan .mpbox"); (b.scrollHeight > b.clientHeight ? b : document.getElementById("medplan")).scrollTop = 0; }); await p.screenshot({ path: OUT + "/" + dev.name + "-flow-top.png" });
     await p.evaluate(() => document.getElementById("mp-quick").scrollIntoView()); await p.screenshot({ path: OUT + "/" + dev.name + "-flow.png" });
