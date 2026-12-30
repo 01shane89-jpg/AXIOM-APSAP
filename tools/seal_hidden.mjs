@@ -52,6 +52,7 @@ const STRIP = [
   { file: "data/live/ucdp.js", fix: (v) => (Array.isArray(v.items) ? dropFromList(v.items, itemCodes, setItemCodes) : 0) },
   // event summaries: keyed by id, one country each
   { file: "data/live/evsum.js", fix: (v) => { let n = 0; for (const [k, e] of Object.entries(v.items || {})) if (onlyHidden(ccsOf(e))) { delete v.items[k]; n++; } return n; } },
+  { dir: "data/live/evsum", fix: (v) => { let n = 0; for (const [k, e] of Object.entries(v.items || {})) if (onlyHidden(ccsOf(e))) { delete v.items[k]; n++; } return n; } },
   { file: "data/live/evsum_ai.js", fix: (v) => { let n = 0; for (const [k, e] of Object.entries(v.items || {})) if (onlyHidden(ccsOf(e))) { delete v.items[k]; n++; } return n; } },
   // report digests (tools/refresh_digest.mjs): keyed by link, one or more countries each
   { file: "data/live/digest.js", fix: (v) => { let n = 0; for (const [k, e] of Object.entries(v.items || {})) if (onlyHidden(ccsOf(e))) { delete v.items[k]; n++; } return n; } },
