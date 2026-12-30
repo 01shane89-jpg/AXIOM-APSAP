@@ -939,6 +939,7 @@ html.phone .rvlist{overflow:visible;padding:8px 0 12px}
 @media (max-width:1279px){.shell{--rvw:330px;--railw:330px}}
 @media (max-width:767px){.shell:not(.rv-split):not(.rv-list),.shell.rv-split,.shell.rv-list{grid-template-columns:1fr}.pcol{display:none!important}.shell.rv-col .rv>:not(.pcol),.shell.rail-col .rail>:not(.pcol){display:revert!important}}
 html.phone .pcol{display:none!important}
+.osap-unseen{opacity:0!important}
 .fsctl a{font-size:17px;line-height:30px;text-decoration:none;color:var(--ink);background:var(--surface)}
 html.mapfull header,html.mapfull .rail,html.mapfull #rv,html.mapfull #rail-handle{display:none!important}
 html.mapfull #map,html.phone.mapfull #map{position:fixed!important;left:0!important;top:0!important;width:100vw!important;height:100svh!important;z-index:1500}
@@ -1857,13 +1858,13 @@ if (window.OSAP_SYM) Array.prototype.forEach.call(document.querySelectorAll("[da
   function esriTiles(svc, q) { var u = window.OSAP_ESRI ? window.OSAP_ESRI(svc) : ""; return u && q ? u + (u.indexOf("?") < 0 ? "?" : "&") + q : u; }
   var ESRI_IMG = esriTiles("World_Imagery", "blankTile=false");
   var BASES = {
-    grey: { name: "Gray", note: "Plain OpenStreetMap map with no labels, follows the light or dark theme" },
+    grey: { name: "Gray", note: "Plain OpenStreetMap map with no labels, follows the light or dark theme", zmax: 19, fit: 13 },
     /* drawn on the device from OpenFreeMap's OpenStreetMap vector tiles so every name can be shown in English (see VectorBase);
        if the drawing engine cannot start, the plain OpenStreetMap tiles (names in local script) stand in */
     streets: { name: "Streets", note: "OpenStreetMap: roads, towns and names, labeled in English, over light shading of the hills",
-      vector: "https://tiles.openfreemap.org/styles/liberty", url: "https://tile.openstreetmap.org/{z}/{x}/{y}.png", max: 19, hill: 0.25,
+      vector: "https://tiles.openfreemap.org/styles/liberty", url: "https://tile.openstreetmap.org/{z}/{x}/{y}.png", max: 19, zmax: 19, fit: 13, hill: 0.25,
       attr: STREETS_ATTR + ', hill shading: <a href="https://registry.opendata.aws/terrain-tiles/" target="_blank" rel="noopener noreferrer">Terrain Tiles on AWS</a>' },
-    topo: { name: "Topographic", note: "OpenTopoMap: relief, rivers and roads", url: window.OSAP_HOST("topo"), max: 17,
+    topo: { name: "Topographic", note: "OpenTopoMap: relief, rivers and roads", url: window.OSAP_HOST("topo"), max: 17, zmax: 19, fit: 13,
       attr: 'Map style &copy; <a href="https://opentopomap.org" target="_blank" rel="noopener noreferrer">OpenTopoMap</a> (CC-BY-SA)' },
     /* satellite imagery. Licences are tagged so restricted ones can be dropped before any commercial use. EOX Sentinel-2
        cloudless 2016 is CC BY 4.0 (commercial use allowed with credit); Esri World Imagery, Hybrid and Clarity are under
@@ -1920,7 +1921,7 @@ if (window.OSAP_SYM) Array.prototype.forEach.call(document.querySelectorAll("[da
   if (!BASES.sat.url) delete BASES.sat;
   if (!BASES.offline.url) delete BASES.offline;
   if (!BASES.topo.url) BASES.topo = { name: "Topographic", note: "OpenStreetMap roads, rivers and names in English over hill shading of the terrain",
-    vector: "https://tiles.openfreemap.org/styles/liberty", hill: true, url: "", max: 19,
+    vector: "https://tiles.openfreemap.org/styles/liberty", hill: true, url: "", max: 19, zmax: 19, fit: 13,
     attr: STREETS_ATTR + ', hill shading: <a href="https://registry.opendata.aws/terrain-tiles/" target="_blank" rel="noopener noreferrer">Terrain Tiles on AWS</a> (Mapzen, SRTM and others)' };
 
   /* ---------- Esri maps: every full map the site's ArcGIS Location Platform key can use ----------
@@ -2211,33 +2212,100 @@ if (window.OSAP_SYM) Array.prototype.forEach.call(document.querySelectorAll("[da
   map.on("moveend", aerialSync);
   window.OSAP_AERIAL = { sources: function () { return AERIAL.map(function (s) { return s.id; }); },
     shown: function () { return Object.keys(aerialLayers).filter(function (k) { return map.hasLayer(aerialLayers[k]); }); } };
+  /* one base map's layers, made but not added: the map itself, then its place names when it has them. top = the closest zoom they draw at */
+  function baseParts(k, top) {
+    var b = BASES[k], main, labels = null;
+    if (!b.url && !b.vector) return [baseLayer];
+    /* an Esri map's stand-in is Esri's own plain tiles of it (licensed by the key, so the sold version keeps it too) */
+    if (b.vector) return [new VectorBase(b.vector, { attribution: b.attr, fallback: window.OSAP_SOLD && !b.esri ? "" : b.url, max: b.max, hill: b.hill,
+      esri: b.esri, tileSize: b.esri ? ESRI_TILE : 256, twinAttr: b.esri ? b.attr : "" })];
+    var url = b.url.replace("{date}", new Date(Date.now() - 864e5).toISOString().slice(0, 10));
+    /* a map published only as a WMS (Sea floor, GEBCO) is asked for one 256 px Web Mercator square at a time */
+    main = b.wms ? L.tileLayer.wms(url, Object.assign({ maxZoom: top, attribution: b.attr }, b.wms)) :
+      new (b.deep ? DeepTiles : L.TileLayer)(url, { maxNativeZoom: b.max, maxZoom: top, subdomains: "abc", attribution: b.attr, crossOrigin: false });
+    var big = b.labelSize === 512;
+    if (b.labels) labels = L.layerGroup(b.labels.filter(Boolean).map(function (u) { return L.tileLayer(u, { pane: "hybpane", maxNativeZoom: Math.min(b.max, 19), maxZoom: top,
+      tileSize: big ? 512 : 256, zoomOffset: big ? -1 : 0, minNativeZoom: big ? 1 : 0 }); }));
+    return labels ? [main, labels] : [main];
+  }
+  function baseAdd(parts) { parts.forEach(function (l) { if (!map.hasLayer(l)) l.addTo(map); if (l instanceof L.TileLayer && l.options.pane === "tilePane") l.bringToBack(); }); }
+  function baseSaid() { document.dispatchEvent(new CustomEvent("osap:base", { detail: { base: ML.base, shown: baseShown() } })); }
+  /* the view stays where it is when the base map changes (George, a geolocator, 29 Dec 2026). A map that stops short (Daily
+     satellite, Sea floor, Offline map) can only show the view farther out; the zoom it cost is given back by the next map that reaches it,
+     unless the reader has zoomed since */
+  var zLost = null;
+  function baseZoom(zmax) {
+    map._stop();   /* a wheel zoom still gliding lands first */
+    var z = map.getZoom(), want = zLost && z === zLost.cap ? zLost.z : z, to = Math.min(want, zmax), c = map.getCenter();
+    zLost = want > zmax ? { z: want, cap: zmax } : null;
+    if (to < z) map.setView(c, to, { animate: false });
+    map.setMaxZoom(zmax);
+    if (to > z) map.setView(c, to, { animate: false });
+  }
+  map.on("zoomend", function () { if (zLost && map.getZoom() !== zLost.cap) zLost = null; });
+  /* the street maps go to street level, but a jump to fit something (one report, a small area) still stops at zoom 13 on them, as
+     it always has, so a single point is shown with the ground round it. A caller that names its own maxZoom is left alone */
+  (function (f) {
+    map._getBoundsCenterZoom = function (b, o) {
+      var fit = BASES[ML.base] && BASES[ML.base].fit;
+      return f.call(this, b, fit && !(o && o.maxZoom != null) ? Object.assign({}, o, { maxZoom: fit }) : o);
+    };
+  })(map._getBoundsCenterZoom);
   function setBase(k) {
+    peekDrop();
+    if (k !== ML.base) ML.prev = ML.base;
     ML.base = k; mlSet();
     if (altBase) { map.removeLayer(altBase); altBase = null; }
     if (hybLabels) { map.removeLayer(hybLabels); hybLabels = null; }
-    var b = BASES[k];
+    var b = BASES[k], zmax = b.zmax || 13;
     aerialOn = !!b.aerial; aerialSync();
-    /* imagery can be zoomed closer than the other maps */
-    var zmax = b.zmax || 13; map.setMaxZoom(zmax); if (map.getZoom() > zmax) map.setZoom(zmax);
-    if (!b.url && !b.vector) { if (!map.hasLayer(baseLayer)) baseLayer.addTo(map); }
-    else if (b.vector) {
-      if (map.hasLayer(baseLayer)) map.removeLayer(baseLayer);
-      /* an Esri map's stand-in is Esri's own plain tiles of it (licensed by the key, so the sold version keeps it too) */
-      altBase = new VectorBase(b.vector, { attribution: b.attr, fallback: window.OSAP_SOLD && !b.esri ? "" : b.url, max: b.max, hill: b.hill,
-        esri: b.esri, tileSize: b.esri ? ESRI_TILE : 256, twinAttr: b.esri ? b.attr : "" }).addTo(map);
-    }
-    else {
-      if (map.hasLayer(baseLayer)) map.removeLayer(baseLayer);
-      var url = b.url.replace("{date}", new Date(Date.now() - 864e5).toISOString().slice(0, 10));
-      /* a map published only as a WMS (Sea floor, GEBCO) is asked for one 256 px Web Mercator square at a time */
-      altBase = (b.wms ? L.tileLayer.wms(url, Object.assign({ maxZoom: zmax, attribution: b.attr }, b.wms)) :
-        new (b.deep ? DeepTiles : L.TileLayer)(url, { maxNativeZoom: b.max, maxZoom: zmax, subdomains: "abc", attribution: b.attr, crossOrigin: false })).addTo(map);
-      altBase.bringToBack();
-      var big = b.labelSize === 512;
-      if (b.labels) hybLabels = L.layerGroup(b.labels.filter(Boolean).map(function (u) { return L.tileLayer(u, { pane: "hybpane", maxNativeZoom: Math.min(b.max, 19), maxZoom: zmax,
-        tileSize: big ? 512 : 256, zoomOffset: big ? -1 : 0, minNativeZoom: big ? 1 : 0 }); })).addTo(map);
-    }
+    baseZoom(zmax);
+    var parts = baseParts(k, zmax);
+    if (parts[0] !== baseLayer) { if (map.hasLayer(baseLayer)) map.removeLayer(baseLayer); altBase = parts[0]; hybLabels = parts[1] || null; }
+    baseAdd(parts);
+    baseSaid();
   }
+  /* ---------- a look at the previous base map (hold the space bar, assets/osap-mapkeys.js) ----------
+     The previous map is drawn at the very same view while the current one stays loaded, only unseen, so letting go is instant
+     and nothing about the map's state changes: not the choice, the zoom, nor anything drawn on it. It is kept a few seconds for the next press, and
+     taken off as soon as the map moves or is touched, so it never costs tiles nobody sees or turns up in a map picture. */
+  var peek = null;   /* { k, parts, on, t } */
+  function basePrev() {
+    if (BASES[ML.prev] && ML.prev !== ML.base) return ML.prev;
+    var d = ["sat", "streets", "grey"].filter(function (x) { return BASES[x] && x !== ML.base; }); return d[0];
+  }
+  function baseShown() { return peek && peek.on ? peek.k : ML.base; }
+  function baseVeil(parts, off) {
+    parts.forEach(function (l) {
+      if (!l) return;
+      if (l instanceof L.LayerGroup) { baseVeil(l.getLayers(), off); return; }
+      [l._box, l._container, l._fb && l._fb._container].forEach(function (e) { if (e) e.classList.toggle("osap-unseen", off); });
+    });
+  }
+  function peekShow(on) {
+    var cur = altBase ? [altBase, hybLabels] : [baseLayer];
+    if (!on) {
+      if (!peek || !peek.on) return;
+      peek.on = false; baseVeil(cur, false); baseVeil(peek.parts, true);
+      peek.t = setTimeout(peekDrop, 15000);
+    } else {
+      var k = basePrev(); if (peek && peek.on) return;
+      if (peek && peek.k !== k) peekDrop();
+      if (!peek) { peek = { k: k, parts: baseParts(k, map.getMaxZoom()) }; baseAdd(peek.parts); }
+      clearTimeout(peek.t); peek.on = true;
+      baseVeil(peek.parts, false); baseVeil(cur, true);
+    }
+    aerialOn = !!BASES[baseShown()].aerial; aerialSync();
+    baseSaid();
+  }
+  function peekDrop() {
+    if (!peek) return;
+    if (peek.on) peekShow(false);
+    clearTimeout(peek.t); baseVeil(peek.parts, false);
+    peek.parts.forEach(function (l) { map.removeLayer(l); }); peek = null;
+  }
+  map.on("movestart", function () { if (peek && !peek.on) peekDrop(); });
+  document.addEventListener("pointerdown", function () { if (peek && !peek.on) peekDrop(); }, true);
   map.createPane("fldpane"); map.getPane("fldpane").style.zIndex = 430; map.getPane("fldpane").style.pointerEvents = "none";
   /* flood history sits under flooding now, so today's flooding is never painted over by 40 years of history */
   map.createPane("fldhpane"); map.getPane("fldhpane").style.zIndex = 425; map.getPane("fldhpane").style.pointerEvents = "none";
@@ -2338,6 +2406,19 @@ if (window.OSAP_SYM) Array.prototype.forEach.call(document.querySelectorAll("[da
       '<p class="mlkey" style="margin:2px 0">Grouped into squares at this zoom so the map stays readable. Zoom in to see each detection.</p>'), null);
   }
   map.on("zoomend", fireKey);
+  /* heat detections by date: assets/osap-heatdates.js, loaded the first time it is switched on, draws the dots and its own card */
+  var HeatDates = L.Layer.extend({
+    onAdd: function (m) {
+      var self = this, off = function () { window.OSAP_DISASTERX.set("heat", false); };
+      function go() { if (self._map === m && window.OSAP_HEATDATES) { window.OSAP_HEATDATES.setOpacity(ML.op); window.OSAP_HEATDATES.start(m, off); } }
+      if (window.OSAP_HEATDATES) { go(); return; }
+      var sc = document.createElement("script"); sc.src = "assets/osap-heatdates.js"; sc.onload = go;
+      sc.onerror = function () { sc.remove(); off(); if (window.OSAP_ATAK) window.OSAP_ATAK.toast("Heat detections could not load. Check the connection."); };
+      document.head.appendChild(sc);
+    },
+    onRemove: function () { if (window.OSAP_HEATDATES) window.OSAP_HEATDATES.stop(); },
+    setOpacity: function (v) { if (window.OSAP_HEATDATES) window.OSAP_HEATDATES.setOpacity(v); }
+  });
   var FLOODX = {
     now: { name: "Flooding now", short: "Satellite flood map, last 3 days", note: "NASA VIIRS flood map, 3 days to yesterday, worldwide. Red = flood water, amber = seasonal flood. Satellite-derived and approximate (about 250 m); faint gray = cloud hid the ground all 3 days, so flooding there is not seen.",
       layer: function () { return new KeyedTiles(floodUrl(new Date(Date.now() - 864e5).toISOString().slice(0, 10)),
@@ -2347,14 +2428,16 @@ if (window.OSAP_SYM) Array.prototype.forEach.call(document.querySelectorAll("[da
         { pane: "fldhpane", rekey: FLD_KEY.hist, maxNativeZoom: 13, maxZoom: 13, opacity: ML.op, attribution: "&copy; EC JRC / Google, Global Surface Water (CC BY 4.0)" }); } },
     fire: { name: "Fires now", short: "Satellite heat detections, yesterday", note: "NASA VIIRS satellite heat detections (375 m), yesterday, worldwide. Zoomed out, detections are grouped into squares, darker where there are more; zoom in for each one. Includes field and forest burning; a detection does not say what caused it.",
       layer: function () { return new FireTiles("https://gibs.earthdata.nasa.gov/wms/epsg3857/best/wms.cgi", { layers: "VIIRS_NOAA20_Thermal_Anomalies_375m_All", format: "image/png", transparent: true,
-        version: "1.3.0", TIME: new Date(Date.now() - 864e5).toISOString().slice(0, 10), pane: "fldpane", maxZoom: 13, opacity: ML.op, attribution: "NASA FIRMS / GIBS" }); } }
+        version: "1.3.0", TIME: new Date(Date.now() - 864e5).toISOString().slice(0, 10), pane: "fldpane", maxZoom: 13, opacity: ML.op, attribution: "NASA FIRMS / GIBS" }); } },
+    heat: { name: "Heat detections by date", short: "Any day since Nov 2000, with exact time and satellite", note: "Every heat detection NASA FIRMS published, for any day since 1 November 2000. Pick the day; tap a dot for its exact time, satellite, confidence and heat output. A detection does not say what caused it.",
+      layer: function () { return new HeatDates(); } }
   };
   var fldOn = {}, fldWhy = {};
   /* a satellite layer that is on but draws nothing says which kind of empty it is (assets/osap-empty.js), under its row in Data
      sets and in the map legend: the tiles did not come, cloud hid the ground, the view is too wide to tell, or it was read and is clear */
   function floodState(k) {
     var ly = fldOn[k], y = Date.now() - 864e5, day = new Date(y).toISOString().slice(0, 10), h = "", E = window.OSAP_EMPTY;
-    if (ly && E && k !== "hist") {
+    if (ly && E && k !== "hist" && k !== "heat") {
       var fire = k === "fire", name = fire ? "NASA satellite heat map" : "NASA flood map", n = 0, bad = 0, wet = 0, cloud = 0, blind = 0;
       Object.keys(ly._tiles).forEach(function (id) {
         var t = ly._tiles[id]; if (!t.current || !t.loaded) return;
@@ -2546,6 +2629,8 @@ if (window.OSAP_SYM) Array.prototype.forEach.call(document.querySelectorAll("[da
     /* group: the Esri maps' heading (Roads and places, Terrain and sea, ...); the other maps have none */
     list: function () { return Object.keys(BASES).map(function (k) { return { id: k, name: BASES[k].name, note: BASES[k].note, group: BASES[k].group || "" }; }); },
     get: function () { return ML.base; },
+    /* the map on screen now (the previous one while the space bar is held), and that previous one */
+    shown: baseShown, prev: basePrev, peek: peekShow,
     set: function (k) {
       if (!BASES[k]) return;
       setBase(k);
@@ -11657,6 +11742,7 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
 <script src="assets/osap-atak.js"></script>
 <!-- how current the base map's imagery is, in the readout strip (owner 2026-12-13) -->
 <script src="assets/osap-imgdate.js"></script>
+<script src="assets/osap-mapkeys.js"></script>
 <script src="assets/osap-tidy.js"></script>
 <!-- type to find a country in the header's country picker (assets/osap-cpick.js) -->
 <script src="assets/osap-cpick.js"></script>

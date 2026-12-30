@@ -197,6 +197,8 @@ tests/protect_offer_smoke.mjs
 tests/safety_smoke.mjs
 # the "Leaving OSAP" card before a flagged site opens (assets/osap-leave.js)
 tests/leave_smoke.mjs
+# map controls for geolocation: the view stays put when the base map changes, number keys, hold space, Open in (assets/osap-mapkeys.js)
+tests/mapkeys_smoke.mjs
 tests/wipe_smoke.mjs
 tests/signout_smoke.mjs
 tests/sync_smoke.mjs
@@ -537,6 +539,8 @@ tests/empty_kinds_data_smoke.mjs
 tests/watch_crowd_smoke.mjs
 # "Fires now" is grouped into see-through squares when zoomed out, so it never paints the map red (owner 2026-12-26)
 tests/fires_grouped_smoke.mjs
+# heat detections by date: day picker, exact time and satellite per dot, missing days named (assets/osap-heatdates.js)
+tests/heatdates_smoke.mjs
 # My alerts on Today: what arrived, the saved alerts and setting a new one, in front of Today on a phone and a computer (owner 2026-12-27)
 tests/my_alerts_smoke.mjs
 # the owner's passkey step with real passkeys on a virtual authenticator: set-up, on, stolen password, lost devices, off

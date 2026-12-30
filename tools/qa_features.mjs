@@ -426,6 +426,22 @@ export const QA_FEATURES = {
    "check": "Each base map loads; labels in English; satellite is sharp; no blank tiles."
   },
   {
+   "id": "map-openin",
+   "area": "Map screen",
+   "name": "Open the same spot in Google, Yandex, Bing and other maps",
+   "tier": "free",
+   "where": "Right-click or long-press the map > Open in, or Toolbar > Base map > Google, Yandex, Bing and more",
+   "check": "Each service opens in a new tab at the same spot, and the same zoom where it takes one; Yandex and 2GIS show the Leaving OSAP card first."
+  },
+  {
+   "id": "map-keys",
+   "area": "Map screen",
+   "name": "Map keys: 1 to 9 switch maps, hold space for the previous map, H hides the panels",
+   "tier": "free",
+   "where": "Toolbar > View > Map keys, or press ? (on a computer)",
+   "check": "Keys switch maps with the view unchanged; holding space shows the previous map and letting go returns; changed keys are kept; typing in a box is not affected."
+  },
+  {
    "id": "map-view",
    "area": "Map screen",
    "name": "View: grid lines, crosshair, compass, layout, full screen",
@@ -520,6 +536,14 @@ export const QA_FEATURES = {
    "tier": "mid",
    "where": "Plans > Weather brief (or Area > Weather brief), Observed now",
    "check": "The nearest airfield's METAR is decoded with its time and age; a TAF in force is named; none within range says so."
+  },
+  {
+   "id": "wx-heatdates",
+   "area": "Weather and hazards",
+   "name": "Heat detections by date: any day since November 2000, with exact time and satellite",
+   "tier": "free",
+   "where": "Data sets > Natural disasters > Heat detections by date",
+   "check": "Pick an old day and today: dots change; tapping one gives UTC and local time, satellite, confidence and position; a satellite or day that did not load is named."
   },
   {
    "id": "wx-flood",
