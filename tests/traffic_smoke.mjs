@@ -234,7 +234,27 @@ const popWhere = (p, grp, test) => p.evaluate(([g, t]) => {
   ok(sea.length === 0, "sold: Open Waters is not asked from the browser (" + sea.length + " direct requests)");
   ok((mode.relayed || []).length === 1, "sold: the relay is asked once, then not again on this page (" + (mode.relayed || []).length + ")");
   ok(/^Off in the paid version for now\./.test(s) && /free for personal use only/.test(s) && c.sea === 0, "sold: ships say they are off in the paid version, no ships drawn: " + s);
+  const why = () => p.evaluate(() => (document.querySelector(".trs-why") || {}).textContent || "");
+  ok(/^No ships are shown\. Ship positions are off in the paid version/.test(await why()) && !(await p.evaluate(() => />Tankers</.test(document.querySelector(".leaflet-control-container").innerHTML))), "sold: the legend on the map says why no ship shows, not a color key: " + await why());
+  ok(!(await shown(p, "#ml-sea .trkinds")) && await shown(p, "#trs-st"), "sold: no ship types to pick, the reason sits under the switch");
   ok(errors.length === 0, "sold: no page errors " + errors.join(" | "));
+  if (OUT) await p.screenshot({ path: OUT + "/ships-off-desktop.png" });
+  await p.uncheck('#ml-sea input[data-trf="sea"]'); await p.waitForTimeout(300);
+  ok(!(await why()) && await shown(p, "#ml-sea .trkinds"), "sold: switched off, the legend line goes and the types are back");
+  await ctx.close();
+}
+// ---------- sold version on a phone: the map itself says why there are no ships (QA note, 30 Dec 2026) ----------
+{
+  const { ctx, p, errors } = await open({ viewport: { width: 390, height: 797 }, isMobile: true, hasTouch: true }, { relay: "sold", sold: true });
+  await p.evaluate(() => { window.__toasts = []; const A = window.OSAP_ATAK, t = A.toast; A.toast = function (x) { window.__toasts.push(String(x)); return t.apply(this, arguments); }; });
+  await p.evaluate(() => { window.__asapMap.setView([22.5, -80], 7, { animate: false }); }); await om(p);
+  await p.check('#ml-sea input[data-trf="sea"]'); await p.waitForTimeout(1500);
+  if (OUT) await p.screenshot({ path: OUT + "/ships-off-phone-panel.png" });
+  ok(/^No ships are shown\. Ship positions are off/.test(await p.evaluate(() => (document.querySelector(".trs-why") || {}).textContent || "")), "sold phone: the legend says why no ship shows");
+  { const t = await p.evaluate(() => window.__toasts.filter((x) => /Ship positions are off/.test(x)).length); ok(t === 1, "sold phone: switching ships on says so once (" + t + ")"); }
+  ok(await shown(p, "#trs-st") && !(await shown(p, "#ml-sea .trkinds")), "sold phone: the reason sits right under the switch");
+  ok(errors.length === 0, "sold phone: no page errors " + errors.join(" | "));
+  if (OUT) { await p.evaluate(() => { const b = document.querySelector("#atk-om [data-close], #atk-om .atk-x, #atk-om button[aria-label^=Close]"); if (b) b.click(); }); await p.waitForTimeout(500); await p.screenshot({ path: OUT + "/ships-off-phone-map.png" }); }
   await ctx.close();
 }
 // ---------- sold version once the commercial plan is in: ships come through the relay ----------

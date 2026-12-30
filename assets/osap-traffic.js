@@ -551,6 +551,9 @@
       V.busy = false;
       if (errs.length < boxes.length) { V.list = got; V.trunc = trunc; V.attr = attr; V.at = Date.now(); }
       V.err = errs.length ? errs[0] : "";
+      // the legend starts folded on a phone, so the person who just switched ships on is told once
+      if (V.told && V.soff && !V.at && S.sea && W.OSAP_ATAK && W.OSAP_ATAK.toast) W.OSAP_ATAK.toast("Ship positions are off in the paid version for now, so none will show.", true);
+      V.told = false;
       seaDraw();
       if (V.again) seaLoad();
     });
@@ -590,9 +593,19 @@
       [["#0277bd", "Aircraft"], ["#33691e", "Military (aggregator database)"], ["#d50000", "Emergency squawk"]].concat(S.ground ? [["#9e9e9e", "On the ground"]] : [])
         .map(function (r) { return '<p class="mlkey" style="margin:2px 0"><span style="background:' + r[0] + '"></span>' + r[1] + "</p>"; }).join("") +
       '<p class="mlkey" style="margin:2px 0">Pointed to the heading.' + (S.trail ? " Line behind: positions seen in the last 10 min." : "") + "</p>" + selLegend("air") + airAge() : "");
-    W.OSAP_LEGEND.set("traffic-sea", S.sea ? "<h3>Ships (AIS)</h3>" +
+    var why = S.sea ? seaWhy() : "";
+    W.OSAP_LEGEND.set("traffic-sea", why ? '<h3>Ships (AIS)</h3><p class="mlkey trs-why" style="margin:2px 0">' + why + "</p>" : S.sea ? "<h3>Ships (AIS)</h3>" +
       KINDS.filter(function (k) { return S.k[k[0]]; }).map(function (k) { return '<p class="mlkey" style="margin:2px 0"><span style="background:' + k[2] + '"></span>' + esc(k[1]) + "</p>"; }).join("") +
       '<p class="mlkey" style="margin:2px 0">Pointed to the heading when moving; small dot when stopped.' + (S.trail ? " Line behind: positions seen in the last hour." : "") + "</p>" + selLegend("sea") : "");
+  }
+  /* why the ships switch is on and no ship is drawn, for the legend on the map itself: a color key alone looked like a layer that
+     had failed to draw (QA note, 30 Dec 2026). "" while ships are drawn or still loading */
+  function seaWhy() {
+    if (V.note === "zoom") return "Zoom in to see ships.";
+    if (V.soff && !V.at) return "<b>No ships are shown.</b> Ship positions are off in the paid version for now.";
+    if (V.err && !V.at) return "<b>No ships are shown.</b> They could not be loaded (" + esc(V.err) + ").";
+    if (V.at && !V.err && !Object.keys(V.list).length) return "No ship was heard in this area. That does not mean no ship is there.";
+    return "";
   }
   function selLegend(kind) {
     if (!SEL || SEL.kind !== kind || SEL.pts.length < 2) return "";
@@ -659,6 +672,9 @@
     if (a) a.innerHTML = airStatus();
     if (em) em.innerHTML = emergList();
     if (s) s.innerHTML = seaStatus();
+    // nothing to pick from while ships are off in the paid version: the reason then sits right under the switch
+    var off = S.sea && V.soff && !V.at;
+    Array.prototype.forEach.call(D.querySelectorAll("#ml-sea .trkinds, #ml-sea .trsub"), function (e) { e.style.display = off ? "none" : ""; });
   }
   function mount() {
     var air = D.getElementById("ml-air");
@@ -733,6 +749,7 @@
       var t = e.target, k = t.dataset && t.dataset.trf, kk = t.dataset && t.dataset.trk;
       if (k) {
         S[k] = t.checked; lsSet();
+        if (k === "sea") V.told = S.sea;
         if (k === "trail") Array.prototype.forEach.call(D.querySelectorAll('[data-trf="trail"]'), function (x) { x.checked = S.trail; });
         run();
       }
