@@ -18,7 +18,7 @@ export const DATA_DEFAULT = "mid";
 export const DATA = [
   // Full: the analyst's material and the AI-written summaries
   [/^data\/(claims|captures|decisions|sof)\//, "full"],
-  [/^data\/live\/(evsum|evsum_ai|aiwatch)\.js$/, "full"],
+  [/^data\/live\/(evsum|evsum_ai|aiwatch)\.js$|^data\/live\/evsum\//, "full"],
   // the bundle AXIOM Analyst Work Station imports (tools/axiom_bundle.mjs)
   [/^data\/axiom\//, "full"],
   // Chinese, Russian and Iranian presence for every country (tools/refresh_cnpresence.mjs, refresh_ruirpresence.mjs;
