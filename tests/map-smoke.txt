@@ -381,6 +381,8 @@ tests/pdf_export_smoke.mjs  group=pdf needs=poppler
 tests/pdf_print_open_smoke.mjs  group=pdf
 # an iPhone Home Screen app has no print sheet: the report is made into a PDF on the device (A4 pages, links kept, share sheet)
 tests/pdf_make_smoke.mjs  group=pdf
+# the country report on a phone: nothing wider than the screen, and Export PDF in a Home Screen app is never a blank page (owner 2026-12-30)
+tests/report_phone_smoke.mjs  group=pdf
 # the medical plan as one landscape briefing slide: facilities, PACE, satellite maps, table, contacts; PDF and PowerPoint (assets/osap-medslide.js)
 tests/medslide_smoke.mjs  group=pdf needs=poppler
 # Drop zone edited on the map (move, resize, turn the run-in, phone touch), aircraft drop-down, hazards after a Refresh,
