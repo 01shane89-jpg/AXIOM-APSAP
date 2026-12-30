@@ -36,6 +36,18 @@ const at = [140, -95], rot = 247, photo = render(town, 1, 400, 300, at[0], at[1]
   const r = find(render(other, 1, 400, 300, 50, 60, W / 400, 31, 20), W); ok(r.grade === "none", `a photo of another town: ${r.grade} (best ${r.list[0].agree} of ${r.list[0].of} pieces)`);
   const b = find({ d: new Float32Array(400 * 300).fill(120), w: 400, h: 300 }, W, null, [1.02]); ok(b.grade === "none", "a blank photo: none");
 }
+// a drawn area is cut into pieces: every photo place inside the line lies whole inside one piece, at any latitude
+{
+  const R = Math.PI / 180;
+  for (const [name, ring, w] of [["a square at 60 N", [[60, 20], [60.08, 20], [60.08, 20.2], [60, 20.2]], 300], ["a bent strip", [[10, 100], [10.09, 100.02], [10.1, 100.1], [10.095, 100.1], [10.085, 100.025], [10, 100.005]], 150], ["across the date line", [[-17, 179.95], [-16.95, 179.95], [-16.95, 180.04], [-17, 180.04]], 600]]) {
+    const z = L.pieceOf(w), l = L.cells(ring, z.step, 500), k = Math.cos(ring[0][0] * R), half = w * 1.2 / 2 * 1.25; let out = 0, n = 0, s = 5; const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647, la = ring.map((q) => q[0]), lo = ring.map((q) => q[1]);
+    for (let i = 0; i < 20000; i++) { const y = Math.min(...la) + rnd() * (Math.max(...la) - Math.min(...la)), x = Math.min(...lo) + rnd() * (Math.max(...lo) - Math.min(...lo)); if (!L.inside(ring, y, x)) continue; n++; if (!l.some((c) => Math.abs(c.lat - y) * 111195 + half <= z.side / 2 + 1 && Math.abs(c.lng - x) * 111195 * Math.cos(y * R) + half <= z.side / 2 + 1)) out++; }
+    ok(n > 300 && out === 0 && l.length > 0 && z.side * 110 / w <= 1001, `${name}: ${l.length} pieces of ${z.side} m, ${n} spots, ${out} left out`);
+    ok(l.every((c) => ring.some((q) => Math.hypot((q[0] - c.lat) * 111195, (q[1] - c.lng) * 111195 * k) < 40000)) && L.cells(ring, z.step, 1).length <= 2, `${name}: counting stops early on a huge area`);
+  }
+  const big = L.cells([[10, 100], [10, 100.2], [10.2, 100.2], [10.2, 100]], 3000, 500).length, thin = L.cells([[10, 100], [10.2, 100.2], [10.2, 100.201], [10, 100.001]], 3000, 500).length; ok(thin * 2 < big, `a thin diagonal line needs fewer pieces than its square: ${thin} and ${big}`);
+  const c = [{ x: 0, y: 0, s: 1, odds: 5 }]; ok(L.rank(c, 1).grade === "strong" && L.rank(c, 1, 1).grade === "possible" && L.rank(c, 1, 2.5).grade === "none", "the bar rises with the ground searched");
+}
 // matching by eye: marks at known places on a photo turned 100 degrees, 40 m across 1000 px
 {
   const A = 100 * Math.PI / 180, k = 0.04, spots = [[120, 90], [860, 140], [500, 380], [140, 640], [880, 660], [420, 120]], g = ([u, v]) => [7 + k * (u * Math.cos(A) - v * Math.sin(A)), -3 + k * (u * Math.sin(A) + v * Math.cos(A))];

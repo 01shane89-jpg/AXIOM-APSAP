@@ -1,7 +1,9 @@
 /* AXIOM OSAP · Find the place in a photo (rules "photoplace-v1", matcher in assets/osap-photoplace-lib.js, docs/PHOTO_PLACE.md).
    - Where: Point menu > "Find the place in a photo", Search (Find anything), and a button under a photo in Photo and video check.
    - Drop a photo in (or browse, or paste). OSAP first reads the position the camera saved, if the file still has one. Then:
-     from above: it searches satellite imagery inside a box round the middle of the map for the place whose lines fit the photo;
+     from above: it searches satellite imagery inside a box round the middle of the map, or inside an area drawn by hand with the Area
+     tool's own lasso, polygon or square, for the place whose lines fit the photo. A drawn area is cut into overlapping pieces, searched
+     from its middle outward; the bar for a match rises with the ground searched, because more spots give luck more chances;
      from the ground: it hands the photo to Skyline match (assets/osap-skyline.js), which needs visible hills.
    - The photo never leaves the device: it is read, shrunk and compared here, in workers. Only satellite tiles for the box are asked for,
      so the map host sees which area is searched, as it does when the map is moved there.
@@ -20,10 +22,10 @@
   if (typeof window === "undefined" || /[?&](watchscan|wopen)=/.test(location.search)) return;
   var W = window, D = document, Lf = W.L, map = W.__asapMap, LB = W.OSAP_PHOTOPLACE_LIB;
   if (!Lf || !map || !LB || W.OSAP_PHOTOPLACE) return;
-  var RAD = Math.PI / 180, MAXPX = 900, MAXFILE = 60e6, WIDTHS = [100, 150, 200, 300, 400, 600, 1000], BOXES = [1, 2, 4], MAXTILES = 420, NCOLOR = "#0b7285";
+  var RAD = Math.PI / 180, MAXPX = 900, MAXFILE = 60e6, WIDTHS = [100, 150, 200, 300, 400, 600, 1000], BOXES = [1, 2, 4], MAXTILES = 420, MAXPIECES = 150, SECS = Math.round(90 / Math.max(1, Math.min(8, (navigator.hardwareConcurrency || 4) - 1))), NCOLOR = "#0b7285";
   var P = { width: 0, box: 2 }, KEY = "osap-photoplace";
   try { var v0 = JSON.parse(localStorage.getItem(KEY) || "null"); if (v0) { if (v0.width === 0 || WIDTHS.indexOf(v0.width) >= 0) P.width = v0.width; if (BOXES.indexOf(v0.box) >= 0) P.box = v0.box; } } catch (e) {}
-  var S = { photo: null, view: "above", covers: [], busy: false, prog: 0, stage: "", err: "", res: null, sel: 0, run: 0, note: "", mode: "auto" }, el = null, lay = Lf.layerGroup(), PANE = "pplacepane", boxLay = Lf.layerGroup();
+  var S = { photo: null, view: "above", covers: [], busy: false, prog: 0, stage: "", err: "", res: null, sel: 0, run: 0, note: "", mode: "auto", area: false, drawing: false, per: 0 }, el = null, lay = Lf.layerGroup(), PANE = "pplacepane", boxLay = Lf.layerGroup();
   /* its own pane: a QA screenshot or map picture leaves owner-only panes out (LOCKED_PANES in assets/osap-tier.js) */
   map.createPane(PANE); map.getPane(PANE).style.zIndex = 645;
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
@@ -113,8 +115,8 @@
   /* ---------- the search ---------- */
   function setP(stage, p) { S.stage = stage; S.prog = p; paintProg(); }
   /* one width guess: tiles, coarse search, fine search, grade */
-  function pass(c, width, run, sig, from, to) {
-    var km = P.box, mpp1 = width / LB.WORK, mpp2 = mpp1 / 2, ph = grey(S.photo.cv), hole = holeOf(), n = Math.max(1, Math.min(4, (navigator.hardwareConcurrency || 4) - 1)), at = function (f) { return from + (to - from) * f; }, lab = "Photo about " + width + " m across: ";
+  function pass(c, width, run, sig, from, to, side, pre) {
+    var km = side || P.box, mpp1 = width / LB.WORK, mpp2 = mpp1 / 2, ph = grey(S.photo.cv), hole = holeOf(), n = Math.max(1, Math.min(side ? 8 : 4, (navigator.hardwareConcurrency || 4) - 1)), at = function (f) { return from + (to - from) * f; }, lab = pre || "Photo about " + width + " m across: ";
     if (km * 1000 / mpp1 > LB.MAXN) return Promise.reject(new Error("a photo this small needs a smaller box"));
     if (km * 1000 < width * 1.6) return Promise.reject(new Error("the box is too small for a photo covering " + width + " m: pick a bigger box"));
     setP(lab + "getting satellite pictures…", at(0));
@@ -128,40 +130,92 @@
         return job("fine", deal(top, n).map(function (t) { return { map: B, photo: ph, hole: hole, mpp: M.mpp / k2, width: width, cands: t }; }), function (f) { setP(lab + "checking the best places…", at(0.75 + f * 0.25)); });
       }).then(function (fi) {
         var r = LB.rank(fi, 20); r.width = width; r.M = M; r.sharp = +(M.mpp).toFixed(2);
-        r.list = r.list.slice(0, 3).map(function (q) { return place(q, k2, M, width); }); return r;
+        r.list = r.list.slice(0, side ? 5 : 3).map(function (q) { return place(q, k2, M, width); }); return r;
       });
     });
   }
   function place(q, k2, M, width) {
     var X = M.x0 + (q.x + 0.5) / k2, Y = M.y0 + (q.y + 0.5) / k2, w = width * q.scale, a = w / 2 / M.mpp, b = a * S.photo.h / S.photo.w, cs = Math.cos(q.rot * RAD), sn = Math.sin(q.rot * RAD);
     var ring = [[-a, -b], [a, -b], [a, b], [-a, b]].map(function (p) { return [latOf(Y + p[0] * sn + p[1] * cs, M.n), lonOf(X + p[0] * cs - p[1] * sn, M.n)]; });
-    return { lat: +latOf(Y, M.n).toFixed(6), lon: +lonOf(X, M.n).toFixed(6), rot: q.rot, width: Math.round(w), agree: q.agree, of: q.of, odds: q.odds, fit: q.s, pieces: q.pieces, ring: ring, px: X - M.x0, py: Y - M.y0 };
+    return { lat: +latOf(Y, M.n).toFixed(6), lon: +lonOf(X, M.n).toFixed(6), rot: q.rot, width: Math.round(w), agree: q.agree, of: q.of, odds: q.odds, fit: q.s, pieces: q.pieces, ring: ring, px: X - M.x0, py: Y - M.y0, M: M };
+  }
+  /* ---------- the drawn area ---------- */
+  function ringNow() { var A = W.TSAP && W.TSAP.areaApi, a = A && A.area ? A.area() : null; if (!a || a.length < 3) return null; var m = 0; a.forEach(function (p) { m += p[1] / a.length; }); m = 360 * Math.round(m / 360); return a.map(function (p) { return [p[0], p[1] - m]; }); }
+  function km2(ring) { try { return W.OSAP_GEO.area(ring) / 1e6; } catch (e) { return 0; } }
+  function kmText(v) { return v < 10 ? v.toFixed(1) : Math.round(v).toLocaleString("en-US"); }
+  function minText(s) { return s < 90 ? "about a minute" : s < 5400 ? "about " + Math.round(s / 60) + " minutes" : "about " + (s / 3600).toFixed(1) + " hours"; }
+  /* what a search of the drawn area takes: the widths to try and the pieces for each. big: more than one search may hold */
+  function plan() {
+    var ring = ringNow(); if (!ring) return null;
+    var o = { ring: ring, km2: km2(ring), n: 0, big: false, passes: [] };
+    (P.width ? [P.width] : [600, 300, 150]).forEach(function (w) { var z = LB.pieceOf(w), l = LB.cells(ring, z.step, MAXPIECES); o.passes.push({ width: w, side: z.side / 1000, cells: l }); o.n += l.length; });
+    o.big = o.n > MAXPIECES; if (o.big && !P.width) { var f = o.passes[0]; if (f.cells.length <= MAXPIECES) o.only = f.width; } o.secs = o.n * (S.per || SECS); return o;
+  }
+  function draw(k) {
+    if (!W.OSAP_ATAK || !W.OSAP_ATAK.areaPick) return; stop(); S.res = null; S.err = ""; lay.clearLayers(); boxLay.clearLayers();
+    var before = JSON.stringify(ringNow()), box = map.getContainer(), full = !(W.OSAP_SPLIT && W.OSAP_SPLIT.on()), was = !full && W.OSAP_SPLIT.stop(el); W.OSAP_ATAK.areaPick(k);
+    if (!box.classList.contains("area-drawing")) { S.err = "The drawing tool did not start. Use Area in the toolbar, then come back here."; paint(); return; }
+    S.drawing = k; paint(); if (full) el.hidden = true; else if (W.innerWidth <= 700) W.OSAP_SPLIT.stop(el, "min");
+    /* the class goes when the drawing is finished or cancelled */
+    var mo = new MutationObserver(function () {
+      if (box.classList.contains("area-drawing")) return; mo.disconnect(); if (!S.drawing) return; S.drawing = false; S.drew = Date.now(); el.hidden = false; if (was) W.OSAP_SPLIT.stop(el, was);
+      if (JSON.stringify(ringNow()) !== before) S.area = true; paint();
+    });
+    mo.observe(box, { attributes: true, attributeFilter: ["class"] });
+  }
+  function far(a, b) { return map.distance([a.lat, a.lon], [b.lat, b.lon]); }
+  /* one width over every piece of the drawn area: the best few places of all pieces, ranked together */
+  function sweep(pl, w, id, sig, base) {
+    var best = [], miss = 0, n = pl.cells.length, i = 0, extra = Math.max(0, Math.log(base.km2 / 16) / Math.LN10), last = null, why = "";
+    function next() {
+      if (id !== S.run) throw new Error("stopped");
+      if (i >= n || (S.halt && last)) return end();
+      var c = pl.cells[i++], t = Date.now(), left = (base.n - base.done) * (S.per || SECS); S.cell = { lat: c.lat, lng: c.lng, km: pl.side }; drawBox();
+      return pass(c, w, id, sig, base.done / base.n, (base.done + 1) / base.n, pl.side, "Photo about " + w + " m across, piece " + i + " of " + n + " (" + minText(left) + " left): ").then(function (r) {
+        S.per = S.per ? S.per * 0.7 + (Date.now() - t) / 1000 * 0.3 : (Date.now() - t) / 1000; last = r;
+        /* a place counts when the photo's middle is inside the line, or within half a photo of it */
+        best = best.concat(r.list.filter(function (q) { return near(base.ring, q, w / 2); })).sort(function (a, b) { return b.odds - a.odds || b.fit - a.fit; });
+        var keep = []; best.forEach(function (q) { if (keep.length < 4 && !keep.some(function (o) { return far(o, q) <= w * 0.1; })) keep.push(q); }); best = keep; S.part = true;
+      }, function (e) { if (id !== S.run || (e && e.name === "AbortError")) throw e; miss++; why = e && e.message || String(e); }).then(function () { base.done++; return next(); });
+    }
+    function end() {
+      if (!last) throw new Error(why || "no piece could be searched");
+      var r = LB.rank(best.map(function (q, k) { q.x = k * 1e6; q.y = 0; q.s = q.fit; return q; }), 1, extra); r.list = r.list.slice(0, 3); r.width = w; r.M = r.list[0] ? r.list[0].M : last.M; r.sharp = +(r.M.mpp).toFixed(2); r.bar = LB.GRADE.possible + extra; r.missed = miss; r.pieces = n; if (S.halt && i < n) { r.cut = true; if (r.grade === "strong") r.grade = "possible"; } if (miss) r.why = why; return r;
+    }
+    return Promise.resolve().then(next);
+  }
+  function near(ring, q, m) {
+    if (LB.inside(ring, q.lat, q.lon)) return true; var a = m / 111195, b = a / Math.cos(q.lat * RAD);
+    for (var i = 0; i < 16; i++) if (LB.inside(ring, q.lat + a * Math.sin(i * Math.PI / 8), q.lon + b * Math.cos(i * Math.PI / 8))) return true; return false;
   }
   function run() {
     if (!S.photo || S.busy) return Promise.resolve(null);
-    var c = map.getCenter(); S.res = null; S.err = ""; S.note = ""; lay.clearLayers();
+    var area = S.area ? plan() : null; if (S.area && !area) { S.area = false; paint(); return Promise.resolve(null); }
+    if (area && area.big) { S.err = tooBig(area); paint(); return Promise.resolve(null); }
+    if (area) area.done = 0; S.halt = false;
+    var c = map.getCenter(); S.res = null; S.cell = null; S.part = false; S.err = ""; S.note = ""; lay.clearLayers();
     var id = ++S.run, ac = typeof AbortController === "function" ? new AbortController() : null, t0 = Date.now();
-    var list = P.width ? [P.width] : [600, 300, 150].filter(function (w) { return P.box * 1000 / (w / LB.WORK) <= LB.MAXN && P.box * 1000 >= w * 1.6; }), best = null, i = 0, fails = [];
+    var list = area ? area.passes.map(function (p) { return p.width; }) : P.width ? [P.width] : [600, 300, 150].filter(function (w) { return P.box * 1000 / (w / LB.WORK) <= LB.MAXN && P.box * 1000 >= w * 1.6; }), best = null, i = 0, fails = [];
     S.ac = ac; S.busy = true; S.prog = 0; S.stage = "Starting…"; paint();
     function next() {
       if (id !== S.run) throw new Error("stopped");
-      if (i >= list.length || (best && best.grade === "strong")) return best;
+      if (i >= list.length || (best && (best.grade === "strong" || S.halt))) return best;
       var w = list[i], f = i / list.length; i++;
-      return pass(c, w, id, ac && ac.signal, f, i / list.length).then(function (r) { if (!best || (r.list[0] && r.list[0].odds > (best.list[0] ? best.list[0].odds : 0))) best = r; }, function (e) { if (id !== S.run || (e && e.name === "AbortError")) throw e; fails.push(w + " m: " + (e && e.message || e)); }).then(next);
+      return (area ? sweep(area.passes[i - 1], w, id, ac && ac.signal, area) : pass(c, w, id, ac && ac.signal, f, i / list.length)).then(function (r) { if (!best || (r.list[0] && r.list[0].odds > (best.list[0] ? best.list[0].odds : 0))) best = r; if (r.missed) fails.push(r.missed + " of " + r.pieces + " pieces for a photo " + w + " m across (" + r.why + ")"); }, function (e) { if (id !== S.run || (e && e.name === "AbortError")) throw e; fails.push(w + " m: " + (e && e.message || e)); }).then(next);
     }
     return Promise.resolve().then(next).then(function (r) {
       if (id !== S.run) return null;
       if (!r) throw new Error(fails.join("; ") || "no answer");
       S.busy = false; S.stage = "";
-      r.tried = list.slice(0, i); r.fails = fails; r.box = P.box; r.centre = [+c.lat.toFixed(5), +c.lng.toFixed(5)]; r.secs = Math.round((Date.now() - t0) / 1000);
-      r.leads = r.grade === "none" ? r.list.slice() : []; if (r.grade === "none") r.shown = []; else r.shown = r.grade === "strong" ? r.list.slice(0, 1) : r.list.filter(function (q) { return q.odds >= LB.GRADE.possible; });
-      r.record = { rules: LB.RULES, made: new Date().toISOString(), photo: { name: S.photo.name, sha256: S.photo.sha, position_in_file: S.photo.gps ? { lat: S.photo.gps.lat, lon: S.photo.gps.lon } : null }, inputs: { box_km: r.box, centre: r.centre, width_m: P.width || "not given", widths_tried: r.tried, parts_covered: S.covers.length },
-        imagery: "Esri World Imagery, zoom " + r.M.z + " (" + r.sharp + " m a pixel); its date is in Image date", answer: r.grade === "strong" ? "strong match" : r.grade === "possible" ? "possible match" : "no match in this box",
+      r.tried = list.slice(0, i); r.fails = fails; r.box = area ? 0 : P.box; r.area = area ? { km2: +area.km2.toFixed(2), ring: area.ring, pieces: area.done, of: area.n, cut: area.done < area.n && S.halt } : null; r.centre = [+c.lat.toFixed(5), +c.lng.toFixed(5)]; r.secs = Math.round((Date.now() - t0) / 1000);
+      r.leads = r.grade === "none" ? r.list.slice() : []; if (r.grade === "none") r.shown = []; else r.shown = r.grade === "strong" ? r.list.slice(0, 1) : r.list.filter(function (q) { return q.odds >= (r.bar || LB.GRADE.possible); });
+      r.record = { rules: LB.RULES, made: new Date().toISOString(), photo: { name: S.photo.name, sha256: S.photo.sha, position_in_file: S.photo.gps ? { lat: S.photo.gps.lat, lon: S.photo.gps.lon } : null }, inputs: { area_drawn: r.area ? { km2: r.area.km2, pieces_searched: r.area.pieces, pieces_planned: r.area.of, stopped_early: r.area.cut, line: r.area.ring } : null, box_km: r.area ? null : r.box, centre: r.area ? null : r.centre, odds_needed: +(r.bar || LB.GRADE.possible).toFixed(2), width_m: P.width || "not given", widths_tried: r.tried, parts_covered: S.covers.length },
+        imagery: "Esri World Imagery, zoom " + r.M.z + " (" + r.sharp + " m a pixel); its date is in Image date", answer: r.grade === "strong" ? "strong match" : r.grade === "possible" ? "possible match" : "no match in this " + (r.area ? "area" : "box"),
         proposals: r.shown.map(function (q) { return { lat: q.lat, lon: q.lon, mgrs: mgrs(q.lat, q.lon), top_of_photo_points_deg: Math.round(q.rot * 10) / 10, ground_width_m: q.width, pieces_agree: q.agree + " of " + q.of, by_luck_1_in: Math.round(Math.pow(10, Math.min(12, q.odds))) }; }), spots_to_compare_not_matches: r.leads.map(function (q) { return { lat: q.lat, lon: q.lon, pieces_agree: q.agree + " of " + q.of }; }), not_finished: fails, status: "proposal, not verified" };
       S.res = r; S.sel = 0; paint(); drawMap(true); return r.record;
     }).catch(function (e) { if (id !== S.run) return null; S.busy = false; S.stage = ""; S.err = "Could not finish: " + (e && e.message || e); paint(); return null; });
   }
-  function stop() { S.run++; if (S.ac) try { S.ac.abort(); } catch (e) {} killPool(); S.busy = false; S.stage = ""; }
+  function stop() { S.run++; if (S.ac) try { S.ac.abort(); } catch (e) {} killPool(); S.busy = false; S.stage = ""; S.cell = null; }
 
   /* ---------- match by eye ---------- */
   var E = null, CLUE = { q: "", list: null, msg: "", seq: 0 };
@@ -265,9 +319,9 @@
 
   /* ---------- on the map ---------- */
   function drawBox() {
-    boxLay.clearLayers(); if (!isOpen() || !S.photo || S.view !== "above" || S.mode === "eye" || S.busy || S.res) return;
+    boxLay.clearLayers(); if (!isOpen() || !S.photo || S.view !== "above" || S.mode === "eye" || S.drawing || S.res || (S.area ? !S.cell : S.busy)) return;
     if (!map.hasLayer(boxLay)) boxLay.addTo(map);
-    var c = map.getCenter(), a = P.box / 2 / 111.195, b = a / Math.cos(c.lat * RAD);
+    var c = S.area ? S.cell : map.getCenter(), a = (S.area ? c.km : P.box) / 2 / 111.195, b = a / Math.cos(c.lat * RAD);
     Lf.rectangle([[c.lat - a, c.lng - b], [c.lat + a, c.lng + b]], { color: NCOLOR, weight: 2, dashArray: "6 5", fill: false, interactive: false, pane: PANE }).addTo(boxLay);
   }
   function drawMap(go) {
@@ -285,7 +339,7 @@
     var r = S.res, q = r && r.shown[S.sel]; if (!q || !host) return;
     var w = 480, h = Math.round(w * S.photo.h / S.photo.w), cv = D.createElement("canvas"); cv.width = w * 2 + 12; cv.height = h; cv.setAttribute("role", "img"); cv.setAttribute("aria-label", "The photo beside the satellite picture of the proposed place, with the pieces that agree numbered on both");
     var g = cv.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, cv.width, h); g.drawImage(S.photo.cv, 0, 0, w, h);
-    g.save(); g.beginPath(); g.rect(w + 12, 0, w, h); g.clip(); g.translate(w + 12 + w / 2, h / 2); g.rotate(-q.rot * RAD); var k = w / (q.width / r.M.mpp); g.scale(k, k); g.drawImage(r.M.cv, -q.px, -q.py); g.restore();
+    g.save(); g.beginPath(); g.rect(w + 12, 0, w, h); g.clip(); g.translate(w + 12 + w / 2, h / 2); g.rotate(-q.rot * RAD); var k = w / (q.width / q.M.mpp); g.scale(k, k); g.drawImage(q.M.cv, -q.px, -q.py); g.restore();
     var no = 0; q.pieces.forEach(function (p) {
       if (!p || !p.ok) return; no++; var x = (p.i % 6 + 0.5) / 6 * w, y = ((p.i / 6 | 0) + 0.5) / 4 * h;
       [x, x + w + 12].forEach(function (X) { g.beginPath(); g.arc(X, y, 11, 0, 7); g.fillStyle = "#ffd400"; g.fill(); g.lineWidth = 1.5; g.strokeStyle = "#111"; g.stroke(); g.fillStyle = "#111"; g.font = "bold 12px sans-serif"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(String(no), X, y + 0.5); });
@@ -321,7 +375,9 @@
       else if ((m = /^go:(\d+)$/.exec(k))) { var gs = CLUE.list[+m[1]]; map.setView([gs.lat, gs.lon], Math.max(map.getZoom(), 16), { animate: false }); eyeAt(gs.lat, gs.lon); }
       else if ((m = /^rm:(\d+)$/.exec(k))) { E.pairs.splice(+m[1], 1); eyeFit(); paint(); drawMap(); }
       else if ((m = /^lead:(\d)$/.exec(k))) { var ld = S.res.leads[+m[1]]; eyeMode("eye", ld); }
-      else if (k === "run") run(); else if (k === "stop") { stop(); paint(); } else if (k === "uncover") { S.covers.pop(); S.res = null; lay.clearLayers(); paint(); }
+      else if (/^draw:(lasso|poly|rect)$/.test(k)) draw(k.slice(5)); else if (k === "usearea" || k === "usebox") { S.area = k === "usearea"; S.res = null; S.err = ""; lay.clearLayers(); paint(); }
+      else if (k === "only") { P.width = 600; save(); S.err = ""; paint(); }
+      else if (k === "run") run(); else if (k === "stop") { if (S.area && S.cell && !S.halt && S.part) { S.halt = true; paint(); } else { stop(); paint(); } } else if (k === "uncover") { S.covers.pop(); S.res = null; lay.clearLayers(); paint(); }
       else if (k === "gps") { map.setView([S.photo.gps.lat, S.photo.gps.lon], Math.max(map.getZoom(), 16)); drawBox(); }
       else if (k === "sky") { var ph = S.photo; W.OSAP_SKYLINE.open({ url: ph.url, name: ph.name, sha: ph.sha }); el.hidden = true; boxLay.clearLayers(); }
       else if (k === "copy") { try { navigator.clipboard.writeText(JSON.stringify(S.mode === "eye" ? eyeRecord() : S.res.record, null, 2)).then(function () { b.textContent = "Copied"; }, function () { b.textContent = "Copy was blocked"; }); } catch (x) { b.textContent = "Copy was blocked"; } }
@@ -362,13 +418,15 @@
       if (t === "drop") { var f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0]; if (f) setFile(f); else { S.err = "Drop the picture file itself. A picture dragged from a web page may arrive as a link only: save it first."; paint(); } }
     }); });
     D.addEventListener("paste", function (e) { if (!isOpen()) return; var f = e.clipboardData && Array.prototype.filter.call(e.clipboardData.files || [], function (x) { return /^image\//.test(x.type); })[0]; if (f) { e.preventDefault(); setFile(f); } });
-    D.addEventListener("keydown", function (e) { if (e.key === "Escape" && isOpen()) close(); });
+    D.addEventListener("keydown", function (e) { if (e.key === "Escape" && isOpen() && !S.drawing && Date.now() - (S.drew || 0) > 400) close(); });
     /* drag on the photo to cover a label, an arrow or a logo */
     var dr = null; function pos(e, i) { var r = i.getBoundingClientRect(); return [Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)), Math.max(0, Math.min(1, (e.clientY - r.top) / r.height))]; }
     el.addEventListener("pointerdown", function (e) { var p = e.target.closest && e.target.closest(".pic"); if (!p || S.busy) return; e.preventDefault(); var i = p.querySelector("img"); dr = { i: i, p: p, a: pos(e, i), n: D.createElement("i") }; p.appendChild(dr.n); });
     D.addEventListener("pointermove", function (e) { if (!dr) return; var b = pos(e, dr.i); dr.b = [Math.min(dr.a[0], b[0]), Math.min(dr.a[1], b[1]), Math.max(dr.a[0], b[0]), Math.max(dr.a[1], b[1])]; cover(dr.n, dr.b); });
     D.addEventListener("pointerup", function () { if (!dr) return; var b = dr.b; dr = null; if (b && b[2] - b[0] > 0.015 && b[3] - b[1] > 0.015 && S.covers.length < 40) { S.covers.push(b); S.res = null; lay.clearLayers(); } paint(); });
-    map.on("move", function () { if (isOpen()) drawBox(); });
+    map.on("move", function () { if (isOpen() && !S.area) drawBox(); }); map.on("zoomend", tiny);
+    /* the area was changed or deleted with the Area tool */
+    D.addEventListener("osap:area", function () { if (S.drawing || !S.photo || S.busy) return; if (S.area && !ringNow()) S.area = false; if (S.area && S.res) { S.res = null; lay.clearLayers(); } if (isOpen() && S.mode !== "eye") paint(); });
     if (W.OSAP_SPLIT) W.OSAP_SPLIT.add(el, ".chead");
     return el;
   }
@@ -383,10 +441,22 @@
 
   function verdict(r) {
     var q = r.shown[0];
-    if (r.grade === "strong") return "<b>Strong match.</b> " + q.agree + " of " + q.of + " pieces of the photo land in the right place on their own, and no other place in the box comes close.";
-    if (r.grade === "possible") return "<b>Possible match.</b> " + q.agree + " of " + q.of + " pieces agree, which is not enough to be sure. Compare the two pictures by eye before you use it.";
-    return "<b>No match in this box.</b> OSAP found nowhere here that fits the photo well enough to call a match. The place may be outside the box, the ground width may be off, the photo may be slanted, or the site may have changed.";
+    var wh = r.area ? "area" : "box", cut = r.area && r.area.cut ? " You stopped after " + r.area.pieces + " of " + r.area.of + " pieces, so the rest of the area was not looked at." : "";
+    if (r.grade === "strong") return "<b>Strong match.</b> " + q.agree + " of " + q.of + " pieces of the photo land in the right place on their own, and no other place in the " + wh + " comes close.";
+    if (r.grade === "possible") return "<b>Possible match.</b> " + q.agree + " of " + q.of + " pieces agree, which is not enough to be sure. Compare the two pictures by eye before you use it." + cut;
+    return "<b>No match in this " + wh + ".</b> OSAP found nowhere here that fits the photo well enough to call a match. The place may be outside the " + wh + ", the ground width may be off, the photo may be slanted, or the site may have changed." + cut;
   }
+  function tooBig(a) { return "That area is " + kmText(a.km2) + " km², more than one search can cover" + (P.width ? " for a photo " + P.width + " m across" : "") + ". Draw a smaller area" + (P.width >= 600 ? "." : ", or say the photo covers more ground if it does."); }
+  /* where to search: the box round the middle of the map, or an area drawn by hand */
+  function whereHtml() {
+    var ring = ringNow(), dis = S.busy ? " disabled" : "", a = S.area && !S.busy ? plan() : null, h = '<div class="row" role="group" aria-label="Where to search"><b>Where to search</b><button type="button" data-pp="draw:lasso"' + dis + ">Draw by hand</button>" + '<button type="button" data-pp="draw:poly"' + dis + ">Draw point by point</button>" + '<button type="button" data-pp="draw:rect"' + dis + ">Draw a square</button>" +
+      (S.area ? '<button type="button" data-pp="usebox"' + dis + ">Use the box instead</button>" : ring ? '<button type="button" data-pp="usearea"' + dis + ">Use the area already drawn</button>" : "") + "</div>";
+    if (S.drawing) return h + '<p role="status"><b>Now draw on the map.</b> ' + (S.drawing === "poly" ? "Click each corner, then the first one again." : S.drawing === "rect" ? "Drag from one corner to the other." : "Hold the button down and drag round the area.") + " Esc cancels.</p>";
+    if (S.busy) return h; if (!S.area) return h + '<p class="mut">Searches the dashed box in the middle of the map.<span data-pp-tiny></span></p>';
+    if (a.big) return h + '<p class="err">' + esc(tooBig(a)) + (a.only ? ' <button type="button" data-pp="only">Photo covers about 600 m or more</button>' : "") + "</p>";
+    return h + '<p class="mut" role="status">Searches the ' + kmText(a.km2) + " km² you drew, in " + a.n + (a.n === 1 ? " piece" : " pieces") + ": up to " + minText(a.secs) + "." + (P.width ? "" : " Giving the ground across the photo makes it faster.") + "</p>";
+  }
+  function tiny() { var n = el && el.querySelector("[data-pp-tiny]"); if (!n) return; var c = map.getCenter(), px = P.box * 1000 / (156543.034 * Math.cos(c.lat * RAD) / Math.pow(2, map.getZoom())); n.textContent = px < 24 ? " At this zoom the box is too small to see: zoom in, or draw the area by hand." : ""; }
   function paint() {
     if (!el) return; var p = S.photo, r = S.res;
     var h = '<div class="chead"><h2>Find the place in a photo <span class="tag" title="Never a confirmation">Proposals</span></h2>' + (W.OSAP_SPLIT ? W.OSAP_SPLIT.btn() : "") + '<button type="button" data-pp="close" aria-label="Close Find the place in a photo">Close</button></div>';
@@ -401,8 +471,8 @@
       else if (S.mode !== "eye") {
         h += '<div class="row"><span class="mut">Drag over labels, arrows or logos to leave them out.</span>' + (S.covers.length ? '<button type="button" data-pp="uncover">Remove the last cover</button>' : "") + "</div>";
         h += '<div class="row"><label>Ground across the photo <select data-pp="width"' + (S.busy ? " disabled" : "") + '><option value="0">Not sure</option>' + WIDTHS.map(function (v) { return '<option value="' + v + '"' + (v === P.width ? " selected" : "") + ">about " + v + " m</option>"; }).join("") + "</select></label>" +
-          '<label>Search <select data-pp="box"' + (S.busy ? " disabled" : "") + ">" + BOXES.map(function (v) { return '<option value="' + v + '"' + (v === P.box ? " selected" : "") + ">" + v + " × " + v + " km</option>"; }).join("") + "</select></label></div>";
-        h += '<div class="row">' + (S.busy ? '<button type="button" data-pp="stop">Stop</button><span class="mut" data-pp-stage role="status">' + esc(S.stage) + "</span>" : '<button type="button" class="pri" data-pp="run">Find this place</button><span class="mut">Searches the dashed box in the middle of the map.</span>') + "</div>" + (S.busy ? '<div class="bar" role="progressbar" aria-label="Search progress"><i></i></div>' : "");
+          (S.area ? "" : '<label>Box <select data-pp="box"' + (S.busy ? " disabled" : "") + ">" + BOXES.map(function (v) { return '<option value="' + v + '"' + (v === P.box ? " selected" : "") + ">" + v + " × " + v + " km</option>"; }).join("") + "</select></label>") + "</div>" + whereHtml();
+        h += '<div class="row">' + (S.busy ? '<button type="button" data-pp="stop">' + (S.halt ? "Stop now, no answer" : "Stop") + "</button>" + (S.halt ? '<span class="mut">Finishing this piece, then you get the best so far.</span>' : "") + '<span class="mut" data-pp-stage role="status">' + esc(S.stage) + "</span>" : '<button type="button" class="pri" data-pp="run">Find this place</button>') + "</div>" + (S.busy ? '<div class="bar" role="progressbar" aria-label="Search progress"><i></i></div>' : "");
         if (r) {
           h += '<div class="verd ' + r.grade + '" role="status">' + verdict(r) + "</div>";
           if (r.fails.length) h += '<p class="err">Not finished: ' + esc(r.fails.join("; ")) + "</p>";
@@ -420,7 +490,7 @@
     if (S.err) h += '<p class="err" role="alert">' + esc(S.err) + "</p>";
     el.firstElementChild.innerHTML = h; el.classList.toggle("wide", !!p && S.view === "above" && S.mode === "eye");
     var pic = el.querySelector(".pic"); if (pic) S.covers.forEach(function (b) { var n = D.createElement("i"); cover(n, b); pic.appendChild(n); });
-    pair(el.querySelector(".pair")); eyeDraw(); paintProg(); drawBox();
+    pair(el.querySelector(".pair")); eyeDraw(); paintProg(); tiny(); drawBox();
   }
   function paintProg() { if (!el) return; var i = el.querySelector(".bar i"), s = el.querySelector("[data-pp-stage]"); if (i) i.style.width = Math.round(S.prog * 100) + "%"; if (s && s.textContent !== S.stage) s.textContent = S.stage; }
 
@@ -433,5 +503,5 @@
 
   W.OSAP_PHOTOPLACE = { open: open, close: close, isOpen: isOpen, setFile: setFile, run: run, set: function (o) { if (o.width != null) P.width = o.width; if (o.box) P.box = o.box; paint(); }, result: function () { return S.res ? S.res.record : null; },
     eye: { at: eyeAt, mark: eyeMark, lookup: lookup, sites: sites, record: eyeRecord, state: function () { return { mode: S.mode, ready: !!E.M && !E.load, err: E.err, width: E.width, rot: E.rot, lat: E.Y == null ? null : eLat(), lon: E.X == null ? null : lonOf(E.X, 1), pairs: E.pairs.length, pend: !!E.pend, why: E.fit ? E.fit.why : "", found: CLUE.list ? CLUE.list.map(function (x) { return x.name; }) : [], msg: CLUE.msg }; } },
-    state: function () { return { busy: S.busy, stage: S.stage, err: S.err, photo: !!S.photo, view: S.view, covers: S.covers.length, grade: S.res ? S.res.grade : "", secs: S.res ? S.res.secs : 0, onMap: lay.getLayers().length }; } };
+    state: function () { return { busy: S.busy, stage: S.stage, err: S.err, photo: !!S.photo, view: S.view, covers: S.covers.length, grade: S.res ? S.res.grade : "", secs: S.res ? S.res.secs : 0, onMap: lay.getLayers().length, area: S.area, drawing: S.drawing, pieces: S.res && S.res.area ? S.res.area.pieces : 0, per: S.per }; }, plan: function () { var p = plan(); return p && { km2: p.km2, n: p.n, big: p.big, secs: p.secs }; } };
 })();

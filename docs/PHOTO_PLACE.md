@@ -14,7 +14,7 @@ photo was taken, not what happened there.
    matcher cannot place a street photo.
 3. The analyst drags over labels, arrows and logos to leave them out, and gives a rough width of ground in the photo ("Not sure" tries
    600, 300 and 150 m).
-4. OSAP gets satellite tiles for a box of 1, 2 or 4 km round the middle of the map.
+4. OSAP gets satellite tiles for a box of 1, 2 or 4 km round the middle of the map, or for an area the analyst draws by hand (see below).
 5. It turns both pictures into the direction of their edges (roofs, roads, quays), so a dark roof in one and a bright roof in the other
    still agree. It tries 72 turns and 6 sizes at every spot in the box and keeps the best places.
 6. It looks at those places again at twice the detail.
@@ -24,6 +24,22 @@ photo was taken, not what happened there.
    them by eye.
 
 The same steps can be done by hand: turn and size the photo until roads and roofs line up, then check features one by one.
+
+## An area drawn by hand (owner, 30 December 2026)
+
+"Draw by hand", "Draw point by point" and "Draw a square" start the map's own Area tool, so the line can be changed with its handles, and an
+area that is already drawn can be used. OSAP cuts it into squares of about 1.4 km (150 m of ground in the photo), 2.7 km (300 m) or 4 km
+(600 m and more), overlapping by one and a half photo widths so a photo on a seam lies whole inside one of them, and searches them from the
+middle outward. All pieces of one photo width are searched before an answer, because a second place that fits just as well matters.
+
+- One search covers at most 150 pieces. That is roughly 200 km² for a photo 150 m across, 750 km² at 300 m and 1,400 km² at 600 m. Beyond
+  that the panel says the area is too big and asks for no pictures. A piece took 37 seconds on a slow four-core test machine (faster with more
+  cores, up to eight are used), so the largest areas can take over an hour. The panel shows the time left, and the first press of Stop
+  ends after the piece in hand with the best so far, never graded above possible because the rest was not looked at.
+- More ground gives luck more chances. The grades were tested on boxes of up to 4 km a side, so past 16 km² both bars rise by the log of how
+  many times bigger the area is: 160 km² needs 4 for possible and 5.5 for strong. The record says which bar was used.
+- A place counts only if the middle of the photo is inside the line or within half a photo of it.
+- A drawn area does not make a slanted or ground photo easier. The limits below stay as they are.
 
 ## Grades
 

@@ -114,6 +114,28 @@ const done = (p) => p.waitForFunction(() => { const s = window.OSAP_PHOTOPLACE.s
   if (OUT) await p.screenshot({ path: OUT + "/pp-eye.png" });
   const n1 = tiles.length; await view(p, [48.5, 37.9]); await p.click('#pplace [data-pp="mid"]'); await p.waitForTimeout(300);
   await ready(); ok(!(await eye()).err && Math.abs((await eye()).lat - 48.5) < 0.01 && tiles.length > n1, "by eye: works inside an active war zone"); await view(p, C); await p.click('#pplace [data-pp="auto"]');
+  // an area drawn by hand: the photo's spot is not near the middle of the map, so the box alone would miss it
+  const lasso = async (la, lo, m, tall) => { await p.evaluate((q) => window.__asapMap.setView(q, 13, { animate: false }), [la, lo + 0.02]); await p.waitForTimeout(300);
+    await p.locator('#pplace [data-pp="draw:lasso"]').click(); const pts = await p.evaluate(([a, b, r, v]) => { const M = window.__asapMap, o = M.getContainer().getBoundingClientRect(), l = []; for (let i = 0; i <= 24; i++) { const t = i / 24 * 6.2, q = M.latLngToContainerPoint([a + v / 110650 * Math.sin(t), b + r / 107500 * Math.cos(t)]); l.push([o.x + q.x, o.y + q.y]); } return l; }, [la, lo, m, tall]);
+    const said = /Now draw on the map/.test(await txt(p)); await p.mouse.move(...pts[0]); await p.mouse.down(); for (const q of pts) await p.mouse.move(...q); await p.mouse.up(); await p.waitForTimeout(300); return said; };
+  await p.click('#pplace [data-pp="new"]'); await drop(p, good, "area.png", "image/png"); await p.waitForSelector("#pplace .pic img"); await p.selectOption('#pplace [data-pp="width"]', "400");
+  ok(await lasso(C[0], C[1] - 0.012, 1700, 500), "Draw by hand starts the map's own lasso and says what to do");
+  const pl = await p.evaluate(() => window.OSAP_PHOTOPLACE.plan()); ok(await p.evaluate(() => window.OSAP_PHOTOPLACE.state().area) && pl.km2 > 2.4 && pl.km2 < 2.9 && pl.n === 2 && /km² you drew/.test(await txt(p)), `the drawn area is the search area: ${pl.km2.toFixed(1)} km², ${pl.n} pieces`);
+  if (OUT) await p.screenshot({ path: OUT + "/pp-area.png" });
+  await p.click('#pplace [data-pp="run"]'); await p.waitForTimeout(900); ok(/piece 1 of/.test(await txt(p)), "it says which piece it is on"); if (OUT) await p.screenshot({ path: OUT + "/pp-area-busy.png" }); await done(p);
+  const as = await p.evaluate(() => window.OSAP_PHOTOPLACE.state()), ar = await p.evaluate(() => window.OSAP_PHOTOPLACE.result()), aq = ar && ar.proposals[0], aoff = aq ? Math.hypot((aq.lat - truth[0]) * 110650, (aq.lon - truth[1]) * 111320 * cos) : 1e9;
+  ok(as.grade === "strong" && aoff < 10 && as.pieces === pl.n && ar.inputs.area_drawn.pieces_searched === pl.n && ar.inputs.box_km === null, `found in the drawn area, ${aoff.toFixed(1)} m off, ${as.pieces} pieces in ${as.secs} s ${as.err}`);
+  if (OUT) await p.screenshot({ path: OUT + "/pp-area-found.png" });
+  await lasso(C[0] + 0.03, C[1] - 0.03, 500, 500); ok(await p.evaluate(() => !window.OSAP_PHOTOPLACE.state().grade), "drawing again clears the old answer");
+  await p.click('#pplace [data-pp="run"]'); await done(p); ok(await p.evaluate(() => window.OSAP_PHOTOPLACE.state().grade === "none" && window.OSAP_PHOTOPLACE.state().onMap === 0) && /No match in this area/.test(await txt(p)), "an area drawn elsewhere: no match, nothing outside the line is offered");
+  // Stop in a drawn area: the first press ends after the piece in hand and says so
+  await lasso(C[0] + 0.03, C[1] - 0.03, 3300, 500); await p.click('#pplace [data-pp="run"]'); await p.waitForFunction(() => /piece 2 of 3/.test(window.OSAP_PHOTOPLACE.state().stage), null, { timeout: 170000 }); await p.click('#pplace [data-pp="stop"]');
+  ok(/best so far/.test(await txt(p)) && await p.evaluate(() => window.OSAP_PHOTOPLACE.state().busy), "Stop finishes the piece in hand first"); await done(p);
+  ok(/You stopped after 2 of 3 pieces/.test(await txt(p)) && await p.evaluate(() => window.OSAP_PHOTOPLACE.result().inputs.area_drawn.stopped_early), "then says how much was looked at");
+  await p.evaluate(() => window.TSAP.areaApi.setArea([[14, 100], [16, 100], [16, 102], [14, 102]])); await p.waitForTimeout(200); const t0 = tiles.length; await p.click('#pplace [data-pp="run"]'); await p.waitForTimeout(300);
+  ok(/more than one search can cover/.test(await txt(p)) && tiles.length === t0 && !(await p.evaluate(() => window.OSAP_PHOTOPLACE.state().busy)), "a huge area is refused in plain words, and no picture is asked for");
+  await p.locator('#pplace [data-pp="draw:lasso"]').click(); await p.keyboard.press("Escape"); await p.waitForTimeout(200); ok(await p.evaluate(() => { const s = window.OSAP_PHOTOPLACE.state(); return !s.drawing && window.OSAP_PHOTOPLACE.isOpen(); }), "Esc cancels the drawing, and the window stays open");
+  await p.evaluate(() => window.TSAP.areaApi.setArea(null)); await p.waitForTimeout(200); ok(await p.evaluate(() => !window.OSAP_PHOTOPLACE.state().area) && /dashed box/.test(await txt(p)), "deleting the area goes back to the box"); await view(p, C);
   // stop
   await p.click('#pplace [data-pp="run"]'); await p.waitForTimeout(800); await p.click('#pplace [data-pp="stop"]'); await p.waitForTimeout(300);
   ok(await p.evaluate(() => { const s = window.OSAP_PHOTOPLACE.state(); return !s.busy && !s.grade && !s.err; }), "Stop stops it");
