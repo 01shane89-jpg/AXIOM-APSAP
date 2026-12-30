@@ -1154,6 +1154,8 @@
     "#medplan .mplyr.on{background:#0b4f8a;border-color:#0b4f8a;color:#fff;text-decoration:none}#medplan .mplyr.mplya{text-decoration:none;color:var(--ink,#1b2733)}" +
     "#medplan .mpsel{margin:6px 0 10px;padding:8px 10px;border:1px solid var(--line,#d5dbe1);border-radius:6px}#medplan .mpselr{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;margin-top:6px}#medplan .mpselr select{max-width:100%;min-height:34px}#medplan .mpselr label{display:flex;gap:6px;align-items:center;flex-wrap:wrap;max-width:100%}#medplan .mpmine{display:inline-block;margin:2px 0;padding:1px 7px;border-radius:9px;background:#0b4f8a;color:#fff;font-size:11.5px;font-weight:600}" +
     "#medplan .mphead h2{margin:0;font-size:17px;flex:1 1 auto}#medplan .mpcc{font-weight:400;color:var(--muted,#56626F)}#medplan .mphead button{min-height:32px}#medplan .mphead>button{padding-left:8px;padding-right:8px}" +
+    /* beside the title at any width and in any font: the export buttons wrap under it, Close never does */
+    "@media (min-width:701px){#medplan .mphead{padding-right:66px}#medplan .mphead>[data-mp=close]{position:absolute;top:6px;right:0}}" +
     /* a casualty type, aircraft or site is a table heading; the sentences under it are not, so they keep their capitals and spacing */
     "#medplan th .sub,.mpdoc th .sub{text-transform:none;letter-spacing:0}" +
     "#medplan h3{font-size:14px;margin:14px 0 4px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}#medplan p{margin:4px 0;line-height:1.45}#medplan h4{font-size:13px;margin:8px 0 2px}" +
