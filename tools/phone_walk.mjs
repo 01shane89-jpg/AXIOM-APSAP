@@ -26,10 +26,24 @@ if (DIR) {
   server = createServer(async (req, res) => {
     const path = normalize(decodeURIComponent(new URL(req.url, "http://x").pathname)).replace(/^([/\\])+/, "") || "index.html";
     try { const b = await readFile(join(DIR, path)); res.writeHead(200, { "Content-Type": TYPES[extname(path)] || "application/octet-stream" }); res.end(b); }
-    catch { res.writeHead(404); res.end(); }
+    catch {
+      // the trails are kept sealed on a branch of their own (tools/tiers.mjs PAID_BRANCHES), never in the repository: a local copy gets
+      // one made from its own stored stories, so Go deeper has something to open
+      const cc = (/^data\/live\/threads\/([a-z]{2,3})\.js$/.exec(path) || [])[1], t = cc && (await madeTrails(cc));
+      if (t) { res.writeHead(200, { "Content-Type": "text/javascript" }); return res.end(t); }
+      res.writeHead(404); res.end();
+    }
   }).listen(0, "127.0.0.1");
   await new Promise((r) => server.once("listening", r));
   base = `http://127.0.0.1:${server.address().port}/`;
+}
+async function madeTrails(cc) {
+  try {
+    const w = {}; new Function("window", await readFile(join(DIR, `data/live/stories/${cc}.js`), "utf8"))(w);
+    const threads = w.OSAP_STORIES.stories.filter((x) => (x.src || []).length > 1).map((x, i) => ({ id: "t" + i, t: x.t, u: x.u, s: x.s, d0: x.d0, d: x.d, n: x.src.length, r: x.src.length, k: x.k, o: x.o, w: [], fp: "0".repeat(64),
+      rows: x.src.map((r) => r.slice(0, 9)), parts: [], dev: [], names: [], links: [] }));
+    return "window.OSAP_THREADS=" + JSON.stringify({ schema: "osap-threads/1", asof: w.OSAP_STORIES.asof, method: "Made up for a test.", cc, hours: 72, threads }) + ";";
+  } catch { return null; }
 }
 const rows = [], note = (m) => console.log("note: " + m);
 function ok(pass, step, detail = "") { rows.push({ step, pass: !!pass, detail }); console.log((pass ? "PASS " : "FAIL ") + step + (detail ? " (" + detail + ")" : "")); return !!pass; }
@@ -110,7 +124,7 @@ async function today() {
   const back = async () => { await p.evaluate(() => { const b = document.querySelector("#td-page:not([hidden]) [data-pgback]"); if (b) b.click(); }); await p.waitForTimeout(300); };
   await tap("a story opens its report", ".tdnews .tdst button.tdsth", sees, "#td-page #td-rp .pkgt", back);
   await tap("Back returns to Today", "#td-page [data-pgback]", gone, "#td-page", null);
-  // on the Free plan the tools answer with the plans; on a plan that has them they open
+  // the trail opens on every plan (owner 2026-12-30)
   await p.evaluate(() => { window.__walk = document.body.querySelectorAll("[role=dialog]:not([hidden])").length; });
   await tap("a story's Go deeper answers", ".tdnews [data-tdtool=deep]", () => { const t = document.getElementById("tierdlg"); if (t && !t.hidden) return true;
     return [...document.querySelectorAll("[role=dialog]")].filter((d) => !d.hidden && d.getClientRects().length).length > 0; }, null, null);
