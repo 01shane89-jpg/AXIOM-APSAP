@@ -70,14 +70,15 @@ tests/signin_first_smoke.mjs */(function () {
       return;
     }
     /* the sign-in screen did not come up (no connection, or its files did not load): say so, with a way to try again */
-    setTimeout(function () {
-      var b = D.getElementById("tierdlg"); if (b && !b.hidden && b.firstChild) return;
+    W.OSAP_SIGNIN_FAIL = function (what, next) {
+      var b = D.getElementById("tierdlg"); if ((b && !b.hidden && b.firstChild) || D.getElementById("osap-signin-fail")) return;
       var m = D.createElement("div"); m.id = "osap-signin-fail"; m.setAttribute("role", "alert");
       m.style.cssText = "position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:24px;text-align:center;font:15px/1.4 system-ui,sans-serif;background:#DEE3E9;color:#141B23";
-      m.innerHTML = '<b>OSAP could not reach its sign-in.</b><span>Check the connection, then try again.</span><button type="button" style="font:inherit;min-height:44px;padding:8px 18px;border-radius:6px;border:0;background:#1D5A86;color:#fff">Try again</button>';
+      m.innerHTML = '<b>' + (what || "OSAP could not reach its sign-in.") + '</b><span>' + (next || "Check the connection, then try again.") + '</span><button type="button" style="font:inherit;min-height:44px;padding:8px 18px;border-radius:6px;border:0;background:#1D5A86;color:#fff">Try again</button>';
       m.querySelector("button").onclick = function () { location.reload(); };
       D.body.appendChild(m);
-    }, 15000);
+    };
+    setTimeout(function () { W.OSAP_SIGNIN_FAIL(); }, 15000);
   });
 })();</script>
 <title>AXIOM OSAP</title>

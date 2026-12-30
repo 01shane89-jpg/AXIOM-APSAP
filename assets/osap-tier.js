@@ -295,7 +295,7 @@
     if (a) h.authorization = "Bearer " + a.access_token;
     if (mark) h["x-osap-signin"] = "1";
     return fetch("api/osap-account", { cache: "no-store", headers: h })
-      .then(function (r) { if (!r.ok) throw 0; return r.json(); }).then(function (j) { if (!j || !j.gate) throw 0; if (mark && j.signedIn) sSet(K_SIGNIN, null); return j; });
+      .then(function (r) { if (!r.ok) throw r.status >= 500 ? { down: true } : 0; return r.json(); }).then(function (j) { if (!j || !j.gate) throw 0; if (mark && j.signedIn) sSet(K_SIGNIN, null); return j; });
   }
   function tier() { return (CFG && CFG.tier) || "free"; }
   /* the 14-day free trial of Full (tools/trial.mjs): tier() is what this account can use now, payTier() is the plan it has without
@@ -1741,7 +1741,16 @@
         } else sessionStorage.removeItem(K_RELOAD);
       } catch (e) { /* no reload */ }
       if (W.OSAP_DATA && W.OSAP_DATA.release) W.OSAP_DATA.release();
-    }, function () {
+    }, function (err) {
+      /* the host answers with a server error: this is still the Netlify site, so nothing is remembered to the contrary. Signed in,
+         the app goes on with this device's saved copies (sw.js broke). Signed out, it stays shut and says why: taking the error for
+         "no paywall here" would open the copies an earlier account left on this device. tests/sw_host_error_smoke.mjs */
+      if (err && err.down) {
+        readyDone();
+        if (W.OSAP_DATA && W.OSAP_DATA.dark && W.OSAP_DATA.dark()) { if (W.OSAP_SIGNIN_FAIL) W.OSAP_SIGNIN_FAIL("OSAP's server is having trouble.", "You can sign in once it is back. Try again in a few minutes."); return; }
+        if (W.OSAP_DATA && W.OSAP_DATA.release) W.OSAP_DATA.release();
+        return;
+      }
       readyDone(); /* not the Netlify site: no paywall here */
       /* a start that held back its data because the address looked like the Netlify site: remember it is not, and start again */
       if (W.OSAP_DATA && W.OSAP_DATA.site) { W.OSAP_DATA.site(false); if (W.OSAP_DATA.dark && W.OSAP_DATA.dark()) { location.reload(); return; } }

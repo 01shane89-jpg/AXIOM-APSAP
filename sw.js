@@ -833,11 +833,17 @@ const opened = (req) => (r) => (r && sealedPath(req.url) ? unseal(r) : r);
 // The saved copy answered for a Refresh-now request because the network failed is marked (X-OSAP-Saved-Copy), so the page can
 // say it is showing this device's last copy, not that OSAP stopped refreshing: on 9 Dec 2026 a laptop waking from sleep got the
 // copy saved 12 h 43 min earlier and the Today badge read "DATA 12 H 43 MIN OLD" in red while every feed was fresh.
-const savedCopy = (r) => {
+const savedCopy = (r, why) => {
   if (!r) return r;
-  const h = new Headers(r.headers); h.set("X-OSAP-Saved-Copy", "1");
+  const h = new Headers(r.headers); h.set("X-OSAP-Saved-Copy", "1"); if (why) h.set("X-OSAP-Saved-Why", why);
   return new Response(r.body, { status: r.status, statusText: r.statusText, headers: h });
 };
+
+// The host answered, but with a server error (500 to 599): the same as no answer, so this device's saved copy is used. Until 30 Dec
+// 2026 an outage at the host that answered 503 showed its error page on devices that held a full copy of OSAP. Only server errors:
+// signed out (401), not in the plan (402) and not there or locked (404) are real answers and are always passed on.
+// tests/sw_host_error_smoke.mjs
+const broke = (res) => !!res && res.status >= 500;
 
 self.addEventListener("install", (e) => {
   // cache: "reload" skips the browser's HTTP cache (GitHub Pages lets it keep files for 10 minutes),
@@ -941,8 +947,8 @@ self.addEventListener("fetch", (e) => {
       // Refresh now: wait for the network copy however long it takes, and save it as the copy for the plain address
       e.respondWith(fetch(req.url, { cache: "no-store", credentials: "same-origin" }).then((res) => {
         if (res.ok) e.waitUntil(save(url.origin + url.pathname, res.clone()));
-        return res;
-      }).catch(() => saved(req).then(savedCopy)).then(opened(req)));
+        return broke(res) ? saved(req).then((r) => savedCopy(r, "host-error") || res) : res;
+      }).catch(() => saved(req).then((r) => savedCopy(r))).then(opened(req)));
       return;
     }
     // "no-cache" asks the server every time (a cheap check when nothing changed), so a new deploy shows on the next load.
@@ -965,18 +971,18 @@ self.addEventListener("fetch", (e) => {
     // the network copy keeps downloading and is saved for the next open (or Refresh now, above).
     const wait = /\/data\//.test(url.pathname) ? DATA_WAIT : PAGE_WAIT;
     e.respondWith(Promise.race([net.catch(() => null), new Promise((r) => setTimeout(() => r(null), wait))])
-      .then((res) => res || saved(req).then((r) => {
-        if (!r) return req.mode === "navigate" ? net.catch(() => saved(home("index.html")).then((x) => x || Promise.reject(new TypeError("offline")))) : net;
+      .then((res) => res && !broke(res) ? res : saved(req).then((r) => {
+        if (!r) return req.mode === "navigate" ? net.then((n) => (broke(n) ? saved(home("index.html")).then((x) => x || n) : n), () => saved(home("index.html")).then((x) => x || Promise.reject(new TypeError("offline")))) : net;
         if (wait !== DATA_WAIT || !oldCopy(r)) return r;
         return Promise.race([net.then((n) => (n && n.ok ? n : r), () => r), new Promise((ok) => setTimeout(() => ok(r), OLD_WAIT))]);
       })).catch(fallback).then(opened(req)));
     return;
   }
   if (url.origin === location.origin) {
-    // App files: this version's copy first, then the network; an older version's copy only when the network fails.
+    // App files: this version's copy first, then the network; an older version's copy only when the network or the host fails.
     e.respondWith(caches.open(isData(req.url) ? DATA : SHELL).then((c) => find(c, req)).then((hit) => hit || fetch(req).then((res) => {
       if (res.ok) e.waitUntil(save(req, res.clone()));
-      return res;
+      return broke(res) ? saved(req).then((r) => r || res) : res;
     }).catch(() => saved(req).then((r) => r || Promise.reject(new TypeError("offline"))))));
     return;
   }
