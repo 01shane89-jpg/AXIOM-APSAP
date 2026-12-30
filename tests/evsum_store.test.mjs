@@ -4,7 +4,7 @@
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { readStore, writeStore, writeIndex, markShared } from "../tools/evsum_store.mjs";
+import { readStore, writeStore, writeIndex, markShared, restoreLost } from "../tools/evsum_store.mjs";
 let fails = 0;
 const ok = (c, m) => { console.log((c ? "PASS " : "FAIL ") + m); if (!c) fails++; };
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), "evsum-")), F = path.join(dir, "evsum.js"), P = path.join(dir, "evsum");
@@ -33,6 +33,21 @@ ok(!fs.existsSync(path.join(P, "oki.js")), "a country with no summary left has n
 ok(Object.keys(readStore(F).items).sort().join() === "a,b" && readStore(F).items.a.cc === "th", "a shared summary is read once, for its own country");
 writeIndex(F, { ...readStore(F), files: ix.files, day: { date: "2030-01-01", n: 4 } });
 ok(readStore(F).day.n === 4 && !/"items"/.test(fs.readFileSync(F, "utf8")), "the index alone can be rewritten");
+
+// 30 December 2026: the index was saved without its country files; the older summaries come back once, under the newer ones
+const single = "window.OSAP_EVSUM=" + JSON.stringify({ items: { a: { ...it("th", "k1"), title: "older" }, z: it("kr", "k4") } }) + ";\n";
+const quiet = async (fn) => { const w = console.warn; console.warn = () => {}; try { return await fn(); } finally { console.warn = w; } };
+fs.rmSync(P, { recursive: true });
+const lost = await quiet(() => readStore(F));
+ok(Object.keys(lost.items).length === 0, "an index without its country files holds no summaries");
+const failed = await quiet(() => restoreLost(lost, async () => { throw new Error("HTTP 502"); }));
+ok(failed === lost && !failed.restored, "a failed read changes nothing and is tried again");
+const back = await restoreLost({ ...lost, items: { a: items.a } }, async () => single);
+ok(Object.keys(back.items).sort().join() === "a,z" && back.items.a === items.a && back.restored, "older summaries come back, a newer one is not overwritten");
+writeStore(F, back);
+let asked = 0;
+await restoreLost(readStore(F), async () => { asked++; return single; });
+ok(asked === 0 && Object.keys(readStore(F).items).length === 2, "it is done once: the saved index says so");
 fs.rmSync(dir, { recursive: true });
 
 const wf = fs.readFileSync(".github/workflows/refresh-flood.yml", "utf8"), job = wf.slice(wf.indexOf("\n  evsum:"), wf.indexOf("\n  daily:"));

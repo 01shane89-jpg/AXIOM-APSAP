@@ -23,6 +23,22 @@ export function readStore(index) {
   return { ...v, items };
 }
 
+/* 30 December 2026: a run that was queued before the move to country files finished after it. It wrote the new index, but its older
+   commit step did not know the folder, so the country files were not saved. The last single file is still in the repository's
+   history: its summaries are read back once, under the newer ones, and `restored` in the index says that it was done. */
+export const LAST_SINGLE = "439c78c9bf12fb12f07b0a773c06cb8a86b7328a"; // data/live/evsum.js at 381266f5, 2026-12-30 14:44Z
+export async function restoreLost(old, fetchBlob) {
+  if (!old || !old.files || old.restored) return old;
+  try {
+    const s = await fetchBlob(LAST_SINGLE), v = JSON.parse(s.slice(s.indexOf("=") + 1).trim().replace(/;$/, ""));
+    const n = Object.keys(v.items || {}).length;
+    if (!n) throw new Error("the older file holds no summaries");
+    const items = { ...v.items, ...old.items };
+    console.log(`evsum: ${n} older summaries read back from the last single file, ${Object.keys(items).length} in all`);
+    return { ...old, items, restored: LAST_SINGLE.slice(0, 8) };
+  } catch (e) { console.warn("evsum: the older summaries could not be read back, the next run tries again: " + e.message); return old; }
+}
+
 /* a summary is written once, for the country whose page grouped it, but the same reports can be an event on a neighbour's page
    too: `also` names the other countries where this scan found an event sharing two or more of its reports */
 export function markShared(items, events) {
