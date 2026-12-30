@@ -185,6 +185,8 @@ tests/spikes_smoke.mjs
 tests/maploading_smoke.mjs
 tests/streets_english_smoke.mjs
 tests/sw_data_smoke.mjs
+# the host answers with a server error (an outage at Netlify): the saved copy opens, sign-in and plan answers are never replaced
+tests/sw_host_error_smoke.mjs
 tests/sw_offline_shell_smoke.mjs
 tests/offline_smoke.mjs
 tests/workspaces_smoke.mjs
