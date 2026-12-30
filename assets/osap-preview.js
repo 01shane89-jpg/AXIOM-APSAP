@@ -82,6 +82,56 @@
   }
 
   /* ---------- network ---------- */
+  /* the id, day, direction and place of every picture in one of Mapillary's zoom 14 coverage squares (a Mapbox Vector Tile, protobuf).
+     A busy square holds over 100,000, so they stay in packed arrays: { n, ext, x, y (place in the square), t (ms), hd (NaN: not given),
+     pano, hi, lo (the two halves of the 64-bit id) }. A square cut short throws. */
+  function mlTile(buf) {
+    var u = new Uint8Array(buf), dv = new DataView(buf), P = 0, H = 0, lay = null;
+    function vi() { var b, lo = 0, hi = 0, sh = 0; do { if (P >= u.length || sh > 63) throw new Error("cut short"); b = u[P++]; if (sh < 28) lo += (b & 127) * Math.pow(2, sh); else if (sh === 28) { lo += (b & 15) * 268435456; hi = (b & 127) >> 4; } else hi += (b & 127) * Math.pow(2, sh - 32); sh += 7; } while (b & 128); H = hi; return lo; }
+    /* walks one message: f(field, start or value, stop); numbers are left at their place, for num() */
+    function walk(a, z, f) {
+      P = a;
+      while (P < z) {
+        var k = vi(), w = k & 7, at = P, end;
+        if (w === 0) { vi(); end = P; } else if (w === 1) end = P + 8; else if (w === 5) end = P + 4; else if (w === 2) { var n = vi(); at = P; end = P + n; } else throw new Error("not a tile");
+        if (end > z) throw new Error("cut short");
+        f(k >> 3, at, end); P = end;
+      }
+    }
+    var dec = new TextDecoder();
+    function txt(a, z) { return dec.decode(u.subarray(a, z)); }
+    walk(0, u.length, function (f, a, z) { if (f === 3) { var nm = ""; walk(a, z, function (g, b, c) { if (g === 1) nm = txt(b, c); }); if (nm === "image") lay = [a, z]; } });
+    if (!lay) return { n: 0, ext: 4096 };
+    var keys = [], vals = [], n = 0, ext = 4096;
+    walk(lay[0], lay[1], function (f, a, z) { if (f === 2) n++; else if (f === 3) keys.push(txt(a, z)); else if (f === 4) vals.push(a, z); else if (f === 5) { P = a; ext = vi(); } });
+    var o = { n: 0, ext: ext, x: new Int32Array(n), y: new Int32Array(n), t: new Float64Array(n), hd: new Float32Array(n), pano: new Uint8Array(n), hi: new Uint32Array(n), lo: new Uint32Array(n) }, vHi = 0;
+    function num(i) {   /* one value as a number; a whole number's upper half is left in vHi */
+      var v = NaN, a = vals[2 * i], z = vals[2 * i + 1]; vHi = 0; if (a === undefined) return v;
+      walk(a, z, function (f, b, c) {
+        if (f === 1) { var s = txt(b, c), q; v = +s; if (/^\d{1,20}$/.test(s) && W.BigInt) { q = W.BigInt(s); vHi = Number(q / W.BigInt(4294967296)); v = Number(q % W.BigInt(4294967296)); } }
+        else if (f === 2) v = dv.getFloat32(b, true); else if (f === 3) v = dv.getFloat64(b, true);
+        else { P = b; v = vi(); vHi = H; }
+      });
+      return v;
+    }
+    walk(lay[0], lay[1], function (f, a, z) {
+      if (f !== 2) return;
+      var i = o.n, ta = 0, tz = 0, ga = 0, id = false; o.hd[i] = NaN; o.pano[i] = 0; o.t[i] = 0;
+      walk(a, z, function (g, b, c) { if (g === 2) { ta = b; tz = c; } else if (g === 4) ga = b; });
+      if (!ga) return;
+      P = ga; vi(); var dx = vi(), dy = vi(); o.x[i] = dx & 1 ? -(dx + 1) / 2 : dx / 2; o.y[i] = dy & 1 ? -(dy + 1) / 2 : dy / 2;
+      for (P = ta; P < tz;) {
+        var k = keys[vi()], vi2 = vi(), keep = P;
+        if (k === "id" || k === "captured_at" || k === "compass_angle" || k === "is_pano") {
+          var v = num(vi2);
+          if (k === "id") { o.hi[i] = vHi; o.lo[i] = v; id = v > 0 || vHi > 0; } else if (k === "captured_at") o.t[i] = vHi * 4294967296 + v; else if (k === "compass_angle") o.hd[i] = v >= 0 ? v % 360 : NaN; else o.pano[i] = v ? 1 : 0;
+        }
+        P = keep;
+      }
+      if (id) o.n++;
+    });
+    return o;
+  }
   function getJSON(url, ms, init) {
     var ac = W.AbortController ? new AbortController() : null, t = setTimeout(function () { if (ac) ac.abort(); }, ms || 15000);
     init = init || {}; if (ac) init.signal = ac.signal;
@@ -101,11 +151,19 @@
   var ML_TOK = /^MLY\|\d+\|[0-9a-f]+$/i.test((W.OSAP_SOLD_HOSTS || {}).mapillary || "") ? W.OSAP_SOLD_HOSTS.mapillary : "";
   /* more Panoramax servers can be added here (the federation's meta-catalogue covers the public instances) */
   var PX_API = ["https://api.panoramax.xyz/api"];
+  var ML_F = "id,geometry,computed_geometry,captured_at,compass_angle,computed_compass_angle,is_pano,sequence,thumb_1024_url,thumb_2048_url,creator";
+  function mlPic(x) {
+    var g = (x.computed_geometry || x.geometry || {}).coordinates, h = x.computed_compass_angle != null ? x.computed_compass_angle : x.compass_angle, img = safeUrl(x.thumb_1024_url);
+    return { prov: "mapillary", id: String(x.id || ""), lat: g ? +g[1] : NaN, lon: g ? +g[0] : NaN, date: +x.captured_at > 0 ? +x.captured_at : null, hd: h != null && isFinite(+h) ? (+h % 360 + 360) % 360 : null,
+      pano: !!x.is_pano, img: img, full: safeUrl(x.thumb_2048_url) || img, seq: "ml" + clean(x.sequence, 40), page: /^\d+$/.test(String(x.id || "")) ? "https://www.mapillary.com/app/?pKey=" + x.id + "&focus=photo" : "", lic: "CC BY-SA 4.0", by: clean(x.creator && x.creator.username, 40) };
+  }
   function kvUrl(u) { return /^https:\/\/cdn\.kartaview\.org\/[\w:=/.+-]+$/.test(String(u || "")) ? String(u) : ""; }
   function pdate(s) { var t = Date.parse(String(s || "").replace(" ", "T").replace(/(\.\d+)?$/, "") + (/[zZ]|[+-]\d\d:?\d\d$/.test(s) ? "" : "Z")); return isFinite(t) && t > Date.UTC(2000, 0, 1) && t < Date.now() + DAY ? t : null; }
   /* the Satellite map's tiles: "" in the sold version until it has its own imagery host (assets/osap-sold.js); street
      pictures, terrain and the map then carry the preview on their own */
   var SAT = W.OSAP_HOST ? W.OSAP_HOST("sat") : "https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless_3857/default/g/{z}/{y}/{x}.jpg", NOSAT = "no satellite map in this version";
+  /* an answer as long as the most a source gives at once is marked: it holds more there (assets/osap-streetpics.js says so) */
+  function full(got, most, list) { list.more = got >= most; return list; }
   var PROVIDERS = {
     kartaview: {
       id: "kartaview", name: "KartaView", tier: 1, kind: "street", cachePolicy: "METADATA_ONLY", licence: "CC BY-SA 4.0", home: "https://kartaview.org/",
@@ -115,12 +173,12 @@
       find: function (lat, lon, R, n) {
         return getJSON(KV_API + "?lat=" + lat.toFixed(6) + "&lng=" + G.wrap(lon).toFixed(6) + "&radius=" + Math.max(1, Math.min(500, Math.round(R))) + "&itemsPerPage=" + Math.min(150, n || 40), 12000).then(function (j) {
           if (!j || !j.status || String(j.status.httpCode) !== "200" || !j.result) throw new Error("no answer");
-          return (j.result.data || []).filter(function (x) { return !x.visibility || x.visibility === "public"; }).map(function (x) {
+          return full((j.result.data || []).length, Math.min(150, n || 40), (j.result.data || []).filter(function (x) { return !x.visibility || x.visibility === "public"; }).map(function (x) {
             /* heading is 0 when it was never worked out; "headers" then holds the phone's own compass */
             var hd = +x.heading || +x.headers || null, sq = String(x.sequenceId || ""), img = kvUrl(x.imageLthUrl) || kvUrl(x.imageProcUrl);
             return { prov: "kartaview", id: String(x.id), lat: +x.lat, lon: +x.lng, date: pdate(x.shotDate) || null, hd: hd,
               pano: /sphere|360/i.test(String(x.projection || "")), img: img, full: kvUrl(x.imageProcUrl) || img, seq: "kv" + clean(sq, 20), page: /^\d+$/.test(sq) ? "https://kartaview.org/details/" + sq + "/" + (+x.sequenceIndex || 0) + "/track-info" : "", lic: "CC BY-SA 4.0" };
-          }).filter(function (c) { return isFinite(c.lat) && isFinite(c.lon) && c.img; });
+          }).filter(function (c) { return isFinite(c.lat) && isFinite(c.lon) && c.img; }));
         });
       },
       attribution: function () { return "© KartaView contributors, CC BY-SA 4.0"; }
@@ -133,16 +191,16 @@
         var bbox = [lo - dx, lat - dy, lo + dx, lat + dy].map(function (v) { return v.toFixed(6); }).join(",");
         return Promise.all(this.servers.map(function (s) {
           return getJSON(s + "/search?bbox=" + bbox + "&limit=" + (n || 40), 15000).then(function (j) {
-            return ((j && j.features) || []).map(function (f) {
+            return full(((j && j.features) || []).length, n || 40, ((j && j.features) || []).map(function (f) {
               var p = f.properties || {}, a = f.assets || {}, g = f.geometry && f.geometry.coordinates, lic = "";
               (f.links || []).forEach(function (l) { if (l.rel === "license") lic = clean(String(l.title || "").replace(/^License for this object \(|\)$/g, ""), 40); });
               var io = p["pers:interior_orientation"] || {}, img = safeUrl((a.sd || {}).href) || safeUrl((a.thumb || {}).href);
               return { prov: "panoramax", id: String(f.id || ""), lat: g ? +g[1] : NaN, lon: g ? +g[0] : NaN, date: pdate(p.datetime), hd: isFinite(+p["view:azimuth"]) && p["view:azimuth"] !== null ? +p["view:azimuth"] : null,
                 pano: +io.field_of_view >= 360, img: img, full: safeUrl((a.hd || {}).href) || img, seq: "px" + clean(f.collection || p.collection, 40),
                 page: /^[\w-]{8,}$/.test(String(f.id || "")) ? "https://api.panoramax.xyz/#focus=pic&pic=" + f.id : "", lic: lic || "see picture" };
-            }).filter(function (c) { return isFinite(c.lat) && isFinite(c.lon) && c.img; });
+            }).filter(function (c) { return isFinite(c.lat) && isFinite(c.lon) && c.img; }));
           });
-        })).then(function (all) { return [].concat.apply([], all); });
+        })).then(function (all) { return full(all.some(function (a) { return a.more; }) ? 1 : 0, 1, [].concat.apply([], all)); });
       },
       attribution: function (c) { return "Panoramax contributors, " + (c && c.lic ? c.lic : "open license"); }
     },
@@ -151,15 +209,24 @@
       isAvailable: function () { return !!ML_TOK && online(); },
       find: function (lat, lon, R, n) {
         var dy = R / 111320, dx = R / (111320 * Math.max(0.05, Math.cos(lat * RAD))), lo = G.wrap(lon);
-        var u = ML_API + "?access_token=" + encodeURIComponent(ML_TOK) + "&fields=id,geometry,computed_geometry,captured_at,compass_angle,computed_compass_angle,is_pano,sequence,thumb_1024_url,thumb_2048_url,creator" +
+        var u = ML_API + "?access_token=" + encodeURIComponent(ML_TOK) + "&fields=" + ML_F +
           "&bbox=" + [lo - dx, lat - dy, lo + dx, lat + dy].map(function (v) { return v.toFixed(6); }).join(",") + "&limit=" + (n || 40);
         return getJSON(u, 15000).then(function (j) {
           if (!j || !Array.isArray(j.data)) throw new Error("no answer");
-          return j.data.map(function (x) {
-            var g = (x.computed_geometry || x.geometry || {}).coordinates, h = x.computed_compass_angle != null ? x.computed_compass_angle : x.compass_angle, img = safeUrl(x.thumb_1024_url);
-            return { prov: "mapillary", id: String(x.id || ""), lat: g ? +g[1] : NaN, lon: g ? +g[0] : NaN, date: +x.captured_at > 0 ? +x.captured_at : null, hd: h != null && isFinite(+h) ? (+h % 360 + 360) % 360 : null,
-              pano: !!x.is_pano, img: img, full: safeUrl(x.thumb_2048_url) || img, seq: "ml" + clean(x.sequence, 40), page: /^\d+$/.test(String(x.id || "")) ? "https://www.mapillary.com/app/?pKey=" + x.id + "&focus=photo" : "", lic: "CC BY-SA 4.0", by: clean(x.creator && x.creator.username, 40) };
-          }).filter(function (c) { return isFinite(c.lat) && isFinite(c.lon) && c.img; });
+          return j.data.map(mlPic).filter(function (c) { return isFinite(c.lat) && isFinite(c.lon) && c.img; });
+        });
+      },
+      /* every picture in one zoom 14 square, without the pictures' addresses (those come with one()): the search above gives at most
+         2,000 for a place, and a block of central Tokyo holds more (30 Dec 2026) */
+      tile: function (x, y) {
+        var ac = W.AbortController ? new AbortController() : null, t = setTimeout(function () { if (ac) ac.abort(); }, 40000), o = { credentials: "omit", referrerPolicy: "strict-origin-when-cross-origin" }; if (ac) o.signal = ac.signal;
+        return fetch("https://tiles.mapillary.com/maps/vtp/mly1_public/2/14/" + x + "/" + y + "?access_token=" + encodeURIComponent(ML_TOK), o).then(function (r) {
+          if (!r.ok) throw new Error("HTTP " + r.status); return r.arrayBuffer();
+        }).then(function (b) { clearTimeout(t); return mlTile(b); }, function (e) { clearTimeout(t); throw e; });
+      },
+      one: function (id) {
+        return getJSON("https://graph.mapillary.com/" + encodeURIComponent(id) + "?access_token=" + encodeURIComponent(ML_TOK) + "&fields=" + ML_F, 15000).then(function (x) {
+          var c = x && mlPic(x); if (!c || c.id !== String(id) || !c.img) throw new Error("no picture"); return c;
         });
       },
       attribution: function (c) { return "© Mapillary" + (c && c.by ? ", picture by " + c.by : "") + ", CC BY-SA 4.0"; }
@@ -1436,7 +1503,7 @@
     "@media (pointer:coarse){#rtpv select,#rtpv input,#rtdv select{font-size:16px!important}}";
   D.head.appendChild(st);
 
-  W.OSAP_PREVIEW = { open: open, close: function () { close(); }, isOpen: function () { return !!(S.el && !S.el.hidden); }, PROVIDERS: PROVIDERS, STREET: STREET,
+  W.OSAP_PREVIEW = { open: open, close: function () { close(); }, isOpen: function () { return !!(S.el && !S.el.hidden); }, PROVIDERS: PROVIDERS, STREET: STREET, mlTile: mlTile,
     state: function () { return { n: S.pts.length, cur: S.cur, pts: S.pts.map(function (p) { return { id: p.id, m: p.m, cat: p.cat, crit: p.crit, dep: !!p.dep, hd: p.hd, label: p.label, live: !!p.live, state: p.state, street: p.street ? { prov: p.street.prov, date: p.street.date, off: p.street.off } : null, sat: p.sat && p.sat.date || null }; }),
       feats: S.feats.length, featErr: S.featErr, stats: stats(),
       drive: S.drv ? { on: S.drv.on, mode: S.drv.mode, gl: !!S.drv.gl, no3d: S.drv.no3d || null, hd: S.drv.hd, ins: S.drv.inF && S.drv.mode === "3d" ? S.drv.inF.c.prov : null, playing: S.drv.playing, m: S.drv.m, wait: S.drv.wait, pip: S.drv.pip, yaw: S.drv.yaw, kind: S.drv.f ? S.drv.f.kind : null, prov: S.drv.f && S.drv.f.c ? S.drv.f.c.prov : null, pano: !!(S.drv.f && S.drv.f.c && S.drv.f.c.pano), date: S.drv.f && S.drv.f.c ? S.drv.f.c.date : null,

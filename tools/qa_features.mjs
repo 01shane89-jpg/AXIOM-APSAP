@@ -423,7 +423,7 @@ export const QA_FEATURES = {
    "name": "Street pictures on the map, with the day taken and the direction",
    "tier": "free",
    "where": "Overlays > Map display > Street pictures, on a satellite map at street level",
-   "check": "Dots appear where pictures exist (central Bangkok, Paris); tapping one shows the picture, date, direction and source; a source that did not answer is named."
+   "check": "Dots appear where pictures exist (central Bangkok, Paris); tapping one shows the picture, date, direction and source; in a busy city (Shibuya) every street Mapillary covers has dots; a source that did not answer is named."
   },
   {
    "id": "map-basemap",
