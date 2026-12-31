@@ -34,8 +34,13 @@ await p.waitForTimeout(1500);
 
 // a story on screen is given a Washington Post link, and Story coverage's file says who else carried it
 const WP = "https://www.washingtonpost.com/a";
+// and Today is drawn again without the day's own coverage before a story is picked: until then a grouped story reads "20 outlets", not
+// "20 sources", and was picked by mistake on a slow machine (31 Dec 2026, a fixed 0.6 s wait)
 await p.evaluate(() => { window.OSAP_STORIES = null; window.dispatchEvent(new Event("osap-trail-day")); });
-await p.waitForTimeout(600);
+await p.waitForFunction(() => {
+  if (window.OSAP_STORIES) { window.OSAP_STORIES = null; window.dispatchEvent(new Event("osap-trail-day")); }   // the day's file came in late
+  return document.querySelectorAll(".tdnews .tdst").length >= 5 && !document.querySelector(".tdnews .tdcovt");
+}, null, { timeout: 20000 });
 const picked = await p.evaluate((WP) => {
   // stories of one headline each, not the grouped ones at the top, so the record's own link is the story's
   const S = [...document.querySelectorAll(".tdnews .tdst")].filter((a) => !/ sources/.test(a.textContent) && window.OSAP_READABLE.words(a.querySelector(".tdsth").textContent).length >= 4).map((a) => a.querySelector("[data-rec]")).filter(Boolean), R = window.TSAP.records;

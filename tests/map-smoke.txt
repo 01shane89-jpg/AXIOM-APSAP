@@ -416,6 +416,8 @@ tests/watch_links_smoke.mjs
 # change alerts by area: watch round a city or a typed grid, Draw a box from the Watch dialog, Alert me here, on to Push to phone
 tests/area_alert_smoke.mjs
 tests/today_width_smoke.mjs
+# our newsletter on Substack: the card on Today and the line in Settings (owner 2026-12-31)
+tests/newsletter_link_smoke.mjs
 # the desktop map header fits one row on 1280-1440 px laptops; map colors move to Settings below 1600 px
 tests/header_row_smoke.mjs
 # type to find a country in the header's country picker (assets/osap-cpick.js; owner 2026-12-09)
