@@ -4,6 +4,7 @@
 //   1. Data sets, Weather and Overlays: when a panel is longer than the screen, the wheel reaches its last row
 //   2. onboarding Day 2: wheel down to "Earthquakes and hazards", tick it, open its reports, wheel that list
 //   3. the map does not zoom while a panel is being scrolled
+//   4. phone and laptop: the find bar in Overlays scrolls away and never covers the layers
 // External hosts are blocked. Run from the repo root: node tests/toolbar_panel_scroll_smoke.mjs
 import { createServer } from "node:http";
 import { readFile } from "node:fs/promises";
@@ -24,6 +25,7 @@ function ok(c, m) { console.log((c ? "PASS " : "FAIL ") + m); if (!c) fails++; }
 const BODY = "#atk-om .atk-omb";
 const at = (p, sel) => p.evaluate((s) => { const e = document.querySelector(s); return { top: Math.round(e.scrollTop), end: e.scrollHeight - e.clientHeight }; }, sel);
 async function wheel(p, sel, dy) { const r = await p.locator(sel).boundingBox(); await p.mouse.move(r.x + r.width / 2, r.y + r.height / 2); await p.mouse.wheel(0, dy); await p.waitForTimeout(400); }
+const navGone = (p) => p.evaluate(() => { const b = document.querySelector("#atk-om .atk-omb"), n = b.querySelector(".mlnav"); b.scrollTop = n.offsetTop + n.offsetHeight + 40; const gone = n.offsetHeight > 0 && n.getBoundingClientRect().bottom <= b.getBoundingClientRect().top + 1; b.scrollTop = 200; return gone; });
 const zoom = (p) => p.evaluate(() => window.__asapMap.getZoom());
 
 /* the two laptop screens the notes came from */
@@ -45,6 +47,7 @@ await Promise.all([[1440, 778], [1374, 673]].map(async ([width, height]) => {
     if (name === "Data sets") ok(a.end > 300, `${size} Data sets is longer than the screen, so it has to scroll ` + JSON.stringify(a));
     await wheel(p, BODY, 200); const b = await at(p, BODY);
     ok(b.top >= Math.min(200, a.end) - 1, `${size} ${name}: the wheel scrolls the panel ` + JSON.stringify(b));
+    if (name === "Overlays") ok(await navGone(p), `${size} Overlays: the find bar scrolls away with the list`);
     await wheel(p, BODY, 20000); const c = await at(p, BODY);
     ok(c.top >= c.end - 1, `${size} ${name}: the wheel reaches the last row ` + JSON.stringify(c));
   }
@@ -66,5 +69,17 @@ await Promise.all([[1440, 778], [1374, 673]].map(async ([width, height]) => {
   if (process.env.SHOT) await p.screenshot({ path: `${process.env.SHOT}-${width}.png` });
   await ctx.close();
 }));
+{
+  const ctx = await browser.newContext({ serviceWorkers: "block", viewport: { width: 390, height: 797 }, isMobile: true, hasTouch: true });
+  await ctx.route(/^https?:\/\/(?!127\.0\.0\.1)/, (r) => r.abort());
+  await ctx.addInitScript(() => { try { localStorage.setItem("osap-home", "map"); } catch (e) {} });
+  const p = await ctx.newPage();
+  await p.goto(base + "#ph/timeline", { waitUntil: "domcontentloaded" });
+  await p.waitForFunction(() => window.OSAP_ATAK && window.OSAP_TODAY && document.querySelector("#ml-ds [data-dsopen]"), null, { timeout: 90000 });
+  await p.evaluate(() => { if (window.OSAP_TODAY.isOpen()) window.OSAP_TODAY.hide(); }); await p.waitForTimeout(1500);
+  await p.evaluate(() => document.querySelector('#atk-tools [data-atk="overlays"]').click()); await p.waitForTimeout(800);
+  ok(await navGone(p), "phone Overlays: the find bar scrolls away with the list");
+  await ctx.close();
+}
 await browser.close(); server.close();
 console.log(fails ? `${fails} failed` : "all passed"); process.exit(fails ? 1 : 0);
