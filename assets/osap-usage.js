@@ -4,7 +4,9 @@
    Netlify site only. Nothing is stored on the device, no id of any kind is sent, and no third-party analytics is used: the
    server keeps only the plan the account is on, and adds batches into daily totals by plan.
    Locked features are never named here; the server folds anything that names one into one "locked tools" bucket.
-   Other modules can count a use with window.OSAP_USE("use.ask"). */
+   Other modules can count a use with window.OSAP_USE("use.ask").
+   Stories opened, trails opened and presses on locked data sets (owner 2026-12-29) are three plain totals, "use.story",
+   "use.trail" and "use.lockset": which story, trail or data set it was never enters the count. */
 (function () {
   "use strict";
   var W = window, D = document, API = "api/osap-usage", EVERY = 120e3, MAX = 60;
@@ -27,10 +29,16 @@
         .then(function (r) { if (r.status === 404 || r.status === 405) off = true; }); /* no endpoint here: stop counting */
     }).catch(function () { /* a lost batch is only a few counts */ });
   }
-  W.OSAP_USE = function (key) { add(key, true); };
+  /* going from one view of a trail to another (Go deeper, Claim ledger, Follow the trail, the map player) is the same trail.
+     Read on the window, so it is known before any module's own click handler opens the next view */
+  var inTrail = false;
+  W.addEventListener("click", function (e) { inTrail = !!(e.target && e.target.closest && e.target.closest("#thv,#ldv,#flwv,#trm")); }, true);
+  W.OSAP_USE = function (key) { if (key === "use.trail" && inTrail) return; add(key, true); };
   /* toolbar tools, and the items of the drop-downs they open (assets/osap-atak.js): capture, so the drop-down still knows what it is for */
   D.addEventListener("click", function (e) {
     var el = e.target && e.target.closest ? e.target : null; if (!el) return;
+    /* a Top story that opens at its outlet; one with a report of its own counts when the report opens (index.html) */
+    if (el.closest("a.tdsth")) { add("use.story", true); return; }
     var b = el.closest("#atk-tools [data-atk]");
     if (b) { var k = b.getAttribute("data-atk"); if (k && k !== "fold") add("tool." + k, false); return; }
     var p = el.closest("#atk-pop [data-pk]"), pop = D.getElementById("atk-pop");
