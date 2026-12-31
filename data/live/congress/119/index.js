@@ -1,4 +1,4 @@
-window.OSAP_BILLS_IX={"asof":"2026-12-31 11:21Z","congress":119,"rows":[
+window.OSAP_BILLS_IX={"asof":"2026-12-31 13:29Z","congress":119,"rows":[
 ["hr1","H.R. 1","An act to provide for reconciliation pursuant to title II of H. Con. Res. 14.","One Big Beautiful Bill Act","law","2025-07-04","Became Public Law No: 119-21."],
 ["hr2","H.R. 2","Reserved for the Speaker.","","intro","2025-01-03",""],
 ["hr3","H.R. 3","Reserved for the Speaker.","","intro","2025-01-03",""],
@@ -13375,7 +13375,7 @@ window.OSAP_BILLS_IX={"asof":"2026-12-31 11:21Z","congress":119,"rows":[
 ["s1756","S. 1756","Conscience Protection Act of 2025","","intro","2025-05-14","Committee on Health, Education, Labor, and Pensions. Hearings held."],
 ["s1757","S. 1757","Efficient Nuclear Licensing Hearings Act","","intro","2025-05-14","Read twice and referred to the Committee on Environment and Public Works."],
 ["s1758","S. 1758","RTCP Revitalization Act","","intro","2025-05-14","Read twice and referred to the Committee on Agriculture, Nutrition, and Forestry."],
-["s1759","S. 1759","Supersonic Aviation Modernization Act","","president","2026-12-18","Presented to President."],
+["s1759","S. 1759","Supersonic Aviation Modernization Act","","law","2026-12-30","Signed by President."],
 ["s1760","S. 1760","Restoring WIFIA Eligibility Act of 2025","","intro","2025-05-14","Read twice and referred to the Committee on the Budget."],
 ["s1761","S. 1761","Ending Unemployment Payments to Jobless Millionaires Act of 2025","","intro","2025-05-14","Read twice and referred to the Committee on Finance."],
 ["s1762","S. 1762","NEDD Act of 2025","","intro","2025-05-14","Read twice and referred to the Committee on Homeland Security and Governmental Affairs."],
@@ -16011,7 +16011,7 @@ window.OSAP_BILLS_IX={"asof":"2026-12-31 11:21Z","congress":119,"rows":[
 ["s4392","S. 4392","Energy Security Pacts Act","","reported","2026-07-27","Placed on Senate Legislative Calendar under General Orders. Calendar No. 508."],
 ["s4393","S. 4393","Build America, Buy America Compliance Act","","intro","2026-04-27","Read twice and referred to the Committee on Homeland Security and Governmental Affairs."],
 ["s4394","S. 4394","Promoting Police Leadership Act","","law","2026-12-30","Signed by President."],
-["s4395","S. 4395","Terrorism Risk Insurance Program Reauthorization Act of 2026","","president","2026-12-18","Presented to President."],
+["s4395","S. 4395","Terrorism Risk Insurance Program Reauthorization Act of 2026","","law","2026-12-30","Signed by President."],
 ["s4396","S. 4396","Social Security Caregiver Credit Act of 2026","","intro","2026-04-27","Read twice and referred to the Committee on Finance."],
 ["s4397","S. 4397","Sound Science Act of 2026","","intro","2026-04-27","Read twice and referred to the Committee on Environment and Public Works."],
 ["s4398","S. 4398","CDL Act","","intro","2026-04-27","Read twice and referred to the Committee on Homeland Security and Governmental Affairs."],
