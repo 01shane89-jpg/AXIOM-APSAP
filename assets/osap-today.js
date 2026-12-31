@@ -746,6 +746,15 @@
     return h;
   }
 
+  /* ---------- our newsletter on Substack (owner 2026-12-31: "put more effort into making our substack visible") ----------
+     A plain link the person taps: nothing is loaded from Substack. utm_source=osap only says the visit came from OSAP. Last in the
+     rail, so on a phone it never comes before the warnings. The same link is in Settings (assets/osap-tidy.js). */
+  function newsletterHtml() {
+    return '<section class="tdcard tdnl"><div class="tdh"><h2>Claim Trail, our newsletter</h2><span class="tdcount">Free</span></div>' +
+      '<p class="tdnlp">We follow claims in the news back to their original sources, with links so you can check them yourself.</p>' +
+      '<div class="tdlinks"><a class="tdlink tdnla" href="https://claimtrail.substack.com/?utm_source=osap" target="_blank" rel="noopener noreferrer">Read it on Substack<span class="tdvh"> (opens in a new tab)</span></a></div></section>';
+  }
+
   /* ---------- key dates: holidays, elections, religious dates and anniversaries (assets/osap-keydates.js) ---------- */
   function keyDatesHtml() {
     var K = window.OSAP_KEYDATES;
@@ -853,7 +862,7 @@
        truth and its "change" below still opens the pick */
     if (window.OSAP_CPICK && window.OSAP_CPICK.today) window.OSAP_CPICK.today();
     /* front page: the stories in the wide column, warnings and the country's quick facts in the rail beside them */
-    var body = '<div class="tdcols"><div class="tdcol tdc3">' + (MY() ? MY().cardHtml(CC) : "") + storiesHtml() + newHtml() + "</div><div class=\"tdcol tdc2\">" + alertsHtml() + weatherHtml() + keyDatesHtml() + (window.OSAP_ECON ? window.OSAP_ECON.cardHtml(CC) : "") + (window.OSAP_RISK ? window.OSAP_RISK.cardHtml(CC) : "") + "</div></div>";
+    var body = '<div class="tdcols"><div class="tdcol tdc3">' + (MY() ? MY().cardHtml(CC) : "") + storiesHtml() + newHtml() + "</div><div class=\"tdcol tdc2\">" + alertsHtml() + weatherHtml() + keyDatesHtml() + (window.OSAP_ECON ? window.OSAP_ECON.cardHtml(CC) : "") + (window.OSAP_RISK ? window.OSAP_RISK.cardHtml(CC) : "") + newsletterHtml() + "</div></div>";
     /* a re-draw while the sort menu has focus gives the focus back to the new menu (keyboard and screen-reader users stay put) */
     var bodyEl = box.querySelector("#td-body"); if (bodyEl.getAttribute("data-h") !== body) {
       var sf = document.activeElement && document.activeElement.hasAttribute && document.activeElement.hasAttribute("data-tdsort");
@@ -1003,6 +1012,7 @@
     ".tdwxnote{margin:8px 0 0;font-weight:600;font-size:13px}" +
     ".tdh .tdrefresh{min-height:32px;padding:3px 10px;font-size:12px}@media (pointer:coarse){.tdh .tdrefresh{min-height:40px;font-size:14px}}" +
     ".tdlinks{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}.tdlink{min-height:36px;padding:4px 10px;font-size:13px}" +
+    ".tdnlp{margin:0}a.tdnla{display:inline-flex;align-items:center;box-sizing:border-box;text-decoration:none}@media (pointer:coarse){a.tdnla{min-height:40px}}" +
     ".tdadv{display:flex;gap:10px;align-items:center;text-decoration:none;color:inherit;border-radius:8px;padding:8px 10px;margin-bottom:8px;border:1px solid var(--line)}" +
     ".tdlvl{font-weight:700;border-radius:6px;padding:4px 8px;white-space:nowrap;color:#fff;background:#4a6b8a}" +
     ".tdl2 .tdlvl{background:#b8860b}.tdl3 .tdlvl{background:#d2691e}.tdl4 .tdlvl{background:#b22222}" +
