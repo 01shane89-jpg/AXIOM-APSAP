@@ -33,9 +33,12 @@ const base = `http://127.0.0.1:${server.address().port}/`, browser = await PW[pr
 async function start(opts) {
   const ctx = await browser.newContext({ serviceWorkers: "block", ...opts }); await ctx.route(/^https?:\/\/(?!127\.0\.0\.1)/, (r) => r.abort());
   await ctx.addInitScript(() => { try { localStorage.setItem("osap-home", "map"); } catch (e) {} window.__alert = 0; window.alert = () => { window.__alert++; }; });
-  const p = await ctx.newPage(), errors = []; p.on("pageerror", (e) => errors.push(e.message)); await p.goto(base + "#cn/timeline", { waitUntil: "domcontentloaded" });
+  const p = await ctx.newPage(), errors = []; p.on("pageerror", (e) => errors.push(e.message)); const l = { n: 0, at: Date.now() }, move = (d) => (r) => { if (/\/data\//.test(r.url())) { l.n += d; l.at = Date.now(); } }; load.set(p, l); p.on("request", move(1)); p.on("requestfinished", move(-1)); p.on("requestfailed", move(-1)); await p.goto(base + "#cn/timeline", { waitUntil: "domcontentloaded" });
   await p.waitForFunction(() => window.OSAP_FOLLOW && window.OSAP_FIND && window.TSAP && window.OSAP_TLREPORT, null, { timeout: 60000 }); return { ctx, p, errors };
 }
+/* the report fills in as its data files arrive (key dates, risk, arms records), so a copy of it is only good once none is on its way and it has stopped changing */
+const load = new WeakMap(), settled = async (p) => { let html = "", since = Date.now(); const l = load.get(p);
+  for (const end = Date.now() + 45000; Date.now() < end && (l.n || Date.now() - Math.max(since, l.at) < 1500);) { await p.waitForTimeout(150); const h = await p.evaluate(() => document.getElementById("report").innerHTML); if (h !== html) { html = h; since = Date.now(); } } };
 const text = (p, s) => p.evaluate((q) => (document.querySelector(q) || {}).textContent || "", s);
 const until = (p, re, s) => p.waitForFunction(([q, r]) => new RegExp(r).test((document.querySelector(q) || {}).textContent || ""), [s, re], { timeout: 15000 }).then(() => true, () => false);
 const shot = async (p, n) => { if (OUT) await p.screenshot({ path: join(OUT, "dv-" + n + ".png") }); };
@@ -100,7 +103,7 @@ async function viewer(k, opts) {
 }
 async function reports(k, opts) {
   const { ctx, p, errors } = await start(opts), t = k ? "phone: " : "", rect = () => p.evaluate(() => { const h = CSS.highlights.get("osapf-now"), r = h && [...h][0]; if (!r) return null; const b = r.getBoundingClientRect(), f = document.querySelector(".ofind").getBoundingClientRect(); return { t: r.toString(), top: b.top, below: b.top >= f.bottom - 1, in: b.bottom <= innerHeight }; });
-  await p.evaluate(() => document.querySelector("#report-btn").click()); await p.waitForSelector("#brief [data-findin]"); const was = await p.evaluate(() => document.getElementById("report").innerHTML);
+  await p.evaluate(() => document.querySelector("#report-btn").click()); await p.waitForSelector("#brief [data-findin]"); await settled(p); const was = await p.evaluate(() => document.getElementById("report").innerHTML);
   await p.waitForTimeout(500); if (await p.evaluate(() => { const f = document.querySelector("#brief .ofindf"); document.getElementById("brief").scrollTo(0, 3000); window.scrollTo(0, 3000); return !!f; })) { ok(await p.waitForSelector("#brief .ofindf.on", { timeout: 5000 }).then(() => true, () => false), t + "down a long report the Find button stays in reach"); await shot(p, k + "7-report"); await p.click("#brief .ofindf"); } else await p.click("#brief [data-findin]");
   await p.fill("#brief .ofind input", "military"); ok(await until(p, "of", "#brief .ofn"), t + "Find in report counts: " + await text(p, "#brief .ofn")); await p.waitForTimeout(200); let r = await rect(); ok(r && /^military$/i.test(r.t) && r.below && r.in, t + "the match is on screen, clear of the bar " + JSON.stringify(r));
   const own = await p.evaluate(() => { const s = document.createElement("style"); s.textContent = "#brief .noprint,#brief [data-pdf-hide]{display:none!important}"; document.head.appendChild(s); const d = [...document.querySelectorAll("#brief details:not([open])")]; d.forEach((e) => { e.open = true; }); const x = document.getElementById("brief").innerText; d.forEach((e) => { e.open = false; }); s.remove(); return (x.match(/(?<![\p{L}\p{N}])military/giu) || []).length; }), said = +(/of ([\d,]+)/.exec(await text(p, "#brief .ofn")) || [])[1].replace(/,/g, ""); ok(said > 0 && said === own, t + "the count is what the report shows: " + said + " of " + own);
