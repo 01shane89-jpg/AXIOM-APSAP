@@ -1,7 +1,7 @@
 // The paywall's gate (tools/tiers.mjs): every data and source file the site asks for passes here.
 // Every file needs a signed-in account (owner 2026-10-18: a login is required to use the app); signed out gets 401.
 // A free file goes on to the plain proxy in netlify.toml (GitHub Pages holds the data, refreshed by the Actions jobs every few
-// minutes, so a data refresh never needs a Netlify deploy). A Mid or Full file is fetched here only for a signed-in user
+// minutes, so a data refresh never needs a Netlify deploy). A Full file is fetched here only for a signed-in user
 // whose Identity roles allow it (the Stripe webhook sets them), and opened when it is sealed for the server's tier key.
 // Anyone else gets 402 with a body that runs nothing when loaded as a script.
 import { tierOfPath, tierOfRoles, allows, TIER_SEALED, paidBranchOf } from "../../tools/tiers.mjs";
@@ -138,7 +138,8 @@ export default async (req, context) => {
     if (plain) return new Response(plain, { headers: { "content-type": TYPES[ext.toLowerCase()] || "application/octet-stream", "cache-control": "private, no-store", "x-osap-owner-twin": "1", "x-osap-tier": who.tier } });
     // a copy that cannot be read: the public file, as for everyone else
   }
-  if (need === "free" && !ownerOnly) return; // the proxy in netlify.toml
+  // the proxy in netlify.toml; a free file kept on a sealed branch (the story trails) is not on main, so it is read and opened below
+  if (need === "free" && !ownerOnly && !paidBranchOf(rel)) return;
   if (!ownerOnly && !allows(who.tier, need)) {
     return new Response("/* osap-locked: this needs the " + need + " plan */\n", {
       status: 402,

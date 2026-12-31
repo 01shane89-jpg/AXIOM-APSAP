@@ -10,7 +10,7 @@
 //            features (tools/locked.mjs, netlify/edge-functions/osap-locked.js). Support may, for one account at a time:
 //              look it up by its exact email (no browsing, no list of accounts)
 //              confirm its email by hand, or send it a password reset email
-//              comp it Mid or Full for 1 to 30 days, and end a comp that support gave
+//              comp it Full for 1 to 30 days, and end a comp that support gave
 //            and reads only its own audit records. Support never acts on the owner's account or on another staff account.
 // Everyone else is refused with 403. A request without a valid sign-in gets 401.
 //
@@ -37,7 +37,7 @@ export const REASON_MIN = 4, REASON_MAX = 300;
 export const LOOKUPS_PER_DAY = 300; // per support account; the owner is not capped
 export const LOG_MAX = 200;
 const DAY = 864e5;
-const COMP_TIERS = new Set(["mid", "full"]);
+const COMP_TIERS = new Set(["full"]);
 
 export class SupportError extends Error {
   constructor(status, message) { super(message); this.status = status; }
@@ -142,7 +142,7 @@ export function authorize(role, actorUid, cmd, target, args = {}, ownersCsv = ""
 
 /** The comp a command writes. days: whole days from now, or null for no end (owner only, checked by authorize). */
 export function makeComp(tier, days, actor, now = Date.now()) {
-  if (!COMP_TIERS.has(tier)) throw bad("Comp Mid or Full.");
+  if (!COMP_TIERS.has(tier)) throw bad("Comp Full.");
   let until = null;
   if (days != null) {
     const d = Number(days);

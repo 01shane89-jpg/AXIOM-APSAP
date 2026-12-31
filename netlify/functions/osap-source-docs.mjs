@@ -61,7 +61,7 @@ export default async (req) => {
   if (!p.has("q") && !p.has("open") && !p.has("company")) return json({ rules: RULES, need, collections: Object.entries(COLLECTIONS).map(([id, c]) => ({ id, name: c.name, covers: c.covers })) });
   const me = await deps.who(req);
   if (!me) return json({ error: "Sign in to search source documents.", need }, 401);
-  if (!allows(planOf(me, env("OSAP_OWNERS"), tierOfRoles, earlyAccess(env)), need)) return json({ error: "Following a claim to its source needs the Mid plan.", need }, 402);
+  if (!allows(planOf(me, env("OSAP_OWNERS"), tierOfRoles, earlyAccess(env)), need)) return json({ error: "Following a claim to its source needs the Full plan.", need }, 402);
   const words = (p.has("open") || p.has("company") ? countWords : parseWords)(p.get("q"));
   if (!words) return json({ error: "Give at least one word of 2 or more letters." }, 400);
   if (tooMany(String(me.id || me.email || ""))) return json({ error: "That is a lot of searches in one minute. Wait a moment and try again." }, 429);
