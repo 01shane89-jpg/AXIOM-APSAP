@@ -28,7 +28,8 @@ export const TOOLS = ["today", "search", "datasets", "weather", "overlays", "bas
   "plans", "medplan", "evac", "comms", "point", "watch", "mine", "layout", "full"];
 export const PLAN_ITEMS = ["medplan", "hosp", "sea", "dive", "evac", "flight", "lz", "dzso", "survey", "comms", "terrain", "wxbrief", "draw"];
 export const VIEW_ITEMS = ["lines", "cross", "3d", "compass", "map", "split", "list", "full"];
-export const USES = ["ask", "basemap"];
+// "story", "trail" and "lockset" (owner 2026-12-29) are single totals: which story, trail or locked data set is never sent
+export const USES = ["ask", "basemap", "story", "trail", "lockset"];
 const FIXED = { tool: TOOLS, plans: PLAN_ITEMS, view: VIEW_ITEMS, use: USES };
 const OPEN_GROUPS = ["set", "area"];
 const ID = /^[a-z0-9][a-z0-9_-]{0,31}$/;
@@ -139,6 +140,7 @@ export const NAMES = {
   "view.lines": "View: MGRS grid", "view.cross": "View: crosshair", "view.3d": "View: 3D terrain", "view.compass": "View: compass",
   "view.map": "Layout: map only", "view.split": "Layout: map and list", "view.list": "Layout: list", "view.full": "View: full screen",
   "use.ask": "Ask about this country (question sent)", "use.basemap": "Base map changed",
+  "use.story": "Stories opened", "use.trail": "Trails opened", "use.lockset": "Locked data sets pressed",
   "area.sum": "Area: summarize", "area.lasso": "Area: lasso", "area.poly": "Area: polygon", "area.circle": "Area: circle",
   "area.rect": "Area: square", "area.save": "Area: save shape", "area.edit": "Area: edit shape", "area.clear": "Area: delete shape",
   [LOCKED_KEY]: "Locked tools (all, one bucket)", "other.more": "Other (over the day's key limit)",

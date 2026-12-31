@@ -21,3 +21,15 @@ export function render(f, pick, w, h, cx, cy, mpp, rot = 0, noise = 0) {
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const u = (x - (w - 1) / 2) * mpp, v = (y - (h - 1) / 2) * mpp; s = (s * 1664525 + 1013904223) >>> 0; d[y * w + x] = f(cx + u * c - v * t, cy + u * t + v * c)[pick] + (s / 4294967296 - 0.5) * noise; }
   return { d, w, h };
 }
+/** The scene through a camera `H` metres above (ex, ey), looking `tilt` degrees below level toward `az` (0 = north), leaning `roll`, `f` = focal length in pixels. Sky is pale. */
+export function renderSlant(f, w, h, cam, noise = 0) {
+  const R = Math.PI / 180, d = new Float32Array(w * h), st = Math.sin(cam.tilt * R), ct = Math.cos(cam.tilt * R), ca = Math.cos(cam.az * R), sa = Math.sin(cam.az * R), cr = Math.cos((cam.roll || 0) * R), sr = Math.sin((cam.roll || 0) * R); let s = 7;
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    let v = 0; for (const [i, j] of [[-0.25, -0.25], [0.25, 0.25]]) {
+      const a = (x + i - (w - 1) / 2) / cam.f, b = (y + j - (h - 1) / 2) / cam.f, r = a * cr + b * sr, q = -a * sr + b * cr, dn = st + q * ct; if (dn < 0.02) { v += 105; continue; }
+      const X = r / dn * cam.H, F = (ct - q * st) / dn * cam.H; v += f(cam.ex + X * ca + F * sa, cam.ey + X * sa - F * ca)[1] / 2;
+    }
+    s = (s * 1664525 + 1013904223) >>> 0; d[y * w + x] = v + (s / 4294967296 - 0.5) * noise;
+  }
+  return { d, w, h };
+}

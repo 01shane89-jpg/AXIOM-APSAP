@@ -138,6 +138,7 @@
   function open(cc, id) {
     var Q = W.OSAP_THREADSQ, t = Q && Q.find(cc, id), f = Q && Q.get(cc);
     if (!t) return Promise.resolve(false);
+    if (W.OSAP_USE) W.OSAP_USE("use.trail");
     if (Q.isOpen && Q.isOpen()) Q.close();
     /* Go deeper is usually opened from Today: go to the map the way Today's own "Go to map" does */
     if (W.OSAP_TODAY && W.OSAP_TODAY.isOpen()) { var om = D.querySelector("#today .tdmap"); if (om) om.click(); else W.OSAP_TODAY.hide(); }

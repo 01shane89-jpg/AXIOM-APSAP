@@ -466,6 +466,7 @@
   }
   function onKey(e) { if (e.key === "Escape" && box) { e.preventDefault(); e.stopPropagation(); close(); } }
   function open(cc, id) {
+    if (W.OSAP_USE) W.OSAP_USE("use.trail");
     if (!D.getElementById("ldv-css")) { var st = D.createElement("style"); st.id = "ldv-css"; st.textContent = CSS; D.head.appendChild(st); }
     if (W.OSAP_THREADSQ && W.OSAP_THREADSQ.isOpen()) W.OSAP_THREADSQ.close();
     back = D.activeElement;

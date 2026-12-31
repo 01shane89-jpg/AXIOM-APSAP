@@ -113,6 +113,7 @@ tests/photocheck_smoke.mjs
 tests/phototext_smoke.mjs
 tests/skyline_smoke.mjs
 # Find the place in a photo: drop, search, verdict, no upload, war zone stop, not there for others (owner 2026-12-28)
+tests/photoplace_slant_smoke.mjs
 tests/photoplace_smoke.mjs
 tests/3d_smoke.mjs
 # the map compass behind the north arrow and the shared phone-compass reader (assets/osap-compass.js, assets/osap-heading.js)
@@ -176,6 +177,8 @@ tests/ledger_smoke.mjs
 tests/gap_smoke.mjs
 # Follow it to the source: search, read a passage and record it, from a claim ledger and Go deeper (assets/osap-source-docs.js)
 tests/source_docs_smoke.mjs
+# the document viewer and Find in report: words marked on the real page, own files never sent (assets/osap-docview.js, assets/osap-find.js)
+tests/docview_smoke.mjs
 # Follow the trail on every report, and every source document in one place (assets/osap-followtrail.js)
 tests/followtrail_smoke.mjs
 # Same story in other languages: AI proposals beside a claim ledger, never counted in it (assets/osap-ledger.js, data/live/ledger-x)
@@ -413,6 +416,8 @@ tests/watch_links_smoke.mjs
 # change alerts by area: watch round a city or a typed grid, Draw a box from the Watch dialog, Alert me here, on to Push to phone
 tests/area_alert_smoke.mjs
 tests/today_width_smoke.mjs
+# our newsletter on Substack: the card on Today and the line in Settings (owner 2026-12-31)
+tests/newsletter_link_smoke.mjs
 # the desktop map header fits one row on 1280-1440 px laptops; map colors move to Settings below 1600 px
 tests/header_row_smoke.mjs
 # type to find a country in the header's country picker (assets/osap-cpick.js; owner 2026-12-09)
@@ -567,5 +572,7 @@ tests/map_report_open_smoke.mjs
 tests/source_count_smoke.mjs
 # the cyber attack trail: one attack followed document by document, and what it shares with others (owner 2026-12-29)
 tests/cyber_smoke.mjs
+# the betting-market watch: marked bets beside the reports held before and after them (owner 2026-12-31)
+tests/bets_smoke.mjs
 # the toolbar's panels (Data sets, Weather, Overlays) scroll with a real mouse wheel, along onboarding Day 2 (QA note, 31 Dec 2026)
 tests/toolbar_panel_scroll_smoke.mjs

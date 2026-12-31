@@ -1,0 +1,66 @@
+name: Refresh betting-market watch
+
+# Every 2 hours (tools/refresh_bets.mjs): the public trades on Polymarket's world-events markets, read to mark large bets from new
+# accounts, bursts of new accounts and very large bets, each beside the reports OSAP held (docs/BETTING_WATCH.md). No key, no
+# account, no wallet: it only reads. The job stops red, and commits nothing, when its planted bets are not found or the markets or
+# trades could not be read. The marks are a paid data set: opened with the tier key to keep 90 days, sealed again before the commit.
+# A run on another branch parks its output on claude/bets-preview-data. "days" reads further back once, e.g. 30 for the first run.
+on:
+  schedule:
+    - cron: "24 1-23/2 * * *"
+  push:
+    branches: [claude/bets*]
+    paths: [tools/refresh_bets.mjs, tools/bets_lib.mjs, tools/bets_planted.mjs, .github/workflows/refresh-bets.yml]
+  workflow_dispatch:
+    inputs:
+      days:
+        description: How many days of trades to read (2 to 30)
+        default: "7"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: refresh-bets-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  bets:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          ref: ${{ github.ref }}
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+      - name: Read the public trades and mark the unusual bets
+        env:
+          OSAP_TIER_KEY: ${{ secrets.OSAP_TIER_KEY }}
+          BETS_DAYS: ${{ inputs.days || '7' }}
+        run: node tools/refresh_bets.mjs
+      - name: Park test output on a preview-data branch
+        if: ${{ github.ref != 'refs/heads/main' }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          node tools/seal_hidden.mjs  # hidden areas (tools/hidden-areas.json) are sealed before anything is committed
+          node tools/seal_tier.mjs    # paid-plan files (TIER_SEALED in tools/tiers.mjs)
+          git checkout -q --orphan bets-preview-data
+          git rm -rqf --cached .
+          git add -f data/live/bets.js data/live/bets
+          git commit -qm "Test output (betting-market watch) $(date -u +'%Y-%m-%d %H:%MZ')"
+          git push -qf origin HEAD:refs/heads/claude/bets-preview-data
+      - name: Commit the marks
+        if: ${{ github.ref == 'refs/heads/main' }}
+        run: |
+          node tools/seal_hidden.mjs  # hidden areas (tools/hidden-areas.json) are sealed before anything is committed
+          node tools/seal_tier.mjs    # paid-plan files (TIER_SEALED in tools/tiers.mjs)
+          git config user.name "asap-flood-refresh[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/live/bets.js data/live/bets
+          if git diff --cached --quiet; then echo "no change"; exit 0; fi
+          git commit -m "Refresh betting-market watch $(date -u +'%Y-%m-%d %H:%MZ')"
+          for i in 1 2 3 4; do git pull -q --rebase origin main && git push -q origin HEAD:main && exit 0; sleep $((i * 10)); done
+          exit 1
