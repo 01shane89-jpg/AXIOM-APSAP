@@ -37,12 +37,13 @@ import { plan as claimPlan, RULES as CLAIM_RULES } from "./claim_lib.mjs";
 import { build as buildIncidents } from "./incident_lib.mjs";
 import { plan as decisionPlan, TITLE as DECISION_TITLE } from "./decision_lib.mjs";
 import { publicSource, feedId } from "./feed_ids.mjs";
+import { robotsText } from "./news_fetch.mjs";
 
 // Kept from refresh_news.mjs: a search engine's result list is read only where its robots.txt allows the path for every agent.
 const robotsCache = {};
 async function robotsAllow(url) {
   const u = new URL(url);
-  if (!(u.origin in robotsCache)) robotsCache[u.origin] = get(u.origin + "/robots.txt", "text/plain").catch((e) => (/HTTP 4/.test(e.message) ? "" : null));
+  if (!(u.origin in robotsCache)) robotsCache[u.origin] = robotsText(u.origin, (r) => get(r, "text/plain"));
   const txt = await robotsCache[u.origin];
   if (txt === null) return false;
   let on = false, best = { len: -1, allow: true };

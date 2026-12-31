@@ -24,6 +24,7 @@ import { stripOutletText, postOnly } from "./outlet_text.mjs";
 import { dropSuspectMt } from "./mt_guard.mjs";
 import { protectTerms, GLOSSARY_V } from "./mt_glossary.mjs";
 import { clientFor, isUs } from "./client_name.mjs";
+import { robotsText } from "./news_fetch.mjs";
 
 const PROBE = process.env.PROBE === "1", ONLY = (process.env.CONFLICTS || "").split(",").filter(Boolean);
 const TIMEOUT = 25000, KEEP_DAYS = 180, CAP = 900, UCDP_DAYS = 400, OUT = "data/live/conflicts";
@@ -76,7 +77,7 @@ async function getIfChanged(url, accept) {
 const robotsCache = {};
 async function robotsAllow(url) {
   const u = new URL(url);
-  if (!(u.origin in robotsCache)) robotsCache[u.origin] = get(u.origin + "/robots.txt", "text/plain").catch((e) => (/HTTP 4/.test(e.message) ? "" : null));
+  if (!(u.origin in robotsCache)) robotsCache[u.origin] = robotsText(u.origin, (r) => get(r, "text/plain"));
   const txt = await robotsCache[u.origin];
   if (txt === null) return false;
   let on = false, grp = false, best = { len: -1, allow: true };
