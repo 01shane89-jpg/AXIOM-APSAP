@@ -27,7 +27,7 @@ async function open(opts) {
   await ctx.route(/^https?:\/\/(?!127\.0\.0\.1)/, (r) => r.abort());
   await ctx.addInitScript(() => { try { localStorage.setItem("osap-home", "map"); } catch (e) {} });
   const p = await ctx.newPage(), errors = []; p.on("pageerror", (e) => errors.push(e.message));
-  await p.goto(base, { waitUntil: "domcontentloaded" });
+  await p.goto(base + "#kp/timeline", { waitUntil: "domcontentloaded" });
   await p.waitForFunction(() => window.OSAP_ATAK && window.OSAP_RADARHUB && document.getElementById("ml-rfi") && document.querySelector("#ml-elint-rows #ml-rfi"), null, { timeout: 90000 });
   await p.waitForTimeout(1500);
   await p.evaluate(() => { if (window.OSAP_TODAY && window.OSAP_TODAY.isOpen()) document.querySelector(".tdmap").click(); }); await p.waitForTimeout(400);
