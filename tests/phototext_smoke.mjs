@@ -76,7 +76,7 @@ ok(r.lines.length > 0 && ARABIC.every((w) => r.lines.join(" ").includes(w)), "Ar
 ok(/Numbers in these letters are often misread/.test(r.all), "and warns that numbers in Arabic lines are often wrong");
 
 await pick("blank.png", await sign([])); r = await read();
-ok(!r.lines.length && /No readable text found/.test(r.all), "a picture without text says so");
+ok(!r.lines.length && /no readable text in these letters/i.test(r.all) && /often missed/.test(r.all), "a picture without text says so");
 
 // a missing file: a plain message, and the next press works
 broken = true; await p.selectOption("#phc [data-phc-script]", "latin"); await pick("sign-la.png", await sign(["EXIT 7"])); r = await read();

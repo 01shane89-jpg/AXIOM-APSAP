@@ -618,7 +618,7 @@
           if (m.err) { textFail(m.err); return; }
           var r = textLines(m.lines);
           r.lines.forEach(function (l) { l.pic = cutOut(c, l.box); });
-          S.txt = { lines: r.lines, dropped: r.dropped, script: id }; paintText();
+          S.txt = { lines: r.lines, dropped: r.dropped, script: id, at: Date.now() }; paintText();
         };
         me.w.postMessage({ script: id, bitmap: bmp }, [bmp]);
       });
@@ -642,7 +642,7 @@
     if (t && t.err) h += '<p class="phc-warn" role="alert">' + esc(t.err) + "</p>";
     if (t && t.lines) {
       var n = t.lines.length, un = t.lines.filter(function (l) { return l.unsure; }).length;
-      if (!n) h += '<p class="phc-note" role="status">No readable text found in these letters. Small, blurred or tilted signs are often missed: try a crop or a screenshot of the sign, or pick other letters.</p>';
+      if (!n) h += '<div role="status">' + (W.OSAP_EMPTY ? W.OSAP_EMPTY.why({ what: "readable text in these letters", topic: "Text in the photo", maxMin: 1e9, src: [{ name: "this photo", asof: t.at }], note: "Small, blurred or tilted signs are often missed: try a crop or a screenshot of the sign, or pick other letters." }) : "") + "</div>";
       else {
         h += '<ol class="phc-txl">' + t.lines.map(function (l, i) {
           return "<li>" + (l.pic ? '<img alt="" src="' + l.pic + '">' : "") + '<div><bdi class="phc-txw" dir="auto">' + esc(l.text) + "</bdi>" + (l.unsure ? ' <span class="phc-unsure">unsure</span>' : "") + '</div><button type="button" class="phc-b sm" data-phc="tx-copy" data-phc-i="' + i + '" aria-label="Copy line ' + (i + 1) + '">Copy</button></li>';
