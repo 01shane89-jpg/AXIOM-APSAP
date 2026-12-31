@@ -1332,7 +1332,7 @@
     {"cc":"uy","outlet":"Brecha","url":"https://brecha.com.uy/feed/","lang":"es"},
     {"cc":"uy","outlet":"MercoPress Uruguay","url":"https://en.mercopress.com/rss/uruguay","lang":"en"},
     {"cc":"vc","outlet":"One News SVG","url":"https://onenewsstvincent.com/feed/","lang":"en"},
-    {"cc":"xk","outlet":"Kallxo","url":"https://kallxo.com/feed/","lang":"sq"},
+    {"cc":"xk","outlet":"Ekonomia Online","url":"https://ekonomiaonline.com/feed/","lang":"sq"},
     {"cc":"xk","outlet":"Telegrafi","url":"https://telegrafi.com/feed/","lang":"sq"},
     {"cc":"tt","outlet":"TTT (Trinidad and Tobago Television)","url":"https://www.ttt.live/feed/","lang":"en","state":true},
     {"cc":"cg","outlet":"Agence Congolaise d'Information (ACI)","url":"https://aci.cg/feed/","lang":"fr","state":true},
@@ -1431,7 +1431,7 @@
     {"cc":"ag","outlet":"WIC News (regional)","url":"https://wicnews.com/feed/","lang":"en","covers":["ag","bs","bb","bz","dm","do","gd","gy","ht","jm","kn","lc","vc","sr","tt","cu"]},
     {"cc":"ag","outlet":"St Kitts Nevis Observer regional","url":"https://www.thestkittsnevisobserver.com/category/regional/feed/","lang":"en","covers":["ag","bs","bb","bz","dm","do","gd","gy","ht","jm","kn","lc","vc","sr","tt","cu"]},
     {"cc":"al","outlet":"Euronews (regional)","url":"https://www.euronews.com/rss","lang":"en","covers":["al","ad","at","by","be","ba","bg","hr","cy","cz","dk","ee","fi","fr","de","gr","hu","is","ie","it","xk","lv","li","lt","lu","mt","md","mc","me","nl","mk","no","pl","pt","ro","sm","rs","sk","si","es","se","ch","ua","gb"]},
-    {"cc":"al","outlet":"Politico Europe (regional)","url":"https://www.politico.eu/feed/","lang":"en","covers":["al","ad","at","by","be","ba","bg","hr","cy","cz","dk","ee","fi","fr","de","gr","hu","is","ie","it","xk","lv","li","lt","lu","mt","md","mc","me","nl","mk","no","pl","pt","ro","sm","rs","sk","si","es","se","ch","ua","gb"]},
+    {"cc":"al","outlet":"EUobserver (regional)","url":"https://euobserver.com/feed/","lang":"en","covers":["al","ad","at","by","be","ba","bg","hr","cy","cz","dk","ee","fi","fr","de","gr","hu","is","ie","it","xk","lv","li","lt","lu","mt","md","mc","me","nl","mk","no","pl","pt","ro","sm","rs","sk","si","es","se","ch","ua","gb"]},
     {"cc":"al","outlet":"Euractiv (regional)","url":"https://www.euractiv.com/feed/","lang":"en","max":100,"covers":["al","ad","at","by","be","ba","bg","hr","cy","cz","dk","ee","fi","fr","de","gr","hu","is","ie","it","xk","lv","li","lt","lu","mt","md","mc","me","nl","mk","no","pl","pt","ro","sm","rs","sk","si","es","se","ch","ua","gb"]},
     {"cc":"al","outlet":"bne IntelliNews (regional)","url":"https://www.intellinews.com/feed/","lang":"en","covers":["al","am","az","by","ba","bg","hr","cz","ee","ge","hu","kz","xk","kg","lv","lt","md","me","mk","pl","ro","ru","rs","sk","si","tj","tm","tr","ua","uz"]},
     {"cc":"al","outlet":"Emerging Europe (regional)","url":"https://emerging-europe.com/feed/","lang":"en","covers":["al","am","az","by","ba","bg","hr","cz","ee","ge","hu","kz","xk","kg","lv","lt","md","me","mk","pl","ro","ru","rs","sk","si","tj","tm","tr","ua","uz"]},
@@ -1843,7 +1843,7 @@
     {"cc":"ao","outlet":"Ver Angola","url":"https://www.verangola.net/","lang":"pt","html":true,"match":"/va/pt/\\d{6}/[A-Za-z]+/\\d+/"},
     {"cc":"ao","outlet":"Rádio Nacional de Angola","url":"https://rna.ao/","lang":"pt","tier":"official","state":true,"html":true,"match":"pages/new\\.php\\?uid=\\d+"},
     {"cc":"eh","outlet":"Sahara Press Service (Polisario)","url":"https://www.spsrasd.info/en","lang":"en","state":true,"html":true,"match":"^/en/20\\d\\d/\\d\\d/\\d\\d/\\d+\\.html$"},
-    {"cc":"li","outlet":"Liechtensteiner Vaterland","url":"https://www.vaterland.li/","lang":"de","html":true,"match":"^/liechtenstein/(?:politik|wirtschaft|gesellschaft)/[a-z0-9-]+-art-\\d+$"},
+    {"cc":"li","outlet":"Landesspiegel","url":"https://landesspiegel.li/feed/","lang":"de"},
     {"cc":"la","outlet":"Vientiane Times","url":"https://www.vientianetimes.org.la/","lang":"en","state":true,"html":true,"match":"freefreenews/freecontent_[A-Za-z0-9_]+\\.php"},
     {"cc":"uy","outlet":"Presidencia de Uruguay","url":"https://www.gub.uy/presidencia/comunicacion/noticias","lang":"es","tier":"official","state":true,"html":true,"match":"^/presidencia/comunicacion/noticias/[a-z0-9-]{15,}$"},
     {"cc":"sv","outlet":"Diario El Mundo","url":"https://diario.elmundo.sv/","lang":"es","html":true,"match":"^https://diario\\.elmundo\\.sv/nacionales/"},
@@ -1899,6 +1899,9 @@
     {"cc":"bd","outlet":"The Daily Ittefaq","url":"https://www.ittefaq.com.bd/feed/","why":"answers HTTP 403 to GitHub's runners on every news run; last read 15 Dec 2026. Left off rather than asked another way","date":"2026-12-29"},
     {"cc":"mk","outlet":"Nezavisen","url":"https://nezavisen.mk/rss","why":"answers HTTP 403 to GitHub's runners on every news run; last read 19 Dec 2026. Left off rather than asked another way","date":"2026-12-29"},
     {"cc":"ma","outlet":"Alyaoum24","url":"https://alyaoum24.com/feed","why":"answers HTTP 403 to GitHub's runners on every news run; last read 29 Nov 2026. Left off rather than asked another way","date":"2026-12-29"},
-    {"cc":"ma","outlet":"Barlamane","url":"https://barlamane.com/feed/","why":"answers HTTP 403 to GitHub's runners on every news run; last read 10 Dec 2026. Left off rather than asked another way","date":"2026-12-29"}
+    {"cc":"ma","outlet":"Barlamane","url":"https://barlamane.com/feed/","why":"answers HTTP 403 to GitHub's runners on every news run; last read 10 Dec 2026. Left off rather than asked another way","date":"2026-12-29"},
+    {"cc":"xk","outlet":"Kallxo","url":"https://kallxo.com/feed/","why":"answers HTTP 403 to GitHub's runners on every news run; last read 23 Dec 2026. Left off rather than asked another way","date":"2026-12-31"},
+    {"cc":"al","outlet":"Politico Europe (regional)","url":"https://www.politico.eu/feed/","why":"answers HTTP 403 to GitHub's runners on every news run; last read 23 Dec 2026. Left off rather than asked another way","date":"2026-12-31"},
+    {"cc":"li","outlet":"Liechtensteiner Vaterland","url":"https://www.vaterland.li/","why":"rebuilt about 26 Dec 2026: the page now holds no story links until its scripts run, and /rss gives the same page; headlines still come through the Vaterland Bing search entry","date":"2026-12-31"}
   ]
 }
