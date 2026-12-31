@@ -242,6 +242,22 @@ export const QA_FEATURES = {
    "check": "Search finds documents by collection and says when a collection could not be searched; Search this site lists pages of one site you name, or says why it cannot; Read it here shows the passages with the PDF page; a saved reading shows in the ledger and in the saved trail; no true/false ruling."
   },
   {
+   "id": "news-docview",
+   "area": "News and reports",
+   "name": "Document viewer (a whole document, searched and marked)",
+   "tier": "full",
+   "where": "Follow it to the source > Read it here > Open the whole document, or See it on the page; or Reports > Source documents > Open a file",
+   "check": "The PDF's real pages show; typed words are marked on the page, counted, and listed with page numbers; Next and Previous move between them; See it on the page lands on that passage; Use this passage fills step 3 with the passage and page; a scan says its words can't be searched; a site that is not open for reuse says to save the file instead; a file from this device opens with no connection."
+  },
+  {
+   "id": "news-findreport",
+   "area": "News and reports",
+   "name": "Find in report (search words inside any report)",
+   "tier": "free",
+   "where": "Any open report: Find in report beside Export PDF, or the magnifier at the top of a report panel, claim ledger or Go deeper",
+   "check": "Words are marked in the report with a count for each; Next and Previous scroll to them; closing it clears the marks; an exported PDF or print has no marks and no search bar."
+  },
+  {
    "id": "news-godeeper",
    "area": "News and reports",
    "name": "Go deeper (a story in layers, connections)",
@@ -840,7 +856,7 @@ export const QA_FEATURES = {
    "name": "Photo and video check (metadata, sun and shadow, frames)",
    "tier": "full",
    "where": "Point > Check a photo or video",
-   "check": "Metadata reads; shadow bearing gives times; video frame capture works; nothing uploads."
+   "check": "Metadata reads; shadow bearing gives times; video frame capture works; Read the text turns a clear sign into text beside its piece of the photo, in the letters picked; nothing uploads."
   },
   {
    "id": "tool-seenit",

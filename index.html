@@ -5296,6 +5296,11 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
   /* a record as Follow the trail reads it (assets/osap-followtrail.js). own: a sensor's or an office's own record, not a news story or a post */
   function repOf(r) { return { u: webUrl(r.url) || "", t: r.title, s: r.src && r.src.name, d: r.ts, c: r.xcc || r.scc || CC, own: r.news || r.lf || r.layer === "news" || r.layer === "social" ? 0 : 1 }; }
   function followBtn(r) { return window.OSAP_FOLLOW ? window.OSAP_FOLLOW.btn(repOf(r)) : ""; }
+  /* one more story opened: an anonymous total, never which one (assets/osap-usage.js). The same story drawn again (See on map,
+     a split event) is not counted twice; the last one is held in memory only, to tell */
+  var storyLast = "";
+  function isStory(r) { return !!(r.news || r.lf || r.layer === "news" || r.layer === "social"); }
+  function storyUse(id) { if (id === storyLast) return; storyLast = id; if (window.OSAP_USE) window.OSAP_USE("use.story"); }
   /* a report never opens behind a folded panel (QA note 28 Dec 2026: "clicked on the story ... nor can I open the story to read"):
      with Details folded to its strip, it opens in the Reports list if that is open, else Details unfolds. The same for a Reports list the
      analyst folded; the list the desk layout folded opens itself (assets/osap-desk.js). Phones use their sheet; a conflict tab hides both. */
@@ -5318,6 +5323,7 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
       if (qm) { quickCard(r, qm, boxId); return; }
     }
     fullNext = false;
+    if (isStory(r)) storyUse(r.id);
     var askedBox = boxId; boxId = boxOpenIn(boxId);
     var st = STATE[r.type] || [r.type, ""], s = r.src, ru = webUrl(r.url), su = webUrl(s.url);
     /* a feed source's address can be the first article it was seen with: the source row then links the outlet's home page */
@@ -10071,7 +10077,7 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
     boxId = boxOpenIn(boxId);
     EVOPEN = { id: v.id, box: boxId || "tl-pkg" };
     var box = document.getElementById(boxId || "tl-pkg"); if (!box) return;
-    box.hidden = false;
+    box.hidden = false; if (v.m.some(isStory)) storyUse(v.id);
     var dist = v.loc ? v.m.filter(hasLL).reduce(function (mx, r) { return Math.max(mx, km(v.loc, r)); }, 0) : 0;
     var nSplit = Object.keys(EV_SPLIT).filter(function (k) { return EV_SPLIT[k] && EV_SPLIT[k].ev === v.id; }).length;
     box.innerHTML = '<div class="pkghead"><h2>Event</h2><button type="button" class="x" aria-label="Close">×</button></div>' +
@@ -11838,6 +11844,8 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
 <!-- possible radar emitters from Sentinel-1 RFI flags (Map overlays > Infrastructure; tools/rfi_lib.mjs) -->
 <script>window.OSAP_LATER("assets/osap-rfi.js");</script>
 <script>window.OSAP_LATER("assets/osap-infra.js");</script>
+<!-- Find in report: search words marked inside any open report, and the search bar of the document viewer (owner 31 Dec 2026) -->
+<script>window.OSAP_LATER("assets/osap-find.js");</script>
 <script src="assets/hospital-sources/base-provider.js"></script>
 <script src="assets/hospital-sources/resolver.js"></script>
 <script src="assets/hospital-sources/sof-provider.js"></script>

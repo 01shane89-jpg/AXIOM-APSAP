@@ -110,6 +110,7 @@ tests/mywork_panel_smoke.mjs
 tests/mlfold_smoke.mjs
 tests/map_display_smoke.mjs
 tests/photocheck_smoke.mjs
+tests/phototext_smoke.mjs
 tests/skyline_smoke.mjs
 # Find the place in a photo: drop, search, verdict, no upload, war zone stop, not there for others (owner 2026-12-28)
 tests/photoplace_smoke.mjs
@@ -175,6 +176,8 @@ tests/ledger_smoke.mjs
 tests/gap_smoke.mjs
 # Follow it to the source: search, read a passage and record it, from a claim ledger and Go deeper (assets/osap-source-docs.js)
 tests/source_docs_smoke.mjs
+# the document viewer and Find in report: words marked on the real page, own files never sent (assets/osap-docview.js, assets/osap-find.js)
+tests/docview_smoke.mjs
 # Follow the trail on every report, and every source document in one place (assets/osap-followtrail.js)
 tests/followtrail_smoke.mjs
 # Same story in other languages: AI proposals beside a claim ledger, never counted in it (assets/osap-ledger.js, data/live/ledger-x)
