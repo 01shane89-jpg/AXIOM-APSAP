@@ -731,7 +731,9 @@ html:not(.phone) .shell.rv-split #tl-list,html:not(.phone) .shell.rv-list #tl-li
    (.pophead, set by the popupopen hook below); scrolling the box never pans or zooms the map (Leaflet stops the wheel on the
    content, overscroll-behavior stops scroll chaining). Leaflet places the box from its capped height, so autopan still fits it. */
 .leaflet-popup-content{max-height:min(60vh,560px);max-width:min(440px,calc(100vw - 48px));overflow-y:auto;overflow-x:auto;overscroll-behavior:contain;touch-action:pan-x pan-y;scrollbar-width:thin;scrollbar-color:var(--line) transparent}
-.leaflet-popup-content .pophead{position:sticky;top:0;z-index:2;background:var(--surface);padding:0 18px 3px 0;margin-bottom:2px}
+/* the pinned title's background is a one-color gradient, not a plain color, on purpose: where Chrome draws without the graphics card,
+   a plain one was drawn a second time over the vector map, upside down, as an empty bar across it (owner, 31 Dec 2026) */
+.leaflet-popup-content .pophead{position:sticky;top:0;z-index:2;background:linear-gradient(var(--surface),var(--surface));padding:0 18px 3px 0;margin-bottom:2px}
 .leaflet-popup-content.popscroll .pophead{box-shadow:0 1px 0 var(--line)}
 .leaflet-popup-content .pophead.unpin{position:static;box-shadow:none}
 /* the info box of a tapped map item docks in a panel along the bottom of the map, so it no longer covers the map round the
