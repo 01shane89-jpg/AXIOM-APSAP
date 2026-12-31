@@ -272,9 +272,9 @@ for (const [tok, vp, tag] of [["tok-free", { width: 1400, height: 900 }, "deskto
     const P = document.getElementById("tidy-pop"); if (!P || P.hidden) return null;
     const r = P.getBoundingClientRect(), hit = document.elementFromPoint(r.left + r.width / 2, r.top + Math.min(r.height / 2, 60));
     const plan = P.querySelector('[data-tp="@plan"]');
-    return { over: P.contains(hit), mycc: !!P.querySelector('[data-tp="@mycc"]'), plan: plan ? plan.textContent : null, exp: document.querySelector("#today [data-tdset]").getAttribute("aria-expanded"), r: Math.round(r.right), w: innerWidth };
+    return { over: P.contains(hit), guide: !!P.querySelector('[data-tp="@guide"]'), plan: plan ? plan.textContent : null, exp: document.querySelector("#today [data-tdset]").getAttribute("aria-expanded"), r: Math.round(r.right), w: innerWidth };
   });
-  ok(pop && pop.over && pop.mycc && pop.exp === "true" && pop.r <= pop.w, tag + " Today: the gear opens Settings over Today, with My countries and setup " + JSON.stringify(pop));
+  ok(pop && pop.over && pop.guide && pop.exp === "true" && pop.r <= pop.w, tag + " Today: the gear opens Settings over Today, with the user guide " + JSON.stringify(pop));
   ok(pop && pop.plan === (free ? "Plan and sign-infree · Free plan. Upgrade" : "Plan and sign-infull · Full plan"), tag + " Settings: Plan and sign-in names the account and plan " + JSON.stringify(pop && pop.plan));
   if (process.env.SHOT_DIR) await p.screenshot({ path: process.env.SHOT_DIR + "/today-settings-" + tag + ".png" });
   await p.keyboard.press("Escape"); await p.waitForTimeout(300);
@@ -608,14 +608,15 @@ for (const [label, viewport] of [["phone", { width: 390, height: 600 }], ["deskt
   ok(errors.length === 0, label + ": no page errors " + errors.join(" | "));
   await ctx.close();
 }
-// 14. Reviews (assets/osap-reviews.js): Settings > Reviews, the owner shows a review, the sign-in screen shows it, and the ask
+// 14. Reviews (assets/osap-reviews.js): User guide > Reviews, the owner shows a review, the sign-in screen shows it, and the ask
 {
   const { ctx, p, errors } = await open("tok-mid");
   const rv = () => p.evaluate(() => { const d = document.getElementById("revdlg"); return d && !d.hidden ? d.textContent : ""; });
   await p.evaluate(() => { if (window.OSAP_TODAY && window.OSAP_TODAY.isOpen()) window.OSAP_TODAY.hide(); }); /* the map (the app opens there since 2026-12-07) */ await p.waitForTimeout(1200);
   await p.evaluate(() => document.querySelector('[data-tidy="set"]').click()); await p.waitForTimeout(400);
-  ok(!!(await p.$('#tidy-pop [data-tp="@reviews"]')), "Settings lists Reviews");
-  await p.click('#tidy-pop [data-tp="@reviews"]'); await p.waitForTimeout(1200);
+  await p.click('#tidy-pop [data-tp="@guide"]'); await p.waitForSelector('#guidedlg [data-gdoor="reviews"]', { timeout: 15000 }).catch(() => {});
+  ok(!!(await p.$('#guidedlg [data-gdoor="reviews"]')), "the User guide lists Reviews at its top");
+  await p.click('#guidedlg [data-gdoor="reviews"]'); await p.waitForTimeout(1200);
   ok(/No reviews shown yet/.test(await rv()) && /Rate OSAP/.test(await rv()), "Reviews: none shown yet, a signed-in account can rate");
   await p.click('#revdlg button[type="submit"]'); await p.waitForTimeout(300);
   ok(/Pick 1 to 5 stars/.test(await rv()), "Reviews: sending with no stars asks for stars");

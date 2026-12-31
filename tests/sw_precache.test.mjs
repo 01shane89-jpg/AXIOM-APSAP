@@ -2,7 +2,10 @@
 // service worker saves it before the first offline use. 2026-11-13: osap-news, osap-daily, osap-coverage, osap-mobility and
 // osap-panels were missing, so a phone that saved a country for offline and lost signal straight away opened without them.
 // Run from the repo root: node tests/sw_precache.test.mjs
-import { readFileSync, readdirSync, existsSync } from "node:fs";
+import { readFileSync, readdirSync, existsSync, mkdtempSync, rmSync } from "node:fs";
+import { execFileSync } from "node:child_process";
+import { tmpdir } from "node:os";
+import { join, resolve } from "node:path";
 import { LOCKED_ASSETS } from "../tools/locked.mjs";
 const sw = readFileSync("sw.js", "utf8"), idx = readFileSync("index.html", "utf8");
 const pre = JSON.parse(sw.match(/const PRECACHE = (\[[\s\S]*?\]);/)[1]), set = new Set(pre);
@@ -17,5 +20,14 @@ ok(fonts.filter((u) => !set.has(u)).length === 0, "every font file is precached"
 ok(pre.length === set.size, "no address listed twice");
 const gone = pre.filter((u) => u !== "./" && !existsSync(u.replace(/[?#].*$/, "")));
 ok(gone.length === 0, "every precached address exists", gone.slice(0, 10));
+// the sold build (tools/netlify_build.mjs) leaves a script customers' pages never load out of the offline list too, and nothing else
+{
+  const dir = mkdtempSync(join(tmpdir(), "osap-build-")), env = { ...process.env, OSAP_COMMERCIAL: "true" };
+  execFileSync(process.execPath, [resolve("tools/netlify_build.mjs")], { cwd: dir, env, stdio: "ignore" });
+  const sold = JSON.parse(readFileSync(join(dir, "_site", "sw.js"), "utf8").match(/const PRECACHE = (\[[\s\S]*?\]);/)[1]);
+  const out = pre.filter((u) => !sold.includes(u));
+  ok(out.join() === "assets/osap-seatransit.js" && sold.length === pre.length - 1, "the sold build saves everything except the sea transit script", out);
+  rmSync(dir, { recursive: true, force: true });
+}
 console.log(fails ? fails + " FAILED" : "ALL PASS");
 process.exit(fails ? 1 : 0);
