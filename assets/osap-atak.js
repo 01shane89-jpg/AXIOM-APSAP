@@ -933,6 +933,7 @@
   /* one sheet, three separate uses, each opened only by its own toolbar button (no tabs between them): "datasets" shows only the data set list;
      "overlays" shows the map layers, your marks and controls; "weather" shows only the weather layers */
   function omOpen(mode) {
+    var was = om.hidden ? "" : omMode;
     omMode = mode === "overlays" || mode === "weather" ? mode : "datasets";
     var ttl = { datasets: "Data sets", overlays: "Map overlays", weather: "Weather" }[omMode];
     om.setAttribute("data-mode", omMode); om.setAttribute("aria-label", ttl);
@@ -942,6 +943,7 @@
     if (ml && ml.parentNode !== om.querySelector("#atk-ml")) { mlHome = ml.parentNode; om.querySelector("#atk-ml").appendChild(ml); }
     if (ml) ml.hidden = false;
     om.hidden = false; root.classList.add("atk-omopen"); omPaint();
+    if (was !== omMode) om.querySelector(".atk-omb").scrollTop = 0; /* the three share one sheet: each opens at its own top */
     var x = om.querySelector("[data-om=x]"); if (x) x.focus({ preventScroll: true });
   }
   function omClose() {
@@ -1060,7 +1062,9 @@
     "#atk-om .atk-omb{overflow:auto;padding:0 0 12px;flex:1}#atk-om section{padding:10px 14px;border-bottom:1px solid var(--line-soft,var(--line))}" +
     "#atk-om h3{font-size:11.5px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);margin:0 0 8px}#atk-om h3 .obs{text-transform:none;letter-spacing:0;font-weight:400}#atk-om .obs{color:var(--muted);font-size:12px}" +
     "#atk-ds{display:flex;flex-wrap:wrap;gap:5px}.atk-dsb{border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:999px;padding:6px 11px;font:500 12.5px system-ui,sans-serif;cursor:pointer;min-height:32px}.atk-dsb.on{background:#0b7285;border-color:#0b7285;color:#fff}.atk-dsb.stub{opacity:.6}" +
-    "#atk-ml #ml-panel{display:block!important;position:static!important;max-height:none!important;box-shadow:none!important;border:0!important;padding:0!important;margin:0!important;width:auto!important;background:none!important}" +
+    /* overflow:visible: .atk-omb is what scrolls here. Left as its own scroll box, the panel (overscroll-behavior:contain) swallowed the
+       wheel and the list could not be scrolled at all (QA note, 31 Dec 2026) */
+    "#atk-ml #ml-panel{display:block!important;position:static!important;max-height:none!important;overflow:visible!important;box-shadow:none!important;border:0!important;padding:0!important;margin:0!important;width:auto!important;background:none!important}" +
     ".atk-plc{display:block;width:100%;margin:2px 0 6px;min-height:36px;font:inherit;font-weight:700;text-align:left;padding:6px 10px;border:1px solid var(--accent,#0b7285);border-radius:6px;background:none;color:var(--accent,#0b7285);cursor:pointer}" +
     ".atk-mk{display:flex;align-items:center;gap:4px;border-top:1px solid var(--line-soft,var(--line))}.atk-mk:first-child{border-top:0}.atk-mk>button:first-child{flex:1;text-align:left;border:0;background:none;color:inherit;font:inherit;padding:8px 2px;cursor:pointer;display:flex;align-items:center;gap:6px}" +
     ".atk-mk code{font:11.5px 'IBM Plex Mono',monospace;color:var(--muted)}.atk-dot{display:inline-block;width:9px;height:9px;background:#15aabf;transform:rotate(45deg);border:1.5px solid #fff;box-shadow:0 0 0 1px #15aabf}" +
