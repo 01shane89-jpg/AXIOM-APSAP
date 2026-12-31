@@ -95,7 +95,7 @@ export const KB = {
    "tools": [
     "Reports"
    ],
-   "text": "The reports list sits under the map on a phone (drag it up) and beside the map on a computer. Its tabs change what it lists. Timeline : the master timeline, every report in the period in time order. Alerts holds the alerts for the open country, with how many there are. Each data set you show has a tab of its own, and so do the conflict tabs, such as Thai–Cambodian border and Deep South in Thailand. Opening a tab makes it the timeline's topic. Tap a report for its details: what the source said, its link, its record fingerprint and related reports. Reports , Summary of this tab and Report list (print) turn the open tab into a page to print or save."
+   "text": "The reports list sits under the map on a phone (drag it up) and beside the map on a computer. Its tabs change what it lists. Timeline : the master timeline, every report in the period in time order. Alerts holds the alerts for the open country, with how many there are. Each data set you show has a tab of its own, and so do the conflict tabs, such as Thai–Cambodian border and Deep South in Thailand. Opening a tab makes it the timeline's topic. Tap a report for its details: what the source said, its link, its record fingerprint and related reports. Reports , Timeline , Tab summary and Print the list turn the open tab into a page to print or save."
   },
   {
    "id": "g:map:0",
@@ -392,7 +392,7 @@ export const KB = {
     "Plans",
     "Reports"
    ],
-   "text": "Tap Plans , Medical plan. It plans for the drawn area, or the map center when nothing is drawn. Or long-press, Plans , Med plan from here. Set the point of injury: type a grid and press Set , or press Pick on map. The plan opens folded to a bar showing its status, so the whole map stays in view. Press Half or Full on the bar to pull it up, and Map to fold it again. On a phone you can also drag the bar. Watch, NAI/TAI, Terrain and the evacuation plan have the same bar. The plan lists receiving hospitals, most capable first, with drive times against the golden hour, routes, emergency contacts, landing sites, ways out of the country, health threats, weather and ground. The table of Primary, Secondary and Tertiary hospitals covers major trauma, severe head injury, major burn and complex limb trauma. It says when to bypass a hospital and go straight to the next. Only capabilities from a credible source count: an official register or your own check. OpenStreetMap and Wikipedia are shown but never qualify. Record your own check on a hospital under Assessment. It replaces older checks and expires after the hours you set. One hospital on its own, with no plan: press Hospital assessment in a hospital's map popup, or long-press, Plans , Hospital assessment here , or Reports , Hospital assessment. It prints with Export PDF. The status at the top is GREEN (complete), AMBER (needs medical checks) or RED (a blocking error). The checklist under it says what is missing. Print view (map and details) shows every page with maps, then Export PDF. The plan is an automatic draft from open data, not AI and not approved. Acceptance is never assumed: call the receiving hospital. Drive times assume no traffic."
+   "text": "Tap Plans , Medical plan. It plans for the drawn area, or the map center when nothing is drawn. Or long-press, Plans , Med plan from here. Set the point of injury: type a grid and press Set , or press Pick on map. The plan opens folded to a bar showing its status, so the whole map stays in view. Press Half or Full on the bar to pull it up, and Map to fold it again. On a phone you can also drag the bar. Watch, NAI/TAI, Terrain and the evacuation plan have the same bar. The plan lists receiving hospitals, most capable first, with drive times against the golden hour, routes, emergency contacts, landing sites, ways out of the country, health threats, weather and ground. The table of Primary, Secondary and Tertiary hospitals covers major trauma, severe head injury, major burn and complex limb trauma. It says when to bypass a hospital and go straight to the next. Only capabilities from a credible source count: an official register or your own check. OpenStreetMap and Wikipedia are shown but never qualify. Record your own check on a hospital under Assessment. It replaces older checks and expires after the hours you set. One hospital on its own, with no plan: press Hospital assessment in a hospital's map popup, or long-press, Plans , Hospital assessment here , or Reports , Medical , One hospital. It prints with Export PDF. The status at the top is GREEN (complete), AMBER (needs medical checks) or RED (a blocking error). The checklist under it says what is missing. Print view (map and details) shows every page with maps, then Export PDF. The plan is an automatic draft from open data, not AI and not approved. Acceptance is never assumed: call the receiving hospital. Drive times assume no traffic."
   },
   {
    "id": "g:lz:0",
@@ -435,9 +435,10 @@ export const KB = {
    "tier": "free",
    "tools": [
     "Reports",
+    "Weather",
     "My work"
    ],
-   "text": "Tap Reports for every report OSAP makes: country brief, country report, daily summary, weather brief, 5-day weather chart and detailed weather, night illumination, timeline report, area summary, medical plan, route plan and situation report. A grayed entry says what to do first, for example Draw an area first or Plan a route first. Each report opens as a page with one Export PDF button. It opens the print dialog: choose Save as PDF and A4 or Letter. Every page carries the report's title, when it was exported (Zulu and local time), Page X of Y and, where any part is AI generated, a note saying so; source links stay clickable in the PDF. Intelligence brief (PowerPoint) : pick the country, a region (the whole country, one province or the drawn area), a topic and the dates, then Make PowerPoint. The deck is built on your device and downloads; nothing is sent anywhere. OSAP writes no judgments: the bottom line is a machine count, and every slide that needs one carries a red NEEDS ANALYST REVIEW box. OSIR (Open Source Intelligence Report) : a printable report in OSIR format (Full plan), with every source and its SHA-256 fingerprint. Daily brief (PDF) and Area brief (PDF) make today's summary, or the last 24 hours inside the drawn area, as a PDF in one tap. TAK package : workspaces in My work , the Route tab, evacuation plans, the medical plan and landing zones can be saved as a TAK data package (.zip) that opens in ATAK and WinTAK, markers and areas included. The country brief ends with the country's Key dates : every holiday, election, religious date and anniversary of the past 7 and next 60 days, with its source."
+   "text": "Tap Reports for the 12 reports OSAP makes: country brief, daily brief, weather, medical, timeline, area, route, a report to share, OSIR, PowerPoint brief, report builder and source documents. Where a report comes in more than one length or format, the buttons under its name pick one, for example One page , 5-day chart or Hour by hour under Weather. A grayed one needs something first. Tap it: OSAP says what to do, or takes you there, for example to draw an area or plan a route. Each report opens as a page with one Export PDF button. It opens the print dialog: choose Save as PDF and A4 or Letter. Every page carries the report's title, when it was exported (Zulu and local time), Page X of Y and, where any part is AI generated, a note saying so; source links stay clickable in the PDF. PowerPoint brief : pick the country, a region (the whole country, one province or the drawn area), a topic and the dates, then Make PowerPoint. The deck is built on your device and downloads; nothing is sent anywhere. OSAP writes no judgments: the bottom line is a machine count, and every slide that needs one carries a red NEEDS ANALYST REVIEW box. OSIR (Open Source Intelligence Report) : a printable report in OSIR format (Full plan), with every source and its SHA-256 fingerprint. Daily brief (PDF) and Area brief (PDF) make today's summary, or the last 24 hours inside the drawn area, as a PDF in one tap. TAK package : workspaces in My work , the Route tab, evacuation plans, the medical plan and landing zones can be saved as a TAK data package (.zip) that opens in ATAK and WinTAK, markers and areas included. The country brief ends with the country's Key dates : every holiday, election, religious date and anniversary of the past 7 and next 60 days, with its source."
   },
   {
    "id": "g:reports:1",
@@ -451,7 +452,7 @@ export const KB = {
     "Area",
     "My work"
    ],
-   "text": "Turns your clips into a finished SITREP (Full plan). Open it from Reports , Report builder (SITREP). Sandbox : the open workspace's map snips and sources. Draw a box, circle or lasso with Area and pick Snip to report (in the Area menu or in Reports), or press Snip drawn area or Snip this view in the builder. Saved items from My work can be added as sources. A snip is data, not a screenshot: the area, the base map and every item inside it, each with its title, link, publisher, times, claim status and SHA-256 fingerprint. Its map is drawn with a north arrow, scale bar, a key that lists only the symbols shown, a lat/long grid, the as-of time and the base map credit. Re-render snips the same area with today's data as a new version and keeps the old one. New SITREP starts the product: header, BLUF, situation, key judgments (each with a likelihood word, a separate confidence level and citations), figures, gaps, outlook and numbered sources. Cite a source as [S1], a figure as [F1] and one item on it as [F1.I3]. Data statistics counts what the product cites: items, sources, dates and source types. QC check runs fixed rules as you write, with no AI. A block stops Export PDF unless you give a reason, which is printed in the product; warnings must be acknowledged. Each export is a numbered version with its SHA-256 in the QC annex. Make sitrep , beside Summarize on a data set tab, starts a one-page sitrep from that tab: its headlines in the period shown, its researched records, and a light map of the ones with a position. Untick what does not belong, correct a translation, say whose words they are, then Export PDF. It is information only, with no judgments, and it prints how many days of news were read and how old the newest record is. Nothing in the builder changes a report, a claim status or a grade. A snip is a reference, not evidence."
+   "text": "Turns your clips into a finished SITREP (Full plan). Open it from Reports , Report builder , Build a SITREP. Sandbox : the open workspace's map snips and sources. Draw a box, circle or lasso with Area and pick Snip to report (in the Area menu or in Reports), or press Snip drawn area or Snip this view in the builder. Saved items from My work can be added as sources. A snip is data, not a screenshot: the area, the base map and every item inside it, each with its title, link, publisher, times, claim status and SHA-256 fingerprint. Its map is drawn with a north arrow, scale bar, a key that lists only the symbols shown, a lat/long grid, the as-of time and the base map credit. Re-render snips the same area with today's data as a new version and keeps the old one. New SITREP starts the product: header, BLUF, situation, key judgments (each with a likelihood word, a separate confidence level and citations), figures, gaps, outlook and numbered sources. Cite a source as [S1], a figure as [F1] and one item on it as [F1.I3]. Data statistics counts what the product cites: items, sources, dates and source types. QC check runs fixed rules as you write, with no AI. A block stops Export PDF unless you give a reason, which is printed in the product; warnings must be acknowledged. Each export is a numbered version with its SHA-256 in the QC annex. Make sitrep , beside Summarize on a data set tab, starts a one-page sitrep from that tab: its headlines in the period shown, its researched records, and a light map of the ones with a position. Untick what does not belong, correct a translation, say whose words they are, then Export PDF. It is information only, with no judgments, and it prints how many days of news were read and how old the newest record is. Nothing in the builder changes a report, a claim status or a grade. A snip is a reference, not evidence."
   },
   {
    "id": "g:settings:0",
@@ -1333,9 +1334,10 @@ export const KB = {
    "area": "Weather and hazards",
    "tier": "full",
    "tools": [
+    "Weather",
     "Reports"
    ],
-   "text": "Night illumination. Where: Reports > Night illumination."
+   "text": "Night illumination. Where: Reports > Weather > Night light."
   },
   {
    "id": "f:wx-radiation",
@@ -1829,7 +1831,7 @@ export const KB = {
    "tools": [
     "Reports"
    ],
-   "text": "Country medical overview. Where: Reports > Country medical overview."
+   "text": "Country medical overview. Where: Reports > Medical > Country overview."
   },
   {
    "id": "f:plan-seatransit",
@@ -1949,7 +1951,7 @@ export const KB = {
    "tools": [
     "Reports"
    ],
-   "text": "Country brief and country report. Where: Reports > Country."
+   "text": "Country brief and country report. Where: Reports > Country brief."
   },
   {
    "id": "f:rep-osir",
@@ -1971,7 +1973,7 @@ export const KB = {
    "tools": [
     "Reports"
    ],
-   "text": "Intelligence brief (PowerPoint). Where: Reports > Intelligence brief."
+   "text": "Intelligence brief (PowerPoint). Where: Reports > PowerPoint brief."
   },
   {
    "id": "f:rep-daily",
@@ -1982,7 +1984,7 @@ export const KB = {
    "tools": [
     "Reports"
    ],
-   "text": "Daily summary and daily brief (PDF). Where: Reports > Daily."
+   "text": "Daily summary and daily brief (PDF). Where: Reports > Daily brief."
   },
   {
    "id": "f:rep-weather",
@@ -2005,7 +2007,7 @@ export const KB = {
    "tools": [
     "Reports"
    ],
-   "text": "Timeline report, summary of this tab, report list, event report. Where: Reports > On screen now."
+   "text": "Timeline report, summary of this tab, report list, event report. Where: Reports > Timeline."
   },
   {
    "id": "f:rep-share",
@@ -2025,9 +2027,10 @@ export const KB = {
    "area": "Reports and exports",
    "tier": "full",
    "tools": [
+    "Area",
     "Reports"
    ],
-   "text": "Area summary, area report with maps, area brief (PDF). Where: Reports > Drawn area."
+   "text": "Area summary, area report with maps, area brief (PDF). Where: Reports > Area."
   },
   {
    "id": "f:rep-route",
@@ -2048,10 +2051,9 @@ export const KB = {
    "area": "Reports and exports",
    "tier": "full",
    "tools": [
-    "My work",
     "Reports"
    ],
-   "text": "Report builder (SITREP), snip to report, situation report. Where: Reports > Products, My work."
+   "text": "Report builder (SITREP), snip to report, situation report. Where: Reports > Report builder."
   },
   {
    "id": "f:set-display",
