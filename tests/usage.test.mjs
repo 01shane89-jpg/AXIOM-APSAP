@@ -14,6 +14,7 @@ const now = Date.parse("2026-12-08T06:00:00Z"), DAY = 86400e3;
 ok(cleanKey("tool.route") === "tool.route", "a known tool is kept");
 ok(cleanKey("tool.nope") === null, "an unknown tool is dropped");
 ok(cleanKey("plans.dive") === "plans.dive" && cleanKey("plans.x") === null, "Plans items come from a fixed list");
+ok(["use.story", "use.trail", "use.lockset"].every((k) => cleanKey(k) === k && NAMES[k]) && cleanKey("story.a1") === null && cleanKey("lockset.flood") === null, "stories, trails and locked data sets are three plain totals, never one key each");
 ok(cleanKey("set.timeline") === "set.timeline", "a data set is kept");
 ok(cleanKey("set.Timeline") === null && cleanKey("set.a b") === null && cleanKey("set." + "a".repeat(40)) === null, "odd or long ids are dropped");
 ok(cleanKey("evil.x") === null && cleanKey("") === null && cleanKey("tool") === null, "unknown groups and bare words are dropped");
@@ -105,6 +106,7 @@ ok(!/localStorage|sessionStorage|document\.cookie|navigator\.userAgent/.test(js)
 ok(/credentials: "omit"/.test(js) && /owner\(\)/.test(js), "no cookies sent; the owner's page sends nothing");
 ok(readFileSync("index.html", "utf8").includes('<script src="assets/osap-usage.js"></script>') && readFileSync("sw.js", "utf8").includes('"assets/osap-usage.js"'), "loaded by the page and cached by the service worker");
 ok(/feature use counts/i.test(readFileSync("privacy.html", "utf8")), "the Privacy Policy says so");
+ok(/how many news stories and claim trails are opened and how often a data set outside your plan is pressed, never which one/.test(readFileSync("privacy.html", "utf8")), "and names the story, trail and locked data set totals");
 
 console.log(fails ? fails + " FAILED" : "all passed");
 process.exit(fails ? 1 : 0);

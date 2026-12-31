@@ -358,4 +358,25 @@ t("Gallabat, Gedaref, Khashm el Girba, Burhan, Abiy and Tasis (Sudan SITREP, 29 
   }
 });
 
+t("Araghchi, Pezeshkian, Ghalibaf, CENTCOM, Jurf al-Sakhar and Nujaba (Iran war SITREP, 31 Dec 2026)", () => {
+  // the stored line, what the model wrote, what is lost, a right translation
+  for (const [o, bad, lost, good, given] of [
+    ["عراقجي: السياسة النووية الإيرانية لم يطرأ عليها أي تغيير", "Iraqi: Iran’s nuclear policy has not changed", /Araghchi/, "Araghchi: Iran's nuclear policy has not changed", /^Araghchi:/],
+    ["عراقجي يؤكد تضامن إيران مع كوبا في مواجهة الولايات المتحدة", "Iraqi President Reaffirms Iran’s Solidarity with Cuba in Face of the United States", /Araghchi/, "Araqchi reaffirms Iran's solidarity with Cuba", /Araghchi/],
+    ["عراقچی: پس از حمله به تاسیسات هسته‌ای", "Iraqi: After attack on nuclear facilities", /Araghchi/, "Araghchi: after the attack on nuclear facilities", /Araghchi/],
+    ["بزشكيان: «نبض الاقتصاد العالمي» يمر عبر مضيق هرمز", "Beshkek: The “World Economy Pulse” Passes Through the Strait of Hormuz", /Pezeshkian/, "Pezeshkian: the pulse of the world economy passes through the Strait of Hormuz", /Pezeshkian/],
+    ["پزشکیان: ایران در حال مذاکره با طالبان", "Medicalian: Iran is negotiating with Taliban", /Pezeshkian/, "Pezeshkian: Iran is negotiating with the Taliban", /Pezeshkian/],
+    ["قاليباف: \"حزب الله\" يملك الحق في ردّ حاسم", "Khalilzad: Hezbollah has the right to a decisive response", /Ghalibaf/, "Qalibaf: Hezbollah has the right to a decisive response", /Ghalibaf/],
+    ["سنتکام: یک شهپاد ماین‌گذار ایران در تنگه‌ی هرمز منهدم شد", "\"Iran's minesweeper destroyed in Strait of Hormuz\".", /CENTCOM/, "CENTCOM: an Iranian mine-laying drone destroyed in the Strait of Hormuz", /CENTCOM/],
+    ["مكتب القائد العام: لم يثبت وقوع قصف جوي في جرف الصخر", "Office of the Commander-in-Chief: no confirmed aerial bombing in the rocky ridge", /Jurf/, "No confirmed air strike in Jarf al-Sakhr", /Jurf al-Sakhar/],
+    ["مصدر أمني ينفي تعرض جرف النصر لقصف جوي", "Security source denies that the Nasser hill was bombed", /Jurf/, "Security source denies an air strike on Jurf al-Nasr", /Jurf al-Nasr/],
+    ["حسم ملف تنظيم السلاح قبل حزيران 2027 والنجباء تستجيب لقرار الدولة", "Weapons Regulation File Solved Before June 2027 and Najaf Responds to State Decision", /Nujaba/, "Weapons file settled before June 2027 and Nujaba responds to the state's decision", /Nujaba/]]) {
+    assert.match(termMissing(o, bad), lost, o); assert.equal(termMissing(o, good), "", good); assert.match(protectTerms(o), given);
+  }
+  // an Iraqi is not Araghchi, carpet weaving is not Ghalibaf, and the noble ones are not the militia
+  for (const [o, e] of [["عراقي يفوز بالجائزة", "An Iraqi wins the prize"], ["نمایشگاه قالیبافی", "Carpet weaving exhibition"], ["تكريم الطلبة النجباء", "Honouring outstanding students"], ["پزشکان ایران", "Iran's doctors"]]) {
+    assert.equal(termMissing(o, e), "", o); assert.equal(protectTerms(o), o);
+  }
+});
+
 console.log(ok + " passed");

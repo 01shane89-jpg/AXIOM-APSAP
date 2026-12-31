@@ -2,6 +2,8 @@
 // tapping was replaced as older reports finished loading). Here the older reports (data/history/th.js) are held back until a story
 // is pressed: the button must stay put, the release must open that story's report, and the new list must come in afterwards. Then
 // the same while Today is being scrolled. A change the person makes (the sort) is drawn at once. External hosts are blocked.
+// The news is made up here (dated from now) and every other live file is absent, so a quiet or odd news day cannot fail the check: on
+// 29 Dec 2026 it failed on the day's own Thailand news, with nothing wrong in the page.
 // Run from the repo root: node tests/today_hold_smoke.mjs   (needs playwright)
 import { createServer } from "node:http";
 import { readFile } from "node:fs/promises";
@@ -9,8 +11,25 @@ import { extname, join, normalize } from "node:path";
 import { chromium } from "playwright";
 const TYPES = { ".html": "text/html", ".js": "text/javascript", ".json": "application/json", ".png": "image/png", ".svg": "image/svg+xml" };
 const root = process.cwd();
+/* six stories of the last hours, each from three outlets, and forty older reports for the history file that arrives late */
+const at = (h) => new Date(Date.now() - h * 36e5).toISOString().slice(0, 16);
+const item = (title, h, outlet, n) => ({ title, date: at(h), link: "https://example.org/" + outlet.toLowerCase().replace(/\W/g, "") + "/" + n, outlet, lang: "en", via: "RSS", state: false, geo: null });
+const STORIES = [["Bomb blast hits police checkpoint in Yala, two officers wounded", "Yala police checkpoint bomb blast wounds two officers", "Two officers wounded as bomb hits checkpoint in Yala"],
+  ["Gunmen shoot village defence volunteer dead in Narathiwat", "Village defence volunteer shot dead by gunmen in Narathiwat", "Narathiwat gunmen kill village defence volunteer"],
+  ["Flood cuts main road in Chiang Rai after heavy rain", "Heavy rain floods Chiang Rai, main road cut", "Chiang Rai main road cut by flood water"],
+  ["Police seize two million meth pills in Mae Sai raid", "Mae Sai raid: police seize two million meth pills", "Two million meth pills seized by police in Mae Sai"],
+  ["Factory fire in Samut Prakan forces residents to evacuate", "Residents evacuate as factory fire burns in Samut Prakan", "Samut Prakan factory fire: residents told to evacuate"],
+  ["Soldiers find landmines near Surin border crossing", "Landmines found by soldiers near Surin border crossing", "Surin border crossing: soldiers find landmines"]];
+const OUTLETS = ["Bangkok Post", "The Nation", "Thai PBS"], js = (o) => JSON.stringify(o);
+const NEWS = STORIES.flatMap((t, i) => t.map((x, k) => item(x, 1 + i + k * 0.3, OUTLETS[k], "s" + i)));
+const OLDER = Array.from({ length: 40 }, (_, i) => item(["Police arrest suspect in Pattani shooting", "Roadside bomb defused in Songkhla", "Storm damages homes in Loei", "Protest held outside ministry in Bangkok"][i % 4] + ", report " + (i + 1), 50 + i * 5, OUTLETS[i % 3], "h" + i));
+const MADE = {
+  "data/live/news/th.js": "window.ASAP_NEWS=" + js({ asof: at(0).replace("T", " ") + "Z", sources: OUTLETS.map((o) => ({ cc: "th", source: o, ok: true, n: 6, newest: at(1) })), items: { th: NEWS } }) + ";",
+  "data/history/th.js": 'window.ASAP_HIST=window.ASAP_HIST||{};window.ASAP_HIST["th"]=' + js({ news: NEWS.concat(OLDER), updated: at(0).replace("T", " ") + "Z", social: [] }) + ";",
+};
 const server = createServer(async (req, res) => {
   const path = normalize(decodeURIComponent(new URL(req.url, "http://x").pathname)).replace(/^([/\\])+/, "") || "index.html";
+  if (MADE[path] || /^data\/(live|history)\//.test(path)) { res.writeHead(MADE[path] ? 200 : 404, { "Content-Type": "text/javascript" }); return res.end(MADE[path] || ""); }
   try { const body = await readFile(join(root, path)); res.writeHead(200, { "Content-Type": TYPES[extname(path)] || "application/octet-stream" }); res.end(body); }
   catch { res.writeHead(404); res.end(); }
 }).listen(0, "127.0.0.1");
