@@ -608,14 +608,15 @@ for (const [label, viewport] of [["phone", { width: 390, height: 600 }], ["deskt
   ok(errors.length === 0, label + ": no page errors " + errors.join(" | "));
   await ctx.close();
 }
-// 14. Reviews (assets/osap-reviews.js): Settings > Reviews, the owner shows a review, the sign-in screen shows it, and the ask
+// 14. Reviews (assets/osap-reviews.js): User guide > Reviews, the owner shows a review, the sign-in screen shows it, and the ask
 {
   const { ctx, p, errors } = await open("tok-mid");
   const rv = () => p.evaluate(() => { const d = document.getElementById("revdlg"); return d && !d.hidden ? d.textContent : ""; });
   await p.evaluate(() => { if (window.OSAP_TODAY && window.OSAP_TODAY.isOpen()) window.OSAP_TODAY.hide(); }); /* the map (the app opens there since 2026-12-07) */ await p.waitForTimeout(1200);
   await p.evaluate(() => document.querySelector('[data-tidy="set"]').click()); await p.waitForTimeout(400);
-  ok(!!(await p.$('#tidy-pop [data-tp="@reviews"]')), "Settings lists Reviews");
-  await p.click('#tidy-pop [data-tp="@reviews"]'); await p.waitForTimeout(1200);
+  await p.click('#tidy-pop [data-tp="@guide"]'); await p.waitForSelector('#guidedlg [data-gdoor="reviews"]', { timeout: 15000 }).catch(() => {});
+  ok(!!(await p.$('#guidedlg [data-gdoor="reviews"]')), "the User guide lists Reviews at its top");
+  await p.click('#guidedlg [data-gdoor="reviews"]'); await p.waitForTimeout(1200);
   ok(/No reviews shown yet/.test(await rv()) && /Rate OSAP/.test(await rv()), "Reviews: none shown yet, a signed-in account can rate");
   await p.click('#revdlg button[type="submit"]'); await p.waitForTimeout(300);
   ok(/Pick 1 to 5 stars/.test(await rv()), "Reviews: sending with no stars asks for stars");

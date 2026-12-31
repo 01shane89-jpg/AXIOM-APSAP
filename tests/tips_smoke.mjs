@@ -201,7 +201,7 @@ const inside = (a, b, pad = 6) => a && b && a.left <= b.left + pad && a.top <= b
   await p.evaluate(() => window.OSAP_TIPS.show("search"));
   await p.click('#tipcard [data-tk="x"]');
   ok(await p.evaluate(() => !window.OSAP_TIPS.on() && JSON.parse(localStorage.getItem("osap-tips")).off === true), "closing a tip with x turns tips off and remembers it");
-  ok(await p.evaluate(() => { const c = document.getElementById("tipcard"); return !c || /Settings, Show tips/.test(c.textContent); }), "the note says where to turn them back on");
+  ok(await p.evaluate(() => { const c = document.getElementById("tipcard"); return !c || /Settings, User guide, Tips and the tour/.test(c.textContent); }), "the note says where to turn them back on");
   await p.evaluate(() => { const c = document.getElementById("tipcard"); if (c) c.remove(); window.OSAP_TIPS.check(); });
   ok(await card(p) === null, "no tips after closing one");
   // the guide's Tips and the tour section turns them back on ("they can turn it on if they want later")

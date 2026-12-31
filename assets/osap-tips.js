@@ -172,7 +172,7 @@
     { id: "mywork", name: "My work", tool: "My work", t: b("My work") + " keeps everything you saved, and exports it." },
     { id: "reports", name: "Reports", tool: "Reports", t: b("Reports") + " makes briefs and reports to print or save as PDF." },
     { id: "settings", name: "Settings", sel: "#tidy-set", t: "Settings: offline maps, and the " + b("User guide") + ", which has this tour again and the switch for tips." },
-    { id: "ring", name: "Long-press the map", t: "Long-press the map (right-click on a computer) for actions at any spot. That is the tour: tips will suggest a tool now and then until you turn them off in Settings." }
+    { id: "ring", name: "Long-press the map", t: "Long-press the map (right-click on a computer) for actions at any spot. That is the tour: tips will suggest a tool now and then until you turn them off in the user guide." }
   ];
   function planStep(name) { return { tool: [name, "Plans"], t: "Open " + b("Plans") + " and pick " + b(name) + ", or use its own button where the toolbar has one." }; }
   var WALKS = {

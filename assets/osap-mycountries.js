@@ -219,7 +219,7 @@
     draft = { pins: m.pins.slice(), role: m.role || "analyst", loc: false, first: !!first };
     sheet.innerHTML = '<div class="mcsbox"><img src="assets/logo.png" alt="" width="40" height="40" class="mcslogo">' +
       '<h2 id="mcs-h">' + (first ? "Welcome to OSAP" : "My countries and setup") + "</h2>" +
-      '<p class="mcsub">' + (first ? "Two quick choices so OSAP opens on what you follow. " : "") + "Kept on this device only. You can change them any time in Settings.</p>" +
+      '<p class="mcsub">' + (first ? "Two quick choices so OSAP opens on what you follow. " : "") + "Kept on this device only. You can change them any time at the foot of the country list.</p>" +
       '<h3>Your countries <span class="mcsub">up to 5</span></h3><div class="mcsel" aria-live="polite"></div>' +
       '<input type="search" id="mcs-q" placeholder="Search countries" autocomplete="off" spellcheck="false" aria-label="Search countries" aria-controls="mcs-res">' +
       '<div class="mcres" id="mcs-res" role="group" aria-label="Matching countries"></div>' +
