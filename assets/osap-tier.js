@@ -321,7 +321,7 @@
     if (!CFG) return;
     D.documentElement.setAttribute("data-osap-tier", tier());
     /* the account chip on Today (assets/osap-today.js) and the Settings panel show the name and plan: tell them it may have changed */
-    var sig = (CFG.signedIn ? CFG.email || "" : "") + "|" + tier() + "|" + (CFG.seat ? "team" : "") + "|" + (CFG.trial ? CFG.trial.state + payTier() + !!CFG.trial.ending : "");
+    var sig = (CFG.signedIn ? CFG.email || "" : "") + "|" + tier() + "|" + (CFG.seat ? "team" : "") + "|" + (CFG.trial ? CFG.trial.state + payTier() + !!CFG.trial.ending + !!CFG.trial.held : "");
     if (sig !== drawSig) { drawSig = sig; try { W.dispatchEvent(new Event("osap-plan")); } catch (e) {} }
     joinFlow();
     Array.prototype.forEach.call(D.querySelectorAll("#atk-tools [data-atk],#atk-tools [data-o3d]"), function (b) {
@@ -467,7 +467,7 @@
     } else {
       h += CFG.signedIn ? '<p>Signed in as <b>' + esc(CFG.email || "") + "</b>. Your plan: <b>" + esc(CFG.seat ? "Team" : name(tier())) + "</b>" +
           (CFG.seat ? " (Full on a team seat" + (CFG.owner ? ", and you are the owner" : "") + ", paid through " + esc(String(CFG.seat.until).slice(0, 10)) + ")"
-            : CFG.owner ? " (owner)" : CFG.early ? " (early access)" : CFG.beta && CFG.beta.tester ? " (beta tester)" : CFG.beta ? " (beta tester code" + (CFG.beta.until ? ", until " + esc(String(CFG.beta.until).slice(0, 10)) : "") + ")" : onTrial ? " (free trial, ends " + esc(day(onTrial.until)) + ")" : "") + ".</p>"
+            : CFG.owner ? " (owner)" : CFG.early ? " (early access)" : CFG.beta && CFG.beta.tester ? " (beta tester)" : CFG.beta ? " (beta tester code" + (CFG.beta.until ? ", until " + esc(String(CFG.beta.until).slice(0, 10)) : "") + ")" : onTrial ? (onTrial.held ? " (free trial, runs on for now)" : " (free trial, ends " + esc(day(onTrial.until)) + ")") : "") + ".</p>"
         : '<p class="obs">You are using the Free plan. Sign in to use a plan you have paid for.</p>';
       if (CFG.signedIn && CFG.beta && CFG.beta.tester) h += '<p class="trtester">' + testerLine() + "</p>";
       if (CFG.signedIn && CFG.testerOver && !CFG.qa) h += '<p class="trtester">Your beta tester code ended on ' + fmt(CFG.testerOver) + ". A code ends after 7 days without a QA note. Ask for a new one to carry on testing.</p>";
@@ -526,16 +526,20 @@
   }
   /* the free trial at the top of the plans: the offer, the days left, or that it is over. Inside the Google Play app nothing is
      offered or sold, so only the end date shows. */
+  var TRIAL_SHUT = "Paid plans are not open right now. If that is still so when your 14 days end, your trial runs on until they open, and then for seven more days.";
   function trialHtml(dis) {
     var t = CFG.signedIn && CFG.trial, sell = !STORE && payOn("full"), P = (CFG.rules && CFG.rules.prices) || {};
     if (!t) return "";
     if (t.state === "offer") return STORE ? "" : '<div class="trtrial"><h3>Try Full free for ' + t.days + " days</h3>" +
-      "<p>You need no card. After " + t.days + " days your account goes back to Free by itself, and nothing is charged.</p>" +
+      "<p>You need no card. After " + t.days + " days your account goes back to Free by itself, and nothing is charged.</p>" + (t.paused ? "<p>" + TRIAL_SHUT + "</p>" : "") +
       '<div class="trbtns"><button type="button" class="refresh primary" data-tr="trial"' + dis + ">Start my " + t.days + " days</button></div>" +
       '<p class="obs">One trial for each account. The ' + t.days + " days begin when you press the button.</p></div>";
+    if (t.state === "on" && t.held) return '<div class="trtrial"><h3>Your free trial of Full runs on for now</h3><p>Your ' + t.days + " days are over, but paid plans are not open right now, so you keep Full. You are not charged.</p>" +
+      "<p>When paid plans open again, your trial runs for seven more days. We show you the end date here and on Today" + (t.paid ? ", and then your plan is " + esc(name(t.paid)) : "") + ".</p></div>";
     if (t.state === "on") return '<div class="trtrial"><h3>Your free trial ' + (t.ending ? "ends soon: " : "of Full ends on ") + esc(day(t.until)) + "</h3>" +
       (t.paid ? "<p>You have paid for " + esc(name(t.paid)) + ". You keep Full until the trial ends, then your plan is " + esc(name(t.paid)) + ".</p>"
         : "<p>You are not charged. When it ends, your account goes back to Free by itself.</p>" +
+          (t.paused ? "<p>" + TRIAL_SHUT + "</p>" : "") + (t.ranOn ? "<p>Paid plans are open again, so your trial has its last seven days.</p>" : "") +
           (sell && P.full ? "<p>To keep Full, choose it below: <b>" + esc(P.full) + "</b>.</p>" : "")) + "</div>";
     if (t.state === "over") return '<p class="obs trtrialover">Your free trial of Full ended on ' + esc(day(t.ended)) + ". Nothing was charged." + (sell ? " To have Full again, choose it below." : "") + "</p>";
     return "";
@@ -642,7 +646,7 @@
   function trialsHtml(t) {
     if (!t) return "";
     if (!t.started) return '<p class="trtrials"><b>Free trials:</b> none started yet.</p>';
-    return '<p class="trtrials"><b>Free trials:</b> ' + t.started + " started, " + t.running + " running, " + t.ended + " ended. <b>" + t.bought + " bought a plan</b>, " + t.paying_now + " paying now. " +
+    return '<p class="trtrials"><b>Free trials:</b> ' + t.started + " started, " + t.running + " running" + (t.held ? " (" + t.held + " kept on while checkout is paused)" : "") + ", " + t.ended + " ended. <b>" + t.bought + " bought a plan</b>, " + t.paying_now + " paying now. " +
       (t.review_due ? "<b>" + t.review_at + " have started: time to review the trial.</b>" : "Review after the first " + t.review_at + ".") + "</p>";
   }
   function usersHtml() {
@@ -652,7 +656,7 @@
     return "<p>" + u.count + (u.count === 1 ? " account" : " accounts") + (st ? "" : ", most recently active first") + ". Choose a column heading to sort by it. Times are Zulu. Last used is updated at most once an hour.</p>" + trialsHtml(u.trials) +
       '<div class="trusers"><table>' + headRow("users") + "<tbody>" +
       sorted("users", u.users).map(function (r) {
-        return "<tr><td>" + esc(r.email) + (r.owner ? " <i>owner</i>" : "") + "</td><td>" + esc(r.team ? "Team" : r.trial ? "Full (trial to " + String(r.trial).slice(0, 10) + ")" : name(r.tier)) + "</td><td>" + fmt(r.lastSeen) + "</td><td>" + fmtSignIn(r.lastSignIn) +
+        return "<tr><td>" + esc(r.email) + (r.owner ? " <i>owner</i>" : "") + "</td><td>" + esc(r.team ? "Team" : r.trial ? (r.trialHeld ? "Full (trial, kept on)" : "Full (trial to " + String(r.trial).slice(0, 10) + ")") : name(r.tier)) + "</td><td>" + fmt(r.lastSeen) + "</td><td>" + fmtSignIn(r.lastSignIn) +
           "</td><td>" + fmt(r.joined) + "</td><td>" + (r.confirmed ? "yes" : "no") + "</td><td>" + (r.terms ? fmt(r.terms) : "not yet") + "</td></tr>";
       }).join("") + "</tbody></table></div>" +
       '<div class="trbtns"><button type="button" class="refresh" data-tr="users">Refresh</button></div>' + codesHtml();
@@ -1401,12 +1405,13 @@
   function trialNote() {
     var t = CFG && CFG.signedIn && !STORE && !needTerms() && CFG.trial;
     if (!t || (t.state === "on" && (!t.ending || t.paid)) || (t.state !== "on" && t.state !== "offer")) return null;
-    if (lGet(K_TRIALX) === (CFG.uid || "") + t.state) return null;
+    if (lGet(K_TRIALX) === trialKey(t)) return null;
     if (t.state === "offer") return { title: "Try Full free for " + t.days + " days", text: "No card needed. Your account goes back to Free by itself.", button: "See the trial" };
     var P = (CFG.rules && CFG.rules.prices) || {};
     return { title: "Your free trial of Full ends on " + day(t.until), text: "Nothing is charged." + (payOn("full") && P.full ? " To keep Full: " + P.full + "." : ""), button: payOn("full") ? "See the plans" : "Details" };
   }
-  function trialNoteClose() { if (CFG && CFG.trial) lSet(K_TRIALX, (CFG.uid || "") + CFG.trial.state); }
+  function trialNoteClose() { if (CFG && CFG.trial) lSet(K_TRIALX, trialKey(CFG.trial)); }
+  function trialKey(t) { return (CFG.uid || "") + t.state + (t.ranOn ? "7" : ""); } // the notice after a pause shows even if the day 11 one was closed
   function onSubmit(e) {
     e.preventDefault();
     var f = e.target, k = f.getAttribute("data-tr-form");

@@ -3,7 +3,7 @@
 // variable OSAP_OWNERS (comma-separated), or whose account id is there as "id:<account id>". Only the owner can list accounts (netlify/functions/osap-users.mjs).
 import { betaActive } from "./codes.mjs";
 import { termsAccepted } from "./terms.mjs";
-import { trialActive } from "./trial.mjs";
+import { trialActive, trialHeld } from "./trial.mjs";
 import { canon } from "./tiers.mjs";
 
 /** A seat on a team (tools/teams.mjs writes app_metadata.osap_seat = { team, until }): open until its paid-through date. */
@@ -88,6 +88,7 @@ export function userRow(u, tierOfRoles, ownersCsv) {
     team: seatActive(m),
     // on the free trial, with nothing else giving the plan: shows as Full (trial), never as a Full customer
     trial: trialActive(m) && planWithoutTrial(u, ownersCsv, tierOfRoles) !== "full" ? m.osap_trial.until : null,
+    trialHeld: trialActive(m) && trialHeld(m), // kept on while checkout is paused: that date is then not its end
     // when this account agreed to the current Terms (tools/terms.mjs), or null: not yet
     terms: (termsAccepted({ app_metadata: m }) || {}).at || null,
   };
