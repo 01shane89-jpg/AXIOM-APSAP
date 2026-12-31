@@ -8,6 +8,7 @@
 // Run: node tools/build_gov_sources.mjs [out.html]   (default: print a summary, write nothing)
 import fs from "node:fs";
 import path from "node:path";
+import { issuer } from "./warn_issuer.mjs";
 
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), "..");
 const read = (f) => fs.readFileSync(path.join(ROOT, f), "utf8");
@@ -33,7 +34,7 @@ export function country(cc) {
 
 const WMO_REGISTER = "https://alertingauthority.wmo.int/";
 /** Cleans a warning agency's label for a reader: drops how OSAP reaches the feed. */
-export const agencyName = (a) => a.replace(/ \(CAP, via the alert hub's public source bucket\)$/, "").replace(/ \(via WMO\)$/, "").trim();
+export const agencyName = (a) => issuer(a).replace(/ \(CAP, via the alert hub's public source bucket\)$/, "").replace(/ \(via WMO\)$/, "").trim();
 
 /** The official page to link for a warning feed: its own "home", a hand-set page, the feed's site when that site is a
  * government one, the WMO register for national services whose alerts OSAP reads through a shared bucket, else the feed. */
