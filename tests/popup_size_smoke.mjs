@@ -53,7 +53,7 @@ const measure = (p) => p.evaluate(() => {
   const el = document.querySelector(".leaflet-popup"), body = el.querySelector(".leaflet-popup-content"), head = body.querySelector(".pophead");
   const x = el.querySelector(".leaflet-popup-close-button"), r = (e) => e && e.getBoundingClientRect();
   return { h: body.getBoundingClientRect().height, sh: body.scrollHeight, ch: body.clientHeight, w: body.getBoundingClientRect().width, vh: innerHeight, vw: innerWidth,
-    head: head ? head.textContent.trim() : null, pinned: !!head && getComputedStyle(head).position === "sticky", headTop: r(head) && r(head).top, bodyTop: r(body).top,
+    head: head ? head.textContent.trim() : null, pinned: !!head && getComputedStyle(head).position === "sticky", bg: head && [getComputedStyle(head).backgroundImage, getComputedStyle(head).backgroundColor].join(" "), headTop: r(head) && r(head).top, bodyTop: r(body).top,
     x: r(x) && { top: r(x).top, bottom: r(x).bottom, right: r(x).right }, mapTop: window.__asapMap.getContainer().getBoundingClientRect().top };
 });
 
@@ -68,6 +68,9 @@ const measure = (p) => p.evaluate(() => {
     ok(a.w <= Math.min(440, a.vw - 48) + 1, `desktop ${k}: the box keeps its set width (${Math.round(a.w)} px)`);
     const want = { boldtag: /^Possible emitter\s+C band, about 5\.4 GHz$/, tierh3: /^Tropical cyclone\s*Typhoon test$/, h3: /^Report title$/ }[k];
     ok(a.pinned && want.test(a.head || ""), `desktop ${k}: the title is pinned: "${a.head}"`);
+    // a plain background color was drawn a second time across the map where Chrome has no graphics card (31 Dec 2026), which
+    // headless Chrome does not show, so this holds the style that avoids it: a solid gradient that still hides the text under it
+    ok(/^linear-gradient\((rgb\([^)]*\)), \1\) rgba\(0, 0, 0, 0\)$/.test(a.bg || ""), `desktop ${k}: the pinned title is backed by a solid gradient, not a plain color (${a.bg})`);
     const z0 = await p.evaluate(() => window.__asapMap.getZoom());
     const box = await p.evaluate(() => { const b = document.querySelector(".leaflet-popup-content").getBoundingClientRect(); return { x: b.left + b.width / 2, y: b.top + b.height / 2 }; });
     await p.mouse.move(box.x, box.y);

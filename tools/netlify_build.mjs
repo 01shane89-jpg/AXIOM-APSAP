@@ -77,6 +77,10 @@ function soldHosts(env) {
   // used in the browser, as Esri intends for basemap keys, so restrict it to the site's address in the Esri dashboard
   const ek = String(env.OSAP_ESRI_KEY || "").trim();
   if (/^[A-Za-z0-9._-]{20,600}$/.test(ek)) out.esriKey = ek;
+  // OSAP_ESRI_ROUTE_KEY stays on the server (netlify/edge-functions/osap-route.js); the page only learns that driving routes work
+  if (/^[A-Za-z0-9._-]{20,600}$/.test(String(env.OSAP_ESRI_ROUTE_KEY || "").trim())) out.road = true;
+  // OSAP_SHIPS=on: the site has a commercial ship-position plan, so the page offers the Ships layer again (assets/osap-traffic.js)
+  if (String(env.OSAP_SHIPS || "").trim() === "on") out.ships = true;
   // OSAP_MAPILLARY_TOKEN: Mapillary's free client token (29 Dec 2026, owner "Yes" to street pictures). Like every map site that shows
   // Mapillary, the browser uses it; it can only read public pictures (assets/osap-preview.js)
   const mt = String(env.OSAP_MAPILLARY_TOKEN || "").trim();

@@ -61,7 +61,7 @@ const DOORS = [
   ["ring > Plans > Evacuate", "full", (p) => ringPlans(p, "evac"), "#epe"],
   ["Reports > Medical plan", "full", (p) => report(p, "Medical plan"), "#medplan"],
   // finished products are Full (owner 21 Dec 2026, plan tier review)
-  ["Reports > Report builder", "full", (p) => report(p, "Report builder"), "#brief .rb, #brief[class*=rb], #brief [data-rb]"],
+  ["Reports > Report builder", "full", (p) => report(p, "Build a SITREP"), "#brief .rb, #brief[class*=rb], #brief [data-rb]"],
   ["Reports > OSIR", "full", async (p) => { await p.waitForFunction(() => window.OSAP_TLREPORT && window.OSAP_TLREPORT.data, null, { timeout: 30000 }); await report(p, "OSIR"); }, "#osirdlg"],
   ["Reports > Situation report", "full", (p) => report(p, "Situation report"), "#wk"],
   ["Overlays > Communications infrastructure", "full", async (p) => { await p.locator('#atk-tools [data-atk="overlays"]').click(); await p.locator("[data-infra-comms]").click({ timeout: 5000 }); }, "html[data-view=comms] #hdr-title"],
