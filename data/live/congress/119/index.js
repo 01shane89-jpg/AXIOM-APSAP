@@ -1,4 +1,4 @@
-window.OSAP_BILLS_IX={"asof":"2026-12-31 07:05Z","congress":119,"rows":[
+window.OSAP_BILLS_IX={"asof":"2026-12-31 09:10Z","congress":119,"rows":[
 ["hr1","H.R. 1","An act to provide for reconciliation pursuant to title II of H. Con. Res. 14.","One Big Beautiful Bill Act","law","2025-07-04","Became Public Law No: 119-21."],
 ["hr2","H.R. 2","Reserved for the Speaker.","","intro","2025-01-03",""],
 ["hr3","H.R. 3","Reserved for the Speaker.","","intro","2025-01-03",""],
@@ -13555,7 +13555,7 @@ window.OSAP_BILLS_IX={"asof":"2026-12-31 07:05Z","congress":119,"rows":[
 ["s1936","S. 1936","Improving Access to Transfusion Care for Hospice Patients Act of 2025","","intro","2025-06-03","Read twice and referred to the Committee on Finance."],
 ["s1937","S. 1937","Visa Overstay Penalties Act of 2025","","intro","2025-06-03","Read twice and referred to the Committee on the Judiciary."],
 ["s1938","S. 1938","A bill to amend the Internal Revenue Code of 1986 to modify the cover over of certain distilled spirits taxes.","","intro","2025-06-04","Read twice and referred to the Committee on Finance."],
-["s1939","S. 1939","BARK Act of 2025","","president","2026-12-18","Presented to President."],
+["s1939","S. 1939","BARK Act of 2025","","law","2026-12-30","Signed by President."],
 ["s1940","S. 1940","READY Accounts Act","","intro","2025-06-04","Read twice and referred to the Committee on Finance."],
 ["s1941","S. 1941","Cure Hepatitis C Act of 2025","","intro","2025-06-04","Read twice and referred to the Committee on Health, Education, Labor, and Pensions."],
 ["s1942","S. 1942","Malheur Community Empowerment for the Owyhee Act","","intro","2025-06-04","Read twice and referred to the Committee on Energy and Natural Resources."],
