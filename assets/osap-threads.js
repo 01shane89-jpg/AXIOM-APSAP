@@ -348,7 +348,7 @@
       D.body.appendChild(box); D.addEventListener("keydown", onKey);
     }
     trail = [{ cc: cc, id: id }]; tab = "parts"; nameSel = "";
-    if (W.OSAP_USE && !lockedFor(cc, id)) W.OSAP_USE("use.trail");
+    if (W.OSAP_USE) W.OSAP_USE("use.trail");
     render(); load(cc, function () { render(); });
     if (W.OSAP_LEDGERQ) W.OSAP_LEDGERQ.load(cc, function () { if (box) render(); });
     if (W.OSAP_OUTLETFACTSQ) W.OSAP_OUTLETFACTSQ.load(function () { if (box) render(); });

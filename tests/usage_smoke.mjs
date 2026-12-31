@@ -80,7 +80,7 @@ async function use(p) {
   await p.waitForTimeout(1500);
   return { dive: !!dive, to, three };
 }
-// two stories opened (the second drawn twice), one trail opened and moved on in, one story at its outlet, and a data set
+// two stories opened (the second drawn twice), one trail opened and moved on in, Go deeper opened, one story at its outlet, and a data set
 // outside the plan pressed on its name and on its tick box
 async function stories(p) {
   await p.waitForFunction(() => window.TSAP && window.TSAP.records.filter((r) => r.news).length > 1, null, { timeout: 60000 });
@@ -93,10 +93,11 @@ async function stories(p) {
     const box = document.getElementById("flwv"), trail = !!box;
     if (box) { const c = b.cloneNode(true); box.querySelector(".flwbody").appendChild(c); c.click(); await wait(100); const x = document.querySelector("#flwv .flwx"); if (x) x.click(); }
     b.remove();
+    document.body.click(); window.OSAP_THREADSQ.open("us", "none"); const deep = window.OSAP_THREADSQ.isOpen(); window.OSAP_THREADSQ.close();
     const a = document.createElement("a"); a.className = "tdsth"; a.href = "#"; document.body.appendChild(a); a.addEventListener("click", (e) => e.preventDefault()); a.click(); a.remove();
     const row = document.querySelector("#ml-ds .dsrow[data-tier-need]"), id = row && row.querySelector("[data-dsopen]").getAttribute("data-dsopen");
     if (row) { row.querySelector(".dsname").click(); const t = row.querySelector(".dstick input"); if (t) t.click(); }
-    return { trail, id, presses: row ? (row.querySelector(".dstick input") ? 2 : 1) : 0, titles: two.map((r) => r.id) };
+    return { trail, deep, id, presses: row ? (row.querySelector(".dstick input") ? 2 : 1) : 0, titles: two.map((r) => r.id) };
   });
 }
 
@@ -108,7 +109,7 @@ ok(batch.c && batch.c["tool.measure"] && batch.c["tool.measure"][0] === 2 && bat
 ok(!dive || (batch.c["plans.dive"] && batch.c["plans.dive"][1] === 1), "a Plans item counts as a use");
 ok(batch.c["set." + to] && batch.c["set." + to][0] === 1, "a data set switched to is counted (" + to + "), the one it opened with is not");
 ok(batch.c["use.story"] && batch.c["use.story"][1] === 3, "stories opened are counted, one drawn again and a sensor report are not: " + JSON.stringify(batch.c["use.story"]));
-ok(three.trail && batch.c["use.trail"] && batch.c["use.trail"][1] === 1, "a trail opened is counted once, moving on inside it is not: " + JSON.stringify(batch.c["use.trail"]));
+ok(three.trail && three.deep && batch.c["use.trail"] && batch.c["use.trail"][1] === 2, "Follow the trail and Go deeper each count once, moving on inside it is not: " + JSON.stringify(batch.c["use.trail"]));
 ok(three.id && batch.c["use.lockset"] && batch.c["use.lockset"][1] === three.presses, "presses on a data set outside the plan are counted: " + JSON.stringify(batch.c["use.lockset"]));
 ok(!three.titles.some((t) => F.sent[0].body.includes(t)) && !batch.c["set." + three.id], "and not which story or data set it was");
 ok(Object.keys(batch).join() === "c" && !/free@|0000000000f1/.test(F.sent[0] ? F.sent[0].body : ""), "the batch carries only counts, no id or email");
