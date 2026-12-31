@@ -20,7 +20,7 @@
     ".tdsince .snw{font-size:12.5px;line-height:1.45;margin:4px 0}.tdsince details summary{cursor:pointer;font-size:12.5px;color:var(--accent,#0b6e5b);min-height:32px;display:flex;align-items:center}" +
     ".tdsince .snl h4{font-size:12px;margin:6px 0 2px;color:var(--muted);font-weight:600}.tdsince .snl li{font-size:12.5px;line-height:1.4;margin:0 0 7px;overflow-wrap:anywhere}.tdsince .snl a{color:inherit}.tdsince .snor{display:block;font-size:11.5px;color:var(--muted)}" +
     ".tdsince button.sngo,.tdsince button.snmore{font:inherit;font-size:12.5px;min-height:32px;padding:4px 12px;border-radius:6px;border:1px solid var(--line);background:var(--surface,transparent);color:inherit;cursor:pointer}.tdsince button.snmore{font-weight:600;margin-top:6px}";
-  function locked() { var T = W.OSAP_TIER; return !!(T && T.on && T.on() && T.allows && !T.allows("mid")); }
+  function locked() { var T = W.OSAP_TIER; return !!(T && T.on && T.on() && T.allows && !T.allows("full")); }
   /* the year a side points back to: exact when an outlet names it, "about" when it is worked out from "in 24 years" */
   function yr(s) { return s.lo === s.hi ? "since " + s.lo : s.hi - s.lo <= 4 ? "since about " + Math.round((s.lo + s.hi) / 2) : "since " + s.lo + " to " + s.hi; }
   function bars(c, now) {
@@ -68,7 +68,7 @@
     var S = W.OSAP_SINCE, h = '<div class="snhead"><h2>Since when?</h2><span class="snsub">“First in 65 years”, “worst since 2006”: who says it, and the year they point back to</span></div>';
     if (!S || !Array.isArray(S.claims)) {
       if (state < 2) h += '<p class="snfoot">Loading…</p>';
-      else if (locked()) h += '<p class="snfoot">Since when? is part of the Mid plan.</p>' + (W.OSAP_TIER && W.OSAP_TIER.open ? '<button type="button" class="snmore" data-snplans>See plans</button>' : "");
+      else if (locked()) h += '<p class="snfoot">Since when? is part of the Full plan.</p>' + (W.OSAP_TIER && W.OSAP_TIER.open ? '<button type="button" class="snmore" data-snplans>See plans</button>' : "");
       else h += empty({ file: FILE, topic: "Since when?", src: [{ name: "The list of claims", ok: false }] });
       el.innerHTML = h; el.hidden = false; return;
     }

@@ -497,7 +497,7 @@
     if (k.other) parts.push(nk(k.other) + "private or independent");
     /* a feed that gives only a date reads as 00:00: that is a day, not a time */
     var d0s = String(c.d0 || ""), d0 = Date.parse(d0s.slice(0, 16) + ":00Z"), dayOnly = /T00:00/.test(d0s);
-    h += '<span class="tdcovt"><b>' + esc(said((c.src || []).map(function (r) { return r[0]; }), n + " outlets", (c.src || []).length < n)) + "</b>" + (c.v > 0 && !named() ? (midLocked() ? ' · <button type="button" class="tdvlock" data-tdplans>How many separate voices <span class="tdmid">Mid</span></button>' : " · at most <b>" + c.v + " separate " + (c.v === 1 ? "voice" : "voices") + "</b>") : "") +
+    h += '<span class="tdcovt"><b>' + esc(said((c.src || []).map(function (r) { return r[0]; }), n + " outlets", (c.src || []).length < n)) + "</b>" + (c.v > 0 && !named() ? (fullLocked() ? ' · <button type="button" class="tdvlock" data-tdplans>How many separate voices <span class="tdmid">Full</span></button>' : " · at most <b>" + c.v + " separate " + (c.v === 1 ? "voice" : "voices") + "</b>") : "") +
       " · " + esc(parts.join(", ")) + (isFinite(d0) ? " · earliest report OSAP holds " + esc(dayOnly ? new Date(d0).toUTCString().slice(5, 16).replace(/^0/, "") + " (date only)" : when(d0)) : "") + "</span>";
     if (c.b === "state-only") h += '<span class="tdtag claim">Only state media carried it</span>';
     return h + "</span>";
@@ -579,24 +579,26 @@
      assets/osap-trailmap.js), Share this trail (assets/osap-trail.js) and the Claim ledger where one follows the story
      (assets/osap-ledger.js), right under the story instead of only inside Story coverage. A story is found in Go deeper's file
      by any of its outlets' links (OSAP_THREADSQ.ofLinks); on World each story's own country file loads when a tool is pressed.
-     A story no thread holds yet (one outlet so far) says so in place of the buttons. These tools are part of the Mid plan
-     (assets/osap-tier.js plan text): on a plan without them the buttons still show, marked Mid, and open the plans. */
+     A story no thread holds yet (one outlet so far) says so in place of the buttons. The trail
+     is on every plan (owner 2026-12-30); the claim ledger is Full, and its button shows only where its file could be read. */
   var TOOLS = { S: [] };
-  function midLocked() { var T = window.OSAP_TIER; return !!(T && T.on && T.on() && T.allows && !T.allows("mid")); }
-  function storyCc(s) { return CC === "ww" ? (s.cov && s.cov.cc) || "" : CC; }
+  function fullLocked() { var T = window.OSAP_TIER; return !!(T && T.on && T.on() && T.allows && !T.allows("full")); }
+  /* on World, a story's own country: from Story coverage where the plan has it, else from the headline's own record in World news
+     (tools/news_stories.mjs writes cc there), which every plan has */
+  var WCC = { N: null, m: {}, none: [] };
+  function newsCc(s) {
+    var N = window.ASAP_NEWS, L = N && N.items && N.items.ww; if (!Array.isArray(L)) L = WCC.none;
+    if (WCC.N !== L) { WCC = { N: L, m: {}, none: WCC.none }; L.forEach(function (x) { if (x && x.link && /^[a-z]{2,3}$/.test(x.cc || "") && x.cc !== "ww") WCC.m[x.link] = x.cc; }); }
+    var U = storyLinks(s); for (var i = 0; i < U.length; i++) if (WCC.m[U[i]]) return WCC.m[U[i]];
+    return s.brk && /^[a-z]{2,3}$/.test(s.brk.cc || "") && s.brk.cc !== "ww" ? s.brk.cc : ""; // a story breaking now names its country itself
+  }
+  function storyCc(s) { return CC === "ww" ? (s.cov && s.cov.cc) || newsCc(s) : CC; }
   function storyLinks(s) {
     var L = (s.links || [s.url]).slice();
     if (s.cov) { L.push(s.cov.u); (s.cov.src || []).forEach(function (r) { if (r) L.push(r[5]); }); }
     return L.filter(Boolean);
   }
   function threadOf(s) { var Q = window.OSAP_THREADSQ, cc = storyCc(s); return Q && cc ? Q.ofLinks(cc, storyLinks(s)) : null; }
-  /* the Free plan's one full trail a day (assets/osap-threads.js loadDay): the story it follows has its tools open */
-  function dayOf(s) {
-    var Q = window.OSAP_THREADSQ, d = Q && Q.day && Q.day(); if (!d || !midLocked()) return null;
-    var L = {}; storyLinks(s).forEach(function (u) { L[u] = 1; });
-    return d.threads[0].rows.some(function (r) { return L[r[5]]; }) ? d : null;
-  }
-  window.addEventListener("osap-trail-day", function () { if (open) renderSoon(); });
   /* Follow the trail (assets/osap-followtrail.js), on every story with or without a grouped one: its original, who else carried it and
      the document behind it. The full page report carries the same section in the report itself, so the button is left out there. */
   function followHtml(s) {
@@ -604,12 +606,10 @@
   }
   function toolsHtml(s, i, page) {
     var Q = window.OSAP_THREADSQ, fl = page ? "" : followHtml(s); if (!Q) return "";
-    var dy = dayOf(s), cc = dy ? dy.cc : storyCc(s), lk = midLocked() && !dy, th = dy ? dy.threads[0] : lk ? null : threadOf(s);
-    // a plan without the threads: the buttons still show, marked Mid, on a story more than one outlet carried
-    var later = !th && (lk ? (s.cov ? s.cov.n : s.n || 1) >= 2 : CC === "ww" && cc && !Q.get(cc));
-    if (!th && !later) return '<span class="tdacts"><span class="tdactsno">' + (!lk && !Q.get(cc) && CC !== "ww" ? "Loading Go deeper and Claim trail…" : noToolsWhy(s)) + "</span>" + fl + "</span>";
-    var L = window.OSAP_LEDGERQ, ld = th && L && L.forThread ? L.forThread(cc, th.id) : null, mid = lk ? ' <span class="tdmid">Mid</span>' : "";
-    var b = function (k, label, tip) { return '<button type="button" class="tdtool" data-tdtool="' + k + '" data-tdi="' + i + '" title="' + esc(tip) + '">' + label + mid + "</button>"; };
+    var cc = storyCc(s), th = threadOf(s), later = !th && CC === "ww" && cc && !Q.get(cc);
+    if (!th && !later) return '<span class="tdacts"><span class="tdactsno">' + (!Q.get(cc) && CC !== "ww" ? "Loading Go deeper and Claim trail…" : noToolsWhy(s)) + "</span>" + fl + "</span>";
+    var L = window.OSAP_LEDGERQ, ld = th && L && L.forThread ? L.forThread(cc, th.id) : null;
+    var b = function (k, label, tip) { return '<button type="button" class="tdtool" data-tdtool="' + k + '" data-tdi="' + i + '" title="' + esc(tip) + '">' + label + "</button>"; };
     return '<span class="tdacts" role="group" aria-label="Tools for this story">' +
       b("deep", "Go deeper", "The story in layers: what happened, why, what officials say, who is affected, what happens next, Check it, and every outlet's headline.") +
       (window.OSAP_TRAILMAP ? b("map", "Claim trail", "Play this story's reporting trail on the map: each outlet lights up when it published, where it is based. Claims, never a verdict.") : "") +
@@ -627,11 +627,9 @@
   function toolGo(btn) {
     var s = TOOLS.S[+btn.getAttribute("data-tdi")], k = btn.getAttribute("data-tdtool"), Q = window.OSAP_THREADSQ;
     if (!s || !Q) return;
-    var dy = dayOf(s);
-    if (midLocked() && !dy) { if (window.OSAP_TIER && window.OSAP_TIER.open) window.OSAP_TIER.open(); return; }
-    var cc = dy ? dy.cc : storyCc(s);
+    var cc = storyCc(s);
     Q.load(cc, function () {
-      var th = dy ? dy.threads[0] : threadOf(s);
+      var th = threadOf(s);
       if (!th) { var p = btn.parentNode; if (p) p.innerHTML = '<span class="tdactsno">' + esc(noToolsWhy(s)) + "</span>" + followHtml(s); return; }
       if (k === "deep") Q.open(cc, th.id);
       else if (k === "map" && window.OSAP_TRAILMAP) { pageClose(true); hide(); window.OSAP_TRAILMAP.open(cc, th.id); }

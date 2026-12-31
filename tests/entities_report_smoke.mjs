@@ -1,7 +1,7 @@
 // Headless check of "Named in this report" on the full-page report (assets/osap-entities.js, owner 2026-12-21): the entities a
 // report names, grouped, with how many reports name each; suggestions marked and separate; a possibly private person counted and never
 // listed; tapping one shows every report naming it, newest first, with its days and countries; confirm, merge with a reason and take
-// back go to the server and change the page only when it agrees; Mid sees a locked line and no file is asked for. Desktop and phone.
+// back go to the server and change the page only when it agrees; Free sees a locked line and no file is asked for. Desktop and phone.
 // The index is built here by the real rules from planted rows; the decisions run the real commands on an in-memory store.
 // Run from the repo root: node tests/entities_report_smoke.mjs   (needs playwright)
 import { createServer } from "node:http";
@@ -53,8 +53,8 @@ async function run(label, opts, plan) {
   for (let i = 0, last = ""; i < 15; i++) { const now = await p.evaluate(() => [...document.querySelectorAll(".tdnews .tdsth")].map((x) => x.textContent).join("|")); if (now === last) break; last = now; await p.waitForTimeout(2000); }
   await p.locator(".tdnews button.tdsth").first().click(); await p.waitForSelector("#td-rp [data-named]:not([hidden])", { timeout: 15000 }).catch(() => {});
   ok(await p.$("#td-rp [data-named]:not([hidden])"), `${label}: a full-page report has the panel`);
-  if (plan === "mid") {
-    ok(/Full plan/.test(await p.textContent("[data-named]")) && await p.$("[data-entplans]") && !(await p.$("[data-ent]")), `${label}: Mid sees that it is on the Full plan, and no names`);
+  if (plan === "free") {
+    ok(/Full plan/.test(await p.textContent("[data-named]")) && await p.$("[data-entplans]") && !(await p.$("[data-ent]")), `${label}: Free sees that it is on the Full plan, and no names`);
     await p.waitForTimeout(500); ok(asked.length === 0, `${label}: and no entity file or decision is asked for`);
     ok(!errors.length, `${label}: no page errors ${errors.join(" | ")}`); await ctx.close(); return;
   }
@@ -101,7 +101,7 @@ async function run(label, opts, plan) {
   ok(!errors.length, `${label}: no page errors ${errors.join(" | ")}`); await ctx.close();
 }
 const DESK = { viewport: { width: 1440, height: 900 } }, PHONE = { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true };
-try { await run("desktop", DESK); await run("phone", PHONE); await run("mid", DESK, "mid"); } catch (e) { console.log("FAIL stopped: " + e.message); fails++; }
+try { await run("desktop", DESK); await run("phone", PHONE); await run("free", DESK, "free"); } catch (e) { console.log("FAIL stopped: " + e.message); fails++; }
 await browser.close(); server.close();
 if (fails) { console.log(fails + " FAILED"); process.exit(1); }
 console.log("all passed");

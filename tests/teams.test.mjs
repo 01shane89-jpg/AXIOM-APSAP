@@ -154,7 +154,7 @@ for (const c of rm.cases) await caseRun(C, cADM, { ...c, op: op() });
 await refused(getCase(C, cMEM, K1), 404, "after removal the former member cannot open the team case");
 ok((await mine(S, MEM)).team === null && (await mine(S, MEM)).seat === null, "the former member has no team and should hold no seat");
 await writeSeats(ID, Object.assign(rm.seats, { team: T }));
-ok(meta["u-mem"].osap_seat === null && planOf({ email: "mem@test.org", app_metadata: meta["u-mem"] }, "", tierOfRoles) === "mid", "their account is back on its own plan (Mid)");
+ok(meta["u-mem"].osap_seat === null && planOf({ email: "mem@test.org", app_metadata: meta["u-mem"] }, "", tierOfRoles) === "full" && meta["u-mem"].roles.join() === "mid", "their account is back on its own plan (an old Mid, which has Full)");
 const log = await readLog(S, ADM, T);
 ok(log.length >= 8 && log[0].action === "remove" && log.every((d, i) => i === 0 || d.version === log[i - 1].version - 1), "the team's decision records are complete and in order");
 

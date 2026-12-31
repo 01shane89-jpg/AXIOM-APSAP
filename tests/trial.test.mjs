@@ -1,7 +1,7 @@
 // The 14-day free trial of Full (tools/trial.mjs, docs/FREE_TRIAL.md): who can start one, what it opens, when it ends, the one reminder
 // and the count. Run from the repo root after `npm ci --prefix netlify`: node tests/trial.test.mjs. Accounts and mail are stand-ins.
 import fs from "node:fs";
-import { trialActive, trialOn, trialSummary, trialView, reminderDue, newTrial } from "../tools/trial.mjs";
+import { checkoutPaused, pauseStep, trialActive, trialOn, trialSummary, trialView, reminderDue, newTrial } from "../tools/trial.mjs";
 import { isOwner, planOf, planWithoutTrial, userRow } from "../tools/owner.mjs";
 import { tierOfRoles, PRICES } from "../tools/tiers.mjs";
 import { applyPlan } from "../tools/stripe.mjs";
@@ -21,8 +21,8 @@ const plan = (u) => planOf(u, "boss@example.org", tierOfRoles), base = (u) => pl
 ok(newTrial(0).until === iso(14 * DAY), "a trial is 14 days to the second");
 ok(plan(U("a", { osap_trial: began(0) })) === "full" && plan(U("a", { osap_trial: began(13.99) })) === "full", "Full from the first minute to the last of day 14");
 ok(plan(U("a", { osap_trial: began(14.001) })) === "free", "then Free, with nothing run and nothing written");
-ok(plan(U("a", { osap_trial: began(3), roles: ["mid"] })) === "full" && plan(U("a", { osap_trial: began(15), roles: ["mid"] })) === "mid", "Mid bought during the trial: Full to its end, then Mid");
-ok(base(U("a", { osap_trial: began(3) })) === "free" && base(U("a", { osap_trial: began(3), roles: ["mid"] })) === "mid", "the plan without the trial is what was paid for");
+ok(plan(U("a", { osap_trial: began(3), roles: ["mid"] })) === "full" && plan(U("a", { osap_trial: began(15), roles: ["mid"] })) === "full" && plan(U("a", { osap_trial: began(15) })) === "free", "an old Mid keeps Full after the trial; with nothing bought it is back to Free");
+ok(base(U("a", { osap_trial: began(3) })) === "free" && base(U("a", { osap_trial: began(3), roles: ["mid"] })) === "full", "the plan without the trial is what was paid for");
 ok(!isOwner(U("a", { osap_trial: began(1) }), "boss@example.org"), "a trial never makes an owner, which is all the locked features ask");
 for (const bad of [true, "full", {}, { at: iso(NOW) }, { until: iso(NOW + DAY) }, { at: "x", until: "y" }, { at: 1, until: NOW + DAY }]) ok(!trialActive({ osap_trial: bad }), "a broken record opens nothing: " + JSON.stringify(bad));
 const paid = applyPlan(U("a", { osap_trial: began(3) }).app_metadata, { tier: "full", subscription: "sub_1", status: "active", at: iso(NOW) });
@@ -37,7 +37,7 @@ ok(view(U("a", { osap_trial: began(9.9) })).ending === false && view(U("a", { os
 ok(view(U("a", { osap_trial: began(20) })).state === "over", "over: said so, never offered again");
 ok(view(U("a", { roles: ["mid"] })) === null && view(U("a", { roles: ["full"] })) === null && view(U("a", { osap_beta: { id: "x", until: null } })) === null, "Mid, Full and beta testers are offered nothing");
 ok(view(U("a", { osap_trial: began(2), osap_beta: { id: "x", until: null } })) === null, "a tester code during a trial takes over: no end date is shown that does not apply");
-ok(view(U("a", { osap_trial: began(2), roles: ["mid"] })).paid === "mid", "Mid bought during the trial is named");
+ok(view(U("a", { osap_trial: began(2), roles: ["mid"] })) === null && view(U("a", { osap_trial: began(2), roles: ["full"] })) === null, "Full bought during the trial (or an old Mid): no trial notice left to show");
 ok(!trialOn((k) => (k === "OSAP_TRIAL" ? "off" : "")) && trialOn(() => ""), "OSAP_TRIAL=off switches it off");
 ok(view(null, { on: false }) === null && view(U("a"), { on: false }) === null && view(U("a", { osap_trial: began(2) }), { on: false }).state === "on", "switched off: no offer, and a running trial carries on");
 
@@ -96,10 +96,52 @@ ok(users.due.app_metadata.osap_trial.tries === 3, "an address that keeps failing
 ok(users.due.app_metadata.osap_terms && plan(users.due) === "full", "the reminder leaves the rest of the account as it was");
 const t = sent[0].text;
 ok(/nothing is charged/.test(t) && /goes back to the Free plan by itself/.test(t) && /only reminder/.test(t), "the words: nothing charged, back to Free, the only reminder");
-ok(t.includes(PRICES.full) && t.indexOf("a year") < t.indexOf("a month") && t.indexOf(PRICES.full) < t.indexOf(PRICES.mid), "the yearly price comes first");
+ok(t.includes(PRICES.full) && t.indexOf("a year") < t.indexOf("a month") && !/\bMid\b/.test(t), "the yearly price comes first, and Mid is not offered");
 const shut = trialMail(null, iso(NOW + 3 * DAY), PRICES, false).text;
 ok(!/US\$|choose a plan/.test(shut) && /not on sale/.test(shut), "checkout paused: no price and no plan to choose");
 users.due.app_metadata.osap_trial = began(11); sent.length = 0; await remind({ get: E(mail), identity, transport: good }); ok(/not on sale/.test(sent[0].text), "and the job uses those words when Stripe is off");
+
+/* ---------- a checkout pause (owner 2026-12-31): a trial that would end during one runs on, then has seven days' notice ---------- */
+{
+  const H = 36e5, off = { ...sell, STRIPE_CHECKOUT: "off" }, near = (h) => ({ at: iso(NOW + h * H - 14 * DAY), until: iso(NOW + h * H) });
+  ok(checkoutPaused((k) => (k === "STRIPE_CHECKOUT" ? "off" : "")) && !checkoutPaused(() => undefined) && !checkoutPaused(() => "on"), "paused only when the switch says so");
+  const fill = () => { for (const k in users) delete users[k]; Object.assign(users, { ends: U("ends", { osap_trial: near(1), osap_seen: iso(NOW) }), just: U("just", { osap_trial: near(-1) }), old: U("old", { osap_trial: near(-3) }), later: U("later", { osap_trial: near(5 * 24) }), mid: U("mid", { osap_trial: near(1), roles: ["mid"] }), bought: U("bought", { osap_trial: near(1), roles: ["full"] }), none: U("none") }); sent.length = 0; };
+  const T = (id) => users[id].app_metadata.osap_trial, left = (id, now = NOW) => (Date.parse(T(id).until) - now) / DAY, run = (o, now = NOW, transport = good) => remind({ get: E(o), identity, transport, now });
+  fill(); const same = JSON.stringify(users);
+  r = await run(sell); ok(!r.held && !r.released && JSON.stringify(users) === same, "not paused: no trial's end is moved, whatever its date");
+  r = await run(off);
+  ok(r.held === 2 && T("ends").held && T("just").held && !T("mid").held && plan(users.just) === "full", "paused, with no mailbox set up: trials at their end are kept on " + JSON.stringify(r));
+  ok(!T("old").held && !T("later").held && !T("bought").held && !T("none"), "not kept on: one that ended before the pause, one with days left, someone who bought Full, someone who pays the old Mid price (they have Full), someone with no trial");
+  ok(T("ends").was === near(1).until && T("ends").at === near(1).at && users.ends.app_metadata.osap_terms && users.ends.app_metadata.osap_seen, "its first end date is kept, and the rest of the account");
+  const w = writes; await run({ ...off, ...mail }); ok(writes === w && !sent.length, "the next hour: nothing to write");
+  await run({ ...off, ...mail }, NOW + 4 * 24 * H); ok(!sent.length, "no reminder goes out during a pause, for any trial");
+  for (let d = 1; d <= 40; d++) await run(off, NOW + d * DAY);
+  ok(left("ends", NOW + 40 * DAY) > 5.9 && left("ends", NOW + 40 * DAY) <= 7, "forty days of pause: still on, its safety stop never more than a week ahead " + left("ends", NOW + 40 * DAY));
+  const V = (id, now, paused) => trialView(users[id], base(users[id]), { on: true, early: false, paused, now });
+  let v = V("ends", NOW + 40 * DAY, true); ok(v.state === "on" && v.held && !v.ending, "the page is told it runs on, not a date that will not hold");
+  v = V("old", NOW, true); ok(v.state === "over", "a trial that ended before the pause stays over");
+  users.ends.app_metadata.osap_trial = { ...T("ends"), until: iso(NOW + 2 * DAY) }; await run({ STRIPE_CHECKOUT: "on" }); ok(T("ends").held && left("ends") > 6.9, "the switch is on but Stripe cannot sell: still kept on");
+  ok(trialSummary([users.ends]).held === 1 && trialSummary([users.ends]).running === 1, "the count says how many are kept on");
+  let row1 = userRow(users.ends, tierOfRoles, ""); ok(row1.trial && row1.trialHeld, "and the Users list marks it");
+  // checkout opens again
+  r = await run({ ...sell, ...mail }, NOW);
+  ok(r.released === 3 && !T("ends").held && T("ends").released && left("ends") === 7, "checkout open: seven days from now, to the second " + JSON.stringify(r));
+  const to = sent.map((x) => x.to).sort().join(); ok(to === "ends@example.org,just@example.org,later@example.org", "the notice goes out in the same run, to those who would go back to Free: " + to);
+  ok(/open again/.test(sent[0].text) && /ran on/.test(sent[0].text) && sent[0].text.includes(PRICES.full) && !/only reminder/.test(sent[0].text), "its words: why it is still on, the end date and the price");
+  v = V("ends", NOW, false); ok(v.ending && v.ranOn && !v.held, "Today shows the notice at once");
+  await run({ ...sell, ...mail }, NOW + H); ok(sent.length === 3 && left("ends") === 7, "the next hour: no second notice, and the end does not move");
+  ok(!trialActive(users.ends.app_metadata, NOW + 7 * DAY + 1) && trialActive(users.ends.app_metadata, NOW + 7 * DAY - 1), "then it ends by itself");
+  // told on day 11, then the pause: the notice still comes; paused again before the seven days are up: kept on again
+  fill(); T("ends").reminded = iso(NOW - 3 * DAY); await run({ ...off, ...mail }); r = await run({ ...sell, ...mail }); ok(sent.some((x) => x.to === "ends@example.org"), "someone reminded on day 11 before the pause still gets the notice");
+  await run(off, NOW + 7 * DAY - H); ok(T("ends").held && T("ends").was === near(1).until, "a second pause keeps it on again");
+  fill(); await run(off); r = await run({ ...sell, ...mail }, NOW, bad); ok(r.released === 2 && r.failed === 2 && left("ends") === 7, "the email fails: the seven days stand");
+  // trials the pause does not reach
+  fill(); await run(off); await run(sell); ok(T("later").until === near(5 * 24).until && !T("later").released, "a trial that ends after checkout is open again keeps its 14 days");
+  ok(V("later", NOW, true).paused && !V("later", NOW, true).ending && V("later", NOW, true).until === near(5 * 24).until, "during the pause its page says what happens if plans are still closed");
+  ok(trialView(U("x"), "free", { on: true, early: false, paused: true }).paused && !trialView(U("x"), "free", on).paused, "and so does the offer");
+  for (const m of [{}, { osap_trial: true }, { osap_trial: { held: iso(NOW) } }]) ok(pauseStep(m, "free", { paused: true, selling: false }) === null, "no trial or a broken record: the pause gives nothing " + JSON.stringify(m));
+  env.STRIPE_CHECKOUT = "off"; users.p = U("p", { osap_seen: iso(NOW), osap_trial: near(48) }); ok((await get("p")).trial.paused, "the account answer carries the pause"); delete env.STRIPE_CHECKOUT;
+}
 
 /* ---------- the count ---------- */
 const at = iso(NOW - DAY), sub = (tier, status, when = at) => ({ osap_plan: { tier, status, subscription: "sub_x", at: when }, roles: tier === "free" ? [] : [tier] });
@@ -116,6 +158,7 @@ ok(!/@example|sub_x/.test(JSON.stringify(s)), "counts only, no account in it");
 
 /* ---------- the words people agree to ---------- */
 const terms = fs.readFileSync("terms.html", "utf8");
+ok(/runs on until they open again, then for seven more days/.test(terms), "the Terms say what a pause does to a trial");
 ok(/try Full free for 14 days, once/.test(terms) && !/have no free trial/.test(terms) && /Free trial: when your trial/.test(fs.readFileSync("privacy.html", "utf8")), "the Terms and the Privacy Policy say what the trial is");
 console.log(fails ? fails + " FAILED" : "all passed");
 process.exit(fails ? 1 : 0);

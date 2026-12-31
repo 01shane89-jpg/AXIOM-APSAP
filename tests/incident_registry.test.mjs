@@ -160,6 +160,19 @@ ok(Object.keys(linksInForce([]).by).length === 0, "no decisions, no links: propo
   const g3 = merge(g2, [], "2026-12-16T15:00:00Z");
   ok(g3.incidents.every((x) => !x.superseded_by), "a feed outage (nothing listed) marks nothing superseded");
 }
+// SITREP gap 31 Dec 2026: the draft "28082036" was dropped for UKMTO 281, with "Fujairah, Oman" corrected to "Fujairah, UAE"
+{
+  const txt = (c) => "UKMTO has received a report of an incident 5NM east of Fujairah, " + c + ". A vehicle carrier has reported being struck by an unknown projectile.";
+  const draft = U("UKMTO 28082036", "2026-12-30", "0600 UTC", 25.1833, 56.45, "vehicle carrier", "Attack", txt("Oman"), "Gulf of Oman");
+  const final = U("UKMTO 281", "2026-12-30", "0600 UTC", 25.1833, 56.45, "vehicle carrier", "Attack", txt("UAE"), "Gulf of Oman");
+  const other = U("UKMTO 282", "2026-12-30", "0600 UTC", 25.1833, 56.45, "vehicle carrier", "Attack", txt("UAE") + " A second ship.", "Gulf of Oman");
+  const h1 = merge(null, [draft], "2026-12-30T09:48:00Z"), find = (g, id) => g.incidents.find((x) => x.id === "inc-ukmto-2026-" + id);
+  ok(find(merge(h1, [final], "2026-12-30T12:00:00Z"), "28082036").superseded_by === "inc-ukmto-2026-281", "a dropped draft with corrected text is marked superseded");
+  ok(!find(merge(h1, [draft, final], "2026-12-30T12:00:00Z"), "28082036").superseded_by, "a draft still listed is not marked");
+  ok(!find(merge(h1, [final, other], "2026-12-30T12:00:00Z"), "28082036").superseded_by, "two records at that time and place: not guessed");
+  const h2 = merge(null, [other], "2026-12-30T09:48:00Z");
+  ok(!find(merge(h2, [final], "2026-12-30T12:00:00Z"), "282").superseded_by, "a numbered record with other text is not a draft");
+}
 // SITREP gap 24 Dec 2026: UKMTO 259 listed at 21.15N 48.9333E (the Saudi desert) for "32NM southeast of Al Faw"
 {
   const t259 = "UKMTO has received a time-late report of an incident 32NM southeast of Al Faw, Iraq. The Master of a Tanker has reported being struck on the starboard side by two unknown projectiles.";

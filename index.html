@@ -4029,7 +4029,7 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
     '<script src="data/history/us-states/' + hit[0].toLowerCase() + '.js"><\/script>');
 })();
 </script>
-<script>/* the feeds a plan may not include (Mid and Full in tools/tiers.mjs; OSAP_WRITE, near the top); the Free feeds stay plain tags below */ window.OSAP_WRITE("feeds");</script>
+<script>/* the feeds a plan may not include (Full in tools/tiers.mjs; OSAP_WRITE, near the top); the Free feeds stay plain tags below */ window.OSAP_WRITE("feeds");</script>
 <script>/* signed out on the Netlify site (assets/osap-datagate.js, behind the sign-in screen) the gate refuses these free feeds too:
    left out, up to the end marker below */ if (window.OSAP_DATA && window.OSAP_DATA.dark()) document.write("<!--");</script>
 <script src="data/live/quakes.js"></script>
@@ -11896,6 +11896,7 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
 <script src="assets/osap-move.js"></script>
 <script src="assets/osap-safety.js"></script>
 <!-- sync my devices: saved data kept the same on your own devices through encrypted public relays, no account -->
+<script src="assets/osap-layersync.js"></script>
 <script src="assets/osap-sync.js"></script>
 <!-- team workspace: share a workspace with a team by an editor or viewer link, built on sync my devices (My work > Workspaces) -->
 <script src="assets/osap-team.js"></script>

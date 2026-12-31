@@ -5,7 +5,7 @@
 // shows its trail (asked for as a phrase) and provenance (release, day file and record SHA-256); Load more sends the cursor;
 // the original page is checked when a report is opened, and a dead one is marked with the archived copy as the main button; a
 // highlighted search word keeps 7:1 contrast; Add to folder files a report in the folder tree with its provenance and the tree's Open
-// reopens it; a Mid account is told it needs the Full plan and offered the plans; a headline holding markup stays text; on a phone the
+// reopens it; a Free account is told it needs the Full plan and offered the plans; a headline holding markup stays text; on a phone the
 // filters and a report open as sheets. No page errors.
 // Run from the repo root: node tests/archive_section_smoke.mjs   (needs the playwright package and Chromium; OUT=dir saves screenshots)
 import { createServer } from "node:http";
@@ -122,9 +122,9 @@ await p.evaluate(() => window.OSAP_TODAY && window.OSAP_TODAY.show()); await p.w
 const tb = await p.$('#today [data-go="@archive"]');
 ok(!!tb, "Today has an Archive button");
 if (tb) { await tb.click(); await p.waitForTimeout(300); ok(await p.evaluate(() => window.OSAP_ARCHIVE.isOpen() && !window.OSAP_TODAY.isOpen()), "it opens the Archive in place of Today"); }
-mode = "mid";
+mode = "free";
 await p.fill("#arc-q", "narathiwat"); await p.press("#arc-q", "Enter"); await p.waitForTimeout(800);
-ok(/needs the Full plan/.test(await p.textContent(".arcmid")) && await p.isVisible('[data-arc="plans"]'), "a Mid account is told it needs the Full plan and offered the plans");
+ok(/needs the Full plan/.test(await p.textContent(".arcmid")) && await p.isVisible('[data-arc="plans"]'), "a Free account is told it needs the Full plan and offered the plans");
 mode = "full";
 await ctx.close();
 /* phone */

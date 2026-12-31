@@ -110,6 +110,7 @@ tests/mywork_panel_smoke.mjs
 tests/mlfold_smoke.mjs
 tests/map_display_smoke.mjs
 tests/photocheck_smoke.mjs
+tests/phototext_smoke.mjs
 tests/skyline_smoke.mjs
 # Find the place in a photo: drop, search, verdict, no upload, war zone stop, not there for others (owner 2026-12-28)
 tests/photoplace_smoke.mjs
@@ -531,8 +532,8 @@ tests/axopen_smoke.mjs
 tests/zoom_smooth_smoke.mjs
 # Named in this report on the full-page report: names, counts, every report naming one, decisions, locked line on Mid (owner 2026-12-21)
 tests/entities_report_smoke.mjs
-# the Free plan's one full trail a day (tools/trail_day.mjs, assets/osap-threads.js loadDay): one open, every other locked
-tests/trail_day_smoke.mjs
+# the trail behind a story opens on every plan, a country's Today and World; coverage and claim ledgers stay Full (owner 2026-12-30)
+tests/trail_free_smoke.mjs
 # the Terms, Privacy and Refund pages fit a 390 px phone; Privacy tables become one card per row there, ordinary tables on desktop
 tests/legal_pages_phone_smoke.mjs
 # the Measure box opens small, drags by its top row and stays inside the map (assets/osap-measure.js)
@@ -568,3 +569,5 @@ tests/map_report_open_smoke.mjs
 tests/source_count_smoke.mjs
 # the cyber attack trail: one attack followed document by document, and what it shares with others (owner 2026-12-29)
 tests/cyber_smoke.mjs
+# the toolbar's panels (Data sets, Weather, Overlays) scroll with a real mouse wheel, along onboarding Day 2 (QA note, 31 Dec 2026)
+tests/toolbar_panel_scroll_smoke.mjs

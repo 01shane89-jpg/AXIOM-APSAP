@@ -85,8 +85,8 @@ ok(/^private/.test(res.headers.get("cache-control")), "a route is never kept in 
 ok(res.status === 200 && body.code === "Ok" && body.routes[0].duration === 750, "with a key: an OSRM route back");
 ok(seen.length === 1 && /Route_World\/solve$/.test(seen[0].u) && seen[0].init.method === "POST" && String(seen[0].init.body).includes("token=AAPT"), "the key goes to Esri in the POST body, not the URL");
 ok(!/token/.test(JSON.stringify(body)), "the key is not in the answer");
-res = await relay(req("/api/route/routed-car/table/v1/driving/100.6,14.8;100.7,14.9", { cookie: "nf_jwt=mid" }));
-ok(res.status === 402 && seen.length === 1, "the medical plan's table needs Full: Mid is refused, Esri not asked");
+res = await relay(req("/api/route/routed-car/table/v1/driving/100.6,14.8;100.7,14.9", { cookie: "nf_jwt=free" }));
+ok(res.status === 402 && seen.length === 1, "the medical plan's table needs Full: Free is refused, Esri not asked");
 res = await relay(req("/api/route/routed-car/table/v1/driving/100.6,14.8;100.7,14.9", { cookie: "nf_jwt=full" }));
 body = await res.json();
 ok(res.status === 200 && body.durations[0][1] === 300 && /solveODCostMatrix$/.test(seen[1].u), "a table goes to the cost matrix");

@@ -6,7 +6,7 @@
    1. the viewer installs the ntfy app (or opens the ntfy web app) and subscribes to this device's OSAP channel, a random name
       made here and kept in this browser;
    2. "Send to OSAP" keeps the watch on OSAP's server (netlify/functions/osap-push.mjs), in the signed-in account's own list,
-      where only that account and the refresh job (signed by GitHub itself) can read it. Every Mid and Full account has its
+      where only that account and the refresh job (signed by GitHub itself) can read it. Every Full account has its
       own push watches, up to its plan's limit (tools/tiers.mjs PUSH; 2026-10-23, personal real-time alerts). Until 2026-10-21
       the watch went into a public GitHub issue and data/push/watches.json, readable by anyone (owner 2026-10-20).
    A push is a notice about a report, never a finding. "Send a test alert" posts one line to the channel from this browser.
@@ -61,11 +61,11 @@
     });
   }
   function took(o) { LIST = (o && o.watches) || []; LIST_AT = Date.now(); LIST_ERR = ""; if (o && o.max != null) LIM = { plan: o.plan, max: o.max }; }
-  /* "2 of 5 push watches used on your Mid plan", once the server has said the plan */
+  /* "2 of 5 push watches used on your Full plan", once the server has said the plan */
   function used() {
     if (!LIM) return "";
     if (!LIM.max) return "Push alerts come with the Full plan (Settings > Plan).";
-    var n = (LIST || []).length, nm = { mid: "Mid", full: "Full" }[LIM.plan] || LIM.plan;
+    var n = (LIST || []).length, nm = { full: "Full" }[LIM.plan] || LIM.plan;
     return n + " of " + LIM.max + " push watch" + (LIM.max === 1 ? "" : "es") + " used on your " + nm + " plan.";
   }
   /* the push list on OSAP's server, re-read at most once a minute */
