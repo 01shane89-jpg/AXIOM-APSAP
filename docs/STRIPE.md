@@ -33,6 +33,8 @@ Each product needs the tax code `txcd_10103000` (Software as a service, personal
 **Mid ($5 / $50) is no longer sold** (owner 2026-12-30, two plans: Free and Full). `/api/stripe-checkout` refuses it (410), the page
 no longer shows it, and an account that still pays for it has Full (`LEGACY` in `tools/tiers.mjs`). An old `?plan=mid&src=<tag>` link
 opens Full and keeps its tag. In Stripe, archive the two Mid prices: that stops new sales and leaves existing subscriptions running.
+Keep `STRIPE_PRICE_MID` set in Netlify while anyone still pays for Mid: without it the webhook cannot recognise that price and the
+account drops to Free. To undo the change, revert #1548 and make the two prices active again.
 
 ## Changing plan (no second subscription)
 
