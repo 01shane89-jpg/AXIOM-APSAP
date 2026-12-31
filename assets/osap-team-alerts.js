@@ -107,7 +107,7 @@
     var cl = d.claims || [];
     var h = "<h3>Team claim watch</h3><p>Claims your team follows from a claim ledger. Switch on alerts to hear when a new official line, a dispute, a changed figure or a quiet spell shows up. Every alert is the sources' claims, never a verdict.</p>";
     h += '<p class="obs tmaproof" role="status">' + proofLine() + "</p>";
-    if (!cl.length) return h + why('No claim is followed yet, so nothing is being looked for. Open a claim ledger (Go deeper > Claim ledger, or Today > Story coverage > Claim ledgers) and press "Follow this claim with my team".');
+    if (!cl.length) return h + why('No claim is followed yet, so nothing is being looked for. Open a claim ledger (Follow the trail > Claim ledger, or Today > Story coverage > Claim ledgers) and press "Follow this claim with my team".');
     return h + '<ul class="tmalist">' + cl.map(function (x) {
       var on = mine.indexOf(x.id) >= 0;
       return "<li><b>" + esc(x.title) + "</b> <span class=\"obs\">" + esc(cName(x.cc)) + (x.by ? ". Pinned by " + esc(x.by) : "") + (d.role === "admin" && x.on != null ? ". Alerts on for " + x.on + (x.on === 1 ? " person" : " people") : "") + ".</span>" +
