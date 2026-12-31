@@ -1149,7 +1149,7 @@ export const QA_FEATURES = {
    "name": "Route plan (print) and route search brief",
    "tier": "full",
    "where": "Reports > Route",
-   "check": "Prints with map and legs."
+   "check": "Prints the summary, legs, waypoints, weather, hazards and directions. The printed sheet has no map."
   },
   {
    "id": "rep-builder",
