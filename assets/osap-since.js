@@ -1,9 +1,9 @@
-/* AXIOM OSAP · Since when? (Today card), rules since-v1 (tools/since_lib.mjs, built by tools/since.mjs into data/live/since.js,
+/* AXIOM OSAP · Since when? (a view of Story coverage), rules since-v1 (tools/since_lib.mjs, built by tools/since.mjs into data/live/since.js,
    window.OSAP_SINCE). "The first in 65 years", "the worst since 2006": the outlets that make the same claim stand together, with
    the year each one points back to as a bar, and the claims where outlets point to clearly different years come first. Each
    headline opens at its outlet, and "Look for one in between" opens the Archive on the years the claim says were empty, so the
    reader can test it by hand. Every line is the outlet's claim; OSAP never says which year is right.
-   API: window.OSAP_SINCEQ { mount(el, cc, name) }. */
+   API: window.OSAP_SINCEQ { mount(el, cc, name) in Story coverage; load(cb), forStory(links) for the trail's Check it }. */
 (function () {
   "use strict";
   var W = window, D = document, FILE = "data/live/since.js", el = null, CC = "", NAME = "", state = 0, shown = 4, opened = {};
@@ -84,11 +84,14 @@
       esc(S.rules) + ", built " + esc(when(S.asof)) + ".</p>";
     el.innerHTML = h; el.hidden = false;
   }
-  function load() {
+  var waits = [];
+  function done() { state = 2; render(); waits.splice(0).forEach(function (f) { f(); }); }
+  function load(cb) {
+    if (cb) { if (state === 2) return cb(); waits.push(cb); }
     if (state) return; state = 1;
-    if (W.OSAP_SINCE && W.OSAP_SINCE.claims) { state = 2; render(); return; }
+    if (W.OSAP_SINCE && W.OSAP_SINCE.claims) { done(); return; }
     var s = D.createElement("script"); s.src = FILE + "?t=" + Math.floor(Date.now() / 6e5); s.async = true;
-    s.onload = s.onerror = function () { s.remove(); state = 2; render(); }; D.head.appendChild(s);
+    s.onload = s.onerror = function () { s.remove(); done(); }; D.head.appendChild(s);
   }
   function click(e) {
     var t = e.target.closest && e.target.closest("[data-sngap],[data-snmore],[data-snplans]"); if (!t) return;
@@ -96,15 +99,25 @@
     else if (t.hasAttribute("data-snplans")) W.OSAP_TIER.open();
     else { var g = gap(W.OSAP_SINCE.claims[+t.getAttribute("data-sngap")]); if (g) W.OSAP_ARCHIVE.show(g.q, { from: g.from, to: g.to }); }
   }
+  function css() { if (!D.getElementById("since-css")) { var st = D.createElement("style"); st.id = "since-css"; st.textContent = CSS; D.head.appendChild(st); } }
   function mount(box, cc, nm) {
     if (!box) return;
     el = box; CC = cc || ""; NAME = nm || CC; shown = 4; el.classList.add("tdsince");
-    if (!D.getElementById("since-css")) { var st = D.createElement("style"); st.id = "since-css"; st.textContent = CSS; D.head.appendChild(st); }
+    css();
     if (!el.__since) {
       el.__since = 1; el.addEventListener("click", click);
       el.addEventListener("toggle", function (e) { var k = e.target.getAttribute && e.target.getAttribute("data-snopen"); if (k) opened[k] = e.target.open; }, true);
     }
     render(); load();
   }
-  W.OSAP_SINCEQ = { mount: mount, _t: { gap: gap, yr: yr, order: order } };
+  /* the trail's Check it (assets/osap-threads.js): the claims this story's own headlines make, with the years outlets give */
+  function forStory(links) {
+    var S = W.OSAP_SINCE, L = (S && S.claims || []).filter(function (c) { return c.s.some(function (s) { return s.r.some(function (r) { return r[3] && links.indexOf(r[3]) >= 0; }); }); });
+    if (!L.length) return "";
+    css();
+    return '<section class="thck tdsince"><h3>Since when?</h3>' + L.slice(0, 3).map(function (c) {
+      return '<p class="snt">' + esc(c.s[0].r[0][2]) + "</p>" + bars(c, +String(S.asof).slice(0, 4)) + reports(c); }).join("") +
+      '<p class="snfoot">The outlets\' own claims, read from headlines. OSAP does not say which year is right.</p></section>';
+  }
+  W.OSAP_SINCEQ = { mount: mount, load: function (cb) { if (!locked()) load(cb); }, forStory: forStory, _t: { gap: gap, yr: yr, order: order } };
 })();

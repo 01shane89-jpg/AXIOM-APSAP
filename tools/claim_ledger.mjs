@@ -29,7 +29,7 @@ const readJs = (f) => { const t = readPaid(f); return JSON.parse(t.slice(t.match
 const ms = (d) => Date.parse(String(d || "").slice(0, 16) + "Z");
 const t0 = Date.now();
 const METHOD = "A ledger follows one disputed story (reports that give different figures, or headlines that deny or dispute it) for up to " + DAYS +
-  " days of the headlines OSAP reads, past the 72 hours of Go deeper. A headline joins when it shares the story's distinctive words, the same rule as Go deeper, and reports after more than 3 days of silence are left out as likely another event. " +
+  " days of the headlines OSAP reads, past the 72 hours the trail groups. A headline joins when it shares the story's distinctive words, the same rule as the trail, and reports after more than 3 days of silence are left out as likely another event. " +
   "Officials' lines are matched by their words (says, ministry, spokesperson ...) and are their claims. \"Deny or dispute\" is a fixed word match, figures are read from headlines by fixed rules, and strike reports come from the conflict tabs. " +
   "All of it is machine word matching, not AI and not an analyst: a report can be missed or wrongly joined, and an event that repeats (daily strikes on one city) can join reports of separate days. OSAP does not rate claims true or false.";
 

@@ -77,7 +77,7 @@ for (const [name, hash, vp] of [["World, desktop", "#ww/timeline", null], ["Worl
   const { ctx, p, errors } = await open("free", "#us/timeline");
   await p.waitForSelector("#td-cover", { state: "attached", timeout: 60000 }); await p.waitForTimeout(2500);
   const t = await p.evaluate(() => (document.querySelector("#td-cover") || {}).innerText || "");
-  ok(/part of the Full plan/.test(t) && /Go deeper/.test(t) && !/\bMid\b/.test(t), "Free: Story coverage says it is Full and points to Go deeper: " + t.slice(0, 160));
+  ok(/part of the Full plan/.test(t) && /Follow the trail/.test(t) && !/\bMid\b/.test(t), "Free: Story coverage says it is Full and points to Follow the trail: " + t.slice(0, 160));
   ok(!errors.length, "Free, Story coverage: no page errors " + (errors[0] || "")); await ctx.close();
 }
 { // signed out: asked for by hand, a trail is refused
