@@ -47,7 +47,33 @@ fit stands above the next best place: 4.2 or more is possible, 6 or more with th
 
 Match by eye works on the flat ground too, once the camera is set.
 
-@@RESULTS@@
+### How well it does (31 December 2026)
+
+Found means graded possible or strong within 60 m of the known spot for the real photos (24 m for the simulated ones). Half of each set was
+used while the method was built; the other half was set aside and scored once, with nothing changed afterward.
+
+| Photos | Practice half | Set aside | Wrong places |
+|---|---|---|---|
+| Real slanted drone photos | 13 of 32 found | 10 of 32 found | 0 |
+| The same photos, searched in another city | "no match" 32 of 32 | "no match" 32 of 32 | 0 |
+| Simulated slant, 25 degrees from straight down | not run on the final version | 20 of 34 found | 0 |
+| Simulated slant, 45 degrees from straight down | 26 of 34 found | 26 of 34 found | 0 |
+
+The straight-down search alone, on the same 32 real photos set aside, found 2.
+
+What these numbers do not show:
+
+- All the real photos come from a handful of places in China (the AnyVisLoc research set, used only for testing, not kept here), with the
+  camera's tilt, height and lens known. The search started from those real values nudged by up to 3 degrees of tilt and 8 percent of lens. A tilt set by hand
+  could be further off, and that was not measured.
+- 6 of the 32 set-aside photos had a test map too narrow to hold the ground they show, so nothing could be searched. They count as not found.
+- The satellite pictures searched were the ones that come with each set, not the live imagery the tool fetches, so live results can differ.
+- The known spot is rough on hills, which is why 60 m is allowed.
+- The simulated photos are flat drone maps from around the world (OpenAerialMap) drawn at a slant, so they have no tall buildings leaning.
+- In 8 more of the set-aside real photos the right spot came first but was graded "no match", because the fit could have been luck. The
+  panel's list of places to compare by eye is there for that.
+- "Not sure" has higher bars because it tries more sizes. Those bars were reasoned, not measured on this set.
+- Low light, snow, water, forest and bare fields give the search little to hold on to.
 
 ## An area drawn by hand (owner, 30 December 2026)
 
