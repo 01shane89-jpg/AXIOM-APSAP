@@ -14,7 +14,9 @@
      anything that does not open with the key is ignored.
    - What syncs: every workspace (its name) and its stores, the same stores a workspace holds (assets/osap-ws.js KEYS and the
      drawn areas): map points, My places folders, drawn areas and shapes, NAI/TAI, routes, rulers, imported shapes, viewsheds,
-     drop zones, flight plans, site surveys, keyword watches, My work, medical, evacuation and comms plans, analyst entities and links. Not synced: photos (they stay on the device they were taken on),
+     drop zones, flight plans, site surveys, keyword watches, My work, medical, evacuation and comms plans, analyst entities and links;
+     and which public map layers are on (assets/osap-layersync.js: units "L|<layer>", the person's and not a workspace's, so a team
+     never gets them; never a locked layer). Not synced: photos (they stay on the device they were taken on),
      device settings, caches, the current selection of a route or evacuation plan, watch hits, the hidden areas (the United
      States drawn area and any item marked cc "us") and the hidden-areas lock.
    - Merge: each store is cut into units (each item with an id in a list, each entry of a keyed map, or the whole value),
@@ -328,7 +330,7 @@
     var S = {}; if (!plain(b)) return S;
     Object.keys(b).forEach(function (uk) {
       var r = b[uk];
-      if (!Array.isArray(r) || typeof r[0] !== "number" || typeof r[1] !== "string" || !/^[WS]\|/.test(uk) || uk.length > 600) return;
+      if (!Array.isArray(r) || typeof r[0] !== "number" || typeof r[1] !== "string" || !/^[WSL]\|/.test(uk) || uk.length > 600) return;
       S[uk] = r[3] ? { t: r[0], h: r[1], d: 1 } : { t: r[0], h: r[1], v: r[2] };
     });
     return S;
@@ -446,7 +448,11 @@
       Object.keys(p.keys).forEach(function (k) { var x = p.keys[k]; if (!plain(x) || (S[k] == null ? "" : fp(S[k])) !== x.b) return; if (x.v == null) delete S[k]; else S[k] = x.v; });
       return S;
     }
-    function localSig() { var r = reg(); if (!r) return ""; var S = liveStores(); return fp(canon([r.list.map(function (w) { return [w.id, w.name]; }), r.active, Object.keys(S).sort().map(function (k) { return [k, S[k]]; })])); }
+    /* the map layers that are on, as units of their own */
+    var LY = W.OSAP_LAYERSYNC;
+    function withLayers(L) { if (LY) { var s = LY.state(); Object.keys(s).forEach(function (id) { L["L|" + id] = s[id]; }); } return L; }
+    function takeLayers(M) { if (!LY) return 0; var o = {}; Object.keys(M).forEach(function (uk) { if (uk.slice(0, 2) === "L|" && !M[uk].d) o[uk.slice(2)] = M[uk].v; }); return LY.take(o); }
+    function localSig() { var r = reg(); if (!r) return ""; var S = liveStores(); return fp(canon([LY ? LY.sig() : "", r.list.map(function (w) { return [w.id, w.name]; }), r.active, Object.keys(S).sort().map(function (k) { return [k, S[k]]; })])); }
 
     /* a joining device's workspace takes the id of the other device's workspace of the same name, so "Default" meets "Default" */
     function adopt(r, R) {
@@ -505,7 +511,7 @@
         var r = reg(); if (!r) throw new Error("no workspaces yet");
         if (st.first) adopt(r, R);
         r = reg();
-        var L = unitsOf(r.list, storesOf(r), synced), S = stamp(L, st.O, st.M, now, st.first && !c.made);
+        var L = withLayers(unitsOf(r.list, storesOf(r), synced)), S = stamp(L, st.O, st.M, now, st.first && !c.made);
         var M = merge([st.M, S, R], now);
         /* a workspace open here that another device deleted stays, and comes back on the other device */
         var back = false;
@@ -514,10 +520,11 @@
           if (w.id === r.active && M[uk] && M[uk].d) { back = true; Object.keys(S).forEach(function (k) { if ((k === uk || k.indexOf("S|" + w.id + "|") === 0) && !S[k].d) M[k] = { t: now + 1, h: S[k].h, v: S[k].v }; }); }
         });
         var changes = writeBack(r, M);
+        changes.layers = takeLayers(M);
         st.M = M; st.first = false; st.O = {};
         /* "held" is what is really stored here, not writes still waiting for the reload: a waiting item the page then
            saves over (its old copy, without that item) was never here, so it is not counted as deleted here */
-        var Lb = unitsOf(r.list, function (id) { return id === r.active ? liveStores() : blob(id); }, synced);
+        var Lb = withLayers(unitsOf(r.list, function (id) { return id === r.active ? liveStores() : blob(id); }, synced));
         Object.keys(S).forEach(function (uk) { if (!S[uk].d && uk in Lb) st.O[uk] = { t: S[uk].t, h: fp(canon(Lb[uk])) }; });
         /* publish the buckets the relays do not already hold, and this device's name */
         var B = buckets(M), out = [], at = Math.floor(now / 1000), sizes = 0, big = 0;
@@ -542,6 +549,7 @@
             lastSig = localSig();
             var cfgNow = cfg(); if (cfgNow) { cfgNow.last = last.at; put(CFG, JSON.stringify(cfgNow)); }
             if (changes.live) offerReload(changes);
+            else if (changes.layers) toast("Map layers set as on your other device (" + changes.layers + " changed)");
             else if (changes.other) toast("Synced " + changes.other + " change" + (changes.other > 1 ? "s" : "") + " to other workspaces");
             return last;
           });
@@ -697,8 +705,8 @@
         /* Team workspace (assets/osap-team.js) lists this device's teams here */
         (W.OSAP_TEAM && W.OSAP_TEAM.syncHtml ? W.OSAP_TEAM.syncHtml() : "") +
         '<details class="mvnote"><summary>What syncs, and how it is protected</summary>' +
-        "<p>Syncs: every workspace with its map points, My places folders, drawn areas and shapes, NAI/TAI, routes, rulers, imported shapes, viewsheds, drop zones, flight plans, site surveys, keyword watches, saved reports and notes, and medical, evacuation and comms plans. Each item is merged on its own, and the newest change wins. Deleted items stay deleted.</p>" +
-        "<p>Stays on each device: photos, map and device settings, offline maps, and the hidden areas.</p>" +
+        "<p>Syncs: every workspace with its map points, My places folders, drawn areas and shapes, NAI/TAI, routes, rulers, imported shapes, viewsheds, drop zones, flight plans, site surveys, keyword watches, saved reports and notes, medical, evacuation and comms plans, and which map layers you have on. Each item is merged on its own, and the newest change wins. Deleted items stay deleted.</p>" +
+        "<p>Stays on each device: photos, the base map and other device settings, offline maps, and the hidden areas.</p>" +
         "<p>Your data is locked with AES-256-GCM before it leaves the device, using a key made from the sync code, and passed through free public Nostr relays. The relays see scrambled data, its size, when it changes and the device's internet address, but cannot read or change it. The relays promise nothing, so keep a backup with Move to another device.</p></details></div>";
     }
     /* signed in to OSAP: keep the code on the account, locked with the password, so signing in on a new device turns sync on
