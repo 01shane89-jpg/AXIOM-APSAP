@@ -57,8 +57,8 @@ export function trialMail(origin, until, prices, selling) {
     "Your free trial of OSAP Full ends on " + day + " at " + new Date(until).toISOString().slice(11, 16) + " UTC. You don't need to do anything: nothing is charged, and your account goes back to the Free plan by itself.",
     "",
     ...(selling ? [
-      "If you want to keep Full, it is " + prices.full + ". Mid is " + prices.mid + ".",
-      "To choose a plan, open " + app + " and go to Settings, then Plan and sign-in.",
+      "If you want to keep Full, it is " + prices.full + ".",
+      "To choose it, open " + app + " and go to Settings, then Plan and sign-in.",
       "Plans renew until you cancel. You can cancel online at any time, and get a full refund within 14 days of any charge.",
     ] : ["Paid plans are not on sale right now, so there is nothing to choose. Everything on the Free plan stays yours."]),
     "",

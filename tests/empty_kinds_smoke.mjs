@@ -3,7 +3,7 @@
 // - all read, nothing there: every section with no list says "We looked and found nothing", what was checked and up to when;
 // - files missing, every source failed, or a snapshot two days old: "We couldn't look", never a claim that nothing was found;
 // - half the sources failed (NGA's warnings on 25 Dec 2026): "We couldn't look everywhere", naming the ones not read;
-// - a Free plan: the Mid sections say so, the Free ones still say what they found; signed out: sign in to see it.
+// - a Free plan: the Full sections say so, the Free ones still say what they found; signed out: sign in to see it.
 // In every state a section with neither a list nor the message fails, and no message names an owner-only feature.
 // Then the Alerts list, Today's warnings card, and the satellite flood layer (tiles refused, clear, under cloud,
 // and a view too wide to tell). On a 390 px phone nothing runs off the side.

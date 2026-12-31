@@ -117,7 +117,7 @@ ok(FEATURES.entities === "full" && rulesForPage().features.entities === "full" &
   };
   const gate = (await import("../netlify/edge-functions/osap-data.js")).default;
   const ask = (p, t) => gate(new Request("https://osap.test" + p, { headers: t ? { cookie: "nf_jwt=" + t } : {} }));
-  for (const [who, st] of [[null, 401], ["forged", 401], ["free", 402], ["mid", 402]]) for (const p of ["/data/live/entities/_index.json", "/data/entities/catalogue.json"]) {
+  for (const [who, st] of [[null, 401], ["forged", 401], ["free", 402]]) for (const p of ["/data/live/entities/_index.json", "/data/entities/catalogue.json"]) {
     asked.length = 0; const r = await ask(p, who); ok(r.status === st && !asked.some((u) => /live-entities|catalogue/.test(u)), `${who || "signed out"}: ${p.slice(5)} is refused with ${st}, and never read`);
   }
   const r = await ask("/data/live/entities/_index.json", "full"); ok(r.status === 200 && (await r.text()) === '{"n":{"x":1}}' && /no-store/.test(r.headers.get("cache-control")), "Full: the index arrives, opened");
@@ -133,7 +133,7 @@ ok(FEATURES.entities === "full" && rulesForPage().features.entities === "full" &
   const U = (id, ...rs) => ({ id, email: id + "@x.test", app_metadata: { roles: rs } });
   const conf = { cmd: "confirm", op: "op-00000001", target: { kind: "org", name: "Ministry of Marine Works" } };
   who = null; ok((await call(conf)).s === 401, "decisions: signed out is 401");
-  who = U("a", "mid"); ok((await call(conf)).s === 402 && (await call(null)).s === 402 && store.m.size === 0, "decisions: Mid is refused, to read and to write, and nothing is saved");
+  who = U("a"); ok((await call(conf)).s === 402 && (await call(null)).s === 402 && store.m.size === 0, "decisions: Free is refused, to read and to write, and nothing is saved");
   who = U("a", "full"); let c = await call(conf); ok(c.s === 200 && c.j.items[0].status === "confirmed", "decisions: Full can confirm a suggested name");
   who = U("b", "full"); c = await call({ ...conf, uid: "a", account: "a", op: "op-00000002", cmd: "revert" }); ok(c.s === 409, "decisions: another account cannot touch it, even naming the first account");
   c = await call(null); ok(c.s === 200 && !c.j.items.length && !(await call(null, "?log=1")).j.log.length, "decisions: nor see it or its record");

@@ -96,11 +96,11 @@ const REAL = globalThis.fetch; globalThis.fetch = async () => { throw new Error(
 const net = async (u) => { fetches++; return /example\.com/.test(u) ? html(page) : js({ results: [], count: 0, hits: { hits: [] } }); };
 process.env.OSAP_EARLY_ACCESS = "off"; useDeps({ who: async () => who, fetch: net, lookup: PUB });
 const call = (qs, o) => quiet(async () => { const r = await handler(new Request("https://osap.test/api/source-docs" + qs, o)); return { s: r.status, j: await r.json() }; });
-let r = await call(""); ok(r.s === 200 && r.j.need === "mid" && r.j.collections.length === 13, "anyone may ask which collections there are");
+let r = await call(""); ok(r.s === 200 && r.j.need === "full" && r.j.collections.length === 13, "anyone may ask which collections there are");
 ok((await call("?q=Megaspeed")).s === 401, "signed out: 401"); who = ME.free;
 ok((await call("?q=Megaspeed")).s === 402 && (await call("?open=https://a.example.com/&q=x1")).s === 402 && (await call("?company=1&q=x1")).s === 402 && (await call("?site=example.com&q=x1")).s === 402 && fetches === 0, "the Free plan: 402 on search, one site, reading and company check, and nothing was fetched");
 who = ME.mid; ok((await call("?q=a")).s === 400 && (await call("?q=Megaspeed", { method: "POST" })).s === 405, "no usable word: 400; only GET");
-r = await call("?q=Secretword&from=2026-10-01&to=bad"); ok(r.s === 200 && r.j.collections.length === 13 && r.j.from === "2026-10-01" && r.j.to === "", "Mid searches every collection; a bad date is dropped");
+r = await call("?q=Secretword&from=2026-10-01&to=bad"); ok(r.s === 200 && r.j.collections.length === 13 && r.j.from === "2026-10-01" && r.j.to === "", "a paid plan (here an old Mid account) searches every collection; a bad date is dropped");
 r = await call("?open=" + encodeURIComponent("https://a.example.com/secretpath") + "&q=Megaspeed"); ok(r.j.ok && r.j.total === 1 && r.j.host === "other" && !("pages" in r.j), "a document comes back as passages, never whole");
 r = await call("?open=https://10.0.0.1/&q=Megaspeed"); ok(r.s === 200 && r.j.ok === false && r.j.why && !("total" in r.j), "an unread document carries no count");
 ok(!/secret|Megaspeed|example\.com/i.test(logs.join("\n")), "the log holds no searched word and no address");
