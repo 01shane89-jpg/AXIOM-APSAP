@@ -163,6 +163,7 @@
 ["w817842590",-41.15551,-73.42301,"cl",{"name":"Hospital de Fresia","amenity":"hospital","addr:housenumber":"301","addr:street":"San José"}],
 ["w818320973",-41.39876,-73.45942,"cl",{"name":"CESFAM/ SAPU Los Muermos","official_name":"Centro de Salud Familiar","amenity":"clinic","healthcare":"doctor","addr:city":"Los Muermos"}],
 ["w831735286",-41.9046,-73.79547,"cl",{"name":"Aeródromo Pupelde","name:en":"Pupelde Airport","aeroway":"aerodrome","icao":"SCAC","iata":"ZUD","wikidata":"Q11824697"}],
+["w903037948",-41.88534,-73.80899,"cl",{"name":"Hospital San Carlos de Ancud","amenity":"hospital","healthcare":"hospital","emergency":"yes","addr:street":"Caicumeo"}],
 ["w931828431",-40.82117,-73.33612,"cl",{"name":"Cescof Riachuelo","amenity":"doctors","healthcare":"hospital","addr:street":"Barros Arana","addr:city":"Riachuelo"}],
 ["w936810838",-41.47237,-72.92411,"cl",{"name":"Instituto Monteverde","amenity":"clinic","healthcare":"clinic","addr:housenumber":"258","addr:street":"Deber Cumplido","addr:district":"Puerto Montt","addr:city":"Puerto Montt"}],
 ["w946953507",-41.39402,-72.90677,"cl",{"amenity":"clinic","healthcare":"hospital","phone":"+56 6 5221 3800","website":"http://oirs.cesfamalerce@saludpm.cl","addr:housenumber":"5198","addr:street":"Avenida Violeta Parra","opening_hours":"Mo-Th 08:00-17:00; Fr 08:00-16:00"}],
