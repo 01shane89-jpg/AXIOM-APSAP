@@ -235,9 +235,13 @@
     return L.filter(function (s) { return s.b && (!bsel || s.b === bsel); });
   }
   function locked() { var T = W.OSAP_TIER; return !!(T && T.on && T.on() && T.allows && !T.allows("full")); }
-  /* Since when? (assets/osap-since.js): its own list, shown here as one of the views */
-  var SINCE = '<div id="td-since" class="cvsince"></div>';
-  function since() { var b = el.querySelector("#td-since"); if (b && W.OSAP_SINCEQ) W.OSAP_SINCEQ.mount(b, CC, NAME); }
+  /* lists with their own files, shown here as views (31 Dec 2026, they were cards of their own on Today): since when?
+     (assets/osap-since.js), what the news is missing (assets/osap-attention.js) and home vs abroad (assets/osap-homeabroad.js) */
+  var SUB = { since: ["Since when?", "OSAP_SINCEQ", "td-since", "Headlines that say first, worst or highest in so many years, and the year each outlet points back to"],
+    attn: ["Least covered", "OSAP_ATTNQ", "td-attn", "What the news is missing: people who need aid, against the headlines their country gets"],
+    hva: ["Home vs abroad", "OSAP_HVAQ", "td-hva", "What an outlet tells its own country, against its English edition"] };
+  function subTabs() { return Object.keys(SUB).filter(function (k) { return W[SUB[k][1]]; }).map(function (k) { return '<button type="button" data-cvview="' + k + '" aria-pressed="' + (view === k) + '" title="' + esc(SUB[k][3]) + '">' + SUB[k][0] + "</button>"; }).join(""); }
+  function subShow(h) { var s = SUB[view]; el.innerHTML = h + '<div id="' + s[2] + '" class="cvsub2"></div>'; el.hidden = false; W[s[1]].mount(el.querySelector("#" + s[2]), CC, NAME); }
   function render() {
     if (!el) return;
     var S = data(), h = '<div class="cvhead"><h2>Story coverage</h2>';
@@ -245,14 +249,15 @@
       h += "</div>";
       if (state < 2) h += '<p class="tdobs">Loading…</p>';
       else if (locked()) h += '<p class="tdobs">Story coverage, blind spots and Since when? are part of the Full plan. The trail behind each story is on every plan: press Follow the trail on a story above.</p>' + (W.OSAP_TIER && W.OSAP_TIER.open ? '<button type="button" class="cvmore" data-cvplans>See plans</button>' : "");
-      else h += '<p class="tdobs">Story coverage for ' + esc(NAME) + " has not been built yet. It is made by the next news refresh.</p>" + SINCE;
-      el.innerHTML = h; el.hidden = false; since(); return;
+      else h += '<p class="tdobs">Story coverage for ' + esc(NAME) + " has not been built yet. It is made by the next news refresh.</p>" + '<div class="cvtabs" role="group" aria-label="Show">' + subTabs() + "</div>";
+      if (state === 2 && !locked() && SUB[view]) return subShow(h);
+      el.innerHTML = h; el.hidden = false; return;
     }
     var all = S.stories || [], nb = all.filter(function (s) { return s.b; }).length, L = list();
     h += '<span class="cvsub">Last ' + esc(S.hours) + " hours · " + plural(S.outlets || 0, "outlet") + " · " + plural(S.reports || 0, "headline") + " · built " + esc(when(String(S.asof).replace(" ", "T"))) + "</span></div>";
     h += '<div class="cvtabs" role="group" aria-label="Show"><button type="button" data-cvview="top" aria-pressed="' + (view === "top") + '">Most covered</button>' +
       (CC === "ww" ? "" : '<button type="button" data-cvview="blind" aria-pressed="' + (view === "blind") + '">Blindspots (' + nb + ")</button>") +
-      (W.OSAP_SINCEQ ? '<button type="button" data-cvview="since" aria-pressed="' + (view === "since") + '" title="Headlines that say first, worst or highest in so many years, and the year each outlet points back to">Since when?</button>' : "") +
+      subTabs() +
       // Claim ledgers (assets/osap-ledger.js): disputed stories followed for up to 30 days, including those past this window
       (ledgers().length ? '<button type="button" data-cvledger title="Disputed stories followed for up to 30 days, including those that have left these 72 hours">Claim ledgers (' + ledgers().length + ")</button>" : "") + "</div>";
     if (view === "blind") {
@@ -260,7 +265,7 @@
         Object.keys(BLIND).map(function (k) { var n = all.filter(function (s) { return s.b === k; }).length;
           return '<button type="button" class="cvsm" data-cvb="' + k + '" aria-pressed="' + (bsel === k) + '" title="' + esc(BLIND[k][1]) + '">' + esc(BLIND[k][0]) + " (" + n + ")</button>"; }).join("") + "</div>";
     }
-    if (view === "since") { el.innerHTML = h + SINCE; el.hidden = false; since(); return; }
+    if (SUB[view]) return subShow(h);
     if (!L.length) h += '<p class="tdobs">' + (view === "top" ? "No story was carried by two or more outlets in the last " + esc(S.hours) + " hours." :
       "No blindspot of this kind in the last " + esc(S.hours) + " hours.") + "</p>";
     else h += '<ul class="cvlist">' + L.slice(0, shown).map(view === "top" && threads() ? threadHtml : storyHtml).join("") + "</ul>" + (L.length > shown ? '<button type="button" class="cvmore" data-cvmore>Show ' + Math.min(PAGE, L.length - shown) + " more of " + L.length + "</button>" : "");
