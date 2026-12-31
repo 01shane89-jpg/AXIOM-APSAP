@@ -98,15 +98,17 @@
     /* outlines thin out as the map zooms out, like the drawn area */
     if (!map.__aoiZoom) { map.__aoiZoom = 1; map.on("zoomend", function () { var zw = A() && A().zoomW; if (layer && zw) layer.eachLayer(function (p) { var w = zw(p.__aoiW || 2); p.setStyle(p.__aoiDash ? { weight: w, dashArray: dashOf(p.__aoiDash, w) } : { weight: w }); }); }); }
     if (!shown()) return;
-    /* an area unticked in My places (its own box, or a folder above it: assets/osap-places.js) is not drawn */
-    var mine = forCc(cc()).filter(function (a) { return !(window.OSAP_PLACES && !window.OSAP_PLACES.shown("ai:" + a.id)); }); if (!mine.length) return;
+    /* an area unticked in My places (its own box, or a folder above it: assets/osap-places.js) is not drawn; one in a ticked
+       folder is drawn whatever country is open */
+    var PL = window.OSAP_PLACES, here = cc();
+    var mine = all().filter(function (a) { return (a.cc === here || (PL && PL.anywhere("ai:" + a.id))) && !(PL && !PL.shown("ai:" + a.id)); }); if (!mine.length) return;
     var svg = L.svg({ pane: "areapane" });
     layer = L.layerGroup(mine.map(function (a) {
       var t = TYPES[a.type], st = okSt(a.st), zw = A() && A().zoomW, w = zw ? zw(st ? st.w : 2) : 2, ln = lineOf(a, st, w);
       /* a folder colour in My places (assets/osap-places.js) wins over the area's own */
       var fc = window.OSAP_PLACES && window.OSAP_PLACES.colorOf && window.OSAP_PLACES.colorOf("ai:" + a.id);
       if (fc) st = Object.assign({}, st || { w: 2, dash: "solid", op: 0.06 }, { line: fc, fill: fc });
-      var p = L.polygon(a.pts, { pane: "areapane", renderer: svg, color: st ? st.line : t.col, weight: w, dashArray: ln.d, lineCap: ln.cap,
+      var p = L.polygon(PL ? PL.turned(a.pts, PL.turn(a.pts[0][1])) : a.pts, { pane: "areapane", renderer: svg, color: st ? st.line : t.col, weight: w, dashArray: ln.d, lineCap: ln.cap,
         fillColor: st ? st.fill : t.col, fillOpacity: st ? st.op : 0.06, interactive: false });
       p.__aoiId = a.id; p.on("tooltipopen", function (e) { var el = e.tooltip && e.tooltip.getElement(); if (el) el.classList.toggle("aoion", !!picked[a.id]); });
       p.__aoiW = st ? st.w : 2; p.__aoiDash = st && st.dash !== "solid" ? st.dash : "";
@@ -439,9 +441,8 @@
   function decorateWatch() {
     var el = document.getElementById("watchdlg"); if (!el || el.hidden || el.querySelector(".pushbox") || el.querySelector("[data-aoisec]")) return;
     var form = el.querySelector("#wform"); if (!form) return;
-    var h = form.previousElementSibling; while (h && h.tagName !== "H3") h = h.previousElementSibling;
     var box = document.createElement("div"); box.innerHTML = section();
-    (h || form).parentNode.insertBefore(box.firstChild, h || form);
+    form.parentNode.appendChild(box.firstChild);   /* under the form: setting an alert comes first */
     /* "Watch this area": pick it in the new-watch form and bring the form into view */
     var pick = window.OSAP_AOI.pick; window.OSAP_AOI.pick = null;
     if (pick) { var r = form.querySelector('[name="w-area"][value="aoi:' + pick + '"]'); if (r) { r.checked = true; r.dispatchEvent(new Event("change", { bubbles: true })); var kw = form.querySelector("#w-kw"); form.scrollIntoView({ block: "start" }); if (kw) kw.focus(); } }
@@ -499,6 +500,7 @@
   /* labels give each area's size in the Measure unit: redraw when it changes, and once the page's geodesy has loaded */
   window.addEventListener("osap-meas-unit", function () { draw(); });
   document.addEventListener("osap:places", function () { draw(); });
+  document.addEventListener("osap:turn", function () { draw(); });
   window.addEventListener("load", function () { draw(); });
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start); else start();
 })();

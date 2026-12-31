@@ -71,6 +71,9 @@
     if (/^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/.test(ptok) && pexp > 60) {
       var pa = keep({ access_token: ptok, expires_in: Math.min(pexp, 3600) });
       if (pa) { pa.pass = 1; lSet(K_AUTH, pa); }
+      /* the owner's second step (tools/stepup.mjs), good for an hour and on this preview's address only */
+      var pst = hp.get("osap-step") || "";
+      if (/^v1\.\d{13}\.[A-Za-z0-9_-]{43}$/.test(pst)) D.cookie = "__Host-osap_step=" + pst + "; path=/; secure; samesite=strict; max-age=3600";
       location.reload(); return; /* start again signed in, so every data file is asked for with the token */
     }
     PASS_WHY = hp.get("osap-why") || "error";
@@ -155,6 +158,14 @@
       return a.until > Date.now() ? a : null;
     }).then(function (r) { renewing = null; return r; });
     return renewing;
+  }
+
+  /* RENEW_FIRST: this page is only the loading cover (index.html, first head script), shown because the sign-in ran out while
+     OSAP was closed. Renew it, then load the page again, which starts the app once, signed in. Refused: session() has signed out,
+     so the next page is the sign-in screen. Not reached: the next page starts with this device's saved copies, as before. */
+  if (W.OSAP_RENEW_FIRST) {
+    var again = function () { location.reload(); };
+    session().then(again, again); return;
   }
 
   /* ---------- the sync code kept with the account, locked with the password ---------- */
@@ -254,7 +265,7 @@
         .then(function (r) { return r.json().catch(function () { return {}; }); })
         .then(function (j) {
           if (!j || j.ok !== true) throw { why: (j && j.why) || "check" };
-          go("osap-pass=" + encodeURIComponent(a.access_token) + "&osap-exp=" + Math.floor((a.until - Date.now()) / 1000));
+          go("osap-pass=" + encodeURIComponent(a.access_token) + "&osap-exp=" + Math.floor((a.until - Date.now()) / 1000) + (j.step ? "&osap-step=" + encodeURIComponent(j.step) : ""));
         });
     }).catch(function (e) { go("osap-pass=&osap-why=" + encodeURIComponent((e && e.why) || "check")); });
   }
@@ -284,9 +295,15 @@
     if (a) h.authorization = "Bearer " + a.access_token;
     if (mark) h["x-osap-signin"] = "1";
     return fetch("api/osap-account", { cache: "no-store", headers: h })
-      .then(function (r) { if (!r.ok) throw 0; return r.json(); }).then(function (j) { if (!j || !j.gate) throw 0; if (mark && j.signedIn) sSet(K_SIGNIN, null); return j; });
+      .then(function (r) { if (!r.ok) throw r.status >= 500 ? { down: true } : 0; return r.json(); }).then(function (j) { if (!j || !j.gate) throw 0; if (mark && j.signedIn) sSet(K_SIGNIN, null); return j; });
   }
   function tier() { return (CFG && CFG.tier) || "free"; }
+  /* the 14-day free trial of Full (tools/trial.mjs): tier() is what this account can use now, payTier() is the plan it has without
+     the trial. Everything about buying, switching or managing a plan goes by payTier(), or nobody on a trial could buy one. */
+  function trialOf(c) { var t = c && c.signedIn && c.trial; return t && t.state === "on" ? t : null; }
+  function payOf(c) { var t = trialOf(c); return t ? t.paid || "free" : (c && c.tier) || "free"; }
+  function payTier() { return payOf(CFG); }
+  function day(t) { try { return new Date(t).toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric" }); } catch (e) { return String(t).slice(0, 10); } }
   function needTool(k) { return (CFG && CFG.rules.tools[k]) || "free"; }
   function needSet(id) {
     if (!CFG || !id) return "free";
@@ -302,7 +319,7 @@
     if (!CFG) return;
     D.documentElement.setAttribute("data-osap-tier", tier());
     /* the account chip on Today (assets/osap-today.js) and the Settings panel show the name and plan: tell them it may have changed */
-    var sig = (CFG.signedIn ? CFG.email || "" : "") + "|" + tier() + "|" + (CFG.seat ? "team" : "");
+    var sig = (CFG.signedIn ? CFG.email || "" : "") + "|" + tier() + "|" + (CFG.seat ? "team" : "") + "|" + (CFG.trial ? CFG.trial.state + payTier() + !!CFG.trial.ending : "");
     if (sig !== drawSig) { drawSig = sig; try { W.dispatchEvent(new Event("osap-plan")); } catch (e) {} }
     joinFlow();
     Array.prototype.forEach.call(D.querySelectorAll("#atk-tools [data-atk],#atk-tools [data-o3d]"), function (b) {
@@ -336,7 +353,7 @@
     var n = 0;
     (function poll() {
       session().then(account).then(function (j) {
-        if (rank(j.tier) > rank(tier())) { CFG = j; if (W.OSAP_DATA) W.OSAP_DATA.save(j); say("Your " + name(j.tier) + " plan is on. Reloading…"); setTimeout(function () { location.reload(); }, 800); }
+        if (rank(payOf(j)) > rank(payTier())) { CFG = j; if (W.OSAP_DATA) W.OSAP_DATA.save(j); say("Your " + name(payOf(j)) + " plan is on. Reloading…"); setTimeout(function () { location.reload(); }, 800); }
         else if (++n < 20) setTimeout(poll, 3000);
         else say("Payment done, but the plan has not switched on yet. Reload in a minute; if it still has not, reply to your payment receipt.");
       }, function () { if (++n < 20) setTimeout(poll, 3000); });
@@ -346,7 +363,7 @@
     if (STORE) { say(STORE_NOTE); return; }
     if (!CFG.signedIn) { UI.after = t; UI.mode = "signin"; say("Sign in or create an account first, so the plan is yours on every device."); return; }
     if (!payOn(t)) { say(held() ? HELD : SOON); return; }
-    UI.busy = true; UI.period = period === "year" ? "year" : null; say(tier() === "free" ? "Opening checkout…" : "Checking your plan…");
+    UI.busy = true; UI.period = period === "year" ? "year" : null; say(payTier() === "free" ? "Opening checkout…" : "Checking your plan…");
     stripeBuy(t);
   }
   /* yearly first (2026-12-17, owner approved): a new buyer picks yearly or monthly on the plan card; yearly is shown first.
@@ -400,19 +417,23 @@
   };
   function render() {
     if (!BOX || BOX.hidden) return;
-    var dis = UI.busy ? " disabled" : "", me = tier();
+    /* me: the plan paid for or given; on a free trial that is still Free (or Mid), so every buy button works */
+    var dis = UI.busy ? " disabled" : "", me = payTier(), tr = CFG.trial, onTrial = trialOf(CFG);
     var wall = isWall(), terms = UI.mode === "terms" && needTerms(), stay = wall || UI.recover || terms;
-    var title = terms ? "Terms of Service" : UI.mode === "newpw" ? (UI.recover ? "Choose a new password" : "Change password") : wall ? "Sign in to OSAP" : UI.mode === "users" ? "Users" : UI.mode === "support" ? "Support" : UI.mode === "qa" ? "QA note" : UI.mode === "team" ? "Team and organization" : UI.mode === "teaminvite" ? "You are invited to a team" : UI.mode === "teamtour" ? "Your team" : UI.mode === "teamoffer" ? "Another OSAP plan of yours" : UI.mode === "delete" ? "Delete my account" : "Plan and sign-in";
+    var title = terms ? "Terms of Service" : UI.mode === "newpw" ? (UI.recover ? "Choose a new password" : "Change password") : wall ? (UI.mode === "signup" ? "Create your OSAP account" : "Sign in to OSAP") : UI.mode === "users" ? "Users" : UI.mode === "support" ? "Support" : UI.mode === "qa" ? "QA note" : UI.mode === "team" ? "Team and organization" : UI.mode === "teaminvite" ? "You are invited to a team" : UI.mode === "teamtour" ? "Your team" : UI.mode === "teamoffer" ? "Another OSAP plan of yours" : UI.mode === "delete" ? "Delete my account" : "Plan and sign-in";
     /* the sign-in screen is the first thing people see: the logo and name above the form, as on the loading screen */
-    var h = '<div class="cbox">' + (wall ? '<div class="trbrand"><img src="assets/logo-cover.webp" alt=""><span>AXIOM OSAP</span></div>' : "") + '<div class="chead"><h2 id="tr-h">' + title + "</h2>" + (stay ? "" : '<button type="button" class="x" aria-label="Close">&times;</button>') + "</div>" +
+    var h = '<div class="cbox">' + (wall ? '<div class="trbrand"><img src="assets/logo-cover.webp" alt=""><span>AXIOM OSAP</span></div>' : "") +
+      /* a shared story comes first: it is what the link promised, and the heading belongs to the form under it */
+      (wall && (UI.mode === "signin" || UI.mode === "signup") ? '<div id="tr-shared"></div>' : "") + '<div class="chead"><h2 id="tr-h">' + title + "</h2>" + (stay ? "" : '<button type="button" class="x" aria-label="Close">&times;</button>') + "</div>" +
       '<p class="trmsg" role="status"' + (UI.msg ? "" : " hidden") + ">" + esc(UI.msg) + "</p>";
     /* the first screen a new visitor sees: what OSAP is, then what an account costs (early access: Full free, tools/owner.mjs) */
-    if (wall && (UI.mode === "signin" || UI.mode === "signup")) h += '<div id="tr-shared"></div>' + (askedPlan() || '<p class="trpitch">See beyond the headlines. Every report in OSAP links back to its source, on one map of every country.</p>') +
+    if (wall && (UI.mode === "signin" || UI.mode === "signup")) h += (askedPlan() || '<p class="trpitch">See beyond the headlines. Every report in OSAP links back to its source, on one map of every country.</p>') +
       (CFG.early ? '<p class="trsoon" role="note"><b>Early access: Full is free for every account until paid plans open.</b> No card needed.</p>' : "") +
+      (tr && tr.state === "signup" && !STORE ? '<p class="trsoon" role="note"><b>New accounts can try Full free for ' + tr.days + " days.</b> No card needed.</p>" : "") +
       (UI.mode === "signin" ? "<p>Sign in, or create a free account with your email.</p>" : "");
     if (terms) {
       h += "<p>Signed in as <b>" + esc(CFG.email || "") + "</b>. Before you go on, please read our " + legalLinks(" and ") + ". You agree to them once, and again only when they change.</p>" +
-        '<form data-tr-form="terms">' + '<label class="trcheck trterms"><input type="checkbox" name="agree" required> I have read and agree to the ' + legalLinks(" and ") + "</label>" +
+        '<form data-tr-form="terms">' + '<label class="trcheck trterms"><input type="checkbox" name="agree" required><span>I have read and agree to the ' + legalLinks(" and ") + "</span></label>" +
         '<div class="trbtns"><button type="submit" class="refresh primary"' + dis + '>Agree and continue</button><button type="button" class="refresh" data-tr="signout"' + dis + ">Sign out</button></div></form>";
     } else if (UI.mode === "users") {
       h += usersHtml();
@@ -434,7 +455,7 @@
       var up = UI.mode === "signup";
       h += '<form data-tr-form="' + UI.mode + '"><label>Email<input type="email" name="email" autocomplete="username" autocapitalize="none" spellcheck="false" required value="' + esc(UI.email || "") + '"></label>' +
         '<label>Password' + (up ? " (at least 8 characters)" : "") + '<input type="password" name="password" minlength="8" autocomplete="' + (up ? "new-password" : "current-password") + '" required></label>' +
-        (up ? '<label class="trcheck trterms"><input type="checkbox" name="agree" required> I have read and agree to the ' + legalLinks(" and ") + "</label>" : "") +
+        (up ? '<label class="trcheck trterms"><input type="checkbox" name="agree" required><span>I have read and agree to the ' + legalLinks(" and ") + "</span></label>" : "") +
         '<div class="trbtns"><button type="submit" class="refresh primary"' + dis + ">" + (up ? "Create account" : "Sign in") + "</button>" +
         '<button type="button" class="refresh" data-tr="' + (up ? "signin" : "signup") + '"' + dis + ">" + (up ? "I have an account" : "Create an account") + "</button>" +
         (up ? "" : '<button type="button" class="refresh" data-tr="forgot"' + dis + ">Forgot password</button>") + (wall ? "" : '<button type="button" class="refresh" data-tr="plans">Back</button>') + "</div></form>";
@@ -447,17 +468,20 @@
         '<div class="trbtns"><button type="submit" class="refresh primary"' + dis + ">Save password</button>" +
         (UI.recover ? "" : '<button type="button" class="refresh" data-tr="plans">Back</button>') + "</div></form>";
     } else {
-      h += CFG.signedIn ? '<p>Signed in as <b>' + esc(CFG.email || "") + "</b>. Your plan: <b>" + esc(CFG.seat ? "Team" : name(me)) + "</b>" +
+      h += CFG.signedIn ? '<p>Signed in as <b>' + esc(CFG.email || "") + "</b>. Your plan: <b>" + esc(CFG.seat ? "Team" : name(tier())) + "</b>" +
           (CFG.seat ? " (Full on a team seat" + (CFG.owner ? ", and you are the owner" : "") + ", paid through " + esc(String(CFG.seat.until).slice(0, 10)) + ")"
-            : CFG.owner ? " (owner)" : CFG.early ? " (early access)" : CFG.beta ? " (beta tester code" + (CFG.beta.until ? ", until " + esc(String(CFG.beta.until).slice(0, 10)) : "") + ")" : "") + ".</p>"
+            : CFG.owner ? " (owner)" : CFG.early ? " (early access)" : CFG.beta && CFG.beta.tester ? " (beta tester)" : CFG.beta ? " (beta tester code" + (CFG.beta.until ? ", until " + esc(String(CFG.beta.until).slice(0, 10)) : "") + ")" : onTrial ? " (free trial, ends " + esc(day(onTrial.until)) + ")" : "") + ".</p>"
         : '<p class="obs">You are using the Free plan. Sign in to use a plan you have paid for.</p>';
+      if (CFG.signedIn && CFG.beta && CFG.beta.tester) h += '<p class="trtester">' + testerLine() + "</p>";
+      if (CFG.signedIn && CFG.testerOver && !CFG.qa) h += '<p class="trtester">Your beta tester code ended on ' + fmt(CFG.testerOver) + ". A code ends after 7 days without a QA note. Ask for a new one to carry on testing.</p>";
       /* early access (tools/owner.mjs earlyAccess): every account has Full until paid plans open */
       if (CFG.signedIn && CFG.early && !CFG.owner) h += '<p class="trsoon" role="note"><b>Early access: Full is free for every account until paid plans open.</b> When they open, you can keep Full by choosing a plan, or carry on with Free.</p>';
+      h += trialHtml(dis);
       if (UI.sw && CFG.signedIn) h += switchHtml();
-      var trial = CFG.rules.trialDays || 0, soon = TIERS.some(function (t) { return rank(t) > rank(me) && !payOn(t); });
+      var soon = TIERS.some(function (t) { return rank(t) > rank(me) && !payOn(t); });
       if (STORE) h += '<p class="obs trstore">' + STORE_NOTE + "</p>" + '<div class="trplans">' + TIERS.map(function (t) {
         var cur = t === me;
-        return '<div class="trplan' + (cur ? " cur" : "") + '"><h3>' + esc(name(t)) + (cur ? " <i>" + (CFG.seat ? "your plan, through your team" : "your plan") + "</i>" : "") + "</h3><p>" + esc(WHAT[t]) + "</p></div>";
+        return '<div class="trplan' + (cur ? " cur" : "") + '"><h3>' + esc(name(t)) + curTag(t, cur) + "</h3><p>" + esc(WHAT[t]) + "</p></div>";
       }).join("") + "</div>";
       else {
       if (soon) h += soonHtml("Paid plans");
@@ -466,12 +490,11 @@
         var cur = t === me, up = rank(t) > rank(me), nd = t === need ? " need" : "", ndTag = nd ? " <i>" + esc(UI.needWhy || "the plan you need") + "</i>" : "";
         if (up && !payOn(t)) return '<div class="trplan' + nd + '"><h3>' + esc(name(t)) + ndTag + "</h3>" + (CFG.rules.prices && CFG.rules.prices[t] ? '<p class="trprice">' + esc(CFG.rules.prices[t]) + "</p>" : "") + "<p>" + esc(WHAT[t]) + "</p>" +
           '<button type="button" class="refresh" disabled>' + (held() ? "Not open right now" : "Opens soon") + "</button></div>";
-        return '<div class="trplan' + (cur ? " cur" : "") + nd + '"><h3>' + esc(name(t)) + (cur ? " <i>" + (CFG.seat ? "your plan, through your team" : "your plan") + "</i>" : "") + ndTag + "</h3>" + (CFG.rules.prices && CFG.rules.prices[t] ? '<p class="trprice">' + esc(CFG.rules.prices[t]) + "</p>" : "") + "<p>" + esc(WHAT[t]) + "</p>" +
-          (up && me === "free" && !trial && yearOn(t) ? '<div class="trbtns trpay"><button type="button" class="refresh primary" data-tr-buy="' + t + '" data-tr-period="year" aria-label="Choose ' + esc(name(t)) + ', paid yearly"' + dis + ">Yearly</button>" +
+        return '<div class="trplan' + (cur ? " cur" : "") + nd + '"><h3>' + esc(name(t)) + curTag(t, cur) + ndTag + "</h3>" + (CFG.rules.prices && CFG.rules.prices[t] ? '<p class="trprice">' + esc(CFG.rules.prices[t]) + "</p>" : "") + "<p>" + esc(WHAT[t]) + "</p>" +
+          (up && me === "free" && yearOn(t) ? '<div class="trbtns trpay"><button type="button" class="refresh primary" data-tr-buy="' + t + '" data-tr-period="year" aria-label="Choose ' + esc(name(t)) + ', paid yearly"' + dis + ">Yearly</button>" +
             '<button type="button" class="refresh" data-tr-buy="' + t + '" aria-label="Choose ' + esc(name(t)) + ', paid monthly"' + dis + ">Monthly</button></div>" :
-          up ? '<button type="button" class="refresh primary" data-tr-buy="' + t + '"' + dis + ">" + (trial ? "Try " + esc(name(t)) + " " + trial + " days free" : (me === "free" ? "Choose " : "Switch to ") + esc(name(t))) + "</button>" : "") + "</div>";
+          up ? '<button type="button" class="refresh primary" data-tr-buy="' + t + '"' + dis + ">" + (me === "free" ? "Choose " : "Switch to ") + esc(name(t)) + "</button>" : "") + "</div>";
       }).join("") + "</div>";
-      if (trial && me === "free" && !soon) h += '<p class="obs">Paid plans start with ' + trial + " days free. Cancel before then and you pay nothing. The price at checkout is set for the country of your billing address.</p>";
       /* the auto-renewal terms beside the buy buttons, before any payment details are asked for (ROSCA; California's
          automatic renewal law): what renews, how often, at what price, and how to cancel online (terms.html section 6) */
       if (TIERS.some(function (t) { return rank(t) > rank(me) && payOn(t); })) h += '<p class="obs trrenew">Mid and Full <b>renew automatically</b> every month or year, at the price shown at checkout plus any tax, until you cancel. ' +
@@ -480,24 +503,45 @@
       }
       h += '<div class="trbtns">' + (CFG.signedIn ? '<button type="button" class="refresh" data-tr="newpw"' + dis + ">Change password</button>" +
           '<button type="button" class="refresh" data-tr="signout"' + dis + ">Sign out</button>" +
-          (CFG.owner ? "" : '<button type="button" class="refresh" data-tr="delete"' + dis + ">Delete my account</button>")
+          (CFG.step ? '<button type="button" class="refresh" data-tr="passkeys"' + dis + ">Owner passkeys</button>" : "") +
+          (CFG.owner || CFG.step ? "" : '<button type="button" class="refresh" data-tr="delete"' + dis + ">Delete my account</button>")
         : '<button type="button" class="refresh primary" data-tr="signin">Sign in</button><button type="button" class="refresh" data-tr="signup">Create an account</button>') + "</div>";
       if (CFG.signedIn && me !== "free" && !CFG.owner && !CFG.beta && !CFG.early && !CFG.seat && !STORE) h += '<p class="obs">To change your card, see invoices or cancel your plan: <a href="https://billing.stripe.com/p/login/28E3cx5XPbBF5PF36V7Re00" target="_blank" rel="noopener noreferrer">Manage or cancel plan</a>. Sign in there with the email you paid with.</p>';
       if (!STORE) h += teamPlansHtml();
       /* a beta tester code from the owner (tools/codes.mjs) */
-      if (CFG.signedIn && me !== "full") h += '<form data-tr-form="code" class="trcode"><label>Beta tester code<input name="code" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="OSAP-XXXX-XXXX-XXXX" required></label>' +
+      if (CFG.signedIn && me !== "full") h += '<form data-tr-form="code" class="trcode"><label>Beta tester code<input name="code" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="BETA-XXXX-XXXX-XXXX" required></label>' +
         '<div class="trbtns"><button type="submit" class="refresh"' + dis + ">Use code</button></div></form>";
     }
     /* shown reviews under the sign-in form (assets/osap-reviews.js) */
     if (wall) h += '<div id="tr-reviews"></div>';
     /* Google Play Misleading Claims policy (rejection 23 Dec 2026): an easy-to-see line that OSAP is not a government app */
-    h += '<p class="trlegal trgov">AXIOM OSAP is an independent app from Axiom Intelligence Systems LLC. It is not a government app and does not represent any government entity. Government information in OSAP links to its official source.</p>';
+    h += '<p class="trlegal trgov">AXIOM OSAP is an independent app from Axiom Intelligence Systems LLC. It is not a government app and does not represent any government entity. Government information in OSAP links to its official source. <a href="sources.html" target="_blank" rel="noopener noreferrer">See every government source</a>.</p>';
     h += '<p class="trlegal"><a href="terms.html" target="_blank" rel="noopener noreferrer">Terms</a> · <a href="privacy.html" target="_blank" rel="noopener noreferrer">Privacy</a> · <a href="refunds.html" target="_blank" rel="noopener noreferrer">Refunds</a></p>';
     BOX.className = wall ? "trwall" : "";
     BOX.innerHTML = h + "</div>";
     if (wall && W.OSAP_SHARED) W.OSAP_SHARED.wall(BOX.querySelector("#tr-shared")); /* the story a shared link names */
     if (wall && W.OSAP_REVIEWS) W.OSAP_REVIEWS.wall(BOX.querySelector("#tr-reviews"));
     var f = BOX.querySelector("input:not([hidden])"); if (f && UI.mode !== "plans") { if (f.value && UI.mode !== "newpw") f = BOX.querySelector('input[type="password"]') || f; f.focus({ preventScroll: !!BOX.querySelector(".shcard") }); /* a shared story above the form stays in view */ }
+  }
+  function curTag(t, cur) {
+    var w = trialOf(CFG) ? (t === "full" ? "on your free trial now" : cur ? (t === "free" ? "after the trial" : "your plan after the trial") : "") : cur ? (CFG.seat ? "your plan, through your team" : "your plan") : "";
+    return w ? " <i>" + w + "</i>" : "";
+  }
+  /* the free trial at the top of the plans: the offer, the days left, or that it is over. Inside the Google Play app nothing is
+     offered or sold, so only the end date shows. */
+  function trialHtml(dis) {
+    var t = CFG.signedIn && CFG.trial, sell = !STORE && payOn("full"), P = (CFG.rules && CFG.rules.prices) || {};
+    if (!t) return "";
+    if (t.state === "offer") return STORE ? "" : '<div class="trtrial"><h3>Try Full free for ' + t.days + " days</h3>" +
+      "<p>You need no card. After " + t.days + " days your account goes back to Free by itself, and nothing is charged.</p>" +
+      '<div class="trbtns"><button type="button" class="refresh primary" data-tr="trial"' + dis + ">Start my " + t.days + " days</button></div>" +
+      '<p class="obs">One trial for each account. The ' + t.days + " days begin when you press the button.</p></div>";
+    if (t.state === "on") return '<div class="trtrial"><h3>Your free trial ' + (t.ending ? "ends soon: " : "of Full ends on ") + esc(day(t.until)) + "</h3>" +
+      (t.paid ? "<p>You have paid for " + esc(name(t.paid)) + ". You keep Full until the trial ends, then your plan is " + esc(name(t.paid)) + ".</p>"
+        : "<p>You are not charged. When it ends, your account goes back to Free by itself.</p>" +
+          (sell && P.full ? "<p>To keep Full, choose it below: <b>" + esc(P.full) + "</b>.</p>" : "")) + "</div>";
+    if (t.state === "over") return '<p class="obs trtrialover">Your free trial of Full ended on ' + esc(day(t.ended)) + ". Nothing was charged." + (sell ? " To have Full again, choose it below." : "") + "</p>";
+    return "";
   }
   /* on the sign-in screen, for someone who came by a plan link: what they came for, before the form asks who they are. The
      price is the one the server gives (CFG.rules, tools/tiers.mjs), so it can never differ from the plans sheet. */
@@ -531,7 +575,7 @@
     var r = planLink(); if (!r) return false;
     lSet(K_PLINK, null);
     if (r.t === "team") { if (CFG.seat) return false; open("plans"); UI.mode = "team"; TM.data = null; TM.cases = null; render(); loadTeam(); return true; }
-    if (rank(r.t) <= rank(tier())) return false;
+    if (rank(r.t) <= rank(payTier())) return false;
     UI.src = r.src || null;
     open("plans", "You followed a link to the " + name(r.t) + " plan. Its button is below. Nothing is charged until you finish Stripe's checkout.", r.t, "the plan in your link");
     return true;
@@ -551,9 +595,9 @@
   var SORT_KEY = "osap.users.sort", PLAN_RANK = { full: 4, team: 3, mid: 2, free: 1 };
   var COLS = {
     users: [["email", "Email"], ["plan", "Plan"], ["lastSeen", "Last used"], ["lastSignIn", "Last sign-in"], ["joined", "Joined"], ["confirmed", "Confirmed"], ["terms", "Terms agreed"]],
-    codes: [["forEmail", "For"], ["note", "Note"], ["last4", "Code ends in"], ["made", "Made"], ["until", "Ends"], ["usedBy", "Used by"], ["state", "State"]]
+    codes: [["forEmail", "For"], ["note", "Note"], ["tester", "Kind"], ["last4", "Code ends in"], ["made", "Made"], ["until", "Ends"], ["usedBy", "Used by"], ["lastNote", "Last QA note"], ["runsOut", "Runs out"], ["state", "State"]]
   };
-  var CODE_STATE = { "in use": 4, "not used yet": 3, ended: 2, off: 1 };
+  var CODE_STATE = { "in use": 6, "not checked": 5, "not used yet": 4, expired: 3, ended: 2, off: 1 };
   function sortVal(t, k, r) {
     if (t === "users") {
       if (k === "email") return String(r.email || "").toLowerCase() || null;
@@ -563,6 +607,7 @@
     }
     if (k === "forEmail" || k === "note" || k === "usedBy" || k === "last4") return String(r[k] || "").toLowerCase() || null;
     if (k === "until") return r.until || "9999"; /* no end sorts as the latest end */
+    if (k === "tester") return r.tester ? 1 : 0;
     if (k === "state") return CODE_STATE[r.state] || 0;
     return r[k] || null;
   }
@@ -597,14 +642,21 @@
     lSet(SORT_KEY, UI.sort);
     render();
   }
+  /* how the 14-day free trials are going (tools/trial.mjs trialSummary): counts, with our own accounts left out */
+  function trialsHtml(t) {
+    if (!t) return "";
+    if (!t.started) return '<p class="trtrials"><b>Free trials:</b> none started yet.</p>';
+    return '<p class="trtrials"><b>Free trials:</b> ' + t.started + " started, " + t.running + " running, " + t.ended + " ended. <b>" + t.bought + " bought a plan</b>, " + t.paying_now + " paying now. " +
+      (t.review_due ? "<b>" + t.review_at + " have started: time to review the trial.</b>" : "Review after the first " + t.review_at + ".") + "</p>";
+  }
   function usersHtml() {
     var u = UI.users;
     if (!u) return '<p class="obs">Loading the list of accounts…</p>';
     var st = sortState("users");
-    return "<p>" + u.count + (u.count === 1 ? " account" : " accounts") + (st ? "" : ", most recently active first") + ". Choose a column heading to sort by it. Times are Zulu. Last used is updated at most once an hour.</p>" +
+    return "<p>" + u.count + (u.count === 1 ? " account" : " accounts") + (st ? "" : ", most recently active first") + ". Choose a column heading to sort by it. Times are Zulu. Last used is updated at most once an hour.</p>" + trialsHtml(u.trials) +
       '<div class="trusers"><table>' + headRow("users") + "<tbody>" +
       sorted("users", u.users).map(function (r) {
-        return "<tr><td>" + esc(r.email) + (r.owner ? " <i>owner</i>" : "") + "</td><td>" + esc(r.team ? "Team" : name(r.tier)) + "</td><td>" + fmt(r.lastSeen) + "</td><td>" + fmtSignIn(r.lastSignIn) +
+        return "<tr><td>" + esc(r.email) + (r.owner ? " <i>owner</i>" : "") + "</td><td>" + esc(r.team ? "Team" : r.trial ? "Full (trial to " + String(r.trial).slice(0, 10) + ")" : name(r.tier)) + "</td><td>" + fmt(r.lastSeen) + "</td><td>" + fmtSignIn(r.lastSignIn) +
           "</td><td>" + fmt(r.joined) + "</td><td>" + (r.confirmed ? "yes" : "no") + "</td><td>" + (r.terms ? fmt(r.terms) : "not yet") + "</td></tr>";
       }).join("") + "</tbody></table></div>" +
       '<div class="trbtns"><button type="button" class="refresh" data-tr="users">Refresh</button></div>' + codesHtml();
@@ -619,15 +671,18 @@
   }
   /* beta tester codes: made here, shown once, each works for one account; turning one off takes Full away again */
   function codesHtml() {
-    var c = UI.codes, h = "<h3>Beta tester codes</h3><p>A code gives one account Full, until the end date you pick (or until you turn it off). It works only for the account you pick, so the person creates an account first, then types the code in Settings &gt; Plan and sign-in.</p>" +
-      forHtml() + '<label>Note (optional, only you see this)<input name="note" maxlength="80" autocomplete="off"></label>' +
+    var c = UI.codes, h = "<h3>Beta tester codes</h3><p>A code works only for the account you pick, so the person creates an account first, then types the code in Settings &gt; Plan and sign-in.</p>" +
+      "<p><b>Beta tester</b>: Full and the QA button. It ends by itself after 7 days in a row without a QA note, which includes anyone who stops opening OSAP. <b>Full only</b>: no QA button, and it stays on until its end date or until you turn it off.</p>" +
+      "<p>An account already on Full has no box to type a code in. If it is on an older code, turn that one off first.</p>" +
+      forHtml() + '<label>Kind of code<select name="kind"><option value="tester">Beta tester (Full and the QA button)</option><option value="full"' + (UI.codeKind === "full" ? " selected" : "") + ">Full only</option></select></label>" + '<label>Note (optional, only you see this)<input name="note" maxlength="80" autocomplete="off"></label>' +
       '<label>Ends (leave empty for no end)<input type="date" name="until"></label><div class="trbtns"><button type="submit" class="refresh primary"' + (UI.busy ? " disabled" : "") + ">Make a code</button></div></form>";
     if (UI.newCode) h += '<div class="trnewcode"><p>New code, shown only now. Copy it and send it to your tester:</p><p><code>' + esc(UI.newCode) + '</code> <button type="button" class="refresh" data-tr="copy">Copy</button></p></div>';
     if (!c) return h + '<p class="obs">Loading the codes…</p>';
     if (!c.codes.length) return h + '<p class="obs">No codes yet.</p>';
     return h + '<div class="trusers"><table>' + headRow("codes", "<th></th>") + "<tbody>" +
       sorted("codes", c.codes).map(function (r) {
-        return "<tr><td>" + esc(r.forEmail || "any account") + "</td><td>" + esc(r.note || "") + "</td><td>…" + esc(r.last4) + "</td><td>" + fmt(r.made) + "</td><td>" + (r.until ? esc(String(r.until).slice(0, 10)) : "no end") + "</td><td>" + esc(r.usedBy || "") +
+        return "<tr><td>" + esc(r.forEmail || "any account") + "</td><td>" + esc(r.note || "") + "</td><td>" + (r.tester ? "Beta tester" : "Full only") + "</td><td>…" + esc(r.last4) + "</td><td>" + fmt(r.made) + "</td><td>" + (r.until ? esc(String(r.until).slice(0, 10)) : "no end") + "</td><td>" + esc(r.usedBy || "") +
+          "</td><td>" + (r.tester && r.usedBy ? (r.lastNote ? esc(String(r.lastNote).slice(0, 10)) : r.runsOut ? "none yet" : "") : "") + "</td><td>" + (r.runsOut ? fmt(r.runsOut) : "") +
           "</td><td>" + esc(r.state) + "</td><td>" + (r.state === "off" ? "" : '<button type="button" class="refresh" data-tr-off="' + esc(r.id) + '">Turn off</button>') + "</td></tr>";
       }).join("") + "</tbody></table></div>";
   }
@@ -645,6 +700,7 @@
     return "op-" + Array.prototype.map.call(b, function (x) { return ("0" + x.toString(16)).slice(-2); }).join("");
   }
   var STAFF = { owner: "Owner", support: "Support" };
+  var SUPCMD = { lookup: "Look up", confirm: "Confirm email", reset: "Password reset email", comp: "Give free plan", uncomp: "End free plan", staff: "Support access" };
 
   /* ---------- QA note (staff testers; tools/qa_notes.mjs decides who, netlify/functions/osap-qa.mjs saves) ----------
      owner 2026-12-06: testers leave a note on any feature as they check it. The note keeps where the tester was (the screen,
@@ -668,11 +724,24 @@
     var cc = D.querySelector('#country-seg [aria-current="true"]');
     var tab = D.querySelector('#view-seg button[aria-selected="true"]');
     var top = hs.length ? hs[hs.length - 1] : null;
+    /* an open report covers all of that; only the country report is named, since others can be owner-only */
+    var rep = D.documentElement.classList.contains("briefing") ? (D.querySelector("#brief #report") ? "Country report" : "Report page") : "";
     /* an owner-only tool's own window is not named in the note (the QA log is read by the team) */
-    var ctx = { screen: top ? (top.closest(LOCKED_HIDE) ? "Owner-only tool" : txt(top)) : today ? "Today" : "Map", view: [txt(cc), txt(tab)].filter(Boolean).join(" > "),
+    var ctx = { screen: rep && !top ? rep : top ? (top.closest(LOCKED_HIDE) ? "Owner-only tool" : txt(top)) : today ? "Today" : "Map", view: [txt(cc), txt(tab)].filter(Boolean).join(" > "),
       path: location.pathname, device: (/iPhone|iPad|Android|Windows|Mac/.exec(navigator.userAgent || "") || ["other"])[0] + " " + W.innerWidth + "x" + W.innerHeight, version: "" };
     if (!ctx.view) ctx.view = String(D.title || "").slice(0, 60);
     return ctx;
+  }
+  /* a beta tester's code (tools/codes.mjs): it ends 7 days after the last QA note, so the tester is told the day, and the
+     button counts down through the last two days */
+  function testerLine() {
+    var b = CFG.beta;
+    if (b.until && Date.parse(b.until) <= Date.parse(b.runsOut)) return "Your beta tester code ends on " + fmt(b.runsOut) + ".";
+    return (b.lastNote ? "Your last QA note was " + fmt(b.lastNote) + "." : "You have not sent a QA note yet.") + " Send one by <b>" + fmt(b.runsOut) + "</b> to keep your beta tester access. Each note gives you another 7 days.";
+  }
+  function fabText() {
+    var b = CFG && CFG.beta, d = b && b.tester ? Math.ceil((Date.parse(b.runsOut) - Date.now()) / 864e5) : 99;
+    return d >= 1 && d <= 2 ? "QA " + d + "d" : "QA";
   }
   function qaVersion() {
     return (W.caches && caches.keys ? caches.keys() : Promise.resolve([])).then(function (ks) {
@@ -687,7 +756,7 @@
     var fab = D.getElementById("osap-qa-fab"); UI.qaBusy = true; if (fab) fab.textContent = "…";
     /* the picture is taken before the form covers the screen */
     qaCapture().then(function (r) {
-      UI.qaBusy = false; if (fab) fab.textContent = "QA";
+      UI.qaBusy = false; if (fab) fab.textContent = fabText();
       Q.shooting = false; if (r) { Q.shot = r.url; Q.lockedOut = r.lockedOut; }
       open("qa");
     });
@@ -701,7 +770,7 @@
       opts += '<option value="' + esc(f.id) + '"' + (Q.feature === f.id ? " selected" : "") + ">" + esc(f.name) + " (" + esc(name(f.tier)) + ")</option>";
     });
     if (area) opts += "</optgroup>";
-    var h = '<p class="obs">Goes to the private QA log on the team site. Customers never see this.</p>' +
+    var h = '<p class="obs">Goes to the private QA log on the team site. Customers never see this.</p>' + (CFG.beta && CFG.beta.tester ? '<p class="trtester">' + testerLine() + "</p>" : "") +
       '<p class="trqa">Where: <b>' + esc(c.screen || "Map") + "</b>" + (c.view ? " &middot; " + esc(c.view) : "") + " &middot; " + esc(c.device || "") + "</p>" +
       '<form data-tr-form="qanote"><label>Feature' + (Q.feats ? "" : " (loading the list…)") + '<select name="feature">' + opts + "</select></label>" +
       '<label>Kind<select name="kind">' + [["bug", "Bug: something is wrong"], ["ux", "Hard to use or unclear"], ["question", "Question"], ["works", "Checked: works"]].map(function (k) {
@@ -725,6 +794,8 @@
          confirmation that the note was submitted"; the popup closes after a note is sent). Tap QA again for the next note. */
       UI.busy = false; UI.qa = null; close();
       qaToast("QA note sent to the team's QA log");
+      /* a beta tester has another 7 days now */
+      if (CFG.beta && CFG.beta.tester) refreshPlan().then(function () { var b = D.getElementById("osap-qa-fab"); if (b) b.textContent = fabText(); }, function () {});
     }, function (err) {
       UI.busy = false; Q.sending = false; Q.err = String(err && err.message || err || "The QA log did not answer."); render(); /* Q.op is kept, so a retry cannot save it twice */
       var e = BOX && BOX.querySelector(".trqaerr"); if (e && e.scrollIntoView) e.scrollIntoView({ block: "center" });
@@ -751,10 +822,10 @@
   function lockedHere() { return !!(CFG && CFG.owner) || LOCKED_GLOBALS.some(function (g) { return !!W[g]; }); }
   /* the map panes the locked scripts draw into (tools/locked.mjs assets; orbpane = the orbit finder in assets/osap-drones.js;
      rvlockpane = the ring index.html draws round an owner-only item opened in the Report panel) */
-  var LOCKED_PANES = ["rfipane", "rclines", "rcpane", "rspane", "rsmark", "gnsspane", "darkpane", "airdarkpane", "satplpane", "quietpane", "ugfpane", "seispane", "trackdaypane", "idtpane", "jamlocpane", "orbpane", "rvlockpane"];
+  var LOCKED_PANES = ["rfipane", "rclines", "rcpane", "rspane", "rsmark", "gnsspane", "darkpane", "darkareapane", "airdarkpane", "airdarkareapane", "airdarklikelypane", "satplpane", "quietpane", "ugfpane", "seispane", "trackdaypane", "idtpane", "jamlocpane", "orbpane", "rvlockpane", "pplacepane"];
   /* their panels, legend lines and on-map bars; pop-ups and tooltips are left out too (a locked one would name what it shows) */
   var LOCKED_HIDE = LOCKED_PANES.map(function (p) { return ".leaflet-" + p + "-pane"; }).concat([".leaflet-popup-pane", "#popdock", ".leaflet-tooltip-pane",
-    "#ml-rfi", "#ml-gnss", "#ml-dark", "#ml-airdark", "#ml-darkfleet", "#ml-quiet", "#ml-ugf", "#ml-seis", "#ml-answerkey", "#ml-msscore", "#ml-trackday", "#ml-idtricks", "#ml-thinning", "#ml-exercues", "#ml-jamloc", "#ml-locked", "#ml-elint", "[data-rhb]", "[data-elb]", ".rhctl", ".elctl", "#rfihist", "#radarcov", "#rc-onmap", "#td-quiet", "#satpl",
+    "#ml-rfi", "#ml-gnss", "#ml-dark", "#ml-airdark", "#ml-darkfleet", "#ml-quiet", "#ml-ugf", "#ml-seis", "#ml-answerkey", "#ml-msscore", "#ml-trackday", "#ml-idtricks", "#ml-thinning", "#ml-exercues", "#ml-jamloc", "#ml-locked", "#ml-elint", "[data-rhb]", "[data-elb]", ".rhctl", ".elctl", "#rfihist", "#radarcov", "#rc-onmap", "#td-quiet", "#satpl", "#pplace", "[data-phc-pp]",
     '[data-lg="rfi"]', '[data-lg="radarcov"]', '[data-lg="radarsite"]', '[data-lg="darkships"]', '[data-lg="airdark"]', '[data-lg="quiet"]', '[data-lg="ugf"]', '[data-lg="seis"]', '[data-lg="trackday"]', '[data-lg="idtricks"]', '[data-lg="jamloc"]',
     ".osap-locked-orbit", "[data-osap-locked]", ".maplibregl-map"]).join(",");
   function lockedPane(n) { return LOCKED_PANES.indexOf(String(n || "")) >= 0; }
@@ -859,7 +930,7 @@
   }
   function qaButton() {
     if (!CFG || !CFG.qa || D.getElementById("osap-qa-fab") || sGet(K_FABHIDE) === "1") return;
-    var b = D.createElement("button"); b.type = "button"; b.id = "osap-qa-fab"; b.textContent = "QA"; b.title = "QA note: tell the team what you found here. Drag to move it.";
+    var b = D.createElement("button"); b.type = "button"; b.id = "osap-qa-fab"; b.textContent = fabText(); b.title = "QA note: tell the team what you found here. Drag to move it.";
     b.setAttribute("aria-label", "QA note");
     b.addEventListener("click", function (e) { if (b.__dragged && Date.now() - b.__dragged < 600) { e.preventDefault(); return; } qaOpen(); });
     D.body.appendChild(b);
@@ -878,25 +949,29 @@
     if (a) {
       var row = function (k, v) { return "<tr><th>" + k + "</th><td>" + v + "</td></tr>"; };
       var sub = a.subscription ? esc(name(a.subscription.tier || "free")) + ", " + esc(String(a.subscription.status || "unknown").replace(/_/g, " ")) + " (changed " + fmt(a.subscription.changed) + ")" : "none";
+      var staffT = !!a.staff && !(own && a.staff === "support"), canAct = a.staff !== "owner" && !(staffT && !own);
       var comp = a.comp ? esc(name(a.comp.tier)) + (a.comp.until ? " until " + fmt(a.comp.until) : ", no end") + " (by " + esc(a.comp.byRole || "?") + ")" : "none";
-      h += '<div class="trusers"><table><tbody>' + row("Email", esc(a.email) + (a.staff ? " <i>" + esc(STAFF[a.staff] || a.staff) + "</i>" : "")) +
-        row("Plan", esc(name(a.plan)) + " <span class=\"obs\">from: " + esc(a.planFrom) + "</span>") + row("Paid subscription", sub) + row("Comp", comp) +
+      /* first, the question a support mail is usually about; a free plan does not answer it (a reviewer's account was given one, stayed
+         unconfirmed and could not get in for four days, Dec 2026) */
+      h += '<p class="trsup ' + (a.confirmed ? "ok" : "no") + '" role="status">' + (a.confirmed ? "<b>This account can sign in.</b> Its email is confirmed. If they still can\u2019t get in, send a password reset email."
+        : "<b>This account can\u2019t sign in yet.</b> Its email isn\u2019t confirmed." + (canAct ? " Use \u201cConfirm email\u201d below. A free plan doesn\u2019t change this." : "")) + "</p>";
+      h += '<div class="trusers trsupt"><table><tbody>' + row("Email", esc(a.email) + (a.staff ? " <i>" + esc(STAFF[a.staff] || a.staff) + "</i>" : "")) +
+        row("Plan", esc(name(a.plan)) + " <span class=\"obs\">from: " + esc(String(a.planFrom || "").replace(/\bcomp (mid|full)\b/, "free plan given")) + "</span>") + row("Paid subscription", sub) + row("Free plan given", comp) +
         row("Email confirmed", a.confirmed ? "yes, " + fmt(a.confirmedAt) : "<b>no</b>" + (a.confirmationSent ? " (confirmation sent " + fmt(a.confirmationSent) + ")" : "")) +
         row("Signs in with", esc(a.signIn)) + row("Last sign-in", fmtSignIn(a.lastSignIn)) + row("Last used", fmt(a.lastSeen)) +
         row("Reset email last sent", fmt(a.recoverySent)) + row("Joined", fmt(a.joined)) + "</tbody></table></div>";
-      var staffT = !!a.staff && !(own && a.staff === "support");
       if (a.staff === "owner") h += '<p class="obs">This is the owner\'s account. Nothing can be changed here.</p>';
       else if (staffT && !own) h += '<p class="obs">This is a staff account. Ask the owner for changes.</p>';
       else {
         h += '<form data-tr-form="supact"><label>Why (goes in the audit log)<input name="reason" maxlength="300" autocomplete="off" required placeholder="e.g. user emailed support: no confirmation email"></label>' +
-          '<div class="trbtns">' + (a.confirmed ? "" : '<button type="submit" class="refresh" data-sup="confirm"' + dis + ">Confirm email by hand</button>") +
+          '<div class="trbtns">' + (a.confirmed ? "" : '<button type="submit" class="refresh primary" data-sup="confirm"' + dis + ">Confirm email</button>") +
           '<button type="submit" class="refresh" data-sup="reset"' + dis + ">Send password reset email</button>" +
-          (a.comp && (own || a.comp.byRole !== "owner") ? '<button type="submit" class="refresh" data-sup="uncomp"' + dis + ">End comp</button>" : "") +
+          (a.comp && (own || a.comp.byRole !== "owner") ? '<button type="submit" class="refresh" data-sup="uncomp"' + dis + ">End free plan</button>" : "") +
           (own ? '<button type="submit" class="refresh" data-sup="staff"' + dis + ">" + (a.staff === "support" ? "Take support access" : "Give support access") + "</button>" : "") + "</div>" +
-          '<fieldset class="trcomp"><legend>Comp a plan</legend><label>Plan<select name="tier"><option value="full">Full</option><option value="mid">Mid</option></select></label>' +
+          '<fieldset class="trcomp"><legend>Give a free plan</legend><label>Plan<select name="tier"><option value="full">Full</option><option value="mid">Mid</option></select></label>' +
           '<label>Days (' + (own ? "1 to 731" : "1 to 30") + ')<input type="number" name="days" min="1" max="' + (own ? 731 : 30) + '" value="7"></label>' +
           (own ? '<label class="tpchk"><input type="checkbox" name="noend"> No end date</label>' : "") +
-          '<div class="trbtns"><button type="submit" class="refresh primary" data-sup="comp"' + dis + ">Give comp</button></div></fieldset></form>";
+          '<div class="trbtns"><button type="submit" class="refresh" data-sup="comp"' + dis + ">Give free plan</button></div></fieldset></form>";
       }
     }
     if (S.log) {
@@ -907,7 +982,7 @@
       if (!shown.length) h += '<p class="obs">Nothing yet.</p>';
       else h += '<div class="trusers"><table><thead><tr><th>When (Z)</th><th>Who</th><th>What</th><th>Account</th><th>Why</th><th>Result</th></tr></thead><tbody>' +
         shown.map(function (r) {
-          return "<tr><td>" + fmt(r.at) + "</td><td>" + esc((r.actor && r.actor.email) || "") + " <i>" + esc((r.actor && r.actor.role) || "") + "</i></td><td>" + esc(r.cmd) + (r.detail ? " (" + esc(r.detail) + ")" : "") +
+          return "<tr><td>" + fmt(r.at) + "</td><td>" + esc((r.actor && r.actor.email) || "") + " <i>" + esc((r.actor && r.actor.role) || "") + "</i></td><td>" + esc(SUPCMD[r.cmd] || r.cmd) + (r.detail ? " (" + esc(r.detail) + ")" : "") +
             "</td><td>" + esc((r.target && r.target.email) || "") + "</td><td>" + esc(r.reason || "") + "</td><td>" + esc(r.result || "") + "</td></tr>";
         }).join("") + "</tbody></table></div>";
     }
@@ -922,14 +997,14 @@
     var body = { cmd: cmd, uid: a.uid, reason: f.reason.value, op: opId() };
     if (cmd === "comp") { body.tier = f.tier.value; body.days = f.noend && f.noend.checked ? null : Number(f.days.value); }
     if (cmd === "staff") body.on = a.staff !== "support";
-    var ask = { confirm: "Confirm " + a.email + " by hand?", reset: "Send a password reset email to " + a.email + "?", uncomp: "End the comp on " + a.email + "?",
+    var ask = { confirm: "Confirm the email " + a.email + "? They can then sign in.", reset: "Send a password reset email to " + a.email + "?", uncomp: "End the free plan on " + a.email + "?",
       staff: (body.on ? "Give support access to " : "Take support access from ") + a.email + "?",
-      comp: "Comp " + a.email + " " + name(body.tier || "full") + (body.days == null ? " with no end date" : " for " + body.days + " days") + "?" }[cmd];
+      comp: "Give " + a.email + " " + name(body.tier || "full") + " free" + (body.days == null ? " with no end date" : " for " + body.days + " days") + "?" + (a.confirmed ? "" : " This won\u2019t let them sign in: their email still isn\u2019t confirmed.") }[cmd];
     if (ask && !W.confirm(ask)) return;
     UI.busy = true; say("Working…");
     adminApi(body).then(function (j) {
       UI.busy = false; S.acct = j.account; if (S.log) loadSupLog(true);
-      say({ confirm: "Email confirmed.", reset: "Reset email sent. Tell them to open it on the device they use OSAP on.", comp: "Comp given.", uncomp: "Comp ended.", staff: body.on ? "Support access given." : "Support access taken away." }[cmd] || "Done.");
+      say({ confirm: "Email confirmed. They can sign in now.", reset: "Reset email sent. Tell them to open it on the device they use OSAP on.", comp: "Free plan given." + (j.account && !j.account.confirmed ? " They still can\u2019t sign in: their email isn\u2019t confirmed." : ""), uncomp: "Free plan ended.", staff: body.on ? "Support access given." : "Support access taken away." }[cmd] || "Done.");
     }).catch(fail);
   }
   /* quiet: refresh an open log after an action without replacing the action's message */
@@ -1192,9 +1267,9 @@
     JF.tour = null;
   }
   function inviteHtml() {
-    var v = JF.invite || {}, dis = UI.busy ? " disabled" : "", own = !CFG.owner && (tier() === "mid" || tier() === "full");
+    var v = JF.invite || {}, dis = UI.busy ? " disabled" : "", mine = payTier(), own = !CFG.owner && (mine === "mid" || mine === "full");
     return "<p>Your team has added you to <b>" + esc(v.name) + "</b> on the OSAP Team plan. It gives you everything in Full, paid by your team. There is nothing for you to pay.</p>" +
-      (own ? "<p>If you pay for your own " + esc(name(tier())) + " plan, we cancel it as soon as you join and refund the unused part to your card. You do not need to do anything; a receipt comes by email.</p>" : "") +
+      (own ? "<p>If you pay for your own " + esc(name(mine)) + " plan, we cancel it as soon as you join and refund the unused part to your card. You do not need to do anything; a receipt comes by email.</p>" : "") +
       '<div class="trbtns"><button type="button" class="refresh primary" data-tm="accept" data-team="' + esc(v.id) + '"' + dis + ">Join team</button>" +
       '<button type="button" class="refresh" data-tr="notnow"' + dis + ">Not now</button></div>" +
       '<p class="obs">Not now keeps the invite: we ask again the next time you open OSAP, and it stays under Settings, Plan and sign-in, Team plans and my team.</p>';
@@ -1301,7 +1376,7 @@
       /* coming from the sign-in screen nothing has loaded yet: start again signed in */
       if (was && CFG.signedIn) { UI.busy = true; say(msg + " Opening OSAP…"); firstOpen(); setTimeout(function () { location.reload(); }, 600); return; }
       var t = UI.after; UI.after = null; UI.mode = "plans"; UI.busy = false;
-      if (t && rank(t) > rank(tier())) { say(msg); buy(t); return; }
+      if (t && rank(t) > rank(payTier())) { say(msg); buy(t); return; }
       /* a plan already paid for: reload so the page loads that plan's data */
       if (tier() !== "free") { say(msg + " Reloading with your " + name(tier()) + " plan…"); setTimeout(function () { location.reload(); }, 800); }
       else say(msg);
@@ -1313,6 +1388,30 @@
     UI.recover = false; UI.busy = false; sSet(K_NEWPW, null); forget();
     return refreshPlan().catch(function () {}).then(function () { open("signin", "That reset link has run out. Type your email, then choose Forgot password for a new one."); });
   }
+  /* start the free trial: the server checks the account and sets the dates; then a new sign-in token, so the gate (which keeps a
+     token's plan for a minute) sees Full on the reload */
+  function startTrial() {
+    UI.busy = true; say("Starting your free trial…");
+    session().then(function (a) {
+      if (!a) throw new Error("Sign in again, then start the trial.");
+      return fetch("api/osap-account", { method: "POST", headers: { authorization: "Bearer " + a.access_token, "content-type": "application/json" }, body: JSON.stringify({ trial: "start" }), cache: "no-store" });
+    }).then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { if (!r.ok || !j.ok) throw new Error(j.error || "The trial could not be started. Try again in a minute."); }); })
+      .then(function () { var a = lGet(K_AUTH); return a && a.refresh_token ? tokenGrant({ grant_type: "refresh_token", refresh_token: a.refresh_token }).catch(function () {}) : null; })
+      .then(function () { return refreshPlan().catch(function () {}); })
+      .then(function () { say("Your free trial is on: Full until " + day((trialOf(CFG) || {}).until || Date.now() + 14 * 864e5) + ". Reloading…"); setTimeout(function () { location.reload(); }, 1200); }).catch(fail);
+  }
+  /* Today's one-line card (assets/osap-today.js): the offer, or that the trial ends soon with the yearly price first. null when there is
+     nothing to say or it was closed; closing one never hides the other. Not in the Google Play app. */
+  var K_TRIALX = "osap-trial-closed";
+  function trialNote() {
+    var t = CFG && CFG.signedIn && !STORE && !needTerms() && CFG.trial;
+    if (!t || (t.state === "on" && (!t.ending || t.paid)) || (t.state !== "on" && t.state !== "offer")) return null;
+    if (lGet(K_TRIALX) === (CFG.uid || "") + t.state) return null;
+    if (t.state === "offer") return { title: "Try Full free for " + t.days + " days", text: "No card needed. Your account goes back to Free by itself.", button: "See the trial" };
+    var P = (CFG.rules && CFG.rules.prices) || {};
+    return { title: "Your free trial of Full ends on " + day(t.until), text: "Nothing is charged." + (payOn("full") && P.full ? " To keep Full: " + P.full + "." : ""), button: payOn("full") ? "See the plans" : "Details" };
+  }
+  function trialNoteClose() { if (CFG && CFG.trial) lSet(K_TRIALX, (CFG.uid || "") + CFG.trial.state); }
   function onSubmit(e) {
     e.preventDefault();
     var f = e.target, k = f.getAttribute("data-tr-form");
@@ -1326,11 +1425,13 @@
     if (k === "code") {
       UI.busy = true; say("Checking the code…");
       /* a new token after the code, so the gate (which keeps a token's plan for a minute) sees Full on the reload */
-      codesApi({ use: f.code.value }).then(function () {
+      var tester = false;
+      codesApi({ use: f.code.value }).then(function (j) {
+        tester = !!j.tester;
         var a = lGet(K_AUTH);
         return (a && a.refresh_token ? tokenGrant({ grant_type: "refresh_token", refresh_token: a.refresh_token }).catch(function () {}) : null);
       }).then(function () { return refreshPlan().catch(function () {}); /* Full's data rules kept for the reload */ })
-        .then(function () { say("Code accepted: Full is on. Reloading…"); setTimeout(function () { location.reload(); }, 800); }).catch(fail);
+        .then(function () { say("Code accepted: Full is on" + (tester ? ", with the QA button" : "") + ". Reloading…"); setTimeout(function () { location.reload(); }, 800); }).catch(fail);
       return;
     }
     if (k === "terms") {
@@ -1346,7 +1447,8 @@
     }
     if (k === "mkcode") {
       UI.busy = true; UI.newCode = null; say("Making a code…");
-      codesApi({ make: { for: f.for ? f.for.value : "", note: f.note.value, until: f.until.value } }).then(function (j) { UI.busy = false; UI.newCode = j.code; UI.msg = ""; loadCodes(); }).catch(fail);
+      UI.codeKind = f.kind.value;
+      codesApi({ make: { for: f.for ? f.for.value : "", note: f.note.value, until: f.until.value, tester: f.kind.value === "tester" } }).then(function (j) { UI.busy = false; UI.newCode = j.code; UI.msg = ""; loadCodes(); }).catch(fail);
       return;
     }
     UI.busy = true; say(k === "signup" ? "Creating your account…" : k === "newpw" ? "Saving your password…" : "Signing in…");
@@ -1438,6 +1540,7 @@
     if (b.hasAttribute("data-tr-buy")) { buy(b.getAttribute("data-tr-buy"), b.getAttribute("data-tr-period")); return; }
     var k = b.getAttribute("data-tr");
     if (k === "swyes" && UI.sw) { var to = UI.sw.to; UI.busy = true; say("Changing your plan…"); stripeBuy(to, true); return; }
+    if (k === "trial") { startTrial(); return; }
     if (k === "swno") { UI.sw = null; say(""); return; }
     if (k === "notnow") { JF.invite = null; close(); return; }
     if (k === "tournext" || k === "tourback") { JF.step += k === "tournext" ? 1 : -1; render(); return; }
@@ -1448,6 +1551,7 @@
       var typed = BOX.querySelector('input[name="email"]'); if (typed && typed.value) UI.email = typed.value.trim();
       UI.mode = k; say(""); return;
     }
+    if (k === "passkeys") { close(); stepUp().then(function (s) { s.open(); }, function (x) { open("plans", x.message); }); return; }
     if (k === "users") { UI.msg = ""; UI.newCode = null; loadUsers(); return; }
     if (k === "suplog") { loadSupLog(false); return; }
     if (k === "team") { UI.mode = "team"; UI.msg = ""; TM.data = null; TM.cases = null; render(); if (CFG.signedIn) loadTeam(); return; }
@@ -1468,6 +1572,7 @@
     }
     if (k === "signout") {
       var bye = function () {
+        if (CFG.step && W.OSAP_STEPUP) W.OSAP_STEPUP.end(); /* this browser owes the passkey again */
         var a = lGet(K_AUTH); forget(); sSet(K_NEWPW, null); UI.recover = false;
         return a ? fetch(ID + "/logout", { method: "POST", headers: { authorization: "Bearer " + a.access_token } }).catch(function () {}) : null;
       };
@@ -1519,6 +1624,7 @@
       "#tierdlg .cbox{max-width:560px;margin:0 auto;background:var(--surface);color:var(--ink);border-radius:8px;padding:14px 18px 18px;font-size:13px;line-height:1.45;box-shadow:0 6px 24px rgba(0,0,0,.3)}" +
       "#tierdlg .chead{display:flex;align-items:center;gap:8px}#tierdlg .chead h2{margin:0;font-size:18px;flex:1}" +
       "#tierdlg .chead .x{font-size:26px;min-width:44px;min-height:44px;background:none;border:none;color:var(--ink);cursor:pointer}#tierdlg .obs{color:var(--muted)}" +
+      "#tierdlg .trsupt td{white-space:normal;overflow-wrap:anywhere}#tierdlg .trsup{margin:10px 0;padding:8px 10px;border:1px solid var(--line);border-left:4px solid #2e7d32;border-radius:6px}#tierdlg .trsup.no{border-left-color:#c62828}" +
       "#tierdlg .trbtns{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 2px}#tierdlg .trbtns>*{min-height:40px}" +
       "#tierdlg .trmsg{background:var(--surface2);border-left:3px solid #1c7ed6;padding:6px 10px;margin:8px 0}" +
       "#tierdlg .trplans{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin:10px 0}" +
@@ -1557,12 +1663,30 @@
       /* the QA button sits above Today (#today, z-index 5000) and the photo viewer (5000), below menus and sheets (5100+):
          at 1200 Today covered it, so it never showed there (owner 2026-12-10) */
       "#osap-qa-fab{position:fixed;left:10px;bottom:84px;z-index:5050;min-width:44px;min-height:44px;border-radius:22px;border:2px solid #fff;background:#5f3dc4;color:#fff;font:700 14px/1 system-ui,sans-serif;box-shadow:0 2px 6px rgba(0,0,0,.35);cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none}#osap-qa-fab.dragging{cursor:grabbing;opacity:.85}" +
+      /* an open report (#brief, z-index 100000) covered the button and the "Note saved" line; the note form itself is 100002 (owner 2026-12-30) */
+      "html.briefing #osap-qa-fab{z-index:100001}html.briefing #osap-qa-toast{z-index:100003}@media print{#osap-qa-fab,#osap-qa-toast{display:none!important}}" +
       "#tierdlg .trshot{margin:8px 0}#tierdlg .trshot img{display:block;max-width:100%;max-height:240px;border:1px solid var(--line,#ccc);border-radius:4px}#tierdlg .trshot figcaption{font-size:12px;color:var(--muted)}" +
       "#tierdlg .trqaerr{background:#fff5f5;color:#a51111;border-left:3px solid #e03131;padding:6px 10px;margin:8px 0}" +
       "#osap-qa-toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:5100;width:max-content;max-width:min(420px,calc(100vw - 32px));box-sizing:border-box;background:#2b8a3e;color:#fff;font:600 15px/1.35 system-ui,sans-serif;padding:12px 16px;border-radius:8px;box-shadow:0 2px 10px rgba(0,0,0,.35)}" +
       "#tierdlg textarea{font:inherit;font-size:16px;padding:8px;width:100%;box-sizing:border-box}#tierdlg .trqa{font-size:13px;color:var(--muted)}" +
-      "#tierdlg form.trcode{margin-top:12px}#tierdlg .trlegal{margin:12px 0 0;font-size:12px;color:var(--muted)}";
+      "#tierdlg .trtrial{border:1px solid var(--line,rgba(127,127,127,.35));border-left:4px solid #2b8a3e;border-radius:6px;padding:10px 14px;margin:10px 0}#tierdlg .trtrial h3{margin:0;font-size:17px}#tierdlg .trtrial p{margin:4px 0 0}" +
+      "#tierdlg .trtester{border-left:3px solid #5f3dc4;padding-left:8px}#tierdlg form.trcode{margin-top:12px}#tierdlg .trlegal{margin:12px 0 0;font-size:12px;color:var(--muted)}";
     D.head.appendChild(s);
+  }
+
+  /* the owner's second step (assets/osap-stepup.js): CFG.step is only ever set for the owner's own account, so nobody else asks
+     for that file */
+  function stepUp() {
+    if (W.OSAP_STEPUP) return Promise.resolve(W.OSAP_STEPUP);
+    return new Promise(function (res, rej) {
+      var sc = D.createElement("script"); sc.src = new URL("assets/osap-stepup.js", D.baseURI).href;
+      sc.onload = function () {
+        W.OSAP_STEPUP.start({ on: CFG.step.on, held: CFG.step.held, token: function () { return session().then(function (a) { return a ? a.access_token : null; }); } });
+        res(W.OSAP_STEPUP);
+      };
+      sc.onerror = function () { rej(new Error("The passkey screen did not load. Check your connection, then try again.")); };
+      (D.head || D.documentElement).appendChild(sc);
+    });
   }
 
   /* settled once the plan is known, or once it is clear this is not the Netlify site (OSAP_TIER.ready) */
@@ -1573,6 +1697,7 @@
       if (W.OSAP_DATA && W.OSAP_DATA.site) W.OSAP_DATA.site(true);
       STARTED_OUT = !CFG.signedIn;
       css(); draw(); qaButton();
+      if (CFG.step && CFG.step.on) stepUp().catch(function () { /* owner tools stay locked; Plan and sign-in > Owner passkeys tries again */ });
       D.addEventListener("click", guard, true);
       D.addEventListener("change", function (e) { var r = e.target.closest && e.target.closest(".dsrow[data-tier-need]"); if (r && e.target.type === "checkbox") e.target.checked = false; }, true);
       new MutationObserver(drawSoon).observe(D.body, { childList: true, subtree: true });
@@ -1615,11 +1740,22 @@
         if (sessionStorage.getItem(K_RELOAD) !== "1" && ((gate && gate.late && gate.late() && CFG.signedIn) || (gate && gate.skipped().some(opens)) || (tier() !== "free" && W.performance && performance.getEntriesByType &&
           performance.getEntriesByType("resource").some(function (r) { return /\/data\//.test(r.name) && r.responseStatus === 402 && opens(r.name); })))) {
           /* behind the loading cover (still held for a run-out sign-in), so nothing on the page is tapped and then lost */
+          /* the refused files hold the countries, so this start may have fallen back to Thailand and rewritten the address */
+          if (gate && gate.late && gate.late() && typeof W.OSAP_START_HASH === "string") history.replaceState(null, "", location.pathname + location.search + W.OSAP_START_HASH);
           sessionStorage.setItem(K_RELOAD, "1"); if (W.OSAP_BOOT) W.OSAP_BOOT.show(); location.reload(); return;
         } else sessionStorage.removeItem(K_RELOAD);
       } catch (e) { /* no reload */ }
       if (W.OSAP_DATA && W.OSAP_DATA.release) W.OSAP_DATA.release();
-    }, function () {
+    }, function (err) {
+      /* the host answers with a server error: this is still the Netlify site, so nothing is remembered to the contrary. Signed in,
+         the app goes on with this device's saved copies (sw.js broke). Signed out, it stays shut and says why: taking the error for
+         "no paywall here" would open the copies an earlier account left on this device. tests/sw_host_error_smoke.mjs */
+      if (err && err.down) {
+        readyDone();
+        if (W.OSAP_DATA && W.OSAP_DATA.dark && W.OSAP_DATA.dark()) { if (W.OSAP_SIGNIN_FAIL) W.OSAP_SIGNIN_FAIL("OSAP's server is having trouble.", "You can sign in once it is back. Try again in a few minutes."); return; }
+        if (W.OSAP_DATA && W.OSAP_DATA.release) W.OSAP_DATA.release();
+        return;
+      }
       readyDone(); /* not the Netlify site: no paywall here */
       /* a start that held back its data because the address looked like the Netlify site: remember it is not, and start again */
       if (W.OSAP_DATA && W.OSAP_DATA.site) { W.OSAP_DATA.site(false); if (W.OSAP_DATA.dark && W.OSAP_DATA.dark()) { location.reload(); return; } }
@@ -1648,6 +1784,8 @@
     /* qa: "owner", "support", "qa" or null (netlify/functions/osap-account.mjs); only shows the QA note button, the server checks every note */
     qa: function () { return (CFG && CFG.qa) || null; },
     qaNote: qaOpen,
+    trialNote: trialNote,
+    trialNoteClose: trialNoteClose,
     lockedPane: lockedPane,
     /* what is owner-only on the page (LOCKED_HIDE): Turn on all layers (assets/osap-mlfold.js) never switches anything inside it */
     lockedSel: function () { return LOCKED_HIDE; },
@@ -1665,7 +1803,7 @@
       var t = tier(), em = CFG.signedIn ? String(CFG.email || "") : "";
       /* a seat on a paid team reads Team, not the Full plan the seat gives (owner 2026-12-07: "if its team it needs to say team";
          CFG.seat comes from netlify/functions/osap-account.mjs, as on Plan and sign-in) */
-      return { signedIn: !!CFG.signedIn, email: em, user: em.split("@")[0] || (CFG.signedIn ? "Account" : ""), tier: t, tierName: CFG.seat ? "Team" : name(t), top: !!CFG.seat || STORE || rank(t) >= TIERS.length - 1 };
+      return { signedIn: !!CFG.signedIn, email: em, user: em.split("@")[0] || (CFG.signedIn ? "Account" : ""), tier: t, tierName: CFG.seat ? "Team" : trialOf(CFG) ? "Full trial" : name(t), top: !!CFG.seat || STORE || rank(payTier()) >= TIERS.length - 1 };
     },
     /* the plan a feature inside a tool needs (tools/tiers.mjs FEATURES), or null when the rules do not name it */
     /* the OSAP course's lessons and the plan each needs (tools/course.mjs courseForPage, via api/osap-account), or null off the

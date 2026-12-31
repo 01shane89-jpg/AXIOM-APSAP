@@ -21,7 +21,7 @@
 ["n369023342",46.38454,-85.18629,"us",{"name":"Youngs Airport","aeroway":"aerodrome","wikidata":"Q35323755"}],
 ["n369023519",46.3778,-84.31115,"us",{"name":"Rosedale Airport","aeroway":"aerodrome","wikidata":"Q35296341"}],
 ["n853103682",47.99165,-84.76198,"ca",{"name":"Watson's Skyways seaplane base","aeroway":"aerodrome"}],
-["n9082661866",46.353,-85.5154,"us",{"name":"Emergency Entrance","amenity":"hospital","healthcare":"hospital","healthcare:speciality":"general;emergency","emergency":"yes"}],
+["n9082661866",46.353,-85.51541,"us",{"healthcare":"hospital","healthcare:speciality":"general;emergency","emergency":"emergency_ward_entrance"}],
 ["n9319250128",47.99516,-84.78043,"ca",{"name":"Family Well-Being Lodge","healthcare":"clinic","operator":"Maamwesying North Shore Community Health Services","phone":"+1-705-856-0129","website":"https://maamwesying.ca/","addr:housenumber":"3","addr:street":"Maple Street","addr:city":"Wawa","addr:province":"Ontario","addr:postcode":"P0S 1K0"}],
 ["w1079903578",46.03645,-84.42407,"us",{"name":"Albert J. Lindberg Airport","addr:city":"Hessel","addr:postcode":"49719","aeroway":"aerodrome"}],
 ["w1107398689",46.31035,-85.45228,"us",{"name":"Luce County Hale Airport","aeroway":"aerodrome","icao":"KERY","wikidata":"Q6696426"}],

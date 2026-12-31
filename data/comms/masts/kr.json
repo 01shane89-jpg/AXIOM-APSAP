@@ -1,4 +1,4 @@
-{"cc":"kr","at":"2026-11-29T04:30:06Z","base":"2026-11-29T04:28:05Z","m":[
+{"cc":"kr","at":"2026-12-28T03:52:28Z","base":"2026-12-28T03:50:27Z","m":[
 ["n10046944018",37.35453,127.93925,{"communication:microwave":"yes","man_made":"tower","tower:type":"communication"}],
 ["n10102527115",35.20765,126.7617,{"man_made":"tower","material":"steel","tower:type":"communication"}],
 ["n10120273254",37.81581,127.58894,{"man_made":"tower","tower:type":"communication"}],
@@ -99,6 +99,7 @@
 ["n14199065950",35.45626,128.85079,{"man_made":"tower","tower:type":"communication"}],
 ["n14219084723",37.45799,127.18787,{"man_made":"tower","tower:type":"communication"}],
 ["n14292909933",37.46788,126.71746,{"man_made":"tower","tower:construction":"lattice","tower:type":"communication"}],
+["n14429573807",34.97957,128.37754,{"man_made":"mast","tower:construction":"guyed_lattice","tower:type":"communication"}],
 ["n1799445223",38.06636,128.58569,{"man_made":"communications_tower","name":"KT"}],
 ["n1878883815",37.69617,128.75604,{"man_made":"tower","tower:type":"communication"}],
 ["n1885181337",38.21529,128.43835,{"man_made":"tower","tower:type":"communication"}],
@@ -153,7 +154,7 @@
 ["n4634699865",37.57645,127.07242,{"man_made":"mast","name":"Nudge","tower:type":"communication"}],
 ["n4652728238",37.24967,127.63072,{"man_made":"tower","name":"kt","tower:type":"radio"}],
 ["n4702956305",37.57645,126.73258,{"man_made":"tower","tower:type":"communication"}],
-["n4734368821",34.73874,127.70791,{"man_made":"mast","name":"여수MBC 구봉산 송신소","tower:type":"radio"}],
+["n4734368821",34.73868,127.70794,{"man_made":"mast","name":"여수MBC 구봉산 송신소","tower:type":"radio"}],
 ["n4735801724",35.16403,128.04577,{"man_made":"tower","name":"KBS진주 AM송신소","tower:type":"communication"}],
 ["n4826381611",37.25189,126.74774,{"communication:radio":"yes","man_made":"mast","name":"송신탑"}],
 ["n4826381612",37.25238,126.74884,{"man_made":"mast","name":"송신탑","tower:type":"radio"}],
@@ -171,7 +172,7 @@
 ["n5204274504",35.12644,126.99012,{"communication:radio":"yes","communication:television":"yes","man_made":"mast","name":"광주MBC/CBS무등산 송신소","tower:type":"radio"}],
 ["n5204277228",35.11457,126.99739,{"communication:radio":"yes","communication:television":"yes","man_made":"mast","tower:type":"radio"}],
 ["n5204277229",35.11547,126.9976,{"communication:radio":"yes","communication:television":"yes","man_made":"mast","tower:type":"radio"}],
-["n5204289384",34.7386,127.70769,{"man_made":"mast","tower:type":"radio"}],
+["n5204289384",34.73855,127.70773,{"man_made":"mast","tower:type":"radio"}],
 ["n5204289394",34.49475,127.78353,{"communication:radio":"yes","communication:television":"yes","man_made":"mast","name":"심장 TVR","tower:type":"radio"}],
 ["n5215294226",35.82354,126.86404,{"communication:radio":"yes","man_made":"mast","tower:construction":"lattice_steel","tower:type":"radio"}],
 ["n5215294227",35.82265,126.86357,{"communication:radio":"yes","man_made":"mast","tower:construction":"lattice_steel","tower:type":"radio"}],

@@ -22,10 +22,12 @@
 <script src="assets/osap-work.js"></script>
 <script src="assets/osap-news.js"></script>
 <script src="assets/osap-daily.js"></script>
+<script src="assets/osap-lineage.js"></script>
 <script src="assets/osap-threads.js"></script>
 <script src="assets/osap-trail.js"></script>
 <script src="assets/osap-ledger.js"></script>
 <script src="assets/osap-outletfacts.js"></script>
+<script src="assets/osap-statevoice.js"></script>
 <script src="assets/osap-coverage.js"></script>
 <script src="assets/osap-asiasec.js"></script>
 <script src="assets/osap-spikes.js"></script>
@@ -125,7 +127,7 @@ refresh: function () { dsUi(); }
 <script src="assets/osap-heading.js"></script>
 <script src="assets/osap-compass.js"></script>
 
-# map point icons: military symbols (2525D via milsymbol), shapes and pins (claude/mil-symbol-picker)
+# map point icons: military and planning icons, shapes and pins (claude/mil-symbol-picker)
 <script src="assets/osap-milsym.js"></script>
 # elevation and LiDAR hillshade overlays in the Layers menu (claude/lidar-hillshade)
 function setShade(k, on) {

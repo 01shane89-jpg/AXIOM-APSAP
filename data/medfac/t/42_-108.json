@@ -21,7 +21,7 @@
 ["w515084659",43.62322,-107.4078,"us",{"name":"Orchard Ranch Airport","aeroway":"aerodrome","wikidata":"Q49748989"}],
 ["w605274206",42.8408,-106.22568,"us",{"name":"Wyoming Medical Center East Campus","amenity":"hospital","healthcare":"hospital","emergency":"no","operator":"Banner Health","operator:type":"private","phone":"+1 307 995 8100","website":"https://www.bannerhealth.com/locations/casper/banner-wyoming-medical-center-east-campus","addr:housenumber":"6550","addr:street":"East 2nd Street","addr:city":"Casper","addr:postcode":"82609"}],
 ["w605274211",42.84166,-106.23092,"us",{"name":"Summit Medical Center","amenity":"hospital","healthcare":"hospital","emergency":"yes","beds":"16","phone":"+1 307 232 6600","website":"https://summitmedicalcasper.com/","addr:housenumber":"6350","addr:street":"East 2nd Street","addr:city":"Casper","addr:postcode":"82609","opening_hours":"24/7"}],
-["w684820152",42.81448,-106.36543,"us",{"name":"Immediate Care","amenity":"clinic","healthcare":"clinic","addr:housenumber":"3632","addr:street":"American Way","addr:city":"Casper","addr:postcode":"82604"}],
+["w684820152",42.81445,-106.36542,"us",{"name":"Immediate Care","amenity":"clinic","healthcare":"clinic","addr:housenumber":"3632","addr:street":"American Way","addr:city":"Casper","addr:postcode":"82604"}],
 ["w841582160",42.84759,-106.30822,"us",{"name":"H1","operator":"Banner Health","aeroway":"helipad","surface":"concrete"}],
 ["w841582161",42.85414,-106.3362,"us",{"name":"True Heliport","operator":"True Oil, Co.","operator:type":"private","aeroway":"helipad","wikidata":"Q61726827"}],
 ["w841582162",42.82697,-106.25391,"us",{"name":"McMurry Heliport","aeroway":"helipad","surface":"concrete","wikidata":"Q61726825"}],

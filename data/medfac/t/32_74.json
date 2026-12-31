@@ -599,6 +599,7 @@
 ["w1529269646",32.54548,75.94753,"in",{"aeroway":"helipad"}],
 ["w1563838906",32.3608,75.59249,"in",{"amenity":"clinic","healthcare":"clinic","operator":"Dr. Balveer","operator:type":"private","opening_hours":"8:00-10:00","osap:withheld":"1"}],
 ["w1565167894",32.35002,74.69774,"pk",{"name":"Tehsil Headquarter Hospital","amenity":"hospital"}],
+["w1589934808",33.37655,74.31201,"in",{"name":"Old Hospital Rajouri","amenity":"hospital","healthcare":"hospital","addr:district":"Rajouri","addr:city":"Near Rajouri Airport"}],
 ["w168148618",32.73331,74.86172,"in",{"name":"SMGS Hospital","amenity":"hospital","addr:full":"Shop No 1 , Super Bazar","addr:district":"Jammu","addr:postcode":"180004"}],
 ["w168559934",32.69439,74.84856,"in",{"amenity":"hospital"}],
 ["w168951822",32.736,74.85398,"in",{"name":"Government Medical College And Hospital","amenity":"hospital"}],

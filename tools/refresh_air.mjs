@@ -33,12 +33,12 @@ import * as airdarkAssess from "./airdark_assess.mjs";
 import * as idtricks from "./idtricks_lib.mjs";
 import * as thinning from "./thinning_lib.mjs";
 import * as jamloc from "./jamloc_lib.mjs";
+import { clientFor } from "./client_name.mjs";
 export { FIELDS, row };
 
 const OUT = process.argv[2] || "air-out";
 const PREV = process.argv[3] || OUT;
 const BUDGET = (+process.argv[4] || 330) * 1000; // stop asking after this long so a sweep publishes on time
-const UA = "AXIOM-OSAP/1.0 (+https://osap.axiom-intelligence-systems.com/; live air traffic layer)";
 // sold version (OSAP_COMMERCIAL, tools/nc_strip.mjs): the sources with non-commercial terms (adsb.fi, OpenSky) are not asked
 const SRC = usable([
   { id: "fi", name: "adsb.fi", site: "https://adsb.fi/", url: (la, lo) => `https://opendata.adsb.fi/api/v3/lat/${la}/lon/${lo}/dist/250`,
@@ -70,7 +70,7 @@ export function circles() {
 async function ask(src, la, lo) {
   const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 20000);
   try {
-    const r = await fetch(src.url(la, lo), { headers: { "User-Agent": UA, Accept: "application/json" }, signal: ctl.signal });
+    const r = await fetch(src.url(la, lo), { headers: { "User-Agent": clientFor(src.url(la, lo)), Accept: "application/json" }, signal: ctl.signal });
     if (r.status === 429) return { busy: true };
     if (!r.ok) throw new Error("HTTP " + r.status);
     const j = await r.json(), ac = Array.isArray(j.ac) ? j.ac : Array.isArray(j.aircraft) ? j.aircraft : null;
@@ -159,7 +159,7 @@ async function main() {
     const st = stat[OI]; st.asked++;
     const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 30000);
     try {
-      const r = await fetch(OSKY.url, { headers: { "User-Agent": UA, Accept: "application/json" }, signal: ctl.signal });
+      const r = await fetch(OSKY.url, { headers: { "User-Agent": clientFor(OSKY.url), Accept: "application/json" }, signal: ctl.signal });
       if (r.status === 429) { st.busy++; oskyAt = Date.now(); return; }
       if (!r.ok) throw new Error("HTTP " + r.status);
       const j = await r.json(); if (!Array.isArray(j.states)) throw new Error("no state list");
@@ -220,7 +220,7 @@ async function main() {
     for (let si = 0; si < SRC.length; si++) {
       const ctl = new AbortController(), tm = setTimeout(() => ctl.abort(), 15000);
       try {
-        const r = await fetch(SRC[si].hex(ev.hex), { headers: { "User-Agent": UA, Accept: "application/json" }, signal: ctl.signal });
+        const r = await fetch(SRC[si].hex(ev.hex), { headers: { "User-Agent": clientFor(SRC[si].hex(ev.hex)), Accept: "application/json" }, signal: ctl.signal });
         if (!r.ok) continue;
         airdark.applyCheck(ev, airdark.checkReply(await r.json(), ev.hex, si, Date.now())); checked++; break;
       } catch (e) { /* next source */ } finally { clearTimeout(tm); await sleep(SRC[si].gap); }

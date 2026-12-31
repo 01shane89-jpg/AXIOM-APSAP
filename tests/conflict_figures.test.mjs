@@ -26,5 +26,16 @@ for (const [t, k, i] of [
   ["Russian forces drop aerial bomb on central Sloviansk in morning attack, injuring 77-year-old woman – photo", null, null],
   ["Russian attack on Zaporizhzhia kills 1, injures 3, including 5-year-old child", 1, 3],
   ["Drone kills 2, a 12 year old among them", 2, null],
+  // totals over a period, returned bodies and later deaths are not one event's toll (Russia–Ukraine tab, 26 Dec 2026)
+  ["Attacks kill at least 117 civilians in six months, up from 21 in same period of 2025", null, null],
+  ["95 people killed in a year from attacks of Ukrainian Armed Forces on buses, Miroshniuk said", null, null],
+  ["59 civilians killed in a week of Ukrainian Armed Forces strikes, Miroshniuk said", null, null],
+  ["Ukrainian attacks kill three, wound seven Alyoshki district residents this week — envoy", null, null],
+  ["Ukraine returned bodies of 251 dead, they will be identified", null, null],
+  ["Over 400 former Russian POWs dead shortly after returning to front, Ukraine's military intelligence says", null, null],
+  ["Drone kills 3 in the first strike on the city in a week", 3, null],
+  ["Deadliest attack in two years kills 14 in Kharkiv", 14, null],
+  ["Two killed in Kherson after a strike in the morning", 2, null],
+  ["Strike kills 4 in Kharkiv, rescuers found bodies in the rubble", 4, null],
 ]) assert.deepEqual([figure(t, KILLED), figure(t, INJURED)], [k, i], t);
 console.log("conflict casualty figures ok");

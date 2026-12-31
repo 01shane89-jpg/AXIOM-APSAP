@@ -40,6 +40,7 @@
 ["n13963394250",44.04854,-121.32744,"us",{"name":"Praxis Health","amenity":"clinic","healthcare":"clinic"}],
 ["n13963394251",44.04848,-121.32743,"us",{"name":"High Lakes Urgent Care","amenity":"clinic","healthcare":"clinic","healthcare:speciality":"urgent"}],
 ["n14247243401",44.06507,-121.26728,"us",{"name":"Summit Health","amenity":"hospital","healthcare":"hospital","phone":"+1-541-382-2811","addr:housenumber":"1501","addr:street":"Northeast Medical Center Drive"}],
+["n14498312355",45.48381,-120.73147,"us",{"name":"Sherman County Medicial Clinic","amenity":"clinic","healthcare":"clinic"}],
 ["n2835034898",44.0228,-121.48243,"us",{"name":"Helicopter Pad","aeroway":"helipad"}],
 ["n309718170",44.2869,-120.9035,"us",{"name":"Prineville Airport","name:en":"Prineville Airport","operator":"Prineville Airport Commission","aeroway":"aerodrome","iata":"PRZ","aerodrome:type":"public","wikidata":"Q10853611"}],
 ["n309719597",44.19467,-120.82298,"us",{"name":"Dry Creek Airpark","aeroway":"aerodrome","wikidata":"Q1655705"}],

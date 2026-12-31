@@ -14,7 +14,7 @@
 - **Air and sea:** live aircraft (ADS-B) and ships (AIS) on the map.
 - **Planning tools:** medical plan for a point or area (hospitals by care level, evacuation legs, print view), embassies and evacuation points with an evac route, landing zone finder, route planning with distance and search along the route, and saved NAI/TAI areas.
 - **Infrastructure:** communications masts and coverage, power grid, data centres, roads and movement restrictions.
-- **Map tools:** MGRS grid and centre crosshair, measure, 2525D military symbols, drawn shapes, map points with notes and photos, 3D terrain, workspaces with KML/KMZ import and export, and offline maps.
+- **Map tools:** MGRS grid and centre crosshair, measure, plain-picture map icons with NATO symbols for military units, drawn shapes, map points with notes and photos, 3D terrain, workspaces with KML/KMZ import and export, and offline maps.
 - **Country brief and reports:** a printable one-page brief and a Reports menu covering every report type.
 
 Every record links to its source and carries a SHA-256 fingerprint. Government figures are shown as claims, and AI-written text is tagged as AI generated.

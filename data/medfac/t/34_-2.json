@@ -201,7 +201,7 @@
 ["w176580477",35.18247,-0.64686,"dz",{"name":"CHU Docteur Hassani Abdelkader","amenity":"hospital","emergency":"yes"}],
 ["w178877409",35.17683,-0.64761,"dz",{"name":"Centre anticancéreux","amenity":"hospital","healthcare":"hospital"}],
 ["w180711750",35.53775,-0.53343,"dz",{"name":"Aéroport d'Oran Tafraoui","name:en":"Oran Tafaraoui Airport","aeroway":"aerodrome","icao":"DAOL","iata":"TAF","military":"airfield","wikidata":"Q6588435"}],
-["w180712462",35.62056,-0.61888,"dz",{"name":"Aéroport International Ahmed Ben Bella","name:en":"Ahmed Ben Bella International Airport","operator":"مؤسسة تسيير مصالح مطارات الجزائر","aeroway":"aerodrome","icao":"DAOO","iata":"ORN","aerodrome:type":"international","wikidata":"Q637028"}],
+["w180712462",35.62056,-0.61891,"dz",{"name":"Aéroport International Ahmed Ben Bella","name:en":"Ahmed Ben Bella International Airport","operator":"مؤسسة تسيير مصالح مطارات الجزائر","aeroway":"aerodrome","icao":"DAOO","iata":"ORN","aerodrome:type":"international","wikidata":"Q637028"}],
 ["w184593063",35.05822,-1.43229,"dz",{"name":"Polyclinique","amenity":"clinic","emergency":"yes","addr:city":"Remchi"}],
 ["w186941040",35.06324,-1.42695,"dz",{"name":"Hôpital privé","amenity":"hospital","addr:city":"Remchi"}],
 ["w193730675",35.2883,-1.12968,"dz",{"name":"مستشفى الدكتور بن زرجب","amenity":"hospital","healthcare":"hospital","emergency":"yes","addr:city":"عين تموشنت","addr:postcode":"46000"}],

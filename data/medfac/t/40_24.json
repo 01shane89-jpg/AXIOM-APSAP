@@ -81,7 +81,7 @@
 ["w370731134",40.09787,25.75425,"tr",{"aeroway":"helipad"}],
 ["w370731135",40.09763,25.75469,"tr",{"aeroway":"helipad"}],
 ["w370731141",40.16898,25.80458,"tr",{"aeroway":"helipad","surface":"concrete"}],
-["w384791319",41.48564,24.84701,"bg",{"amenity":"hospital","healthcare":"hospital","emergency":"no","addr:housenumber":"2","addr:street":"Атанас Буров","addr:city":"Рудозем","addr:postcode":"4960"}],
+["w384791319",41.48565,24.84703,"bg",{"amenity":"hospital","healthcare":"hospital","emergency":"no","addr:housenumber":"2","addr:street":"Атанас Буров","addr:city":"Рудозем","addr:postcode":"4960"}],
 ["w403546241",40.19769,25.9018,"tr",{"name":"Gökçeada Devlet Hastanesi","amenity":"hospital","healthcare":"hospital","emergency":"yes","operator":"Sağlık Bakanlığı","operator:type":"government"}],
 ["w422945157",41.64613,25.37512,"bg",{"name":"Атанас Дафовски","name:en":"Atanas Dafovski","amenity":"hospital","healthcare":"hospital","addr:city":"Кърджали","addr:postcode":"6600"}],
 ["w422945463",41.6455,25.37184,"bg",{"name":"СБАЛХ-Кърджали","amenity":"hospital","healthcare":"hospital","addr:housenumber":"19","addr:street":"бул. Тракия","addr:city":"Кърджали","addr:postcode":"6600"}],

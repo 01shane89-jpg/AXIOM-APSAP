@@ -56,6 +56,9 @@
   }
   function data() { var s = W.OSAP_STORIES; return s && s.cc === CC ? s : null; }
   function plural(n, one, many) { return n + " " + (n === 1 ? one : many || one + "s"); }
+  /* the count of sources, or the outlets by name while the count is withheld (assets/osap-srcs.js) */
+  function said(a, text, more) { var S = typeof window !== "undefined" && window.OSAP_SRCS; return S ? S.say(a, text, more) : text; }
+  function named() { var S = typeof window !== "undefined" && window.OSAP_SRCS; return !!(S && S.list()); }
 
   var CSS = ".tdcover{grid-column:1/-1;text-align:left}.cvhead{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:baseline}.tdcover h2{margin:0}" +
     ".cvsub{font-size:12px;color:var(--muted)}" +
@@ -91,7 +94,8 @@
     ".cvspbox details.cfmt{margin:4px 0 0;font-size:12.5px;line-height:1.45}.cvspbox details.cfmt>summary{cursor:pointer;min-height:28px;padding-top:4px;color:var(--accent,#1f5f99)}" +
     ".cvspbox .mt{font-size:12.5px;margin:3px 0 0;padding:4px 7px;border-left:3px dashed #8a8f98}.cvspbox .cfm{font-size:11.5px;color:var(--muted);margin:3px 0}" +
     ".cvmore{margin-top:6px;min-height:32px;padding:3px 12px;font-weight:600}.cvfoot{margin-top:8px;font-size:12px;color:var(--muted)}.cvfoot p{margin:3px 0}" +
-    "@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .cvb{color:#fed7aa;background:#4a2412;border-color:#9a3412}}:root[data-theme=dark] .cvb{color:#fed7aa;background:#4a2412;border-color:#9a3412}";
+    "@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .cvb{color:#fed7aa;background:#4a2412;border-color:#9a3412}}:root[data-theme=dark] .cvb{color:#fed7aa;background:#4a2412;border-color:#9a3412}" +
+    ".cvb.cvbrk,:root[data-theme=dark] .cvb.cvbrk,:root:not([data-theme=light]) .cvb.cvbrk{color:#fff;background:#b3261e;border-color:#b3261e}";
 
   function bar(s) {
     var n = s.n || 1, h = "";
@@ -99,15 +103,15 @@
     return '<div class="cvbar" aria-hidden="true">' + h + "</div>";
   }
   function split(s) {
-    var k = s.k || {}, o = s.o || {}, parts = [];
-    ["state", "public", "other"].forEach(function (x) { if (k[x]) parts.push('<span class="cvdot cvk-' + x + '"></span>' + k[x] + " " + (x === "other" ? "private or independent" : x === "state" ? "state media" : "public")); });
+    var k = s.k || {}, o = s.o || {}, parts = [], no = function (n) { return named() ? "" : n + " "; };
+    ["state", "public", "other"].forEach(function (x) { if (k[x]) parts.push('<span class="cvdot cvk-' + x + '"></span>' + (named() ? "" : k[x] + " ") + (x === "other" ? "private or independent" : x === "state" ? "state media" : "public")); });
     var where = [];
     /* World, and the day's trail wherever it shows: each story is told against its own country */
-    if ((CC === "ww" || s.day) && s.cc) { var cn = cName(s.cc); if (o.dom) where.push(o.dom + " in " + esc(cn)); if (o.out) where.push(o.out + " elsewhere"); if (o.unk) where.push(o.unk + " not placed");
+    if ((CC === "ww" || s.day) && s.cc) { var cn = cName(s.cc); if (o.dom) where.push(no(o.dom) + "in " + esc(cn)); if (o.out) where.push(no(o.out) + "elsewhere"); if (o.unk) where.push(no(o.unk) + "not placed");
       return esc(cn) + " · " + parts.join(" ") + (where.length ? " · " + where.join(", ") : ""); }
-    if (o.dom) where.push(o.dom + " in " + esc(NAME));
-    if (o.out) where.push(o.out + " elsewhere");
-    if (o.unk) where.push(o.unk + " not placed");
+    if (o.dom) where.push(no(o.dom) + "in " + esc(NAME));
+    if (o.out) where.push(no(o.out) + "elsewhere");
+    if (o.unk) where.push(no(o.unk) + "not placed");
     return parts.join(" ") + (where.length ? " · " + where.join(", ") : "");
   }
   /* strike reports this card carries (by headline link, data/live/conflicts/sensor-links.js), grouped by conflict */
@@ -182,11 +186,20 @@
         (W.OSAP_OUTLETFACTSQ ? W.OSAP_OUTLETFACTSQ.html(r[5]) : "") + "</li>";
     }).join("") + (s.srcMore ? '<li class="cvo">and ' + s.srcMore + " more: open " + esc(cName(s.cc)) + " for the full list</li>" : "");
   }
+  /* breaking now (tools/breaking_lib.mjs): how fast a story is spreading, not that it is confirmed; it goes once the file is over 3 hours old */
+  var BRK = '<span class="cvb cvbrk" title="Many outlets have only just started to report this. It says how fast the story is spreading, not that it is confirmed.">Breaking</span>';
+  function brk(s) { return !!(s && s.br && Date.now() - ms(s.br.at) <= 3 * 36e5); }
+  /* the breaking story a thread follows: they share a link */
+  function brkThread(t) {
+    var S = data(), L = {}; (t.rows || []).forEach(function (r) { L[r[5]] = 1; });
+    return ((S && S.stories) || []).some(function (s) { return brk(s) && (s.br.l || []).filter(function (u) { return L[u]; }).length * 2 >= (s.br.l || []).length; });
+  }
   function storyHtml(s) {
     var u = safeUrl(s.u), b = s.b && BLIND[s.b], t = txt(s.t);
     var h = "<li>" + (u ? '<a class="cvt" href="' + esc(u) + '" target="_blank" rel="noopener noreferrer">' + esc(t) + "</a>" : '<span class="cvt">' + esc(t) + "</span>");
-    h += subLine(s.src, u, t) + bar(s) + '<span class="cvmeta"><b>' + plural(s.n, "outlet") + "</b> · " + split(s) + "</span>";
+    h += subLine(s.src, u, t) + bar(s) + '<span class="cvmeta"><b>' + esc(said((s.src || []).map(function (r) { return r[0]; }), plural(s.n, "outlet"), (s.src || []).length < s.n)) + "</b> · " + split(s) + "</span>";
     h += '<span class="cvmeta">' + esc(s.s || "") + (ago(ms(s.d)) ? " · latest " + esc(ago(ms(s.d))) : "") + "</span>";
+    if (brk(s)) h += BRK;
     if (b) h += '<span class="cvb" tabindex="0" title="' + esc(b[1]) + '">' + esc(b[0]) + "</span>";
     var th = W.OSAP_THREADSQ && W.OSAP_THREADSQ.ofLinks(CC, (s.src || []).map(function (r) { return r[5]; }));
     if (th) h += '<button type="button" class="cvdeep" data-cvdeep="' + esc(th.id) + '">Go deeper</button>';
@@ -203,8 +216,9 @@
     var order = ["what", "why", "said", "impact", "next"];
     parts.sort(function (a, b) { return order.indexOf(a[0]) - order.indexOf(b[0]); });
     var h = '<li class="cvth">' + (u ? '<a class="cvt" href="' + esc(u) + '" target="_blank" rel="noopener noreferrer">' + esc(txt(t.t)) + "</a>" : '<span class="cvt">' + esc(txt(t.t)) + "</span>");
-    h += subLine(t.rows, u, txt(t.t)) + bar(t) + '<span class="cvmeta"><b>' + plural(t.n, "outlet") + "</b>, " + plural(t.r, "report") + " · " + split(t) + "</span>";
+    h += subLine(t.rows, u, txt(t.t)) + bar(t) + '<span class="cvmeta"><b>' + esc(said((t.rows || []).map(function (r) { return r[0]; }), plural(t.n, "outlet"), t.r > (t.rows || []).length)) + "</b>" + (named() ? "" : ", " + plural(t.r, "report")) + " · " + split(t) + "</span>";
     h += '<span class="cvmeta">' + (ago(ms(t.d)) ? "latest " + esc(ago(ms(t.d))) : "") + (ago(ms(t.d0)) ? " · first " + esc(ago(ms(t.d0))) : "") + "</span>";
+    if (brkThread(t)) h += BRK;
     if (parts.length) h += '<span class="cvmeta cvparts">' + parts.map(function (p) { return esc(p[1]) + " <b>" + p[2] + "</b>"; }).join(" · ") + "</span>";
     if (t.names && t.names.length) h += '<span class="cvmeta">Names: ' + esc(t.names.slice(0, 5).map(function (n) { return n[0]; }).join(", ")) + "</span>";
     var sp = spRefs(cardLinks(t.rows, t.u));
@@ -214,7 +228,10 @@
   function threads() { var Q = W.OSAP_THREADSQ, f = Q && Q.get(CC); return f && f.threads && f.threads.length ? f.threads : null; }
   function list() {
     var S = data(), L = S ? S.stories || [] : [];
-    if (view === "top") return threads() || L.filter(function (s) { return !s.b; });
+    if (view === "top") {
+      var T = threads(); if (!T) return L.filter(function (s) { return !s.b; });
+      var first = T.filter(brkThread); return first.length ? first.concat(T.filter(function (t) { return first.indexOf(t) < 0; })) : T;
+    }
     return L.filter(function (s) { return s.b && (!bsel || s.b === bsel); });
   }
   /* the Free plan's one full trail a day (assets/osap-threads.js loadDay): the same card and Go deeper button a story has on Mid */
@@ -265,6 +282,7 @@
     if (Q && Q.loadDay && !Q.day()) Q.loadDay(function (d) { if (d) { render(); try { W.dispatchEvent(new Event("osap-trail-day")); } catch (e) {} } });
   }
   W.addEventListener("osap-plan", function () { if (el) askDay(); });
+  W.addEventListener("osap-srcs", function () { if (el && state === 2) render(); });
   function load() {
     if (state) return; state = 1;
     var s = D.createElement("script");

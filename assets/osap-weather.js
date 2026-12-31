@@ -620,6 +620,14 @@
   function clk(ms, tz) { return ms == null || !isFinite(ms) ? "none" : esc(zt(ms, tz).replace(/ \S+$/, "")); }
 
   /* ---------- warnings, cyclones and floods that bear on the region ---------- */
+  /* none listed: say what was read, up to when, and what was not (assets/osap-empty.js) */
+  function hazNone(H) {
+    if (!W.OSAP_EMPTY) return "";
+    var st = W.ASAP_STORMS, g = W.ASAP_GDACS, fs = H.warnFeeds || [];
+    return W.OSAP_EMPTY.why({ what: "warning, cyclone or flood for this region", topic: "Warnings, cyclones and floods",
+      src: (fs.length ? fs.map(function (f) { return { name: f.agency, ok: f.ok, asof: H.warnAsof }; }) : [{ name: "national weather warnings (no feed OSAP can read is set up for this country)", ok: false }])
+        .concat([{ name: "tropical cyclones", ok: !!st && !(st.status || []).some(function (x) { return !x.ok; }), asof: st && st.asof }, { name: "GDACS", ok: !!g, asof: g && g.asof }]) });
+  }
   function hazards(R) {
     var out = { warn: [], storms: [], gdacs: [], pdc: [] }, b = R.bbox, pad = 5;
     function near(lat, lon, km) {
@@ -1207,8 +1215,7 @@
       hz.push("<tr><td>" + esc(i.agency) + "</td><td class=\"w\">" + bl(i.link || i.feed, esc(i.title_en || i.title)) + ' <span class="bm">' + esc(i.date ? W.OSAP_TIME.asofT(i.date) : "") + (i.mt ? ", machine translated" : "") + "</span>" + (W.OSAP_ORIG ? W.OSAP_ORIG.ofItem(i) : "") + "</td></tr>");
     });
     var more = H.gdacs.length + H.pdc.length + H.warn.length - hz.length + H.storms.length;
-    var haz = "<h3>Warnings, cyclones and floods</h3>" + (hz.length ? '<table class="btwo wxhz">' + hz.join("") + "</table>" + (more > 0 ? '<p class="bm">' + more + " more in the Weather view.</p>" : "") : '<p class="bm">None in the app&rsquo;s feeds for this region' +
-      (H.warnFeeds && !H.warnFeeds.length ? " (no machine-readable national warning feed is set up for this country; check its weather agency)" : "") + ".</p>");
+    var haz = "<h3>Warnings, cyclones and floods</h3>" + (hz.length ? '<table class="btwo wxhz">' + hz.join("") + "</table>" + (more > 0 ? '<p class="bm">' + more + " more in the Weather view.</p>" : "") : hazNone(H));
     var fct = "<h3>Forecast at the reference point, " + esc(ref.name) + "</h3>" + fcTable(A, D, true).replace("reg cond wxf", "wxbt wxbf");
     /* upper winds */
     var ub = rs.filter(function (r, i) { return rs.length <= 6 || i % Math.ceil(rs.length / 6) === 0; });
@@ -1250,12 +1257,13 @@
     return o;
   }
   /* observed now: the nearest airfield's METAR, decoded, and whether a TAF is in force, in one short paragraph, so the model brief starts from what is being reported */
+  function avNone(ref) { return W.OSAP_EMPTY ? W.OSAP_EMPTY.why({ cant: "No airfield within " + AV_FAR + " km of " + ref.name + " sends weather reports (METAR or TAF), so there is no observation to show." }) : ""; }
   function briefObs(ref, tz) {
     var A = ST.av && ST.av.key === avRefKey(ref) ? ST.av : null, h = '<h3>Observed now, nearest airfield (METAR via NOAA AWC)</h3>';
     if (!A || A.busy) return h + '<p class="bm">Reading the nearest airfield reports…</p>';
     if (A.err) return h + '<p class="bm">Airfield reports could not be loaded (' + esc(A.err) + ").</p>";
     var s = A.list[0];
-    if (!s) return h + '<p class="bm">No airfield with a METAR or TAF within ' + AV_FAR + " km of " + esc(ref.name) + ".</p>";
+    if (!s) return h + avNone(ref);
     var m = s.m, f = s.f, old = m && Date.now() - m.t > 2 * 36e5;
     return h + '<p class="bm wxbobs"><b>' + esc(s.id) + "</b> " + esc(s.n || "") + ", " + Math.round(s.km) + " km " + bearing(ref.lat, ref.lon, s.la, s.lo) + " of " + esc(ref.name) +
       (A.far ? " (nearest; none within " + AV_NEAR + " km)" : "") + (m && m.cat ? ' <span class="avcat" style="background:' + (CATC[m.cat] || "#666") + '">' + esc(m.cat) + "</span>" : "") +
@@ -1444,7 +1452,7 @@
     var p1 = '<p class="bwarn">Model forecast (Open-Meteo), not an official forecast and not observed. Official warnings take precedence. Summary and confidence words are made by fixed rules from the numbers, not by a forecaster or AI. Impact colors use generic planning thresholds, not doctrine. Not analyst-approved.</p>' +
       "<h3>Next 72 hours</h3><p class=\"wxsum\">" + esc(synopsis(A72, D)) + "</p>" +
       "<h3>Next 7 days</h3><p class=\"wxsum\">" + esc(synopsis(A7, D).replace(/^At [^,]+, /, "")) + "</p>" +
-      "<h3>Warnings, cyclones and floods (" + hz.length + ")</h3>" + (hz.length ? '<table class="btwo wxhz">' + hz.join("") + "</table>" : '<p class="bm">None in the app&rsquo;s feeds for this region' + (H.warnFeeds && !H.warnFeeds.length ? " (no machine-readable national warning feed is set up for this country; check its weather agency)" : "") + ".</p>") +
+      "<h3>Warnings, cyclones and floods (" + hz.length + ")</h3>" + (hz.length ? '<table class="btwo wxhz">' + hz.join("") + "</table>" : hazNone(H)) +
       "<h3>" + bl("https://open-meteo.com/", "7-day meteogram at " + esc(ref.name)) + "</h3>" + meteogram(D, 7) +
       "<h3>Impacts at " + esc(ref.name) + ", next 72 hours</h3>" + matrixHtml(A72, D, "wxbm") + legendHtml();
 
@@ -1862,7 +1870,7 @@
     if (!A) return "";
     if (A.busy) return '<div class="avwx"><p class="obs">Reading the nearest airfield reports…</p></div>';
     if (A.err) return '<div class="avwx"><p class="obs"><span class="badge stale">FAILED</span> Airfield reports could not be loaded (' + esc(A.err) + ").</p></div>";
-    if (!A.list.length) return '<div class="avwx"><p class="obs">No airfield with a METAR or TAF within ' + AV_FAR + " km of " + esc(ref.name) + ".</p></div>";
+    if (!A.list.length) return '<div class="avwx">' + avNone(ref) + "</div>";
     if (compact) {
       /* the chart page: one airfield in two columns, so the page still prints on one sheet; its source goes in the footer */
       var c = A.list[0], cm = c.m, cf = c.f;
@@ -1956,6 +1964,14 @@
     });
     return g;
   }
+  /* no ground radar reaches the part of the map in view (QA note 28 Dec 2026, Ecuador: "nothing shows on the map"): the layer says so
+     and offers the two rain layers that do cover it. Checked again each time the map moves. */
+  function radarHere() { var b = map.getBounds(); return NAT_RADAR.some(function (r) { return b.intersects(r.b); }); }
+  function radarNote() { var t = radarHere() ? LBYK.radar.stamp : "No national ground radar covers this part of the map, so nothing is drawn. Use the satellite rain estimate or the rain forecast instead."; if (t !== NOTE.radar) note("radar", t); }
+  function radarAlt() {
+    var k = radarHere() ? [] : [["sprecip", "Show satellite rain estimate"], ["rain", "Show rain forecast"]].filter(function (x) { return !ON[x[0]]; });
+    return k.length ? '<div class="wxalt">' + k.map(function (x) { return '<button type="button" class="wxbtn" data-wxalt="' + x[0] + '">' + x[1] + "</button>"; }).join("") + "</div>" : "";
+  }
   /* legend swatches: [colour, label] */
   var LEG = {
     temp: { ramp: ["#6e40aa", "#3b5bd6", "#1ea6d6", "#2fcf9a", "#9bd44b", "#f2c230", "#f6862b", "#d93a2b", "#8e1a2a"], lo: "−20°C / −4°F", hi: "40°C / 104°F",
@@ -2013,7 +2029,7 @@
       legend: function () { return '<span class="wxrl"><span>Colors follow each national service: blue and green light rain, yellow and red heavy rain or hail.</span></span>'; },
       make: function (op) {
         this.stamp = "National radar networks (" + RADAR_NAMES.join(", ") + "), latest images " + zt(Date.now(), null, true) + "; refreshes every 10 minutes";
-        note("radar", this.stamp);
+        radarNote();
         return radarLayer(op);
       } },
     { k: "sprecip", name: "Satellite rain estimate", grp: "Rain", note: "NASA IMERG, 30-minute rain rate over land and sea, worldwide. Runs about 4 to 6 hours behind.", op: 0.8,
@@ -2039,13 +2055,13 @@
     { k: "fhist", name: "Flood history", grp: "Flooding", mirror: "hist", note: "How often each spot was under water, 1984 to 2021 (JRC Global Surface Water).", lic: "EC JRC / Google, CC BY 4.0",
       legend: function () { return '<span class="wxramp" style="background:linear-gradient(90deg,rgba(149,109,235,.2),rgba(115,80,235,.6),rgba(80,50,235,.75))"></span><span class="wxrl"><span>rarely wet</span><span>often wet</span></span>'; } },
     { k: "tc", name: "Tropical cyclones", grp: "Storms", note: "Tracks and forecast cones: JMA and JTWC (from the app's 15-minute snapshot), NOAA NHC, CPHC and JTWC (nowCOAST), and GDACS storm alerts worldwide.", op: 0.85,
-      lic: "JMA, JTWC, NOAA nowCOAST (public domain), GDACS", legend: function () { return (W.OSAP_SYM ? W.OSAP_SYM.sw("a_hydromet", "#c62828") + " storm now (NATO weather-event symbol) " : "") +
+      lic: "JMA, JTWC, NOAA nowCOAST (public domain), GDACS", legend: function () { return (W.OSAP_SYM ? W.OSAP_SYM.sw("a_hydromet", "#c62828") + " storm now " : "") +
         cats([["#c62828", "JMA"], ["#6a1b9a", "JTWC"], ["#ef6c00", "GDACS"]]) + '<div class="wxl">Solid: track so far. Dashed: forecast. Shaded: uncertainty cone.</div>' +
         '<div class="wxl">Dots: forecast wind</div><div class="stkey">' + STORM_CAT.map(function (c, i) { var lo = i ? STORM_CAT[i - 1][0] : 0;
           return '<span title="' + (i ? lo + " kt or more" : "under 34 kt") + '"><i style="background:' + c[2] + '"></i>' + esc(c[1].replace("category ", "cat ")) + "</span>"; }).join("") + "</div>"; },
       make: function (op) { return stormLayer(op); } },
     { k: "warn", name: "Weather warnings", grp: "Warnings", note: "Mapped warnings and alerts: GDACS (worldwide), Pacific Disaster Center hazards for the open country, and U.S. National Weather Service warning areas. Warnings without a map position are listed in the Weather view.", op: 0.8,
-      lic: "GDACS; PDC DisasterAWARE; NOAA NWS (public domain)", legend: function () { return (W.OSAP_SYM ? "NATO event symbols (flood, storm, quake, fire…); the dot is the level: " : "") + cats([["#c62828", "red or warning"], ["#ef6c00", "orange or watch"], ["#2e7d32", "green or advisory"]]); },
+      lic: "GDACS; PDC DisasterAWARE; NOAA NWS (public domain)", legend: function () { return (W.OSAP_SYM ? "Event icons (flood, storm, quake, fire…); the dot is the level: " : "") + cats([["#c62828", "red or warning"], ["#ef6c00", "orange or watch"], ["#2e7d32", "green or advisory"]]); },
       make: function (op) { return warnLayer(op); } }
   ];
   var LBYK = {}; LAY.forEach(function (l) { LBYK[l.k] = l; });
@@ -2386,7 +2402,7 @@
     });
     return g;
   }
-  /* storms and warnings are drawn with NATO (2525D) event symbols, the agency's or alert level's colour as the dot */
+  /* storms and warnings are drawn with event icons, the agency's or alert level's colour as the dot */
   var GTYPE = { TC: "a_hydromet", FL: "a_flood", DR: "a_drought", EQ: "a_quake", VO: "a_volcano", WF: "a_wildfire", TS: "a_tsunami" };
   function wxMark(ll, k, col, sc, st, op) {
     var S = W.OSAP_SYM; if (!S || !S.mark) return L.circleMarker(ll, st);
@@ -2508,7 +2524,8 @@
       else if (t.id === "wx-hour") { playSet(false); setHour(+t.value); }
     });
     box.addEventListener("click", function (e) {
-      if (e.target.id === "wx-play") { playSet(!PLAY.t); if (!gridOn()) note("grid", "Tick a model layer (rain, cloud, wind or temperature) to play the forecast."); return; }
+      /* Play with no model layer on plays the rain forecast (QA note 28 Dec 2026: Play with only Rain radar ticked "plays nothing") */
+      if (e.target.id === "wx-play") { if (!gridOn()) setLayer("rain", true); playSet(!PLAY.t); return; }
       var b = e.target.closest && e.target.closest("[data-wxopen]"), v = document.querySelector('#view-seg button[data-view="weather"]'); if (!b || !v) return;
       v.click(); document.dispatchEvent(new CustomEvent("osap:dsopen", { detail: "weather" }));
     });
@@ -2543,8 +2560,9 @@
     }
     var el = legCtl.getContainer(), open = !LS.legHidden;
     el.innerHTML = '<button type="button" class="wxlegb" aria-expanded="' + open + '">Weather legend</button>' + (open ? on.map(function (l) {
-      return '<div class="wxli"><b>' + esc(l.name) + "</b>" + (l.grid && NOTE.grid ? ' <span class="wxl">' + esc(NOTE.grid) + "</span>" : NOTE[l.k] ? ' <span class="wxl">' + esc(NOTE[l.k]) + "</span>" : "") + "<div>" + l.legend() + "</div></div>";
+      return '<div class="wxli"><b>' + esc(l.name) + "</b>" + (l.grid && NOTE.grid ? ' <span class="wxl">' + esc(NOTE.grid) + "</span>" : NOTE[l.k] ? ' <span class="wxl">' + esc(NOTE[l.k]) + "</span>" : "") + "<div>" + l.legend() + "</div>" + (l.k === "radar" ? radarAlt() : "") + "</div>";
     }).join("") : "");
+    Array.prototype.forEach.call(el.querySelectorAll("[data-wxalt]"), function (b) { b.onclick = function () { setLayer(b.getAttribute("data-wxalt"), true); }; });
     el.querySelector(".wxlegb").onclick = function () { LS.legHidden = !LS.legHidden; lsave(); legendDraw(); };
   }
 
@@ -2633,6 +2651,7 @@
       "#ml-wx .wxmodel{margin:2px 0 8px;padding:6px 8px;border:1px solid var(--line);border-radius:6px}#ml-wx .wxmodel label.mlop{display:block}#ml-wx .wxmodel select{display:block;width:100%;max-width:100%;box-sizing:border-box;font:inherit;margin-top:2px}#ml-wx .wxmodel>i{display:block;font-style:normal;margin:2px 0 4px}",
       "#ml-wx .wxtime{display:flex;flex-wrap:wrap;align-items:center;gap:2px 8px}#ml-wx .wxtime input{flex:1;min-width:0}#ml-wx .wxtime output{flex-basis:100%;font-weight:600}",
       "#ml-wx .wxbtn{font:inherit;font-size:12px;min-height:30px;min-width:34px;padding:2px 8px;border:1px solid var(--line);border-radius:6px;background:var(--surface);color:var(--ink);cursor:pointer}#ml-wx .wxbtn[aria-pressed=true]{background:var(--accent,#1b6);color:#fff;border-color:transparent}",
+      ".wxalt{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 2px}.wxlegend .wxalt .wxbtn{font:inherit;font-size:12px;min-height:30px;padding:2px 8px;border:1px solid var(--line);border-radius:6px;background:var(--surface);color:var(--ink);cursor:pointer}",
       "#ml-wx .wxmore .wxbtn{margin:4px 0}canvas.wxflow{position:absolute;left:0;top:0;pointer-events:none}",
       ".wxramp{display:block;height:9px;border-radius:2px;margin:3px 0 1px;min-width:140px}.wxrl{display:flex;justify-content:space-between;font-size:10.5px;gap:8px}",
       /* legend scale: ticks under the bar at the stops, values centred on each tick (the end ones pinned to the bar's edges) */
@@ -2670,7 +2689,7 @@
     mountSection(); mountPanel();
     /* weather layers start off, like every other map extra (the page switches them off on start and on each tab change);
        the analyst ticks the ones wanted in the Layers menu */
-    map.on("moveend", function () { if (gridOn()) gridSoon(); if (ON.warn && LYR.warn) { map.removeLayer(LYR.warn); LYR.warn = warnLayer(opOf("warn", 0.8)).addTo(map); } });
+    map.on("moveend", function () { if (ON.radar) radarNote(); if (gridOn()) gridSoon(); if (ON.warn && LYR.warn) { map.removeLayer(LYR.warn); LYR.warn = warnLayer(opOf("warn", 0.8)).addTo(map); } });
     setInterval(function () { if (ON.radar && LYR.radar) { map.removeLayer(LYR.radar); LYR.radar = LBYK.radar.make(opOf("radar", 0.75)).addTo(map); } }, 10 * 60 * 1000);
     legendDraw();
     W.OSAP_WX = { radarLayer: radarLayer, region: region,

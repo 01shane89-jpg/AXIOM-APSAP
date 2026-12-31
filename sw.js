@@ -12,7 +12,7 @@
    - Live feeds (ThaiWater, GISTDA) are never cached here; the page handles their failure itself.
    - Map tiles from other hosts: cached as they are viewed, capped at MAX_TILES entries. Tiles a person saved for offline use
      (assets/osap-offline.js) live in their own cache, OFFLINE, which is read first and never trimmed. */
-const VERSION = "68af19c86796";
+const VERSION = "30c76fc998c9";
 const SHELL = "asap-shell-" + VERSION, TILES = "asap-tiles", MAX_TILES = 1500, OFFLINE = "osap-offline";
 // A phone on a slow connection opens from its saved copies rather than waiting: feed files wait at most DATA_WAIT ms and the
 // page itself PAGE_WAIT ms for the network; the network copy keeps downloading and is used on the next open.
@@ -21,14 +21,16 @@ const DATA_WAIT = 1200, PAGE_WAIT = 2500;
 // for the network copy (10 Dec 2026: a phone showed the daily summary saved on 27 Nov, 13 days old, while the site's was new).
 const OLD_COPY_MS = 6 * 3600e3, OLD_WAIT = 8000;
 const oldCopy = (r) => { const t = Date.parse((r && r.headers.get("date")) || ""); return isFinite(t) && Date.now() - t > OLD_COPY_MS; };
-const OWNER_ONLY = [/^\/locked\//, /^\/data\/live\/gnss\//, /^\/data\/(cnpresence|rupresence|irpresence)\//, /^\/assets\/osap-(rfi|rfihist|radarcov|radarsite|radarhub|gnss|darkships|airdark|darkfleet|tipcue|tipcue-lib|planeref|planeref-lib|satplanes|planes-lib|planes-worker|planes-proof|quiet|ugf|ugf-data|presence|seis|answerkey|msscore|ownerfree|trackday|idtricks|thinning|exercues|jamloc)\.js$/];
+const OWNER_ONLY = [/^\/locked\//, /^\/data\/live\/gnss\//, /^\/data\/(cnpresence|rupresence|irpresence)\//, /^\/assets\/osap-(rfi|rfihist|radarcov|radarsite|radarhub|gnss|darkships|airdark|darkfleet|tipcue|tipcue-lib|planeref|planeref-lib|satplanes|planes-lib|planes-worker|planes-proof|quiet|ugf|ugf-data|presence|seis|answerkey|msscore|ownerfree|trackday|idtricks|thinning|exercues|jamloc|photoplace|photoplace-lib|photoplace-worker)\.js$/];
 const PRECACHE = [
 "./",
 "index.html",
 "manifest.webmanifest",
+"assets/osap-cyber.js",
 "assets/osap-readable.js",
 "assets/osap-news.js",
 "assets/osap-daily.js",
+"assets/osap-lineage.js",
 "assets/osap-threads.js",
 "assets/osap-trail.js",
 "assets/osap-trailmap.js",
@@ -36,7 +38,7 @@ const PRECACHE = [
 "assets/osap-ledger.js",
 "assets/osap-followtrail.js",
 "data/basemap/capitals.js",
-"assets/osap-outletfacts.js",
+"assets/osap-outletfacts.js","assets/osap-statevoice.js",
 "assets/osap-reader.js",
 "assets/osap-coverage.js",
 "assets/osap-asiasec.js",
@@ -46,6 +48,7 @@ const PRECACHE = [
 "assets/osap-spikes.js",
 "assets/osap-attention.js",
 "assets/osap-homeabroad.js",
+"assets/osap-since.js",
 "data/thailand/power.js",
 "data/thailand/flood-live-snapshot.js",
 "data/thailand/flood-exposure.js",
@@ -427,6 +430,7 @@ const PRECACHE = [
 "data/live/roads.js",
 "data/basemap/country-outlines.js",
 "data/basemap/world-countries.js",
+"data/basemap/regions.js",
 "data/basemap/world-outlines.js",
 "data/basemap/tz-zones.json",
 "favicon.ico",
@@ -462,6 +466,7 @@ const PRECACHE = [
 "assets/osap-share.js",
 "assets/osap-shared.js",
 "assets/osap-relmatch.js",
+"assets/osap-regions.js",
 "assets/osap-push.js",
 "assets/osap-team-alerts.js",
 "assets/osap-team-activity.js",
@@ -473,6 +478,7 @@ const PRECACHE = [
 "assets/osap-carry.js",
 "assets/osap-sync-boot.js",
 "assets/osap-lock.js",
+"assets/osap-stepup.js",
 "assets/osap-tier.js",
 "assets/osap-datagate.js",
 "assets/osap-start.js",
@@ -498,6 +504,9 @@ const PRECACHE = [
 "assets/osap-zonetime.js",
 "assets/osap-atak.js",
 "assets/osap-imgdate.js",
+"assets/osap-streetpics.js",
+"assets/osap-heatdates.js",
+"assets/osap-mapkeys.js",
 "assets/osap-tidy.js",
 "assets/osap-cpick.js",
 "assets/osap-install.js",
@@ -616,6 +625,7 @@ const PRECACHE = [
 "assets/osap-tips.js",
 "assets/osap-help.js",
 "assets/osap-railfeat.js",
+"assets/osap-popmove.js",
 "assets/osap-areafeat.js",
 "assets/osap-axopen.js",
 "assets/osap-i18n.js",
@@ -658,10 +668,12 @@ const PRECACHE = [
 "assets/osap-entity-lib.js",
 "assets/osap-entities.js",
 "assets/osap-today.js",
+"assets/osap-update.js",
 "assets/osap-archive.js",
 "assets/osap-orig.js",
 "assets/osap-mycountries.js",
 "assets/osap-empty.js",
+"assets/osap-srcs.js",
 "assets/osap-weather.js",
 "assets/osap-work.js",
 "assets/osap-grade.js",
@@ -742,14 +754,23 @@ const store = (u) => (isData(u) ? DATA : SHELL);
 // releases (their warm-up stopped before it finished, as iOS does) got the OLDEST saved page with this release's scripts: the
 // header came up untidied, with the raw Period, Credits, Country brief and Light/Gray/Dark buttons (owner, 10 Dec 2026, airplane
 // mode). tests/sw_offline_shell_smoke.mjs
+// ignoreSearch makes the browser read every entry of the cache to find one file (27 Dec 2026, a PC with 1,139 saved data files: 159 ms
+// for one data file, 43 ms for one app file, against under 1 ms by plain address). At a start some 45 data files and 150 app files each
+// asked that way, one after another, and the page waited for them all. Copies are kept under the plain address, so that is asked
+// first; only an app file or page not found there is looked for the slow way (activate drops data copies kept with a query).
+async function find(cache, req) {
+  const url = typeof req === "string" ? req : req.url, u = new URL(url, self.registration.scope);
+  const hit = await cache.match(u.origin + u.pathname, { ignoreVary: true });
+  return hit || (isData(url) ? undefined : cache.match(url, { ignoreSearch: true, ignoreVary: true }));
+}
 async function saved(req) {
   // ignoreVary: one copy is kept per address, so the request headers it was saved with (Vary: Accept-Encoding from the host)
   // must not hide it from a request whose headers differ (a page script versus this worker's own install request)
-  const u = typeof req === "string" ? req : req.url, opt = { ignoreSearch: true, ignoreVary: true };
-  const own = await caches.open(store(u)).then((c) => c.match(req, opt)).catch(() => null);
+  const u = typeof req === "string" ? req : req.url;
+  const own = await caches.open(store(u)).then((c) => find(c, req)).catch(() => null);
   if (own) return own;
   const older = (await caches.keys()).filter((k) => k.startsWith("asap-shell-") && k !== SHELL).reverse();   // keys() lists oldest first
-  for (const k of older) { const r = await caches.open(k).then((c) => c.match(req, opt)).catch(() => null); if (r) return r; }
+  for (const k of older) { const r = await caches.open(k).then((c) => find(c, req)).catch(() => null); if (r) return r; }
   return undefined;
 }
 // A data copy that cannot be kept (the device's storage for this site is full) is tried once more after the map tile cache is
@@ -812,11 +833,17 @@ const opened = (req) => (r) => (r && sealedPath(req.url) ? unseal(r) : r);
 // The saved copy answered for a Refresh-now request because the network failed is marked (X-OSAP-Saved-Copy), so the page can
 // say it is showing this device's last copy, not that OSAP stopped refreshing: on 9 Dec 2026 a laptop waking from sleep got the
 // copy saved 12 h 43 min earlier and the Today badge read "DATA 12 H 43 MIN OLD" in red while every feed was fresh.
-const savedCopy = (r) => {
+const savedCopy = (r, why) => {
   if (!r) return r;
-  const h = new Headers(r.headers); h.set("X-OSAP-Saved-Copy", "1");
+  const h = new Headers(r.headers); h.set("X-OSAP-Saved-Copy", "1"); if (why) h.set("X-OSAP-Saved-Why", why);
   return new Response(r.body, { status: r.status, statusText: r.statusText, headers: h });
 };
+
+// The host answered, but with a server error (500 to 599): the same as no answer, so this device's saved copy is used. Until 30 Dec
+// 2026 an outage at the host that answered 503 showed its error page on devices that held a full copy of OSAP. Only server errors:
+// signed out (401), not in the plan (402) and not there or locked (404) are real answers and are always passed on.
+// tests/sw_host_error_smoke.mjs
+const broke = (res) => !!res && res.status >= 500;
 
 self.addEventListener("install", (e) => {
   // cache: "reload" skips the browser's HTTP cache (GitHub Pages lets it keep files for 10 minutes),
@@ -840,7 +867,7 @@ function warm(plan) {
   if (warming) return warming;
   warming = (async () => {
     const todo = [];
-    for (const u of PRECACHE) if (u !== "./" && !locked(u, plan) && !(await caches.open(store(u)).then((c) => c.match(home(u), { ignoreSearch: true })))) todo.push(u);
+    for (const u of PRECACHE) if (u !== "./" && !locked(u, plan) && !(await caches.open(store(u)).then((c) => find(c, home(u))))) todo.push(u);
     // the app's own files (fonts, pictures, the rest of the shell) before the data files, so a phone that stops the worker part
     // way through still has the whole look of this release; older releases are dropped as soon as that part is saved
     const shell = todo.filter((u) => !isData(u)), data = todo.filter((u) => isData(u));
@@ -920,8 +947,8 @@ self.addEventListener("fetch", (e) => {
       // Refresh now: wait for the network copy however long it takes, and save it as the copy for the plain address
       e.respondWith(fetch(req.url, { cache: "no-store", credentials: "same-origin" }).then((res) => {
         if (res.ok) e.waitUntil(save(url.origin + url.pathname, res.clone()));
-        return res;
-      }).catch(() => saved(req).then(savedCopy)).then(opened(req)));
+        return broke(res) ? saved(req).then((r) => savedCopy(r, "host-error") || res) : res;
+      }).catch(() => saved(req).then((r) => savedCopy(r))).then(opened(req)));
       return;
     }
     // "no-cache" asks the server every time (a cheap check when nothing changed), so a new deploy shows on the next load.
@@ -930,11 +957,13 @@ self.addEventListener("fetch", (e) => {
     // A data file is kept once, under its plain address: the page adds ?t=<10 minutes> to some of them, and one saved copy
     // per value used to pile up, so a slow load (served with ignoreSearch) got the OLDEST copy, days out of date.
     const key = /\/data\//.test(url.pathname) ? url.origin + url.pathname : req.url;
+    // The page gets the network copy as it comes; it used to wait until the copy was also written to this device's storage.
+    let keeping = null;
     const net = fetch(req.url, { cache: "no-cache", credentials: "same-origin" }).then((res) => {
-      if (res.ok) return save(key, res.clone()).then(() => res);
+      if (res.ok) keeping = save(key, res.clone());
       return res;
     });
-    e.waitUntil(net.catch(() => {}));
+    e.waitUntil(net.then(() => keeping).catch(() => {}));
     // With no network and no saved copy, only a page load gets the saved page; a script or data file gets a plain network
     // error (handled by the page as a missing file) rather than the page's HTML, which threw "Unexpected token '<'" offline.
     const fallback = () => saved(req).then((r) => r || (req.mode === "navigate" ? saved(home("index.html")) : null)).then((r) => r || Response.error());
@@ -942,18 +971,18 @@ self.addEventListener("fetch", (e) => {
     // the network copy keeps downloading and is saved for the next open (or Refresh now, above).
     const wait = /\/data\//.test(url.pathname) ? DATA_WAIT : PAGE_WAIT;
     e.respondWith(Promise.race([net.catch(() => null), new Promise((r) => setTimeout(() => r(null), wait))])
-      .then((res) => res || saved(req).then((r) => {
-        if (!r) return req.mode === "navigate" ? net.catch(() => saved(home("index.html")).then((x) => x || Promise.reject(new TypeError("offline")))) : net;
+      .then((res) => res && !broke(res) ? res : saved(req).then((r) => {
+        if (!r) return req.mode === "navigate" ? net.then((n) => (broke(n) ? saved(home("index.html")).then((x) => x || n) : n), () => saved(home("index.html")).then((x) => x || Promise.reject(new TypeError("offline")))) : net;
         if (wait !== DATA_WAIT || !oldCopy(r)) return r;
         return Promise.race([net.then((n) => (n && n.ok ? n : r), () => r), new Promise((ok) => setTimeout(() => ok(r), OLD_WAIT))]);
       })).catch(fallback).then(opened(req)));
     return;
   }
   if (url.origin === location.origin) {
-    // App files: this version's copy first, then the network; an older version's copy only when the network fails.
-    e.respondWith(caches.open(isData(req.url) ? DATA : SHELL).then((c) => c.match(req, { ignoreSearch: true, ignoreVary: true })).then((hit) => hit || fetch(req).then((res) => {
+    // App files: this version's copy first, then the network; an older version's copy only when the network or the host fails.
+    e.respondWith(caches.open(isData(req.url) ? DATA : SHELL).then((c) => find(c, req)).then((hit) => hit || fetch(req).then((res) => {
       if (res.ok) e.waitUntil(save(req, res.clone()));
-      return res;
+      return broke(res) ? saved(req).then((r) => r || res) : res;
     }).catch(() => saved(req).then((r) => r || Promise.reject(new TypeError("offline"))))));
     return;
   }
@@ -982,16 +1011,57 @@ self.addEventListener("push", (e) => {
   const base = PUSH_BASES.find((b) => u.startsWith(b));
   u = base ? "./" + u.slice(base.length) : /^\.?\/?[?#]/.test(u) ? u : "./";
   const title = String(d.t || "OSAP alert").slice(0, 120);
-  e.waitUntil(self.registration.showNotification(title, { body: String(d.b || "").slice(0, 700), tag: d.g ? "osap-" + String(d.g).slice(0, 60) : undefined,
-    renotify: !!d.g, requireInteraction: !!d.f, icon: "assets/icons/icon-192.png", badge: "assets/icons/icon-192.png", data: { url: u } }));
+  const body = String(d.b || "").slice(0, 700), at = Date.now();
+  e.waitUntil(Promise.all([keepAlert({ t: title, b: body, u, at }), self.registration.showNotification(title, { body, tag: d.g ? "osap-" + String(d.g).slice(0, 60) : undefined,
+    renotify: !!d.g, requireInteraction: !!d.f, icon: "assets/icons/icon-192.png", badge: "assets/icons/icon-192.png", data: { url: u, at } })]));
 });
-// Watch notifications (shown by the page, or pushed above): a tap focuses an open OSAP window on the hit, or opens one.
+// What a push said is kept until OSAP opens, when My alerts takes it (index.html hitsDrain). Only where the page made the "osap-alerts"
+// cache: it does so once push is set up here, and locking saved work drops it (assets/osap-vault.js), so a locked device keeps nothing.
+// Never holds up or stops the notification.
+const ALERTS = "osap-alerts", ALERTS_MAX = 60;
+async function keepAlert(a) {
+  try {
+    if (!(await caches.has(ALERTS))) return;
+    const c = await caches.open(ALERTS);
+    await c.put(home("osap-alert/" + a.at + "-" + Math.random().toString(36).slice(2, 8)), new Response(JSON.stringify(a), { headers: { "content-type": "application/json" } }));
+    const ks = await c.keys();
+    await Promise.all(ks.slice(0, Math.max(0, ks.length - ALERTS_MAX)).map((k) => c.delete(k)));
+    (await self.clients.matchAll({ type: "window", includeUncontrolled: true })).forEach((w) => w.postMessage({ osapAlert: 1 }));
+  } catch (x) { /* storage full or blocked: the notification still shows */ }
+}
+// The browser replaced or ended this device's sign-up for notifications: alerts sent to the old one no longer arrive. Only the
+// signed-in page may change the watches on OSAP's server, so say it here; opening OSAP renews the sign-up (assets/osap-push.js).
+self.addEventListener("pushsubscriptionchange", (e) => {
+  e.waitUntil(self.registration.showNotification("Open OSAP to keep your alerts coming", { body: "This device's sign-up for alerts changed. Opening OSAP renews it.",
+    tag: "osap-renew", requireInteraction: true, icon: "assets/icons/icon-192.png", badge: "assets/icons/icon-192.png", data: { url: "./" } }).catch(() => {}));
+});
+// Watch notifications (shown by the page, or pushed above): a tap opens the alert's story (or team ledger), and an alert with no
+// story of its own (a test, a morning brief, "3 more reports") opens My alerts on it: ?walert=<when it came>.
+// An iPhone does not reliably follow a notification's address: it can bring the app forward, or open it on its front page, and
+// drop the rest (WebKit bug 263687). So the tap is also told to an open window directly, which answers when it has it, and left in
+// the "osap-tap" cache for the page to find when it opens or comes forward (index.html tapPick). The address is the last resort.
+const TAP = "osap-tap";
 self.addEventListener("notificationclick", (e) => {
   e.notification.close();
-  const url = new URL((e.notification.data && e.notification.data.url) || "./", self.registration.scope).href;
-  e.waitUntil(self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((cs) => {
+  const d = e.notification.data || {}, own = /[?&](wopen|ldopen)=/.test(d.url || "");
+  const u = own ? d.url : "./?walert=" + (+d.at || 0) + (/#.*$/.exec(d.url || "") || [""])[0];
+  const url = new URL(u, self.registration.scope).href, tap = { u, at: +d.at || 0, n: Date.now() };
+  e.waitUntil(Promise.all([keepTap(tap), self.clients.matchAll({ type: "window", includeUncontrolled: true }).then(async (cs) => {
     const c = cs.find((x) => x.url.startsWith(self.registration.scope) && !/[?&]watchscan=1/.test(x.url));
-    if (c) return c.focus().then((w) => (w && w.navigate ? w.navigate(url) : null)).catch(() => self.clients.openWindow(url));
-    return self.clients.openWindow(url);
-  }));
+    if (!c) return self.clients.openWindow(url);
+    const w = (await c.focus().catch(() => null)) || c;
+    if (await tellTap(w, tap)) return null;
+    return Promise.resolve(w.navigate ? w.navigate(url) : Promise.reject(new Error("no navigate"))).catch(() => self.clients.openWindow(url));
+  })]).catch(() => {}));
 });
+// only where alerts are kept at all (see keepAlert): a locked device keeps nothing
+async function keepTap(tap) {
+  try { if (await caches.has(ALERTS)) await (await caches.open(TAP)).put(home("osap-tap"), new Response(JSON.stringify(tap), { headers: { "content-type": "application/json" } })); } catch (x) { /* blocked: the window is told, or the address opens it */ }
+}
+// true once the page says it took the tap; a page still loading, signed out or of an older release does not answer
+function tellTap(w, tap) {
+  return new Promise((done) => {
+    const ch = new MessageChannel(); ch.port1.onmessage = () => done(true); setTimeout(() => done(false), 1500);
+    try { w.postMessage({ osapTap: tap }, [ch.port2]); } catch (x) { done(false); }
+  });
+}

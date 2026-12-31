@@ -47,6 +47,9 @@ const m = stripeMoneySummary([tx("charge", 1000, 59, 1), tx("charge", 500, 45, 4
 ok(m.last_30d.gross_usd === 60 && m.last_30d.refunds_usd === -5 && m.last_30d.charges === 2 && m.last_30d.refunds === 1, "30-day gross and refunds (older and non-USD left out)");
 ok(m.last_30d.fees_usd === 2.34 && m.last_30d.net_usd === 52.66, "fees and net after fees and refunds");
 ok(m.by_day["2026-12-03"].gross_usd === 10 && m.by_day["2026-12-02"].refunds_usd === -5, "money grouped by UTC day");
+const paid = stripeMoneySummary([tx("charge", 1000, 59, 5), tx("payout", -941, 0, 2), tx("payout", -300, 0, 1), tx("payout_failure", 300, 0, 1), tx("topup", 700, 0, 1), tx("stripe_fee", -20, 0, 1)], now);
+ok(paid.last_30d.net_usd === 9.21 && paid.last_30d.gross_usd === 10, "money sent to or from our own bank does not change what was collected; a separate Stripe fee still does");
+ok(Object.values(paid.by_day).reduce((a, d) => a + d.net_usd, 0).toFixed(2) === "9.21", "the days leave it out too");
 
 /* ---------- usage from Identity ---------- */
 const u = (email, roles, joinedAgo, seenAgo, extra = {}) => ({ email, createdAt: new Date(now - joinedAgo * DAY).toISOString(), confirmedAt: "x",
@@ -91,6 +94,7 @@ ok(snap.stripe.connected && snap.stripe.mode === "live" && snap.stripe.subs.payi
 ok(calls.every((c) => c.method === "GET") && calls.some((c) => /subscriptions\?.*status=all/.test(c.url)), "Stripe is only read (GET), never written");
 ok(snap.users.connected && snap.users.total === 4 && snap.users.owner_accounts === 1, "Identity read, owner left out");
 ok(snap.ask.today === 7 && snap.claude.spent_usd === 0.1078, "Ask count and Claude spend read");
+ok(snap.buyers.connected === false && dailyRow(snap).buyers === null, "teams not read: no buyers count, not zero");
 const noKey = await snapshot({ get: () => "", fetchImpl: fakeFetch, listUsers, askStore: ask, now });
 ok(noKey.stripe.connected === false && /not set/.test(noKey.stripe.why), "no Stripe key: says not connected, not zero");
 const down = await snapshot({ get: (k) => env[k], fetchImpl: async () => new Response("", { status: 500 }), listUsers: async () => { throw new Error("identity down"); }, askStore: ask, now });

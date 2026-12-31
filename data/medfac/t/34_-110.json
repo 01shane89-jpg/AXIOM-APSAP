@@ -26,7 +26,6 @@
 ["n5646621862",35.05969,-108.93871,"us",{"name":"Andrew Othole Memorial Airport","addr:street":"New Mexico Highway 53","addr:city":"Zuni","aeroway":"aerodrome","icao":"KXNI","wikidata":"Q61676016"}],
 ["n5851791408",34.89023,-108.41705,"us",{"name":"Pine Hill Health Center","amenity":"clinic","healthcare":"clinic","operator":"Indian Health Service","operator:type":"public","addr:housenumber":"7","addr:street":"Indian Service Rt 140","addr:city":"Pine Hill","addr:postcode":"87357"}],
 ["n7814848907",34.51087,-108.0387,"us",{"name":"Porcupine Ridge Airport","aeroway":"aerodrome"}],
-["n8348365170",35.52951,-108.67971,"us",{"name":"Gallup Service Unit","amenity":"hospital","healthcare":"hospital","operator":"Indian Health Service"}],
 ["n8385863120",35.50177,-108.73233,"us",{"name":"Urgent Care","amenity":"clinic","healthcare":"clinic"}],
 ["n8385863125",35.50823,-108.73294,"us",{"name":"DVR","amenity":"clinic","healthcare":"clinic"}],
 ["n8385863130",35.52834,-108.74135,"us",{"name":"Healing Hands Studio","amenity":"clinic","healthcare":"clinic","operator":"RCHCS"}],

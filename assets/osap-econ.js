@@ -85,6 +85,8 @@
         if (W.OSAP_TODAY && W.OSAP_TODAY.isOpen && W.OSAP_TODAY.isOpen() && W.OSAP_TODAY.refresh) W.OSAP_TODAY.refresh();
       });
   }
+  /* no file for this country: which kind of empty (assets/osap-empty.js) */
+  function notHeld(cc) { var f = fileOf(cc), t = "No economic figures are held for this country yet. They are refreshed once a day."; return W.OSAP_EMPTY ? W.OSAP_EMPTY.held(f, "Economic figures", (cache[f] || {}).err, t) : '<p class="bm">' + t + "</p>"; }
   function link(url, text) { var u = safeUrl(url); return u ? '<a href="' + esc(u) + '" target="_blank" rel="noopener noreferrer">' + text + "</a>" : text; }
   var FX_HOME = "https://github.com/fawazahmed0/exchange-api";
   var NOTE = "Watch flags are computed when a figure moves fast; sharp currency falls and staple food or fuel price jumps often come before unrest. A flag is a computed signal, not an assessment.";
@@ -110,7 +112,7 @@
     var h = '<section class="tdcard eccard" aria-label="Economy"><div class="tdh"><h2>Economy</h2>';
     if (!c || c.state !== 2) return h + '</div><p class="tdobs">Loading…</p></section>';
     var E = c.data;
-    if (!E) return h + '</div><p class="tdobs">No economic figures are held for this country yet (the daily refresh writes them).</p></section>';
+    if (!E) return h + '</div>' + notHeld(cc) + '</section>';
     h += '<span class="tdcount">read ' + esc(T().asofT(E.asof)) + (W.OSAP_EMPTY ? W.OSAP_EMPTY.ageNote(E.asof, 3 * 1440) : "") + "</span></div>";
     h += flagsHtml(E, "ecflags");
     var fx = E.fx;
@@ -172,7 +174,7 @@
     if (!el) return;
     load(cc, function (E) {
       if (el.hidden || !el.querySelector(".bpage") || el.querySelector("#econ")) return;
-      var html = E ? briefHtml(E, name) : '<article class="bpage becon" id="econ"><header><div><b>AXIOM OSAP</b> · Economic stress signals</div></header><p class="bm">No economic figures are held for this country yet.</p></article>';
+      var html = E ? briefHtml(E, name) : '<article class="bpage becon" id="econ"><header><div><b>AXIOM OSAP</b> · Economic stress signals</div></header>' + notHeld(cc) + '</article>';
       var rep = el.querySelector("#report"), box = D.createElement("div"); box.innerHTML = html;
       var art = box.firstChild;
       if (rep) rep.parentNode.insertBefore(art, rep); else el.appendChild(art);
@@ -185,6 +187,7 @@
     ".ecflag{display:inline-block;font-size:10.5px;font-weight:700;border-radius:9px;padding:0 7px;line-height:17px;background:var(--near,#c80);color:#000}" +
     ".ectag{display:inline-block;font-size:10.5px;font-weight:600;border:1px solid currentColor;border-radius:9px;padding:0 6px;line-height:16px;color:var(--accent)}" +
     ".eccard .tdlink{min-height:40px}.becon table.btwo td,.becon table.btwo th{vertical-align:middle}" +
+    ".becon .ecspark{width:100%;max-width:100%;height:auto}" +
     "@media print{.becon{break-before:page}.ecspark{color:#000}.ecflag{border:1px solid #000;background:none}}";
   (function () { var s = D.createElement("style"); s.textContent = CSS; (D.head || D.documentElement).appendChild(s); })();
 

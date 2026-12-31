@@ -25,11 +25,11 @@
      pass), the release point grid, course, heading and speeds, the winds (forecast at the ground and level by level for
      freefall), the light and moon at the DZ (OSAP night illumination), and the DZSO sheet's limits, comms and markings for a
      saved drop zone, with the forecast ground wind checked against the limit.
-   - The DZ is drawn as a 2525D area labelled "DZ", its long side on the run-in course, centred on the point given.
+   - The DZ is drawn as an area labelled "DZ", its long side on the run-in course, centred on the point given.
      The shared DZ store (window.OSAP_DZ, assets/osap-dz-store.js, the DZSO tool) is used when it is there: pick a saved DZ, or
      save this one. window.OSAP_FLIGHT.forDz(dzId) gives the DZSO sheet the aircraft, drop altitude, drop speed, run-in and time.
-   - Map symbols: MIL-STD-2525D control measures (Airfield, Air Control Point with its label), drawn by milsymbol.
-   - Export: KML (points carry their 2525D SIDC), GPX route, TAK data package (assets/osap-tak.js), copy as text, Export PDF.
+   - Map icons: airfield and air control point, each with its label (assets/osap-milsym.js).
+   - Export: KML (points carry their MIL-STD-2525D code for other programs), GPX route, TAK data package (assets/osap-tak.js), copy as text, Export PDF.
    Plans are kept in this browser only (localStorage "osap-flight-cur", "osap-flights"); nothing else is sent anywhere.
    A planning aid built by the analyst: straight lines at a set airspeed with model or set winds, no airspace, terrain clearance, threat, weight
    or fuel planning. It is not a flight plan; aircrew plan and fly the real route. W.OSAP_FLIGHT = { open, close, isOpen, add,
@@ -52,7 +52,7 @@
   var ACFT = (W.OSAP_DZ && W.OSAP_DZ.aircraft) || [{ id: "custom", name: "Other (set your own)", kt: 200, drop: 110, range: 0, sym: "110107" }];
   var ROLES = [["dep", "Departure airfield"], ["cp", "Checkpoint"], ["ip", "Initial point (IP)"], ["dz", "Drop zone (DZ)"], ["land", "Landing airfield"]];
   var RSHORT = { dep: "DEP", cp: "CP", ip: "IP", dz: "DZ", land: "LDG" };
-  /* 2525D: version 10, reality, friend, symbol set, present, entity, no modifiers */
+  /* MIL-STD-2525D code, for exports and to pick the icon: version 10, reality, friend, symbol set, present, entity, no modifiers */
   function sidc(set, ent) { return "1003" + set + "0000" + ent + "0000"; }
   var SYM = { dep: sidc("25", "131900"), land: sidc("25", "131900"), cp: sidc("25", "180100"), ip: sidc("25", "180100") };
   var SYMNAME = { dep: "Airfield", land: "Airfield", cp: "Air Control Point", ip: "Air Control Point" };
@@ -427,7 +427,7 @@
     ".fltx{width:0;height:0;overflow:visible}.fltx span{position:absolute;left:0;top:0;transform:translate(-50%,-50%);white-space:nowrap}" +
     ".flleg span{background:rgba(255,255,255,.92);border:1px solid #0b7285;border-radius:3px;color:#0b4f5c;font:600 11px/1.2 system-ui,-apple-system,sans-serif;padding:2px 5px}" +
     ".flcarp span{transform:translate(8px,-110%);color:#1b5e20;font:700 11px system-ui,-apple-system,sans-serif;text-shadow:0 0 3px #fff,0 0 3px #fff}.fldz span{color:#000;font:700 13px system-ui,-apple-system,sans-serif;text-shadow:0 0 3px #fff,0 0 3px #fff}" +
-    ".flmk{display:flex;align-items:center;justify-content:center}.flmk b{font:700 10px system-ui,sans-serif;background:#0b7285;color:#fff;border:2px solid #fff;border-radius:4px;padding:1px 3px;white-space:nowrap}" +
+    ".flsym svg{display:block;filter:drop-shadow(0 1px 2px rgba(0,0,0,.45))}.flsl{position:absolute;left:100%;top:50%;transform:translateY(-50%);margin-left:3px;font:700 11px system-ui,sans-serif;color:#111;background:rgba(255,255,255,.9);border-radius:3px;padding:1px 4px;white-space:nowrap}.flmk{display:flex;align-items:center;justify-content:center}.flmk b{font:700 10px system-ui,sans-serif;background:#0b7285;color:#fff;border:2px solid #fff;border-radius:4px;padding:1px 3px;white-space:nowrap}" +
     "@media (pointer:coarse){#fl-card select,#fl-card input{font-size:16px}}";
   function style() { if (D.getElementById("fl-css")) return; var s = D.createElement("style"); s.id = "fl-css"; s.textContent = CSS; D.head.appendChild(s); }
   var CardCtl = L.Control.extend({ options: { position: "topleft" }, onAdd: function () {
@@ -460,9 +460,8 @@
   function savedPts() { var A = W.OSAP_ATAK; try { return A && A.pts ? A.pts.all() : []; } catch (e) { return []; } }
   function savedDzs() { try { return W.OSAP_DZ && W.OSAP_DZ.list ? W.OSAP_DZ.list() || [] : []; } catch (e) { return []; } }
   function acSym(a, px) {
-    var M = W.ms;
-    if (!M || !M.Symbol) return "";
-    try { return new M.Symbol(sidc("01", a.sym), { size: px || 22 }).asSVG(); } catch (e) { return ""; }
+    var r = W.OSAP_MSYM ? W.OSAP_MSYM.draw("ms:" + sidc("01", a.sym), px || 22) : null;
+    return r ? r.html : "";
   }
   function zIso(ms) { var d = new Date(ms); return d.getUTCFullYear() + "-" + pad(d.getUTCMonth() + 1) + "-" + pad(d.getUTCDate()) + "T" + pad(d.getUTCHours()) + ":" + pad(d.getUTCMinutes()); }
 
@@ -515,7 +514,6 @@
     if (sv.length) h += '<div class="flrow"><select id="fl-open" aria-label="Open a saved plan"><option value="">Open a saved plan…</option>' + sv.map(function (x) { return '<option value="' + esc(x.id) + '">' + esc(x.name || "Unnamed plan") + "</option>"; }).join("") + '</select><button type="button" data-fl="delsaved">Delete selected</button></div>';
     h += '<p class="flsm">Planning aid only: great-circle lines (WGS 84) timed at the airspeeds set here, magnetic course from ' + esc(G().MODEL || "WMM") + ". Winds only as shown. No airspace, terrain clearance, threat, weight or fuel planning. Not a flight plan: aircrew plan and fly the real route. Kept in this browser only.</p>";
     c.innerHTML = h; c.hidden = false; syncDock();
-    if (!W.ms && W.OSAP_MSYM && W.OSAP_MSYM.load) W.OSAP_MSYM.load().then(function () { if (card && !card.hidden) { render(); draw(); } }, function () {});
   }
 
   function dropHtml(p, R) {
@@ -555,14 +553,8 @@
 
   /* ---------- the map ---------- */
   function icon(P, k) {
-    var q = P[k], M = W.ms, t = tag(P, k);
-    if (q.role !== "dz" && M && M.Symbol) {
-      try {
-        var s = new M.Symbol(SYM[q.role], { size: 26, uniqueDesignation: t + (q.name ? " " + q.name : ""), outlineWidth: 3, outlineColor: "rgba(255,255,255,.9)", infoColor: "#000" });
-        var z = s.getSize(), an = s.getAnchor();
-        return L.divIcon({ className: "flsym", html: s.asSVG(), iconSize: [Math.ceil(z.width), Math.ceil(z.height)], iconAnchor: [Math.round(an.x), Math.round(an.y)] });
-      } catch (e) { /* fall through to the plain tag */ }
-    }
+    var q = P[k], t = tag(P, k), r = q.role !== "dz" && W.OSAP_MSYM ? W.OSAP_MSYM.draw("ms:" + SYM[q.role], 24) : null;
+    if (r) return L.divIcon({ className: "flsym", html: r.html + '<b class="flsl">' + esc(t + (q.name ? " " + q.name : "")) + "</b>", iconSize: [r.w, r.h], iconAnchor: [r.ax, r.ay] });
     return L.divIcon({ className: "flmk", html: "<b>" + esc(t) + "</b>", iconSize: [40, 18], iconAnchor: [20, 9] });
   }
   /* a text label on the map (a marker, so it goes with the layer) */

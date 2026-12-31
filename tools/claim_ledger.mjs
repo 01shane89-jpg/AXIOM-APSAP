@@ -17,6 +17,7 @@ import { compileRelevance, relevance } from "./topics_lib.mjs";
 import { eligible } from "./sensor_lib.mjs";
 import { COMMERCIAL } from "./nc_strip.mjs";
 import { voices } from "./voices_lib.mjs";
+import { lineage } from "./lineage_lib.mjs";
 import { readPaid, unreadable } from "./tier_read.mjs";
 
 const IX = process.env.LEDGER_IX || "data/live/news-index", TH = process.env.LEDGER_THREADS || "data/live/threads";
@@ -126,6 +127,9 @@ seeds.forEach((s, si) => {
   if (!lg || lg.n < 2) { nEmpty++; s.empty = (s.empty || 0) + 1; return; }
   // how many separate voices can sit behind these outlets, at most (an upper bound from headlines and owners, voices-v1)
   lg.v = voices(R2, facts);
+  // who gives another outlet as its source, and who shares another's wording (tools/lineage_lib.mjs), over every report
+  const rowAt = new Map(lg.rows.map((r, i) => [r[4], i])), once = new Set(), R3 = R2.filter((r) => !once.has(r.link) && once.add(r.link));
+  lg.lin = lineage(R3, (j) => rowAt.get(R3[j].link));
   s.empty = 0; if (String(lg.d) > String(s.last)) s.last = lg.d;
   if (!byCc.has(s.cc)) byCc.set(s.cc, []);
   byCc.get(s.cc).push(lg);

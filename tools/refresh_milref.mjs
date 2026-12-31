@@ -22,12 +22,12 @@
 import fs from "node:fs";
 import { UNIT_ROOTS, INST_ROOTS, CAPS, WB, unitsFrom, equipFrom, instFrom, wbSeriesBy, figureRecord, qidByIso, qid, val, sipriFrom, sipriIds, SIPRI_YEARS, unrocaFrom, unrocaIds, garrisons } from "./milref_lib.mjs";
 import { A3 } from "./econ_lib.mjs";
+import { clientFor } from "./client_name.mjs";
 
 const OUT = process.env.MILREF_OUT || "data/live/milref";
 const ONLY = (process.env.MILREF_ONLY || "").split(",").map((s) => s.trim().toLowerCase()).filter(Boolean);
 const NOW = Date.now(), STAMP = new Date(NOW).toISOString().slice(0, 16) + "Z";
 const BUDGET_MS = +(process.env.MILREF_BUDGET_MIN || 45) * 60000;
-const UA = "AXIOM-OSAP military reference refresh (+https://osap.axiom-intelligence-systems.com/)";
 const WDQ = "https://query.wikidata.org/sparql";
 const log = (...a) => console.log(...a);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -39,7 +39,7 @@ async function sparql(q, ms = 150000) {
     const ac = new AbortController(), t = setTimeout(() => ac.abort(), ms);
     try {
       const r = await fetch(WDQ, { method: "POST", signal: ac.signal, body: "query=" + encodeURIComponent(q),
-        headers: { "user-agent": UA, accept: "application/sparql-results+json", "content-type": "application/x-www-form-urlencoded" } });
+        headers: { "user-agent": clientFor(WDQ), accept: "application/sparql-results+json", "content-type": "application/x-www-form-urlencoded" } });
       if (r.status === 429 || r.status >= 500) throw Object.assign(new Error("HTTP " + r.status), { retry: +(r.headers.get("retry-after") || 0) });
       if (!r.ok) throw new Error("HTTP " + r.status);
       const j = await r.json(); clearTimeout(t); return j.results.bindings;
@@ -49,7 +49,7 @@ async function sparql(q, ms = 150000) {
 }
 async function getJson(url, ms = 90000) {
   const ac = new AbortController(), t = setTimeout(() => ac.abort(), ms);
-  try { const r = await fetch(url, { headers: { "user-agent": UA, accept: "application/json" }, signal: ac.signal }); if (!r.ok) throw new Error("HTTP " + r.status); return await r.json(); }
+  try { const r = await fetch(url, { headers: { "user-agent": clientFor(url), accept: "application/json" }, signal: ac.signal }); if (!r.ok) throw new Error("HTTP " + r.status); return await r.json(); }
   finally { clearTimeout(t); }
 }
 const V = (ids) => ids.map((x) => "wd:" + x).join(" ");
@@ -85,7 +85,7 @@ async function sipriPost(path, body, ms = 90000) {
   for (let i = 0; i < 3; i++) {
     const ac = new AbortController(), t = setTimeout(() => ac.abort(), ms);
     try {
-      const r = await fetch(SIPRI + path, { method: "POST", signal: ac.signal, body: JSON.stringify(body), headers: { "user-agent": UA, "content-type": "application/json", accept: "application/json" } });
+      const r = await fetch(SIPRI + path, { method: "POST", signal: ac.signal, body: JSON.stringify(body), headers: { "user-agent": clientFor(SIPRI + path), "content-type": "application/json", accept: "application/json" } });
       if (!r.ok) throw new Error("HTTP " + r.status);
       const j = await r.json(); clearTimeout(t); return j;
     } catch (e) { clearTimeout(t); err = e; await sleep(4000 * (i + 1)); }
@@ -160,7 +160,7 @@ if (process.env.MILREF_UNROCA !== "0") {
   // the page links each report as <url>report/<year>/ (the register's site has no page per country): say when that stops answering
   for (const c of todo.slice(0, 1)) {
     try { const r = JSON.parse(fs.readFileSync(OUT + "/unroca/" + c + ".json", "utf8")), u = r.url + "report/" + r.reports[0] + "/";
-      if (r.reports[0]) { const a = await fetch(u, { headers: { "user-agent": UA } }); log("UNROCA report link", u, "HTTP", a.status); } } catch (e) { log("UNROCA report link:", e.message); }
+      if (r.reports[0]) { const a = await fetch(u, { headers: { "user-agent": clientFor(u) } }); log("UNROCA report link", u, "HTTP", a.status); } } catch (e) { log("UNROCA report link:", e.message); }
   }
   log("UNROCA read:", ok, "of", todo.length, "failed:", bad.join(" ") || "none", "with holdings:", Object.values(unCount).filter((v) => v[1]).length, "minutes:", Math.round((Date.now() - t0) / 60000));
 }

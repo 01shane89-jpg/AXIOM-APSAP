@@ -33,9 +33,11 @@ async function run(label, opts) {
   /* the stories settle as the news, Story coverage and Go deeper's files finish loading: wait for two reads 2 s apart to match */
   let last = "";
   for (let i = 0; i < 15; i++) { const now = await p.evaluate(() => [...document.querySelectorAll(".tdnews .tdsth")].map((x) => x.textContent).join("|") + document.querySelectorAll(".tdnews [data-tdtool]").length); if (now === last) break; last = now; await p.waitForTimeout(2000); }
-  // the first story whose tools show, so the page carries them too
+  // the first story whose tools show, so the page carries them too. Clicking scrolls a story that sits lower on the page into
+  // view first (which story it is changes with the day's news), so the place to come back to is read at the click itself
   const pick = await p.evaluate(() => { const a = [...document.querySelectorAll(".tdnews .tdst")].find((x) => x.querySelector("button.tdsth") && x.querySelector("[data-tdtool]")) || [...document.querySelectorAll(".tdnews .tdst")].find((x) => x.querySelector("button.tdsth"));
-    const b = a.querySelector("button.tdsth"); document.getElementById("today").scrollTop = 200; return { t: b.textContent, tools: !!a.querySelector("[data-tdtool]") }; });
+    const b = a.querySelector("button.tdsth"); const today = document.getElementById("today"); today.scrollTop = 200;
+    today.addEventListener("click", () => { window.__clickY = today.scrollTop; }, { capture: true, once: true }); return { t: b.textContent, tools: !!a.querySelector("[data-tdtool]") }; });
   const pickBtn = () => p.locator(".tdnews button.tdsth", { hasText: pick.t.trim().slice(0, 60) }).first();
   await pickBtn().click();
   await p.waitForSelector("#td-page:not([hidden]) #td-rp .pkgt", { timeout: 10000 }).catch(() => {});
@@ -52,8 +54,8 @@ async function run(label, opts) {
   ok(sx <= 1, `${label}: nothing scrolls sideways (${sx} px)`);
   if (process.env.SHOTS) await p.screenshot({ path: `${process.env.SHOTS}/today-report-page-${label}.png` });
   await p.click("[data-pgback]");
-  const bk = await p.evaluate(() => ({ hidden: document.getElementById("td-page").hidden, today: window.OSAP_TODAY.isOpen(), y: document.getElementById("today").scrollTop }));
-  ok(bk.hidden && bk.today && bk.y === 200, `${label}: Back returns to Today where it was (${bk.y} px)`);
+  const bk = await p.evaluate(() => ({ hidden: document.getElementById("td-page").hidden, today: window.OSAP_TODAY.isOpen(), y: document.getElementById("today").scrollTop, was: window.__clickY }));
+  ok(bk.hidden && bk.today && bk.was > 0 && bk.y === bk.was, `${label}: Back returns to Today where it was (${bk.y} px, ${bk.was} px when the story was tapped)`);
   await pickBtn().click(); await p.waitForSelector("#td-page:not([hidden])", { timeout: 5000 }).catch(() => {});
   await p.keyboard.press("Escape");
   ok(await p.evaluate(() => document.getElementById("td-page").hidden && window.OSAP_TODAY.isOpen()), `${label}: Escape closes the page, Today stays`);

@@ -15,19 +15,24 @@ export function shippedLast(prs, builtAt) {
   const t = Date.parse(builtAt); if (!isFinite(t)) return null;
   return prs.filter((x) => x.merged_at && Date.parse(x.merged_at) <= t).sort((a, b) => Date.parse(b.merged_at) - Date.parse(a.merged_at))[0] || null;
 }
+/** the other pull requests that reached main with it, in one bundle of small fixes (tools/bundle_merge.mjs): merged within a minute */
+export function shippedWith(prs, pr) {
+  return prs.filter((x) => pr && x.number !== pr.number && x.merged_at && Math.abs(Date.parse(x.merged_at) - Date.parse(pr.merged_at)) <= 60e3).map((x) => x.number).sort((a, b) => a - b);
+}
 const gh = (path, body) => fetch("https://api.github.com/repos/" + GH_REPO + path, { method: body ? "POST" : "GET", body: body && JSON.stringify(body), signal: AbortSignal.timeout(20000),
   headers: { authorization: "Bearer " + GH_TOKEN, accept: "application/vnd.github+json" } }).then((r) => { if (!r.ok) throw new Error("GitHub answered " + r.status + " for " + path.split("?")[0]); return r.json(); });
 
 async function main() {
   let walk = null; try { walk = JSON.parse(readFileSync(process.argv[2], "utf8")); } catch { /* the walk stopped early */ }
-  let pr = null, failed = 0;
+  let pr = null, others = [], failed = 0;
   try {
     const build = await (await fetch(SITE + "/build.json", { cache: "no-store", signal: AbortSignal.timeout(20000) })).json();
-    pr = shippedLast(await gh("/pulls?state=closed&base=main&sort=updated&direction=desc&per_page=50"), build.built_at);
+    const prs = await gh("/pulls?state=closed&base=main&sort=updated&direction=desc&per_page=50");
+    pr = shippedLast(prs, build.built_at); others = shippedWith(prs, pr);
   } catch (e) { console.log("::warning::could not find what shipped last: " + e.message); }
   const m = message(walk, pr && pr.number);
   if (!m.alert) { console.log(m.lines.join("\n")); return; }
-  const text = `**Phone walk failed on the live site after this deploy.**\n\n${m.lines.map((x) => "- " + x).join("\n")}\n\nThis is the last pull request merged before the deploy, so please check it first: fix the cause, or revert if the fix will take long. [Run](${RUN})\n\n_Automatic: \`tools/phone_walk_alert.mjs\`, rules phonewalk-v1._`;
+  const text = `**Phone walk failed on the live site after this deploy.**\n\n${m.lines.map((x) => "- " + x).join("\n")}\n\nThis is the last pull request merged before the deploy, so please check it first: fix the cause, or revert if the fix will take long.${others.length ? ` It reached main together with ${others.map((n) => "#" + n).join(", ")}, so the cause may be one of those; each can be reverted alone.` : ""} [Run](${RUN})\n\n_Automatic: \`tools/phone_walk_alert.mjs\`, rules phonewalk-v1._`;
   if (DRY) { console.log(m.title + "\n" + m.body + "\n---\n" + (pr ? "PR " + pr.number + "\n" + text : "no pull request")); return; }
   const { topic } = JSON.parse(readFileSync(new URL("./health.json", import.meta.url), "utf8"));
   await fetch("https://ntfy.sh/", { method: "POST", headers: { "content-type": "application/json" }, signal: AbortSignal.timeout(20000),

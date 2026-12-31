@@ -1,0 +1,29 @@
+{
+  "note": "What the cyber attack trail reads besides the press feeds of the topic \"cyber\" in tools/topics.json (tools/refresh_cyber.mjs). Headline, link and date only. Checked 29 Dec 2026: every feed answers OSAP's plain client name and its robots.txt allows it (checked again on every run). Left out on purpose, by their own terms (no commercial use without permission): Microsoft Security, Palo Alto Unit 42, Check Point Research, AWS bulletins, Huntress, SANS ISC, Cisco Talos (internal use only). Left out because robots.txt disallows the feed: Securelist, CERT-EU. Left out because the site refuses OSAP: SentinelOne, justice.gov feeds, Okta and Perplexity status pages. Terms not readable, so not added: Wiz, Socket, CrowdStrike, Proofpoint. After adding a feed run: node tools/feed_ids.mjs",
+  "feeds": [
+    { "kind": "official", "name": "UK NCSC", "url": "https://www.ncsc.gov.uk/api/1/services/v1/all-rss-feed.xml" },
+    { "kind": "official", "name": "CERT-FR (France)", "url": "https://www.cert.ssi.gouv.fr/alerte/feed/" },
+    { "kind": "research", "name": "Google Threat Intelligence", "url": "https://feeds.feedburner.com/threatintelligence/pvexyqv7v0v" },
+    { "kind": "research", "name": "ESET WeLiveSecurity", "url": "https://www.welivesecurity.com/en/rss/feed/" },
+    { "kind": "research", "name": "Rapid7", "url": "https://blog.rapid7.com/rss/" },
+    { "kind": "research", "name": "Citizen Lab", "url": "https://citizenlab.ca/feed/" }
+  ],
+  "status": [
+    ["Pipedream", "https://status.pipedream.com"], ["Logz.io", "https://status.logz.io"], ["Cloudflare", "https://www.cloudflarestatus.com"], ["GitHub", "https://www.githubstatus.com"],
+    ["Dropbox", "https://status.dropbox.com"], ["Sentry", "https://status.sentry.io"], ["Salesloft", "https://status.salesloft.com"], ["Datadog", "https://status.datadoghq.com"],
+    ["Supabase", "https://status.supabase.com"], ["OpenAI", "https://status.openai.com"], ["Anthropic Claude", "https://status.claude.com"], ["npm", "https://status.npmjs.org"], ["Asana", "https://status.asana.com"],
+    ["Plaid", "https://status.plaid.com"], ["Latitude.sh", "https://status.latitude.sh"], ["Coinbase", "https://status.coinbase.com"], ["DigitalOcean", "https://status.digitalocean.com"],
+    ["CircleCI", "https://status.circleci.com"], ["Make", "https://status.make.com"], ["Docker", "https://www.dockerstatus.com"], ["Snowflake", "https://status.snowflake.com"],
+    ["MongoDB", "https://status.mongodb.com"], ["Figma", "https://status.figma.com"], ["Twilio Segment", "https://status.segment.com"], ["New Relic", "https://status.newrelic.com"],
+    ["LaunchDarkly", "https://status.launchdarkly.com"], ["SendGrid", "https://status.sendgrid.com"], ["Twilio", "https://status.twilio.com"], ["Gainsight", "https://status.gainsight.com"],
+    ["Render", "https://status.render.com"], ["Box", "https://status.box.com"], ["Klaviyo", "https://status.klaviyo.com"], ["DigiCert", "https://status.digicert.com"], ["HubSpot", "https://status.hubspot.com"],
+    ["Elastic", "https://status.elastic.co"], ["Atlassian", "https://status.atlassian.com"], ["1Password", "https://status.1password.com"], ["Acquia", "https://status.acquia.com"],
+    ["WorkOS", "https://status.workos.com"], ["Yotpo", "https://status.yotpo.com"], ["Netlify", "https://www.netlifystatus.com"], ["Mixpanel", "https://status.mixpanel.com"],
+    ["Zoom", "https://status.zoom.us"], ["Kraken", "https://status.kraken.com"], ["HashiCorp", "https://status.hashicorp.com"]
+  ],
+  "groups": {
+    "note": "Crime groups the press names that MITRE ATT&CK does not track, or tracks under a common word. A name that is also an ordinary word (Chaos, Play, INC) counts only next to \"ransomware\", \"gang\", \"group\" or \"extortion\".",
+    "plain": ["ShinyHunters", "Akira", "LockBit", "Qilin", "RansomHub", "DragonForce", "BlackSuit", "SafePay", "Rhysida", "Scattered Lapsus$ Hunters", "Emperador", "The Cabal", "Crimson Collective", "Black Basta", "Kazu", "Clop", "Cl0p"],
+    "word": ["Chaos", "Play", "INC", "Everest", "Interlock", "Lynx", "Medusa", "Warlock", "Sinobi", "The Gentlemen", "Hunters International", "Cactus", "Royal", "Embargo"]
+  }
+}

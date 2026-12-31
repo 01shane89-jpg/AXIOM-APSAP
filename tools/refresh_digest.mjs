@@ -14,6 +14,7 @@
 import fs from "node:fs";
 import { gateway, parseJsonReply } from "./ai_gateway.mjs";
 import { SYSTEM, PROMPT_V, LABEL, MAX_TEXT, articleText, check, rank, clean, nonLatin } from "./digest_lib.mjs";
+import { clientFor, isUs } from "./client_name.mjs";
 
 const OUT = "data/live/digest.js", DIR = "data/live/news-index";
 const PRIORITY = "th kh la mm vn my sg id bn ph tl cn tw jp oki kr kp mn in pk bd np bt lk mv au nz pg".split(" ");
@@ -22,7 +23,6 @@ const BUDGET_MS = +(process.env.DIGEST_BUDGET_MIN || 30) * 60e3, PER_RUN = +(pro
 const KEEP_DAYS = +(process.env.DIGEST_KEEP_DAYS || 10), ONLY = String(process.env.DIGEST_ONLY || "").split(",").map((s) => s.trim()).filter(Boolean);
 const FIRST = String(process.env.DIGEST_URLS || "").split(",").map((s) => s.trim()).filter(Boolean);
 const ALL_SCRIPTS = process.env.DIGEST_ALL_SCRIPTS === "1";
-const UA = "Mozilla/5.0 (compatible; OSAP-digest/1.0; +https://axiom-intelligence-systems.com)";
 const T0 = Date.now(), now = new Date(), stamp = now.toISOString().slice(0, 16).replace("T", " ") + "Z";
 const AI = gateway({ githubModel: "openai/gpt-4o-mini", timeoutMs: { github: 90000, local: 420000 } });
 
@@ -55,7 +55,7 @@ const robots = new Map();
 async function get(url, max = 3e6, ms = 20000) {
   const ctl = new AbortController(), to = setTimeout(() => ctl.abort(), ms);
   try {
-    const r = await fetch(url, { signal: ctl.signal, redirect: "follow", headers: { "user-agent": UA, accept: "text/html,application/xhtml+xml" } });
+    const r = await fetch(url, { signal: ctl.signal, redirect: "follow", headers: { "user-agent": clientFor(url), accept: "text/html,application/xhtml+xml" } });
     if (!r.ok) return { status: r.status };
     const type = r.headers.get("content-type") || ""; if (!/html|xml|text\/plain/i.test(type)) return { status: "type " + type.slice(0, 30) };
     const reader = r.body.getReader(), dec = new TextDecoder(); let t = "";
@@ -73,7 +73,7 @@ async function allowed(url) {
       for (const line of r.body.split(/\r?\n/)) {
         const m = line.replace(/#.*/, "").trim().match(/^(user-agent|disallow|allow)\s*:\s*(.*)$/i); if (!m) continue;
         const k = m[1].toLowerCase(), v = m[2].trim();
-        if (k === "user-agent") mine = v === "*" || /osap/i.test(v);
+        if (k === "user-agent") mine = isUs(v);
         else if (mine && v) rules.push({ allow: k === "allow", path: v });
       }
     }

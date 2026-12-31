@@ -71,7 +71,7 @@
   var SERIOUS = { conflict: 1, violent: 1, closure: 1, disaster: 1 };
   var NODE_T = [["assembly", "Assembly area"], ["pickup", "Pickup point"], ["transfer", "Transfer point"], ["vehchange", "Vehicle change point"],
     ["airdep", "Air departure point"], ["seadep", "Sea departure point"], ["border", "Border crossing"], ["haven", "Safe haven"], ["check", "Checkpoint"]];
-  /* plan points are drawn as NATO (2525D) symbols when assets/osap-symbols.js loaded; the old dots otherwise */
+  /* plan points are drawn as icons when assets/osap-symbols.js loaded; the old dots otherwise */
   function SY() { return !!(W.OSAP_SYM && W.OSAP_SYM.tag && W.OSAP_SYM.mark); }
   var NODE_N = {}; NODE_T.forEach(function (t) { NODE_N[t[0]] = t[1]; });
   var MAX_NODES = 8, MAX_ALL = 8;
@@ -900,7 +900,7 @@
   }
   /* U.S. posts within 50 km of the line (shown as places, never as verified evacuation destinations) */
   function usPosts(o, tok) {
-    var EV = W.OSAP_EVAC, out = [], seen = {};
+    var EV = W.OSAP_EVAC, out = [], seen = {}, errs = 0;
     if (!EV) return Promise.resolve({ list: [], note: "The evacuation points are not loaded." });
     var pts = along(o.route.coords, Math.min(6, Math.max(2, Math.ceil(lineM(o.route.coords) / 80000))), 0, 1);
     return pts.reduce(function (pr, p) {
@@ -912,9 +912,9 @@
             var ol = onLine(o, [+i.lat, +i.lon]); if (ol.d > 50000) return;
             out.push({ name: clean(i.name, 90), kind: clean(i.kind || "U.S. post", 40), lat: +i.lat, lon: +i.lon, km: Math.round(ol.at / 100) / 10, off: Math.round(ol.d), phone: clean(i.phone || "", 40), src: safeUrl(i.src) || "" });
           });
-        }, function () {});
+        }, function () { errs++; });
       });
-    }, Promise.resolve()).then(function () { out.sort(function (a, b) { return a.km - b.km; }); return { list: out.slice(0, 10) }; });
+    }, Promise.resolve()).then(function () { out.sort(function (a, b) { return a.km - b.km; }); return { list: out.slice(0, 10), note: errs ? "The list of U.S. posts did not load for part of the line." : "" }; });
   }
   /* hospitals mapped near the line (data/medfac tiles); capability unknown unless an emergency department is tagged */
   function medical(o, tok) {
@@ -1475,7 +1475,7 @@
   /* ---------- the evacuation map: control measures, directions and areas to avoid (owner 2026-11-05) ----------
      The analyst's own graphics on the plan, drawn on the map, in the printed package (with a map) and in the KML:
      checkpoints (CP), ground and air extraction points (GXP, AXP), phase lines (PL), the evacuation corridor and areas to
-     avoid. OSAP never places, names or moves one. Points are NATO 2525D control measure symbols where OSAP has one
+     avoid. OSAP never places, names or moves one. Points are icons where OSAP has one
      (checkpoint 130300, air extraction on the pick-up point / landing zone 321100, ground extraction on the waypoint 131800,
      each labelled); a phase line is a line labelled "PL name" at both ends; areas are outlined and labelled.
      Areas to avoid are handed to the routers whenever OSAP routes a leg (Valhalla exclude_polygons, else the roads at points
@@ -2142,7 +2142,7 @@
           (pt ? '<button type="button" data-ep-cmto="' + E(x.id) + '"' + (busy ? " disabled" : "") + ">Route to it</button>" + (optOf(S.sel) ? '<button type="button" data-ep-cmnode="' + E(x.id) + '" title="Put it on the selected option as a node, so the route runs through it">On selected route</button>' : "") : "") +
           '<button type="button" data-ep-cmdel="' + E(x.id) + '" aria-label="Delete ' + E(x.name) + '">×</button></li>';
       }).join("") + "</ul>" : '<p class="obs">None yet. Points can be dragged on the map to move them.</p>') +
-      '<p class="obs">Areas to avoid are handed to the routers each time OSAP routes a leg; a route that still runs through one is proposed Blocked. Directions are the bearing from the origin to each destination. Graphics follow NATO APP-6/MIL-STD-2525D where OSAP has the symbol.</p></section>';
+      '<p class="obs">Areas to avoid are handed to the routers each time OSAP routes a leg; a route that still runs through one is proposed Blocked. Directions are the bearing from the origin to each destination.</p></section>';
   }
   function areaKm2(r) {
     var k = 111.32, cl = Math.cos(r[0][0] * Math.PI / 180), a = 0;
@@ -2648,11 +2648,11 @@
       (su.gap ? "<b>Longest stretch without fuel: " + E(su.gap.len) + " km</b>, km " + E(su.gap.from) + " to " + E(su.gap.to) + (su.gap.last ? "; last fuel before it: " + E(su.gap.last.name) + " at km " + E(su.gap.last.km) : su.gap.from === 0 ? ", from the start" : "") + ". " : "") +
       E(su.water) + " drinking water points, " + E(su.shop) + " shops, " + E(su.lodging) + " places to stay.</p>" + (su.notes.length ? '<p class="obs">' + E(su.notes.join(" ")) + "</p>" : "") + '<p class="obs">Mapped in OpenStreetMap (proximity): open hours, stock and fuel type are not known.</p>' : "");
     var us = a.us || { list: [] };
-    h += "<h5>U.S. support</h5>" + (us.list.length ? '<ul class="epeus">' + us.list.map(function (x) { return "<li><b>" + E(x.name) + '</b> <span class="obs">' + E(x.kind) + " · km " + E(x.km) + ", " + E(dist(x.off)) + " off the line</span>" + (x.phone ? ' · <a href="tel:' + E(x.phone.replace(/[^0-9+]/g, "")) + '">' + E(x.phone) + "</a>" : "") + (x.src ? ' · <a href="' + E(x.src) + '" target="_blank" rel="noopener noreferrer">source</a>' : "") + "</li>"; }).join("") + "</ul>" : '<p class="obs">No U.S. embassy or consulate within 50 km of the line.</p>') +
+    h += "<h5>U.S. support</h5>" + (us.list.length ? '<ul class="epeus">' + us.list.map(function (x) { return "<li><b>" + E(x.name) + '</b> <span class="obs">' + E(x.kind) + " · km " + E(x.km) + ", " + E(dist(x.off)) + " off the line</span>" + (x.phone ? ' · <a href="tel:' + E(x.phone.replace(/[^0-9+]/g, "")) + '">' + E(x.phone) + "</a>" : "") + (x.src ? ' · <a href="' + E(x.src) + '" target="_blank" rel="noopener noreferrer">source</a>' : "") + "</li>"; }).join("") + "</ul>" : none("U.S. embassy or consulate within 50 km of the line", "U.S. posts", "OSAP's list of U.S. posts", a.at, us.note)) + (us.list.length && us.note ? '<p class="obs">' + E(us.note) + "</p>" : "") +
       '<p class="obs">Not verified as an evacuation destination. Call the post first.</p>';
     var md = a.med;
-    h += '<details class="epemed"><summary>Medical support near the line' + (md ? " (" + E(md.n) + ")" : "") + "</summary>" + (md && md.list.length ? '<ul class="epeus">' + md.list.map(function (x) { return "<li><b>" + E(x.name) + '</b> <span class="obs">km ' + E(x.km) + ", " + E(dist(x.off)) + " off · " + (x.ed ? "emergency department tagged in OpenStreetMap (unverified)" : "capability unknown") + '</span> · <a href="' + E(x.src) + '" target="_blank" rel="noopener noreferrer">source</a></li>'; }).join("") + "</ul>" : '<p class="obs">No hospital mapped within ' + E(md ? dist(md.w) : "5 km") + " of the line.</p>") +
-      (md && md.note ? '<p class="obs">' + E(md.note) + "</p>" : "") + '<p class="obs">For levels of care, trauma capability and medevac use Med plan; this list is proximity only.</p></details>';
+    h += '<details class="epemed"><summary>Medical support near the line' + (md ? " (" + E(md.n) + ")" : "") + "</summary>" + (md && md.list.length ? '<ul class="epeus">' + md.list.map(function (x) { return "<li><b>" + E(x.name) + '</b> <span class="obs">km ' + E(x.km) + ", " + E(dist(x.off)) + " off · " + (x.ed ? "emergency department tagged in OpenStreetMap (unverified)" : "capability unknown") + '</span> · <a href="' + E(x.src) + '" target="_blank" rel="noopener noreferrer">source</a></li>'; }).join("") + "</ul>" : none("hospital mapped within " + (md ? dist(md.w) : "5 km") + " of the line", "Hospitals", "OpenStreetMap hospitals", a.at, md ? md.note : "Hospitals near the line were not looked up.", "An unmapped one may exist.")) +
+      (md && md.list.length && md.note ? '<p class="obs">' + E(md.note) + "</p>" : "") + '<p class="obs">For levels of care, trauma capability and medevac use Med plan; this list is proximity only.</p></details>';
     return h + "</div>";
   }
   /* what the line depends on, and the border crossings on it */
@@ -2684,8 +2684,14 @@
             (dt ? dt.none ? ' · <span class="epebad">' + E(dt.why) + "</span>" : dt.err ? " · Detour: " + E(dt.err) : " · If lost: detour +" + E(dist(Math.max(0, dt.dm))) + ", +" + E(dur(Math.max(0, dt.ds))) + ' <button type="button" class="linkish" data-ep-showdet="' + E(d.id) + '">' + (open ? "Hide" : "Show") + "</button>" :
               DEP_DETOUR[d.kind] ? ' · <button type="button" class="linkish" data-ep-det="' + E(d.id) + '"' + (busy ? " disabled" : "") + ">Detour if lost</button>" : "") + "</span></li>";
         }).join("") + "</ol>" + (dp.more ? '<p class="obs">' + E(dp.more) + " more not listed.</p>" : "");
-    } else if (!(dp.borders || []).length) h += '<p class="obs">No bridge, tunnel, ferry, level crossing, junction or border post mapped along the road legs. Unmapped ones may exist.</p>';
+    } else if (!(dp.borders || []).length) h += none("bridge, tunnel, ferry, level crossing, junction or border post mapped along the road legs", "Bridges and crossings", "OpenStreetMap", dp.at, (dp.notes || []).join(" "), "Unmapped ones may exist.");
     return h + '<p class="obs">From OpenStreetMap; mapped is not open and unmapped is not absent. Detours are Valhalla\'s way round with that point kept off, on the leg it sits on.</p></div>';
+  }
+  /* a search of the route that lists nothing: which kind of empty (assets/osap-empty.js). bad: what did not answer. A saved check keeps
+     its own time, however old, so its age is shown and not judged */
+  function none(what, topic, src, at, bad, note) {
+    if (!W.OSAP_EMPTY) return "";
+    return W.OSAP_EMPTY.why(bad ? { topic: topic, cant: bad + " Nothing listed here does not mean there is none." } : { what: what, topic: topic, maxMin: 1e9, src: [{ name: src, asof: at }], note: note });
   }
   /* the corridor, its node circles and the air and sea nodes inside it */
   function corrHtml(o) {
@@ -2717,7 +2723,7 @@
             '<button type="button" data-ep-fly="' + E(x.id) + '"' + (S.flyPick === x.id ? ' aria-pressed="true"' : "") + ">" + (S.flyPick === x.id ? "Tap where it ends…" : sea ? "Sail from here" : "Fly out from here") + "</button></span></li>";
         }).join("") + "</ul>";
       });
-    } else if (a) h += '<p class="obs">No air or sea node OSAP holds or OpenStreetMap maps inside the corridor. That is not proof there is none.</p>';
+    } else if (a) h += none("air or sea node OSAP holds or OpenStreetMap maps inside the corridor", "Air and sea nodes", "OSAP's airports and seaports, OpenStreetMap", a.at, (a.notes || []).join(" "), "That is not proof there is none.");
     h += '<div class="eperow"><span class="obs">Set speeds:</span>' + [["helo", "Helicopter"], ["fw", "Fixed wing"], ["sea", "Vessel"]].map(function (k) { return "<label>" + k[1] + ' <input type="number" data-ep-spd="' + k[0] + '" min="1" max="1000" value="' + E(sp[k[0]]) + '" style="width:70px"> kt</label>'; }).join("") + "</div></div>";
     return h;
   }
@@ -3079,7 +3085,7 @@
       ".epecpmk span.nolbl{width:10px;height:10px;padding:0;border-radius:50%}" +
       ".epecmlb.epeedge span,.epecmlb.epebuf span{font-size:10px!important;font-weight:600!important;font-style:italic;opacity:.9}.epecmlb.epebuf span{border-style:dashed!important}" +
       "#epe .epegeol{margin:6px 0 0;padding-left:18px}#epe .epegeol li{margin:3px 0}" +
-      ".epe-picking .epecpmk,.epe-picking .epecpmk *,.epe-picking .epecmmk,.epe-picking .epecmmk *,.epe-picking .epegtas,.epe-picking .epegtas *,.epe-picking .epend{pointer-events:none!important}.epecpmk{background:none;border:0}.epecpmk span{display:inline-block;white-space:nowrap;background:#fff;color:#111;border:2px solid;border-radius:3px;box-shadow:0 1px 3px rgba(0,0,0,.5);font:700 11px/16px system-ui,sans-serif;padding:0 4px;cursor:grab}.epecpmk.prop span{border-style:dashed}" +
+      ".epe-picking .epecpmk,.epe-picking .epecpmk *,.epe-picking .epecmmk,.epe-picking .epecmmk *,.epe-picking .epegtas,.epe-picking .epegtas *,.epe-picking .epend,.epe-picking .msym,.epe-picking .msym *{pointer-events:none!important}.epecpmk{background:none;border:0}.epecpmk span{display:inline-block;white-space:nowrap;background:#fff;color:#111;border:2px solid;border-radius:3px;box-shadow:0 1px 3px rgba(0,0,0,.5);font:700 11px/16px system-ui,sans-serif;padding:0 4px;cursor:grab}.epecpmk.prop span{border-style:dashed}" +
       "html.epe-picking #map{cursor:crosshair}" +
       "@media (max-width:700px){#epe:not([hidden]){padding:0}#epe .epebox{border-radius:0;min-height:100%}#epe .epekpi{grid-template-columns:1fr 1fr}#epe select,#epe input{font-size:16px}}";
     D.head.appendChild(s);

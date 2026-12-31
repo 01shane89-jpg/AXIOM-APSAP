@@ -12,6 +12,7 @@
 // Records are in the Netlify Blobs store "osap-report-requests". The request text is never logged, only ids and states.
 import { getStore } from "@netlify/blobs";
 import { isOwner } from "../../tools/owner.mjs";
+import { ownerStep } from "../../tools/stepup.mjs";
 import { stripeEnv, stripeCall } from "../../tools/stripe.mjs";
 import { submit, revise, withdraw, decide, issueInvoice, voidInvoice, getRec, listAll, buyerView, ownerView, holdOf, actorOf, REPORT_TERMS_VERSION, PRICES } from "../../tools/report_requests.mjs";
 
@@ -45,7 +46,7 @@ async function invoiceOrNote(store, id, hold) {
 }
 
 export default async (req) => {
-  const u = await who(req), store = storeFor();
+  const u = await ownerStep(req, await who(req)), store = storeFor();
   const owner = !!u && isOwner(u, env("OSAP_OWNERS"));
   const me = u ? { ...actorOf(u), role: owner ? "owner" : "buyer" } : null;
   const s = stripeEnv(env), hold = holdOf(env, s.ok ? s.key : "");

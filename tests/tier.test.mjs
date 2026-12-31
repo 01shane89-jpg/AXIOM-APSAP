@@ -27,6 +27,7 @@ ok(tierOfPath("data/live/ucdp.js") === "mid", "conflict events need Mid");
 ok(tierOfPath("data/something-new/x.js") === "mid", "a data path no rule names needs Mid (closed by default)");
 ok(tierOfPath("data/claims/th.json") === "full", "claims need Full");
 ok(tierOfPath("data/live/evsum.js") === "full", "AI event summaries need Full");
+ok(tierOfPath("data/live/evsum/th.js") === "full", "one country's event summaries need Full");
 ok(tierOfPath("data/live/evsum_ai.js") === "full", "AI event summaries drafted on the runner need Full");
 ok(tierOfPath("data/live/daily/th.js") === "full", "AI daily briefs need Full");
 ok(tierOfPath("data/axiom/osap-bundle.ndjson") === "full", "the AXIOM bundle needs Full");
@@ -139,6 +140,7 @@ r = await ask("/data/infra/th/power.js", "tok-free");
 ok(r.status === 402, "Free plan: Mid data is refused");
 // one full trail a day (tools/trail_day.mjs): Free gets that one file; every country's trails, coverage and ledgers are refused
 ok((await ask("/data/live/trail-day.js", "tok-free")) === undefined, "Free plan: the day's one trail goes on to the plain proxy");
+ok((await ask("/data/live/breaking.js", "tok-free")) === undefined, "Free plan: the stories breaking now go on to the plain proxy (they lead Today on every plan)");
 ok((await ask("/data/live/trail-day.js")).status === 401, "signed out: the day's trail is refused with 401");
 for (const p of ["threads/us.js", "threads/rs.js", "stories/ww.js", "ledger/us.js"]) ok((await ask("/data/live/" + p, "tok-free")).status === 402, "Free plan: data/live/" + p + " is still refused");
 r = await ask("/data/infra/th/power.js", "forged.jwt.token");
@@ -185,8 +187,8 @@ ok(rec.version === TERMS_VERSION && rec.at === "2026-12-07T01:00:00.000Z" && rec
 ok(userRow({ email: "t@x", confirmedAt: "x", appMetadata: { roles: [], osap_terms: rec } }, tierOfRoles, "").terms === rec.at, "the Users list shows when each account agreed");
 const row = userRow({ id: "u1", email: "b@x", createdAt: "2026-10-01T00:00:00Z", confirmedAt: "2026-10-01T00:05:00Z", lastSignInAt: "2026-10-18T01:00:00Z",
   appMetadata: { roles: ["mid"], osap_seen: "2026-10-18T02:00:00Z", osap_plan: { sub: "sub_1" } }, userMetadata: { full_name: "B" } }, tierOfRoles);
-ok(JSON.stringify(Object.keys(row).sort()) === '["confirmed","email","joined","lastSeen","lastSignIn","owner","team","terms","tier"]' && row.tier === "mid" && row.team === false && row.terms === null && row.lastSeen === "2026-10-18T02:00:00Z",
-  "a Users row holds only email, times, plan, the team-seat mark, the Terms date and the owner mark (no ids, names or payment details)");
+ok(JSON.stringify(Object.keys(row).sort()) === '["confirmed","email","joined","lastSeen","lastSignIn","owner","team","terms","tier","trial"]' && row.tier === "mid" && row.team === false && row.terms === null && row.lastSeen === "2026-10-18T02:00:00Z",
+  "a Users row holds only email, times, plan, the team-seat mark, a trial's end, the Terms date and the owner mark (no ids, names or payment details)");
 // last sign-in: Identity never saves last_sign_in_at, so OSAP's own osap_signin is used; empty stays null ("not recorded")
 ok(lastSignInOf({ appMetadata: { osap_signin: "2026-12-13T04:00:00.000Z" } }) === "2026-12-13T04:00:00.000Z" && lastSignInOf({ app_metadata: {} }) === null && lastSignInOf({}) === null,
   "last sign-in comes from OSAP's own record, and is null when nothing was kept");

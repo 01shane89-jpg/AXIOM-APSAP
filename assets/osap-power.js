@@ -52,7 +52,7 @@
     if (!map.getPane("pwrpane")) { map.createPane("pwrpane"); map.getPane("pwrpane").style.zIndex = 430; }
     if (!map.getPane("pwrpt")) { map.createPane("pwrpt"); map.getPane("pwrpt").style.zIndex = 655; }
   }
-  /* a substation: the official symbol (MIL-STD-2525D electric power installation, neutral frame) with a dot in its voltage colour */
+  /* a substation: the electric power icon with a dot in its voltage colour */
   function subIcon(b) {
     if (W.OSAP_SYM && W.OSAP_SYM.d.i_power) return W.OSAP_SYM.icon("i_power", { scale: 0.6, badge: b.col, cls: "pwr-sub" });
     return L.divIcon({ className: "pwr-sub", iconSize: [11, 11], iconAnchor: [5.5, 5.5], html: '<span style="background:' + b.col + '"></span>' });
@@ -171,7 +171,7 @@
   function bust() { return "?t=" + Math.floor(Date.now() / 6e5); }
   function loadNews() {
     if (S.news || S.newsBusy) return;
-    S.newsBusy = true; S.newsErr = ""; paint();
+    S.newsBusy = true; S.newsErr = ""; S.newsMiss = 0; paint();
     var c = cc(), rows = [];
     var fin = function () { S.newsBusy = false; rows.sort(function (a, b) { return String(b[1]).localeCompare(String(a[1])); }); S.news = rows; paint(); };
     var man = function (ok) { if (W.OSAP_NEWSIX && W.OSAP_NEWSIX.days) ok(); else script("data/live/news-index.js" + bust(), ok, function () { S.newsBusy = false; S.newsErr = "The news index could not be read just now."; paint(); }); };
@@ -180,7 +180,7 @@
       var today = new Date().toISOString().slice(0, 10);
       var days = ((W.OSAP_NEWSIX || {}).days || []).filter(function (d) { return d && d.d <= today; }).slice(0, DAYS).map(function (d) { return d.d; });
       if (!days.length) { S.newsBusy = false; S.newsErr = "The news index has not been built yet."; paint(); return; }
-      var left = days.length;
+      var left = S.newsDays = days.length;
       days.forEach(function (day) {
         var take = function () {
           (((W.OSAP_NEWSIX_DAY || {})[day]) || []).forEach(function (r) {
@@ -190,15 +190,22 @@
           if (--left === 0) fin();
         };
         if (W.OSAP_NEWSIX_DAY && W.OSAP_NEWSIX_DAY[day]) take();
-        else script("data/live/news-index/" + encodeURIComponent(day) + ".js" + bust(), take, function () { if (--left === 0) fin(); });
+        else script("data/live/news-index/" + encodeURIComponent(day) + ".js" + bust(), take, function () { S.newsMiss++; if (--left === 0) fin(); });
       });
     });
   }
+  /* no headline: a day of the news index that did not load is named, so a gap is not read as a quiet week (assets/osap-empty.js) */
+  function none() {
+    if (!W.OSAP_EMPTY) return "";
+    var src = [{ name: "OSAP's news pool", asof: (W.OSAP_NEWSIX || {}).asof, ok: S.newsMiss < S.newsDays }];
+    if (S.newsMiss) src.push({ name: S.newsMiss + " of " + S.newsDays + " days that did not load", ok: false });
+    return W.OSAP_EMPTY.why({ what: "outage headline for this country in the last " + DAYS + " days", topic: "Outage headlines", file: "data/live/news-index.js", src: src, note: "This reads headlines, not power meters: an outage nobody reported is not here." });
+  }
   function newsHtml() {
     if (S.newsBusy) return '<p class="pwr-m">Reading the news pool…</p>';
-    if (S.newsErr) return '<p class="pwr-m">' + esc(S.newsErr) + "</p>";
+    if (S.newsErr) return W.OSAP_EMPTY ? W.OSAP_EMPTY.why({ file: "data/live/news-index.js", topic: "Outage headlines", cant: S.newsErr }) : esc(S.newsErr);
     if (!S.news) return "";
-    if (!S.news.length) return '<p class="pwr-m">No outage headlines for this country in the last ' + DAYS + " days.</p>";
+    if (!S.news.length) return none();
     return '<ul class="pwr-news">' + S.news.slice(0, 25).map(function (r) {
       var u = safeUrl(r[5]), when = String(r[1] || "").replace("T", " ").slice(5, 16);
       return "<li>" + (u ? '<a href="' + esc(u) + '" target="_blank" rel="noopener noreferrer">' + esc(r[2] || r[3]) + "</a>" : esc(r[2] || r[3])) + (r[2] && r[3] && window.OSAP_ORIG ? window.OSAP_ORIG.html(r[3], "", r[2]) : "") +
@@ -237,7 +244,7 @@
     if (!S.lines && !S.subs) { W.OSAP_LEGEND.set("pwr", ""); return; }
     W.OSAP_LEGEND.set("pwr", '<div class="lgh" style="font-weight:600;margin-bottom:2px">Power grid · voltage</div>' +
       BANDS.map(function (b) { return '<div class="lg"><span class="sw" style="background:' + b.col + ';height:' + Math.max(3, Math.round(b.w + 1)) + 'px;border-radius:2px"></span><div>' + b.l + "</div></div>"; }).join("") +
-      '<div class="lg"><div><span class="d">Dashed: underground or submarine cable. ' + (W.OSAP_SYM && W.OSAP_SYM.d.i_power ? "Substations: official electric power symbol, the dot colored the same way." : "Squares: substations, colored the same way.") + ' OpenStreetMap.</span></div></div>' +
+      '<div class="lg"><div><span class="d">Dashed: underground or submarine cable. ' + (W.OSAP_SYM && W.OSAP_SYM.d.i_power ? "Substations: the electric power icon, the dot colored the same way." : "Squares: substations, colored the same way.") + ' OpenStreetMap.</span></div></div>' +
       (S.subs && W.OSAP_SYM && W.OSAP_SYM.d.i_power ? '<div class="lg msyml">' + W.OSAP_SYM.sw("i_power") + "<div>Substation</div></div>" : ""));
   }
   function set(k, on) {

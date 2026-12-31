@@ -30,11 +30,20 @@
 //     has been in the lane for more than EXPRESS_HOURS. Two PRs in the lane go oldest number first.
 //   - To switch the lane off: remove the label. Merges made by hand are not held by it.
 //
+// Small approved fixes do not go through this line one by one: they cross together, three times a day (tools/bundle_merge.mjs; which
+// ones: tools/small_fix.mjs). Everything that touches money, accounts, privacy, a locked feature, the server or the workflows goes
+// alone, as above, and so does a pull request with the label "goes alone". Hold labels: tools/hold_watch.mjs. All of it: docs/MERGE_BOT.md.
+//
 // GitHub does not start other workflows from a merge made with the workflow token, so after merging this dispatches
 // "Set sw.js VERSION" and "Check index.html" on main by hand (both have workflow_dispatch).
 //
 // Env: GITHUB_TOKEN, GITHUB_REPOSITORY. Flags: --dry-run (decide and print, merge nothing), --max N (default 1: one
-// merge per run, so every other PR must prove itself again on the new main before it merges).
+// merge per run, so every other PR must prove itself again on the new main before it merges), --bundle-now (gather a bundle outside
+// the usual hours).
+import { readFileSync } from "node:fs";
+import { smallFix } from "./small_fix.mjs";
+import { runBundles, STRANDED_HOURS } from "./bundle_merge.mjs";
+import { watchHolds } from "./hold_watch.mjs";
 export const REQUIRED = ["map-smoke", "required-lines", "carry-webkit"];
 const BAD = new Set(["failure", "timed_out", "action_required", "startup_failure"]);
 const HOLD_LABEL = /^(hold|on hold|do not merge|don't merge|no auto-?merge|wip)$/i;
@@ -42,10 +51,11 @@ const HARD_HOLD = /\b(do not|don't|never|must not)\s+(auto-?)?merge\b|\bhold (th
 const BEHIND = "behind main";
 
 // Commits on main that the PR's head does not have and that change code: anything not authored by a [bot] account.
+// A fix that came in a bundle counts whoever wrote it (its merge commit is the bot's own).
 // commits = the "commits" array of GET compare/{head}...main. Returns short labels, e.g. "1a2b3c4 Fix the dock (#1199)".
 export function codeCommitsMissing(commits) {
   return (commits || [])
-    .filter((c) => !/\[bot\]$/i.test(c.author?.login || c.commit?.author?.name || ""))
+    .filter((c) => /^Bundle-PR: #\d+ /m.test(c.commit?.message || "") || !/\[bot\]$/i.test(c.author?.login || c.commit?.author?.name || ""))
     .map((c) => String(c.sha || "").slice(0, 7) + " " + String(c.commit?.message || "").split("\n")[0]);
 }
 
@@ -120,10 +130,34 @@ export function decide(pr, runs, state, repo, missing) {
   return { merge: reasons.length === 0, why: reasons, update: reasons.length > 0 && rest.length === 0 };
 }
 
+// The required checks of one commit, in a word. runs = its check runs. Red as soon as one is bad, "none" when none has started.
+export function checksWord(runs) {
+  const latest = new Map();
+  for (const r of runs) { const p = latest.get(r.name); if (!p || (r.started_at || "") > (p.started_at || "")) latest.set(r.name, r); }
+  const all = [...latest.values()], done = (r) => r && r.status === "completed";
+  if (all.some((r) => done(r) && BAD.has(r.conclusion)) || REQUIRED.some((n) => done(latest.get(n)) && latest.get(n).conclusion !== "success")) return "red";
+  if (REQUIRED.every((n) => done(latest.get(n)))) return "green";
+  return all.length ? "running" : "none";
+}
+// Hours since the last required check finished (how long a green PR has been waiting), or null.
+export function greenHours(runs, now = Date.now()) {
+  const t = runs.filter((r) => REQUIRED.includes(r.name) && r.completed_at).map((r) => Date.parse(r.completed_at));
+  return t.length ? (now - Math.max(...t)) / 36e5 : null;
+}
+
 // The head is the bot's own "bring up to date" merge and no check run exists on it yet: start the checks by hand.
 export function needsDispatch(pr, runs, headCommit) {
   const byBot = /github-actions\[bot\]/i.test(headCommit?.author?.login || "") && /^Merge branch 'main'/.test(headCommit?.commit?.message || "");
   return byBot && !runs.some((r) => REQUIRED.includes(r.name));
+}
+
+// one message to the OSAP health channel (the one the outage alerts use, tools/health.json); a failure is printed, never fatal
+async function tell(title, message, click) {
+  try {
+    const { topic } = JSON.parse(readFileSync(new URL("./health.json", import.meta.url), "utf8"));
+    const r = await fetch("https://ntfy.sh/", { method: "POST", headers: { "content-type": "application/json" }, signal: AbortSignal.timeout(20000), body: JSON.stringify({ topic, title, message, tags: ["hold"], priority: 3, click }) });
+    if (!r.ok) throw new Error("ntfy answered " + r.status);
+  } catch (e) { console.log("::warning::the health channel was not told: " + e.message); }
 }
 
 async function main() {
@@ -136,6 +170,29 @@ async function main() {
     const t = await r.text();
     return { ok: r.ok, status: r.status, json: t ? JSON.parse(t) : null };
   };
+  // every row of a list, or null when a page cannot be read; key = the array inside the answer, when it has one
+  const pages = async (path, key, most = 10) => {
+    const out = [];
+    for (let page = 1; page <= most; page++) {
+      const r = await api(path + (path.includes("?") ? "&" : "?") + "per_page=100&page=" + page);
+      if (!r.ok) return null;
+      const rows = key ? r.json[key] : r.json;
+      out.push(...rows);
+      if (rows.length < 100) break;
+    }
+    return out;
+  };
+  const runsOf = async (sha) => (await pages(`/commits/${sha}/check-runs`, "check_runs", 5)) || [];
+  // compare lists at most 250 commits; past that (or if it fails) count it as behind, the safe side
+  const missingOf = async (sha) => {
+    const cmp = await api(`/compare/${sha}...main`);
+    return !cmp.ok || cmp.json.total_commits > (cmp.json.commits || []).length ? ["(more than the compare API lists)"] : codeCommitsMissing(cmp.json.commits);
+  };
+  const getPr = async (n) => {
+    let r = await api("/pulls/" + n);
+    if (r.ok && r.json.mergeable_state === "unknown") { await new Promise((f) => setTimeout(f, 5000)); r = await api("/pulls/" + n); } // GitHub computes it on the first ask
+    return r.ok ? r.json : null;
+  };
   const list = await api("/pulls?state=open&base=main&per_page=100");
   if (!list.ok) { console.error("cannot list PRs: HTTP " + list.status); process.exit(1); }
   const cache = new Map();
@@ -144,6 +201,8 @@ async function main() {
   const named = new Set(list.json.flatMap((p) => orderNotes(p.body).waitsOn).filter((n) => !cache.has(n)));
   for (const n of named) { const r = await api("/issues/" + n); if (r.ok) cache.set(n, r.json.state); } // a merged PR is "closed"
   let merged = 0, failed = 0, waiting = 0;
+  // hold labels first: one that comes off now lets its PR go on in this same run
+  failed += await watchHolds(list.json, { api, pages, repo, dry, hard: (b) => orderNotes(b).hard, checksGreen: async (p) => checksWord(await runsOf(p.head.sha)) === "green", tell });
   // the express lane first; every other PR waits while one of them holds the queue
   const lane = new Map(); // number -> hours since the label
   for (const p of list.json.filter((p) => (p.labels || []).some((l) => EXPRESS_LABEL.test(l.name)))) {
@@ -165,24 +224,16 @@ async function main() {
     }
     lane.set(p.number, at ? (Date.now() - at) / 36e5 : null);
   }
-  let heldBy = null;
-  for (const p0 of list.json.sort((a, b) => lane.has(b.number) - lane.has(a.number) || a.number - b.number)) {
-    if (merged >= max) break;
-    if (heldBy && !lane.has(p0.number)) { console.log(`#${p0.number} waits: #${heldBy} is in the express lane`); continue; }
-    if (p0.draft) { console.log(`#${p0.number} skip: draft`); continue; }
-    let pr = (await api("/pulls/" + p0.number)).json;
-    if (pr.mergeable_state === "unknown") { await new Promise((r) => setTimeout(r, 5000)); pr = (await api("/pulls/" + p0.number)).json; } // GitHub computes it on the first ask
-    const runs = [];
-    for (let page = 1; page <= 5; page++) {
-      const r = await api(`/commits/${pr.head.sha}/check-runs?per_page=100&page=${page}`);
-      if (!r.ok) break;
-      runs.push(...r.json.check_runs);
-      if (r.json.check_runs.length < 100) break;
-    }
-    const cmp = await api(`/compare/${pr.head.sha}...main`);
-    // compare lists at most 250 commits; past that (or if it fails) count it as behind, the safe side
-    const missing = !cmp.ok || cmp.json.total_commits > (cmp.json.commits || []).length ? ["(more than the compare API lists)"] : codeCommitsMissing(cmp.json.commits);
-    let d = decide(pr, runs, state, repo, missing);
+  let heldBy = null, paused = false;
+  const isSmall = async (pr) => smallFix(pr, await pages(`/pulls/${pr.number}/files`, null, 2));
+  const one = async (p0) => {
+    if (merged >= max) return;
+    if (heldBy && !lane.has(p0.number)) { console.log(`#${p0.number} waits: #${heldBy} is in the express lane`); return; }
+    if (p0.draft) { console.log(`#${p0.number} skip: draft`); return; }
+    const pr = await getPr(p0.number);
+    if (!pr) { failed++; console.log(`#${p0.number} cannot be read`); return; }
+    const runs = await runsOf(pr.head.sha), missing = await missingOf(pr.head.sha);
+    const d = decide(pr, runs, state, repo, missing);
     if (lane.has(pr.number)) {
       const h = lane.get(pr.number), holds = !d.merge && holdsQueue(d.why, h);
       if (holds) heldBy = heldBy || pr.number;
@@ -193,8 +244,13 @@ async function main() {
       if (needsDispatch(pr, runs, head)) {
         if (dry) console.log(`#${pr.number} WOULD START Check index.html on ${pr.head.ref}`);
         else { const r = await api(`/actions/workflows/check-index.yml/dispatches`, { method: "POST", body: JSON.stringify({ ref: pr.head.ref }) }); console.log(`#${pr.number} checks started on the updated head: ${r.ok ? "ok" : "HTTP " + r.status}`); if (!r.ok) failed++; }
-        continue;
+        return;
       }
+    }
+    if ((d.merge || d.update) && !lane.has(pr.number)) {
+      const f = await isSmall(pr), h = greenHours(runs);
+      if (f.small && !mainRed && !(h > STRANDED_HOURS)) { console.log(`#${pr.number} small fix: rides in a bundle`); return; }
+      console.log(`#${pr.number} goes alone: ${f.small ? (mainRed ? "main is red, so there are no bundles" : `no bundle has taken it for ${Math.round(h)} h`) : f.why}`);
     }
     if (!d.merge && d.update) {
       // Never pushes to a PR branch any more (16 Dec 2026, owner "Do it"): once main changed a workflow file, the
@@ -202,14 +258,33 @@ async function main() {
       // own thread brings it up to date; this run only says so and does not count it as a failure.
       waiting++;
       console.log(`#${pr.number} waits for its thread to bring it up to date: ${d.why.join("; ")}`);
-      continue;
+      return;
     }
-    if (!d.merge) { console.log(`#${pr.number} skip: ${d.why.join("; ")}`); continue; }
-    if (dry) { console.log(`#${pr.number} WOULD MERGE: ${pr.title}`); continue; }
+    if (!d.merge) { console.log(`#${pr.number} skip: ${d.why.join("; ")}`); return; }
+    if (paused && !lane.has(pr.number)) { console.log(`#${pr.number} waits: a bundle is being checked on this main`); return; }
+    if (dry) { console.log(`#${pr.number} WOULD MERGE: ${pr.title}`); return; }
     const m = await api(`/pulls/${pr.number}/merge`, { method: "PUT", body: JSON.stringify({ merge_method: "squash", sha: pr.head.sha, commit_title: `${pr.title} (#${pr.number})` }) });
     if (m.ok && m.json?.merged) { merged++; cache.set(pr.number, "merged"); console.log(`#${pr.number} MERGED ${m.json.sha}: ${pr.title}`); }
     else { failed++; console.log(`#${pr.number} merge refused: HTTP ${m.status} ${m.json?.message || ""}`); }
+  };
+  // is main itself red? The newest finished "Check index.html" there that says either way.
+  const mainRuns = await api("/actions/workflows/check-index.yml/runs?branch=main&status=completed&per_page=20");
+  const mainRed = ((mainRuns.json?.workflow_runs || []).find((r) => /^(success|failure|timed_out)$/.test(r.conclusion)) || {}).conclusion !== "success";
+  const order = list.json.sort((a, b) => a.number - b.number);
+  for (const p of order) if (lane.has(p.number)) await one(p);
+  // then the bundles of small fixes, then everything that goes alone
+  if (merged < max) {
+    // may this PR ride now? the ready bar, except that it may be behind main (the bundle is built on main)
+    const ready = async (n) => {
+      const pr = lane.has(n) ? null : await getPr(n);
+      if (!pr || pr.draft || pr.state !== "open" || !decide(pr, await runsOf(pr.head.sha), state, repo).merge) return null;
+      return (await isSmall(pr)).small ? pr : null;
+    };
+    const candidates = async () => { const out = []; for (const p of order) if (!p.draft) { const pr = await ready(p.number); if (pr) out.push(pr); } return out; };
+    const b = await runBundles({ api, pages, checksOf: async (sha) => checksWord(await runsOf(sha)), ready, candidates, missing: missingOf, mainRed, heldByLane: heldBy, force: process.argv.includes("--bundle-now"), dry, repoUrl: "https://github.com/" + repo });
+    merged += b.merged; failed += b.failed; paused = b.paused;
   }
+  for (const p of order) if (!lane.has(p.number)) await one(p);
   if (merged && !dry) {
     for (const wf of ["sw-version.yml", "check-index.yml"]) {
       const r = await api(`/actions/workflows/${wf}/dispatches`, { method: "POST", body: JSON.stringify({ ref: "main" }) });

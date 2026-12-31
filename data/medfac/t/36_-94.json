@@ -119,7 +119,7 @@
 ["w1349369371",36.9144,-93.89294,"us",{"aeroway":"helipad"}],
 ["w1353267567",36.91337,-93.91463,"us",{"name":"Cox Health Ozarks Dialysis Service","amenity":"clinic","healthcare":"dialysis","healthcare:speciality":"nephrology"}],
 ["w1353734168",37.62736,-93.42154,"us",{"name":"CMH Helipad","operator":"CMH","aeroway":"helipad"}],
-["w1392239523",37.20448,-93.35039,"us",{"name":"Mercy Therapy Services","amenity":"hospital","healthcare":"hospital","operator":"Mercy","operator:type":"private","addr:housenumber":"3530","addr:street":"West Mount Vernon Street"}],
+["w1392239523",37.20448,-93.35039,"us",{"name":"Mercy Therapy Services","amenity":"clinic","healthcare":"clinic","healthcare:speciality":"physiatry","operator":"Mercy","operator:type":"private","website":"https://www.mercy.net/practice/mercy-therapy-services-3530-w-mount-vernon/","addr:housenumber":"3530","addr:street":"West Mount Vernon Street"}],
 ["w1417647239",36.67184,-93.8848,"us",{"name":"Cox Health Clinic","amenity":"clinic","healthcare":"clinic","healthcare:speciality":"general","operator":"Cox Health","operator:type":"public","addr:housenumber":"75","addr:street":"Smithson Dr","addr:city":"Cassville","addr:postcode":"65625"}],
 ["w1421979025",37.10896,-93.05932,"us",{"name":"CoxHealth","amenity":"clinic","healthcare":"clinic","operator":"CoxHealth"}],
 ["w1421979965",37.10909,-93.06056,"us",{"name":"Mercy","amenity":"clinic","healthcare":"clinic","operator":"Mercy","operator:type":"private"}],

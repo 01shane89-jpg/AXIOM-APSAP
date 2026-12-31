@@ -161,6 +161,17 @@ let state, optId;
   await p.click('#epe [data-ep="along"]');
   await idle(p);
   ok(/No report OSAP holds inside the corridor\. No report is not a clearance: unknown/.test(await p.evaluate(() => document.querySelector("#epe .epealong").textContent)), "no report shows as unknown, not clear");
+  /* the list of posts does not answer: the card must not say there is no embassy near the line */
+  const usWhy = () => p.evaluate(() => { const h = [...document.querySelectorAll("#epe .epealong h5")].find((x) => /U\.S\. support/.test(x.textContent)), w = h && h.nextElementSibling; return { kind: w && w.getAttribute("data-empty"), text: w ? w.textContent : "" }; });
+  await p.evaluate(() => { window.__near = window.OSAP_EVAC.nearest; window.OSAP_EVAC.nearest = () => Promise.reject(new Error("offline")); });
+  await p.click('#epe [data-ep="along"]'); await idle(p);
+  let w = await usWhy();
+  ok(w.kind === "down" && /did not load/.test(w.text) && !/found nothing/.test(w.text), "posts not loaded: couldn't look (" + w.text.slice(0, 120) + ")");
+  await p.evaluate(() => { window.OSAP_EVAC.nearest = () => Promise.resolve({ posts: [], airports: [], seaports: [] }); });
+  await p.click('#epe [data-ep="along"]'); await idle(p);
+  w = await usWhy();
+  ok(w.kind === "none" && /No U\.S\. embassy or consulate within 50 km/.test(w.text), "posts read, none near: looked and found nothing");
+  await p.evaluate(() => { window.OSAP_EVAC.nearest = window.__near; });
   if (OUT) { await p.click('#epe [data-ep-sel="' + optId + '"]'); await p.screenshot({ path: OUT + "/epe-along.png", fullPage: false }); }
   ok(!errors.length, "no page errors" + (errors.length ? ": " + errors.slice(0, 3).join(" | ") : ""));
   state = await ctx.storageState();

@@ -178,6 +178,8 @@
 
   /* ---------- the map: the site's shape, its ends and corners, mapped obstacles, and handles to edit it ---------- */
   if (!map.getPane("srvpane")) { map.createPane("srvpane"); map.getPane("srvpane").style.zIndex = 668; }
+  /* the drag handles, above saved points (atakpane, 670): a point or its name beside a handle must not take the drag */
+  if (!map.getPane("srvhpane")) { map.createPane("srvhpane"); map.getPane("srvhpane").style.zIndex = 672; }
   var rend = L.svg({ pane: "srvpane" }), layer = L.layerGroup().addTo(map), oLayer = L.layerGroup().addTo(map), hLayer = L.layerGroup().addTo(map), HS = {}, DRAG = null;
   function lbl(at, t, cls) { return L.marker(at, { pane: "srvpane", interactive: false, keyboard: false, icon: L.divIcon({ className: "svlbl" + (cls ? " " + cls : ""), html: "<span>" + esc(t) + "</span>", iconSize: [0, 0] }) }); }
   function drawShape() {
@@ -219,7 +221,7 @@
   function drawHandles() {
     hLayer.clearLayers(); HS = {}; if (!ST.r || !isOpen() || !ST.edit) return;
     handles(ST.r.g).forEach(function (h) {
-      var m = L.marker(h.at, { pane: "srvpane", keyboard: false, interactive: true, zIndexOffset: 1000, bubblingMouseEvents: false, icon: L.divIcon({ className: "svh svh-" + h.cls, html: h.txt || "", iconSize: [30, 30], iconAnchor: [15, 15] }) }).addTo(hLayer);
+      var m = L.marker(h.at, { pane: "srvhpane", keyboard: false, interactive: true, zIndexOffset: 1000, bubblingMouseEvents: false, icon: L.divIcon({ className: "svh svh-" + h.cls, html: h.txt || "", iconSize: [30, 30], iconAnchor: [15, 15] }) }).addTo(hLayer);
       var e = m.getElement(); e.setAttribute("data-svh", h.k); e.setAttribute("aria-label", h.lbl); e.title = h.lbl; HS[h.k] = m;
     });
   }

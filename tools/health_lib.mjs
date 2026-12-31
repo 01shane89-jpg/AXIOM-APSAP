@@ -268,10 +268,16 @@ export function decide(ev, last) {
 export const QUIET_DAYS = 10, DEAD_DAYS = 3, FORGET_DAYS = 30;
 const dayMs = 864e5;
 const dayNum = (d) => Math.floor(Date.parse(d + "T00:00:00Z") / dayMs);
-export function sourceKey(feedId, s) { return feedId + "|" + String(s.url || ((s.source || s.name || s.agency || s.id || "?") + "|" + (s.cc || ""))).slice(0, 300); }
+export function sourceKey(feedId, s) { return feedId + "|" + String(s.fid || s.url || ((s.source || s.name || s.agency || s.id || "?") + "|" + (s.cc || ""))).slice(0, 300); }
 /** seen: { key: { f, name, cc, first, ok, item } } (days YYYY-MM-DD); lists: [{ feed, sources: [...] }] -> { seen, changed } */
 export function updateSeen(seen, lists, today) {
   const out = { ...(seen || {}) }; let changed = false;
+  // a regional outlet is listed once for every country it covers, under one address: its newest item is the newest of them all, not
+  // that of whichever country came last (RFA, Amwaj and Devpolicy read as quiet for this reason, 25 Dec 2026)
+  const top = {};
+  for (const { feed, sources } of lists) for (const s of sources || []) if (s && s.ok === true && typeof s.newest === "string" && /^\d{4}-\d\d-\d\d/.test(s.newest)) {
+    const k = sourceKey(feed, s), d = s.newest.slice(0, 10); if (!(top[k] >= d)) top[k] = d;
+  }
   for (const { feed, sources } of lists) for (const s of sources || []) {
     if (!s || typeof s !== "object" || typeof s.ok !== "boolean") continue;
     const k = sourceKey(feed, s), o = out[k] ? { ...out[k] } : { f: feed, name: srcName(s), cc: s.cc || "", first: today };
@@ -280,7 +286,7 @@ export function updateSeen(seen, lists, today) {
     if (s.ok) o.ok = today;
     if (s.ok && typeof s.n === "number" && s.n > 0) o.item = today;
     // a feed that gives its newest item's own date (tools/refresh_news.mjs "newest") is judged by that at once
-    if (s.ok && typeof s.newest === "string" && /^\d{4}-\d\d-\d\d/.test(s.newest)) o.newest = s.newest.slice(0, 10);
+    if (s.ok && top[k]) o.newest = top[k];
     if (JSON.stringify(o) !== before) { out[k] = o; changed = true; }
   }
   // a source the feed no longer lists is forgotten after FORGET_DAYS (it was removed or renamed on purpose)

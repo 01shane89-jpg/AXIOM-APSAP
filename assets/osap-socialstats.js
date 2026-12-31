@@ -75,7 +75,8 @@
     var tot7 = S.reduce(function (a, s) { return a + s.d7; }, 0);
     var h = '<div class="sec"><h2>Social media by platform</h2><p class="obs">Posts AXIOM keeps from the official and established accounts it follows for ' + E(ctx.name) +
       ", not everything posted on each platform. Regional and global accounts count here only when a post names " + E(ctx.name) + ". Worked out in this browser from " + n(list.length) + " kept posts.</p>";
-    if (!list.length) return h + '<p class="obs">No social posts are kept for this country yet.</p></div>';
+    if (!list.length) return h + (W.OSAP_EMPTY ? W.OSAP_EMPTY.why({ what: "post kept from the accounts OSAP follows for " + ctx.name, topic: "Social media", file: "data/live/social/" + ctx.cc + ".js",
+      src: Object.keys(st).length ? Object.keys(st).map(function (k) { return { name: k, ok: !st[k].bad || st[k].ok > 0, asof: (W.ASAP_SOCIAL || {}).asof }; }) : [{ name: "the accounts OSAP follows", ok: !!W.ASAP_SOCIAL, asof: (W.ASAP_SOCIAL || {}).asof }] }) : "") + "</div>";
     h += '<div class="sstable" role="table"><div class="ssrow sshead" role="row"><span role="columnheader">Platform</span><span role="columnheader">24 h</span><span role="columnheader">7 d</span><span role="columnheader">30 d</span><span role="columnheader">Share</span><span role="columnheader">Per day, 30 d</span></div>';
     S.forEach(function (s) {
       h += '<div class="ssrow" role="row"><span role="cell"><b>' + s.p + "</b></span><span role=\"cell\">" + n(s.d1) + '</span><span role="cell">' + n(s.d7) + '</span><span role="cell">' + n(s.d30) +

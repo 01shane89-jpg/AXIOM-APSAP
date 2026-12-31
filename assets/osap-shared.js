@@ -78,8 +78,8 @@
     var st = D.createElement("style");
     st.textContent = ".shcard h3,#tierdlg .shcard h3{margin:0 0 6px;padding:0;border:0;font-size:14px}.shcard p{margin:4px 0}.shcard .shst{font-size:17px;line-height:1.3;font-weight:700;overflow-wrap:anywhere}" +
       ".shcard .obs{font-size:13px;color:var(--muted,#56626f)}" +
-      ".shcard .shgo{display:flex;align-items:center;justify-content:center;min-height:44px;margin:10px 0 4px;padding:0 14px;border-radius:6px;background:var(--accent,#1d5a86);color:#fff;font-weight:600;text-decoration:none}" +
-      "#tierdlg .shcard{border:1px solid var(--line,#c5ced8);border-radius:6px;padding:12px;margin:0 0 14px;background:var(--surface,#fff)}" +
+      ".shcard .shgo{display:flex;align-items:center;justify-content:center;min-height:44px;margin:10px 0 8px;padding:0 14px;border-radius:6px;background:var(--accent,#1d5a86);color:#fff;font-weight:600;text-decoration:none}" +
+      "#tierdlg .shcard{border:1px solid var(--line,#c5ced8);border-radius:6px;padding:12px 12px 10px;margin:0 0 20px;background:var(--surface,#fff)}" +
       ".oshgone.shcard{position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:100003;box-sizing:border-box;width:min(480px,calc(100vw - 24px));max-height:70vh;overflow:auto;background:var(--surface,#fff);color:var(--ink,#141b23);padding:14px 16px;border-radius:8px;border:1px solid var(--line,#c5ced8);box-shadow:0 6px 24px rgba(0,0,0,.35)}" +
       ".oshgone .shx{float:right;margin:-10px -12px 0 4px;width:44px;height:44px;background:none;border:0;color:inherit;font-size:22px;line-height:1;cursor:pointer}";
     D.head.appendChild(st);

@@ -1,4 +1,4 @@
-// Planted case for radar ships (s1ships-v1, CEO brief 16 Dec 2026: every detector proves it can fire, else the job goes red).
+// Planted case for radar ships (s1ships-v2, CEO brief 16 Dec 2026: every detector proves it can fire, else the job goes red).
 // tools/s1_ships_planted.json.gz is a real piece of a Sentinel-1 VH picture (Contains modified Copernicus Sentinel data,
 // Planetary Computer sentinel-1-rtc, CC BY 4.0; made by tools/make_s1_ships_planted.mjs) with ships on it, and one stand-in AIS
 // report per ship (stand-in MMSIs, positions taken from the radar picture itself, no real ship's identity or AIS data), and the

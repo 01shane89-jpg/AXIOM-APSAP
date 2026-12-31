@@ -184,7 +184,7 @@ const SCENES = [
     await k.press("Go to map"); await k.wait(4000);
   }],
   ["map-screen", "The map screen", "Reports, details and the toolbar", { z: 6, at: [13.2, 101.0], list: true }, async ({ k, p }) => {
-    await k.caption("The map: the open country's reporting, in NATO symbols", "The toolbar runs down the right; the grid of the map centre runs along the bottom.");
+    await k.caption("The map: the open country's reporting, as map icons", "The toolbar runs down the right; the grid of the map centre runs along the bottom.");
     await k.wait(4500);
     await k.caption("Set the period: 24 h to All, or Custom", "Only reports in the period show on the map and in the lists.");
     await k.press("7 d"); await k.wait(2500); await k.press("All"); await k.wait(2500);

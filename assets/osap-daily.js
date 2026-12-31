@@ -265,7 +265,7 @@
   function render() {
     if (!el) return;
     var all = W.OSAP_DAILY && W.OSAP_DAILY[CC], d = day();
-    if (!d) { el.hidden = state !== 2 ? true : false; if (state === 2) el.innerHTML = '<div class="dlhead"><h2>Daily summary</h2></div><p class="dlsub">No daily summary has been built for ' + esc(NAME) + " yet. The refresh job builds one each day after 0000Z.</p>"; return; }
+    if (!d) { el.hidden = state !== 2 ? true : false; if (state === 2) el.innerHTML = '<div class="dlhead"><h2>Daily summary</h2></div>' + (W.OSAP_EMPTY ? W.OSAP_EMPTY.why({ file: "data/live/daily/" + CC + ".js", topic: "Daily summaries", cant: "No daily summary could be read for " + NAME + ". One is built each day after 0000Z." }) : ""); return; }
     el.hidden = false;
     var b = d.basis || {}, ai = d.method === "ai";
     var old = staleH();
@@ -278,7 +278,7 @@
     var nev = (d.events || []).length;
     if (kevOpen == null) kevOpen = !!(W.matchMedia && W.matchMedia("(min-width:761px)").matches);
     h += '<div class="dlcols"><div>' + (nev ? '<details class="dlkev"' + (kevOpen ? " open" : "") + '><summary class="dllbl">Key events (' + nev + ")</summary>" : '<p class="dllbl">Key events</p>') + (nev ? '<ul class="dlev">' + d.events.map(function (e) {
-      return "<li><b>" + esc(e.text) + "</b>" + refs(e.refs, d) + '<span class="dlmeta">' + (e.where ? esc(e.where) + " · " : "") + (e.n > 1 ? e.n + " outlets: " : "") + esc(e.outlets.join(", ")) + " · " + esc(when(e.when, false)) +
+      return "<li><b>" + esc(e.text) + "</b>" + refs(e.refs, d) + '<span class="dlmeta">' + (e.where ? esc(e.where) + " · " : "") + (e.n > 1 && !(window.OSAP_SRCS && window.OSAP_SRCS.list()) ? e.n + " outlets: " : "") + esc(e.outlets.join(", ")) + " · " + esc(when(e.when, false)) +
         (e.claim ? " · state media or official, a claim" : e.some_state ? " · includes state media" : "") + (e.mt ? " · machine translated" : "") + (e.conflict ? " · " + esc(e.conflict) : "") + "</span>" + dgHtml(e, d) + eventFollow(e, d) + "</li>";
     }).join("") + "</ul></details>" : '<p class="dlsub">No analyst-relevant reports in the window.</p>') + "</div>";
     h += '<div><p class="dllbl">What to watch</p><ul class="dlw">' + (watchList(d) || '<li class="dlsub">Nothing flagged.</li>') + "</ul></div></div>";

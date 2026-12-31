@@ -515,7 +515,7 @@ function chmTiff() {
   const { ctx, p, errors } = await open({ viewport: { width: 360, height: 740 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 });
   await p.evaluate((c) => { window.__asapMap.setView(c, 13); window.OSAP_ATAK.ring(c[0], c[1]); }, C0); await p.waitForTimeout(250);
   const ring = await p.evaluate(() => [...document.querySelectorAll("#atk-ring [data-rk]")].map((b) => { const s = b.querySelector("span") || b, r = s.getBoundingClientRect(); return { k: b.getAttribute("data-rk"), l: r.left, r: r.right, t: r.top, b: r.bottom }; }));
-  ok(ring.length === 10 && ring.some((x) => x.k === "terrain"), "phone: ring has 10 buttons with Terrain");
+  ok(ring.length === 11 && ring.some((x) => x.k === "terrain"), "phone: ring has 11 buttons with Terrain and Open in");
   const over = [];
   const lab = ring.filter((x) => x.k !== "close");
   for (let i = 0; i < lab.length; i++) for (let j = i + 1; j < lab.length; j++) { const a = lab[i], b = lab[j]; if (a.l < b.r - 1 && b.l < a.r - 1 && a.t < b.b - 1 && b.t < a.b - 1) over.push(a.k + "/" + b.k); }

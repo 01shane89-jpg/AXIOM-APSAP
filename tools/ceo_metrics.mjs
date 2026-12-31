@@ -72,15 +72,18 @@ export function stripeSubsSummary(subs, prices, now = Date.now()) {
   return out;
 }
 
+const OWN_MONEY = /^(payout|topup)/; // also payout_cancel, payout_failure, topup_reversal
+
 /**
  * Balance transactions (what actually moved: charges, refunds, Stripe's fees) to money per UTC day and 30-day totals.
  * gross = charges and payments; refunds are negative; net = after Stripe's fees. USD only.
+ * Moving our own money between Stripe and the bank (payouts, top-ups) is neither income nor a cost, so it is left out.
  */
 export function stripeMoneySummary(txns, now = Date.now()) {
   const days = {}, t30 = { gross_usd: 0, refunds_usd: 0, fees_usd: 0, net_usd: 0, charges: 0, refunds: 0 };
   const since = now - 30 * DAY;
   for (const t of txns || []) {
-    if (String(t.currency || "usd").toLowerCase() !== "usd") continue;
+    if (String(t.currency || "usd").toLowerCase() !== "usd" || OWN_MONEY.test(t.type || "")) continue;
     const at = (Number(t.created) || 0) * 1000; if (!at) continue;
     const d = new Date(at).toISOString().slice(0, 10), row = (days[d] ||= { gross_usd: 0, refunds_usd: 0, fees_usd: 0, net_usd: 0 });
     const amt = (Number(t.amount) || 0) / 100, fee = (Number(t.fee) || 0) / 100, net = (Number(t.net) || 0) / 100;
@@ -142,11 +145,15 @@ export function claudeSpendFromDaily(js, today) {
  */
 export function dailyRow(snap) {
   const s = snap.stripe && snap.stripe.connected ? snap.stripe : null, u = snap.users && snap.users.connected ? snap.users : null;
+  const b = snap.buyers && snap.buyers.connected ? snap.buyers : null; // counts only: the history never holds an account
+  const t = snap.trials && snap.trials.connected ? snap.trials : null;
   return {
     d: snap.at.slice(0, 10),
+    trials: t ? t.started : null, trials_running: t ? t.running : null, trials_bought: t ? t.bought : null,
     mrr_usd: s ? s.subs.mrr_usd : null, paying: s ? s.subs.paying : null, trialing: s ? s.subs.trialing : null,
     mid: s ? s.subs.by_plan.mid.monthly + s.subs.by_plan.mid.yearly : null,
     full: s ? s.subs.by_plan.full.monthly + s.subs.by_plan.full.yearly : null,
+    buyers: b ? b.buyers : null, buyers_monthly_usd: b ? b.monthly_usd : null, buyers_tagged: b ? b.tagged : null, buyers_disagree: b ? b.disagreements.length : null,
     users: u ? u.total : null, active_1d: u ? u.active_1d : null, active_7d: u ? u.active_7d : null,
     ask: snap.ask && snap.ask.connected ? snap.ask.today : null,
     claude_usd: snap.claude && snap.claude.connected ? snap.claude.spent_usd : null,

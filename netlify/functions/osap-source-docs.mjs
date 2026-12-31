@@ -2,6 +2,8 @@
 //   GET /api/source-docs                                 which collections there are and the plan that opens them; anyone may ask
 //   GET /api/source-docs?q=…[&from=][&to=][&col=a,b]     signed in, with the plan tools/tiers.mjs FEATURES.sources names: each
 //                                                        collection's matches, and a collection that failed says so
+//   GET /api/source-docs?site=<address>&q=…[&from=][&to=] same: one site the analyst names (a company, a ministry, a senator), through
+//                                                        the site's own search or list of pages, where its robots.txt allows it
 //   GET /api/source-docs?open=<url>&q=…                  same: one document read, and only the passages that hold the words, with
 //                                                        the page in a PDF, the SHA-256 of the bytes read and the time
 //   GET /api/source-docs?company=<cik>&q=…               same: how often each word is in each of a company's newest annual and
@@ -12,7 +14,7 @@
 import { getDocumentProxy, extractText, getMeta } from "unpdf";
 import { planOf, earlyAccess } from "../../tools/owner.mjs";
 import { tierOfRoles, allows, FEATURES } from "../../tools/tiers.mjs";
-import { RULES, COLLECTIONS, parseWords, countWords, searchOne, readDoc, passages, hostKind, acrossFilings } from "../../tools/source_docs_lib.mjs";
+import { RULES, COLLECTIONS, parseWords, countWords, searchOne, readDoc, passages, hostKind, acrossFilings, searchSite } from "../../tools/source_docs_lib.mjs";
 
 const env = (k) => (typeof Netlify !== "undefined" ? Netlify.env.get(k) : process.env[k]);
 const json = (o, status = 200) => Response.json(o, { status, headers: { "cache-control": "no-store" } });
@@ -78,6 +80,11 @@ export default async (req) => {
   }
   const day = (k) => (DAY.test(p.get(k) || "") ? p.get(k) : ""), pick = String(p.get("col") || "").split(",").filter((c) => Object.hasOwn(COLLECTIONS, c));
   const o = { words, from: day("from"), to: day("to"), key: env("GOVINFO_API_KEY") };
+  if (p.has("site")) {
+    const c = await searchSite(p.get("site"), o, deps);
+    console.log(`source-docs site: ${c.state} ${c.total}, ${deps.now() - t0} ms`);
+    return json({ rules: RULES, words, from: o.from, to: o.to, collections: [c] });
+  }
   const collections = await Promise.all((pick.length ? pick : Object.keys(COLLECTIONS)).map((id) => searchOne(id, o, deps)));
   console.log(`source-docs search: ${collections.map((c) => c.id + " " + c.state + " " + c.total).join(", ")}, ${deps.now() - t0} ms`);
   return json({ rules: RULES, words, from: o.from, to: o.to, collections });

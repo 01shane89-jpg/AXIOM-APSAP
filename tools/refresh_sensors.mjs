@@ -20,7 +20,8 @@ import { RULES, parseFirms, eligible, addHistory, keepNear, pairReport, km } fro
 import * as seis from "./seismic_lib.mjs";
 import * as pic from "./picture_lib.mjs";
 import { usable } from "./nc_strip.mjs";
-import { readPaid, unreadable } from "./tier_read.mjs";
+import { readPaid, unreadable, paidPath } from "./tier_read.mjs";
+import { clientFor } from "./client_name.mjs";
 
 const DIR = "data/live/conflicts", OUT = DIR + "/sensors.js", STATE = DIR + "/sensors-state.json", SCHEMA = "osap-cf-sensors/1";
 const BASE = "https://firms.modaps.eosdis.nasa.gov/data/active_fire/";
@@ -48,7 +49,7 @@ if (due) {
   const cold = !Object.keys(hist).length;
   for (const f of FILES) {
     try {
-      const r = await fetch(cold ? f.url.replace("_24h.csv", "_7d.csv") : f.url, { headers: { "user-agent": "AXIOM-OSAP/1.0 (situational awareness; sensor check)" }, signal: AbortSignal.timeout(120000) });
+      const r = await fetch(cold ? f.url.replace("_24h.csv", "_7d.csv") : f.url, { headers: { "user-agent": clientFor(cold ? f.url.replace("_24h.csv", "_7d.csv") : f.url) }, signal: AbortSignal.timeout(120000) });
       if (!r.ok) throw new Error("HTTP " + r.status);
       const rows = parseFirms(await r.text(), f.sat);
       // the history learns from every detection near a report, whatever its age in the file, so standing heat is known
@@ -89,7 +90,7 @@ if (sDue && elig.length) {
   ];
   for (const s of SEIS) {
     try {
-      const r = await fetch(s.url, { headers: { "user-agent": "AXIOM-OSAP/1.0 (situational awareness; seismic check)" }, signal: AbortSignal.timeout(90000) });
+      const r = await fetch(s.url, { headers: { "user-agent": clientFor(s.url) }, signal: AbortSignal.timeout(90000) });
       if (!r.ok) throw new Error("HTTP " + r.status);
       const rows = s.parse(await r.json()); got.push(rows);
       sSrc.push({ net: s.net, ok: true, rows: rows.length, lic: s.lic });
@@ -123,7 +124,7 @@ const picSrc = [], psrc = { gnss: {} };
 psrc.ioda = readJs("data/live/outages.js"); picSrc.push({ id: "ioda", ok: !!(psrc.ioda && psrc.ioda.items), asof: psrc.ioda && psrc.ioda.asof || "" });
 for (const s of usable([{ id: "rad", url: LIVE + "live-rad/rad.json", nc: false }])) {
   try {
-    const r = await fetch(s.url, { headers: { "user-agent": "AXIOM-OSAP/1.0 (situational awareness; sensor picture)" }, signal: AbortSignal.timeout(30000) });
+    const r = await fetch(s.url, { headers: { "user-agent": clientFor(s.url) }, signal: AbortSignal.timeout(30000) });
     if (!r.ok) throw new Error("HTTP " + r.status);
     psrc[s.id] = await r.json(); picSrc.push({ id: s.id, ok: true, built: String(psrc[s.id].built || "").slice(0, 16), nc: s.nc });
   } catch (e) { picSrc.push({ id: s.id, ok: false, error: String(e.message || e).slice(0, 120), nc: s.nc }); }
@@ -147,11 +148,12 @@ fs.writeFileSync(OUT, "window.OSAP_CF_SENSORS=" + JSON.stringify(body).replace(/
 // the story links: only reports whose link a Story coverage card carries now, so the file stays small
 const LINKS = DIR + "/sensor-links.js", storyLinks = new Set();
 // sealed story files this step cannot open would read as no stories: the links file is then left as it is
-const shut = ["stories", "threads"].flatMap((sub) => unreadable("data/live/" + sub));
+const shut = ["stories", "threads"].flatMap((sub) => unreadable(paidPath("data/live/" + sub)));
 for (const sub of ["stories", "threads"]) {
-  let files = []; try { files = fs.readdirSync("data/live/" + sub).filter((f) => /^[a-z]{2,3}\.js$/.test(f)); } catch (e) {}
+  let files = []; try { files = fs.readdirSync(paidPath("data/live/" + sub)).filter((f) => /^[a-z]{2,3}\.js$/.test(f)); } catch (e) {}
+  if (!files.length) shut.push(sub); // no files at all is a failed copy, not a quiet day
   for (const f of files) {
-    const t = (() => { try { return readPaid(`data/live/${sub}/${f}`); } catch (e) { return ""; } })();
+    const t = (() => { try { return readPaid(`${paidPath("data/live/" + sub)}/${f}`); } catch (e) { return ""; } })();
     let o = null; try { o = JSON.parse(t.slice(t.indexOf("=") + 1).trim().replace(/;\s*$/, "")); } catch (e) {}
     for (const c of (o && (o.stories || o.threads)) || []) for (const r of c.src || c.rows || []) if (r && typeof r[5] === "string") storyLinks.add(r[5]);
   }
@@ -163,7 +165,7 @@ for (const [id, list] of Object.entries(items)) {
     lk.by[i.link] = [id, i.fp, +i.geo.la.toFixed(4), +i.geo.lo.toFixed(4), String(i.date).slice(0, 16), i.geo.p, i.kind];
   }
 }
-if (shut.length) console.error(`story links: ${shut.length} story files are sealed and this step cannot open them (is OSAP_TIER_KEY set?); links left as they were`);
+if (shut.length) console.error(`story links: ${shut.length} story files or folders are missing or sealed and cannot be opened (is OSAP_TIER_KEY set?); links left as they were`);
 else fs.writeFileSync(LINKS, "window.OSAP_CF_LINKS=" + JSON.stringify(lk).replace(/<\//g, "<\\/") + ";\n");
 fs.writeFileSync(STATE, JSON.stringify({ asof, src, det, hist, sev, seis_asof: sAsof, seis_src: sSrc }) + "\n");
 console.log(`story links: ${Object.keys(lk.by).length} strike reports carried by Story coverage cards`);

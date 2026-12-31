@@ -20,11 +20,11 @@ import fs from "fs";
 import { COMMERCIAL } from "./nc_strip.mjs";
 import { orbitOf, roleOf, trailStep, RULES as MILPAT } from "./milpat_lib.mjs";
 import { loadAirfields, airfieldNm } from "./air_tracks.mjs";
+import { clientFor } from "./client_name.mjs";
 
 const OUT = process.argv[2] || "drones.json";
 const PREV = process.argv[3] || OUT;
 const ORBITS = process.argv[4] || null;
-const UA = "AXIOM-OSAP/1.0 (+https://osap.axiom-intelligence-systems.com/; live drones layer)";
 const SRC = {
   lol: { name: "adsb.lol", site: "https://adsb.lol/", api: "https://api.adsb.lol/v2", licence: "ODbL 1.0", nc: false, track: (h) => "https://globe.adsb.lol/?icao=" + h },
   fi: { name: "adsb.fi", site: "https://adsb.fi/", api: "https://opendata.adsb.fi/api/v2", licence: "adsb.fi open data terms", nc: true, track: (h) => "https://globe.adsb.fi/?icao=" + h },
@@ -41,7 +41,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 async function get(src, path, retry = true) {
   const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 25000);
   try {
-    const r = await fetch(src.api + path, { headers: { "User-Agent": UA, Accept: "application/json" }, signal: ctl.signal });
+    const r = await fetch(src.api + path, { headers: { "User-Agent": clientFor(src.api + path), Accept: "application/json" }, signal: ctl.signal });
     // adsb.lol answers 429 after a short burst: wait and ask once more
     if (r.status === 429 && retry) { clearTimeout(t); await sleep(15000); return get(src, path, false); }
     if (!r.ok) throw new Error("HTTP " + r.status);

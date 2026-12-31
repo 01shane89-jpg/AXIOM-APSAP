@@ -7,6 +7,7 @@
 ["n6940002915",33.57915,5.99271,"dz",{"amenity":"hospital","healthcare":"hospital"}],
 ["n6940002924",33.53721,5.98848,"dz",{"name":"الجوارية","amenity":"clinic","healthcare":"clinic","addr:city":"جامعة"}],
 ["n6941973886",33.57285,5.98514,"dz",{"name":"عياة","amenity":"clinic"}],
+["w1596118757",33.85223,5.93509,"dz",{"amenity":"hospital"}],
 ["w309550096",32.79356,4.49065,"dz",{"amenity":"clinic","healthcare":"clinic","addr:city":"القرارة"}],
 ["w343719379",32.40148,4.22589,"dz",{"name":"مستشفى زلفانة","amenity":"hospital","healthcare":"hospital","addr:city":"زلفانة","addr:postcode":"47007"}],
 ["w369710599",32.69651,5.42525,"dz",{"name":"مستشفى بلدية العالية","amenity":"hospital"}],

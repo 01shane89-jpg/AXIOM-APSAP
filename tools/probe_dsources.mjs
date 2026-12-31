@@ -3,7 +3,7 @@
 import fs from "node:fs";
 import { parseFeed } from "./feedparse.mjs";
 import { relevant } from "./deepsouth_lib.mjs";
-const UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/128.0 Safari/537.36 (AXIOM-OSAP Deep South refresh)";
+import { clientFor } from "./client_name.mjs";
 const C = [
   ["1 ISOC Region 4 FC", "https://www.southpeace.go.th/?feed=rss2"],
   ["1 ISOC Region 4 FC", "https://www.southpeace.go.th/feed/"],
@@ -266,7 +266,7 @@ const out = [];
 for (const [src, url] of LIST) {
   const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 20000), r0 = { src, url };
   try {
-    const r = await fetch(url, { signal: ctl.signal, redirect: "follow", headers: { "user-agent": UA, accept: "application/rss+xml, application/xml, text/xml, text/html, application/json, */*" } });
+    const r = await fetch(url, { signal: ctl.signal, redirect: "follow", headers: { "user-agent": clientFor(url), accept: "application/rss+xml, application/xml, text/xml, text/html, application/json, */*" } });
     const body = await r.text();
     Object.assign(r0, { status: r.status, type: (r.headers.get("content-type") || "").split(";")[0], bytes: body.length, final: r.url !== url ? r.url : "" });
     const items = parseFeed(body);

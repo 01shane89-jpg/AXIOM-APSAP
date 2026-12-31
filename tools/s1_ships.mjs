@@ -1,12 +1,16 @@
-// Radar ships ("s1ships-v1"): finds ships on a Sentinel-1 radar picture and checks each against AIS where an AIS source listens.
+// Radar ships ("s1ships-v2"): finds ships on a Sentinel-1 radar picture and checks each against AIS where an AIS source listens.
 // OWNER-ONLY (docs/LOCKED_FEATURES.md, dark-ship sensing): the job's output is sealed; nothing here is a public file.
 //
 // What a "radar ship" is, step by step (an analyst can repeat every step by eye on the same picture in OSAP):
 //   1. Picture: one Sentinel-1 IW scene, VH polarisation (ships stand out most against the sea in VH), 20 m pixels
-//      (tools/s1_scenes.mjs readBox at level 1). Values are linear backscatter (gamma0, RTC).
-//   2. Sea (seamask-v1): the picture is cut into SEA_BLOCK x SEA_BLOCK pixel blocks (200 m). A block is sea when its MEDIAN
-//      VH is below SEA_DB dB (open water is dark; land, ice ridges and towns are bright and stay bright in the median, a ship
-//      covers too few pixels to move it). Sea blocks touching a land block are dropped (SHORE_BLOCKS rings) so piers, quays and
+//      (tools/s1_scenes.mjs readBox at level 1). Values are linear backscatter (gamma0), from the pass itself (GRD, placed on
+//      the map by OSAP) or, when that is missing, from its terrain-corrected copy (RTC).
+//   2. Sea (seamask-v2): the picture is cut into SEA_BLOCK x SEA_BLOCK pixel blocks (200 m). A block is sea when its MEDIAN
+//      VH is below SEA_DB dB (open water is dark; land, ice ridges and towns are bright and stay bright in the median, a small
+//      ship covers too few pixels to move it). A bright patch of at most ISLE_BLOCKS touching blocks with no map land in it is sea with
+//      something on it: a ship of 200 m or more fills a block, and s1ships-v1 took it for land and cut it out with the water
+//      around it (found 27 Dec 2026 against Danish AIS). Islets that are not on the map now come out as targets and are sorted
+//      by step 5. Sea blocks touching a land block are dropped (SHORE_BLOCKS rings) so piers, quays and
 //      breakwaters are never counted. Blocks whose centre is map land (s1land-v1: Natural Earth 1:10m on a 0.005-degree grid,
 //      tools/s1_land.json) are land too, because dark desert and mudflats look like calm sea on radar. Then sea areas smaller than SEA_MIN_BLOCKS blocks (small lakes, harbour basins) are dropped.
 //   3. Bright spots (CFAR): a sea pixel is bright when it is K_MEAN times the mean of the sea around it (a square ring of
@@ -14,7 +18,8 @@
 //      so rough water raises the bar.
 //   4. Ships: bright pixels that touch (8-neighbours, gaps up to MERGE_PX) form one target. A target keeps its brightness-
 //      weighted centre, peak dB, pixel count and its length along the longest side; targets with fewer than MIN_PX pixels or
-//      longer than MAX_LEN_M are dropped (speckle; land or ice edges). A peak at the edge of the picture's data is dropped.
+//      longer than MAX_LEN_M are dropped (speckle; land or ice edges). The length on the picture is longer than the ship: bright echoes
+//      smear, so a 400 m ship can measure over 500 m, and MAX_LEN_M leaves room for that. A peak at the edge of the picture's data is dropped.
 //   5. Fixed things: a target found within FIXED_M of a target on FIXED_PASSES or more earlier passes of the same place is
 //      "fixed" (rocks, lighthouses, platforms, wind turbines, moored buoys) and is never a dark candidate.
 //   6. AIS check (only where an AIS source covers the water, see `covered`): each target is matched to the AIS ships heard
@@ -28,9 +33,9 @@
 // targets; a ship moving across the satellite's line of sight is drawn up to a few km off its true spot; AIS gaps of a
 // terrestrial network near its range edge look the same as a ship that is not sending.
 
-export const RULES = "s1ships-v1";
-export const SEA_BLOCK = 10, SEA_DB = -20, SHORE_BLOCKS = 2, SEA_MIN_BLOCKS = 400;
-export const BG_R = 40, GUARD_R = 8, K_MEAN = 8, MIN_DB = -14, MERGE_PX = 2, MIN_PX = 3, MAX_LEN_M = 500;
+export const RULES = "s1ships-v2";
+export const SEA_BLOCK = 10, SEA_DB = -20, SHORE_BLOCKS = 2, SEA_MIN_BLOCKS = 400, ISLE_BLOCKS = 4;
+export const BG_R = 40, GUARD_R = 8, K_MEAN = 8, MIN_DB = -14, MERGE_PX = 2, MIN_PX = 3, MAX_LEN_M = 900;
 export const FIXED_M = 150, FIXED_PASSES = 2;
 export const POOL_MIN = 2, POOL_SHARE = 0.6;
 export const AIS_WIN_MIN = 20, MATCH_KM = 1.0, DOPPLER_KM_PER_KN = 0.15, DOPPLER_MAX_KM = 3;
@@ -46,12 +51,12 @@ function median(a) {
 }
 
 /**
- * seamask-v1: Uint8Array(w*h), 1 = sea usable for ship finding. `extraLand(lat, lon)` (optional) marks map land too
+ * seamask-v2: Uint8Array(w*h), 1 = sea usable for ship finding. `extraLand(lat, lon)` (optional) marks map land too
  * (the land mask's cells), so a dark tidal flat or a frozen lake is not taken for sea.
  */
 export function seaMask(r, o = {}) {
   const B = o.block || SEA_BLOCK, bw = Math.ceil(r.w / B), bh = Math.ceil(r.h / B), thr = lin(o.seaDb ?? SEA_DB);
-  // 0 = no data, 1 = sea, 2 = land
+  // 0 = no data, 1 = sea, 2 = bright (land or a big ship), 4 = map land
   const blk = new Uint8Array(bw * bh);
   for (let by = 0; by < bh; by++) for (let bx = 0; bx < bw; bx++) {
     const vals = [];
@@ -60,10 +65,29 @@ export function seaMask(r, o = {}) {
       if (v === v) vals.push(v);
     }
     if (vals.length < B * B * 0.5) { blk[by * bw + bx] = 0; continue; }
-    let land = !(median(vals) < thr);
-    if (!land && o.extraLand) { const [la, lo] = r.toLatLon(bx * B + B / 2, by * B + B / 2); land = !!o.extraLand(la, lo); }
-    blk[by * bw + bx] = land ? 2 : 1;
+    let land = median(vals) < thr ? 1 : 2;
+    if (o.extraLand) { const [la, lo] = r.toLatLon(bx * B + B / 2, by * B + B / 2); if (o.extraLand(la, lo)) land = 4; }
+    blk[by * bw + bx] = land;
   }
+  // a small bright patch with no map land touching it is sea with something on it (step 2 in the header)
+  const isle = o.isle ?? ISLE_BLOCKS;
+  if (isle > 0) {
+    const seen = new Uint8Array(bw * bh);
+    for (let i = 0; i < bw * bh; i++) {
+      if (blk[i] !== 2 || seen[i]) continue;
+      const comp = [i];
+      seen[i] = 1;
+      for (let k = 0; k < comp.length; k++) {
+        const y = (comp[k] / bw) | 0, x = comp[k] % bw;
+        for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+          const yy = y + dy, xx = x + dx, q = yy * bw + xx;
+          if (yy >= 0 && xx >= 0 && yy < bh && xx < bw && !seen[q] && (blk[q] === 2 || blk[q] === 4)) { seen[q] = 1; comp.push(q); }
+        }
+      }
+      if (comp.length <= isle && !comp.some((j) => blk[j] === 4)) for (const j of comp) blk[j] = 1;
+    }
+  }
+  for (let i = 0; i < blk.length; i++) if (blk[i] === 4) blk[i] = 2;
   // drop SHORE_BLOCKS rings of sea next to land or the data edge
   const rings = o.shore ?? SHORE_BLOCKS;
   let cur = blk;
@@ -274,13 +298,14 @@ export function landGrid(j) {
 // ---------- the job's areas, tiles, pass plan and AIS snapshots (tools/refresh_s1ships.mjs, tools/refresh_darkships.mjs) ----------
 // Areas the job reads on every new Sentinel-1 pass. ais: the AIS source that listens there (Fintraffic Digitraffic through the
 // ships-gone-quiet job), or null = radar only, AIS not checked (owner 16 Dec 2026: Taiwan, Korea, Hormuz radar only).
-// [id, name, [minLon, minLat, maxLon, maxLat], ais]
+// seaH: height of the sea above the WGS 84 ellipsoid there in metres (EGM96 geoid, middle of the area), which places GRD pictures.
+// [id, name, [minLon, minLat, maxLon, maxLat], ais, seaH]
 export const AOIS = [
-  ["gof_east", "Eastern Gulf of Finland (St Petersburg, Ust-Luga, Primorsk approaches)", [26.8, 59.55, 30.3, 60.45], "fintraffic"],
-  ["gof_west", "Western Gulf of Finland (Helsinki-Tallinn)", [23.0, 59.35, 26.8, 60.2], "fintraffic"],
-  ["hormuz", "Strait of Hormuz", [55.6, 25.9, 57.2, 27.0], "openwaters"],
-  ["taiwan", "Taiwan Strait (middle)", [118.9, 23.6, 120.4, 25.2], "openwaters"],
-  ["korea", "Korea Strait", [128.6, 34.0, 130.0, 35.3], "openwaters"],
+  ["gof_east", "Eastern Gulf of Finland (St Petersburg, Ust-Luga, Primorsk approaches)", [26.8, 59.55, 30.3, 60.45], "fintraffic", 15.5],
+  ["gof_west", "Western Gulf of Finland (Helsinki-Tallinn)", [23.0, 59.35, 26.8, 60.2], "fintraffic", 18],
+  ["hormuz", "Strait of Hormuz", [55.6, 25.9, 57.2, 27.0], "openwaters", -29],
+  ["taiwan", "Taiwan Strait (middle)", [118.9, 23.6, 120.4, 25.2], "openwaters", 15],
+  ["korea", "Korea Strait", [128.6, 34.0, 130.0, 35.3], "openwaters", 30],
 ];
 export const TILE_KM2 = 4000, PREV_PASSES = 12, FIXED_READY = 4, SNAP_WIN_MIN = 15, SNAP_KEEP_H = 72, PLAN_EVERY_H = 3;
 

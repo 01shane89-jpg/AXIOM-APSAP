@@ -11,6 +11,6 @@
 ["r17606087",57.04796,-135.36358,"us",{"name":"Sitka Rocky Gutierrez Airport","operator":"State Of Alaska Dotpf","phone":"+1 907 966 2960","aeroway":"aerodrome","icao":"PASI","iata":"SIT","aerodrome:type":"aeroway","wikidata":"Q6129080"}],
 ["w1239730461",57.77959,-135.21812,"us",{"aeroway":"helipad"}],
 ["w1552595497",57.49653,-134.58341,"us",{"aeroway":"helipad"}],
-["w297957175",57.0517,-135.35506,"us",{"name":"Mt. Edgecumbe Hospital","amenity":"hospital","healthcare":"hospital","emergency":"yes","beds":"25","operator":"SouthEast Alaska Regional Health Consortium","phone":"+1 907 966 2411","website":"https://searhc.org/service/mt-edgecumbe-hospital-saxt-hit/","addr:housenumber":"222","addr:street":"Tongass Drive","addr:city":"Sitka","addr:postcode":"99835"}],
+["w297957175",57.0517,-135.35506,"us",{"name":"Mount Edgecumbe Medical Center","amenity":"hospital","healthcare":"hospital","emergency":"yes","beds":"25","operator":"Southeast Alaska Regional Health Consortium","phone":"+1 907 966 2411","website":"https://searhc.org/facilities/mt-edgecumbe-medical-center/","addr:housenumber":"227","addr:street":"Tongass Drive","addr:city":"Sitka","addr:postcode":"99835"}],
 ["w694783966",56.00193,-134.13572,"us",{"name":"Cape Decision Coast Guard Heliport","operator":"CAPE DECISION LIGHTHOUSE SOCIETY","aeroway":"helipad","surface":"paved","wikidata":"Q61670869"}],
 ["w891349578",57.05158,-135.35564,"us",{"amenity":"hospital","healthcare":"hospital"}]]

@@ -14,6 +14,7 @@ const TYPES = { ".html": "text/html", ".js": "text/javascript", ".json": "applic
 const root = process.cwd();
 const uid = (n) => "00000000-0000-4000-8000-00000000000" + n;
 const users = {
+  "tok-trial": { id: uid(8), email: "trial@test" }, // takes the 14-day free trial, buys Mid during it
   "tok-buyer": { id: uid(1), email: "buyer@test" }, // buys Full, later cancels
   "tok-leaver": { id: uid(2), email: "leaver@test" }, // opens checkout for Mid, then leaves it
 };
@@ -310,7 +311,60 @@ const shot = (p, n) => p.screenshot({ path: process.env.SHOT_DIR ? process.env.S
   await ctx.close();
 }
 
-// 8. STRIPE_CHECKOUT=off: nothing new can be bought, before Stripe is called; a plan already paid for keeps working
+// 8. the 14-day free trial of Full (docs/FREE_TRIAL.md): offered on Today and in the plans, started without checkout, Full at once,
+//    owner-only data still not there, a paid plan can be bought during it, the reminder at day 11, and Free again after day 14
+{
+  const id = users["tok-trial"].id, note = (p) => p.evaluate(() => { const e = document.getElementById("td-trial"); return e && !e.hidden && e.offsetParent !== null ? e.textContent : null; });
+  const today = (p) => p.evaluate(() => { document.getElementById("tierdlg") && (document.getElementById("tierdlg").hidden = true); if (window.OSAP_TODAY && !window.OSAP_TODAY.isOpen()) window.OSAP_TODAY.show(); }).then(() => p.waitForTimeout(800));
+  const { ctx, p, errors } = await open("tok-trial");
+  await today(p);
+  ok(/Try Full free for 14 days/.test((await note(p)) || "") && /No card needed/.test((await note(p)) || ""), "trial: Today offers it to a Free account " + (await note(p)));
+  await shot(p, "trial-today-offer");
+  await p.click("#td-trial [data-acct]"); await p.waitForTimeout(500);
+  const nSessions = Object.keys(sessions).length;
+  ok(/Try Full free for 14 days/.test(await dialog(p)) && /One trial for each account/.test(await dialog(p)) && (await buyButtons(p)).length === 4, "trial: the plans open with the offer on top and the plans still on sale");
+  await shot(p, "trial-offer");
+  ok((await get(p, "data/live/evsum.js")) === 402 && !meta[id].osap_trial, "trial: looking at the offer starts nothing");
+  await Promise.all([p.waitForEvent("load", { timeout: 20000 }).catch(() => null), p.click('#tierdlg [data-tr="trial"]')]);
+  await p.waitForTimeout(6000);
+  let s = await state(p);
+  ok(s.tier === "full" && !s.locked.length && (await get(p, "data/live/evsum.js")) === 200 && Object.keys(sessions).length === nSessions, "trial: started, Full opens at once and Stripe was never asked " + JSON.stringify(s));
+  ok((await get(p, "data/cnpresence/ae.json")) === 404, "trial: owner-only data is still not there");
+  const again = await p.evaluate(() => fetch("api/osap-account", { method: "POST", headers: { authorization: "Bearer tok-trial", "content-type": "application/json" }, body: '{"trial":"start"}' }).then((r) => r.status));
+  ok(again === 409, "trial: a second start is refused " + again);
+  await today(p);
+  ok(!(await note(p)) && /Full trial/.test(await p.evaluate(() => (document.querySelector(".tdacct") || {}).textContent || "")), "trial: Today says nothing more until day 11; the plan chip reads Full trial");
+  await p.evaluate(() => window.OSAP_TIER.open()); await p.waitForTimeout(400);
+  ok(/Full \(free trial, ends /.test(await dialog(p)) && /goes back to Free by itself/.test(await dialog(p)) && JSON.stringify(await buyButtons(p)) === JSON.stringify(["mid:Yearly", "mid:Monthly", "full:Yearly", "full:Monthly"]), "trial: the plans show the end date, and both plans can be bought");
+  await shot(p, "trial-on");
+  // day 11
+  const from = (d) => ({ at: new Date(Date.now() - d * 864e5).toISOString(), until: new Date(Date.now() + (14 - d) * 864e5).toISOString() });
+  meta[id].osap_trial = from(10.5); await p.reload(); await p.waitForTimeout(5000); await today(p);
+  const n11 = (await note(p)) || "";
+  ok(/Your free trial of Full ends on/.test(n11) && /Nothing is charged/.test(n11) && n11.indexOf("a year") > 0 && n11.indexOf("a year") < n11.indexOf("a month"), "trial, day 11: Today says it ends soon, with the yearly price first: " + n11);
+  await shot(p, "trial-today-day11");
+  // buys Mid with three days left: the page sees the payment, Full stays to the end of the trial
+  await p.click("#td-trial [data-acct]"); await p.waitForTimeout(500);
+  await shot(p, "trial-day11-plans");
+  await Promise.all([p.waitForURL(/pay\.stripe\.standin/, { timeout: 15000 }), p.click('#tierdlg [data-tr-buy="mid"][data-tr-period="year"]')]).catch(() => {});
+  await p.click("#paylate"); await p.waitForFunction(() => /Your Mid plan is on/.test((document.getElementById("tierdlg") || {}).textContent || ""), null, { timeout: 30000 }).then(() => ok(true, "trial: Mid bought during it is seen by the page"), () => ok(false, "trial: Mid bought during it is seen by the page"));
+  await p.waitForTimeout(7000); s = await state(p);
+  await p.evaluate(() => window.OSAP_TIER.open()); await p.waitForTimeout(400);
+  ok(s.tier === "full" && /You have paid for Mid\. You keep Full until the trial ends/.test(await dialog(p)), "trial: Mid paid, Full until the trial ends, and it says so");
+  await shot(p, "trial-paid-mid");
+  // over: the gate gives the plan paid for, and Free to someone who bought nothing
+  meta[id].osap_trial = from(14.01); await p.reload(); await p.waitForTimeout(5000);
+  ok((await state(p)).tier === "mid" && (await dialog(p)) === null, "trial over, Mid paid: Mid, and nothing pops up");
+  await deliver(subEvent("customer.subscription.deleted", "canceled", "price_mid_y", id)); await p.reload(); await p.waitForTimeout(5000); await today(p);
+  ok((await state(p)).tier === "free" && !(await note(p)), "trial over, nothing paid: Free, and it is not offered again");
+  await p.evaluate(() => window.OSAP_TIER.open()); await p.waitForTimeout(400);
+  ok(/Your free trial of Full ended on/.test(await dialog(p)) && !(await p.$('#tierdlg [data-tr="trial"]')), "trial over: the plans say when it ended, with no second start");
+  await shot(p, "trial-over");
+  ok(errors.length === 0, "trial: no page errors " + errors.join(" | "));
+  await ctx.close();
+}
+
+// 9. STRIPE_CHECKOUT=off: nothing new can be bought, before Stripe is called; a plan already paid for keeps working
 {
   env.STRIPE_CHECKOUT = "off";
   const calls = nSession + updates.length;

@@ -12,9 +12,10 @@ import crypto from "node:crypto";
 import { fold, relevance } from "./topics_lib.mjs";
 import { ccsInText } from "./geo_cc.mjs";
 import { mtSuspect } from "./mt_guard.mjs";
-import { worldStories } from "./world_lib.mjs";
+import { worldStories, skipInWorld } from "./world_lib.mjs";
 import { actorCountryAdded, cutOff } from "./ai_lines.mjs";
 import { groundLines, groundStats, GROUND_V } from "./ground.mjs";
+import { count as countSources } from "./state_voice.mjs";
 
 export const SCHEMA = "osap-daily/1";
 export const MAX_EVENTS = 6, MAX_REFS = 30;
@@ -174,6 +175,7 @@ export function buildRules(inp, R) {
     gaps: [] };
   if (!items.length) out.gaps.push(`No analyst-relevant reports on ${inp.name} in the ${win} hours to ${iso(end)}Z in the outlets OSAP reads.`);
   else if (out.basis.outlets < 2) out.gaps.push("Only one outlet reported in the window, so nothing here is corroborated.");
+  else if (countSources([...new Set(items.map((i) => i.outlet))]) < 2) out.gaps.push("Only state media of one government reported in the window, so nothing here is corroborated.");
   if (win > 24) out.gaps.push("Fewer than 3 reports in the last 24 hours, so the window was widened to 72 hours.");
   return out;
 }
@@ -325,7 +327,7 @@ export function buildWorld(inp, R) {
     if (!f || cc === WW) continue;
     const list = [];
     for (const s of f.stories || []) {
-      if (!s || s.b) continue;
+      if (!s || skipInWorld(s)) continue;
       const src = (s.src || []).filter((r) => { const t = ms(r[4]); return isFinite(t) && t >= from && t <= end + 14 * 36e5; });
       if (src.length < 2) continue;
       src.forEach((r) => { if (!seen.has(r[5])) { seen.add(r[5]); reports++; } outlets.add(r[0]); });

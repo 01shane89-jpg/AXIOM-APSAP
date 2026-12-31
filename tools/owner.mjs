@@ -1,8 +1,9 @@
 // Who is the owner (owner 2026-10-18: "As the owner I want to see who is using the app"): an Identity account holding the
 // "owner" role (set in Netlify > Identity > the user > Roles), or whose confirmed email is listed in the Netlify environment
-// variable OSAP_OWNERS (comma-separated). Only the owner can list accounts (netlify/functions/osap-users.mjs).
+// variable OSAP_OWNERS (comma-separated), or whose account id is there as "id:<account id>". Only the owner can list accounts (netlify/functions/osap-users.mjs).
 import { betaActive } from "./codes.mjs";
 import { termsAccepted } from "./terms.mjs";
+import { trialActive } from "./trial.mjs";
 
 /** A seat on a team (tools/teams.mjs writes app_metadata.osap_seat = { team, until }): open until its paid-through date. */
 export function seatActive(m, now = Date.now()) {
@@ -15,11 +16,14 @@ export function compActive(m, now = Date.now()) {
   const c = m && m.osap_comp;
   return !!(c && (c.tier === "mid" || c.tier === "full") && (!c.until || Date.parse(c.until) > now));
 }
+/** Marks the owner's account on a request that has not passed the second step (tools/stepup.mjs): not the owner until it has. */
+export const HELD = Symbol("osap.held");
 export function isOwner(u, ownersCsv) {
-  if (!u) return false;
+  if (!u || u[HELD]) return false;
   const roles = [].concat((u.app_metadata || u.appMetadata || {}).roles || []);
   if (roles.includes("owner")) return true;
   const list = String(ownersCsv || "").split(",").map((s) => s.trim().toLowerCase()).filter(Boolean);
+  if (u.id && list.includes("id:" + String(u.id).toLowerCase())) return true; // "id:<account id>": the account itself, whatever its email
   return !!(u.email && (u.confirmed_at || u.confirmedAt) && list.includes(String(u.email).toLowerCase()));
 }
 /** Early access (owner 2026-11-14, "Early access: Full free"): until paid plans open, every signed-in account has Full.
@@ -36,7 +40,7 @@ export function earlyAccess(get) {
     while early access is on (`early`, from earlyAccess()). */
 export function planOf(u, ownersCsv, tierOfRoles, early = false) {
   if (!u) return "free";
-  if (isOwner(u, ownersCsv)) return "full";
+  if (u[HELD] || isOwner(u, ownersCsv)) return "full"; // held: the owner without the second step keeps an ordinary Full account
   if (early) return "full";
   const m = u.app_metadata || u.appMetadata || {};
   if (betaActive(m)) return "full"; // a beta tester code (tools/codes.mjs)
@@ -44,7 +48,12 @@ export function planOf(u, ownersCsv, tierOfRoles, early = false) {
   const own = tierOfRoles(m.roles);
   // a comp (tools/support.mjs) lifts the plan, never lowers a paid one; the "support" role itself gives no plan
   if (compActive(m) && (m.osap_comp.tier === "full" || own === "free")) return m.osap_comp.tier;
+  if (trialActive(m)) return "full"; // the 14-day free trial (tools/trial.mjs); Mid bought meanwhile takes over when it ends
   return own;
+}
+/** The plan without a free trial: what the account has paid for or been given, and what it goes back to when a trial ends. */
+export function planWithoutTrial(u, ownersCsv, tierOfRoles, early = false) {
+  return u ? planOf({ ...u, app_metadata: { ...(u.app_metadata || u.appMetadata || {}), osap_trial: null } }, ownersCsv, tierOfRoles, early) : "free";
 }
 /** When an account last signed in. Netlify Identity sends last_sign_in_at back with a new sign-in but never saves it (its
     GoTrue sets the time on the user in memory only), so every account's stored value is empty. OSAP keeps its own time in
@@ -76,6 +85,8 @@ export function userRow(u, tierOfRoles, ownersCsv) {
     owner: isOwner(u, ownersCsv),
     // a paid team seat shows as Team, not Full (owner 2026-12-07: "thats different")
     team: seatActive(m),
+    // on the free trial, with nothing else giving the plan: shows as Full (trial), never as a Full customer
+    trial: trialActive(m) && planWithoutTrial(u, ownersCsv, tierOfRoles) !== "full" ? m.osap_trial.until : null,
     // when this account agreed to the current Terms (tools/terms.mjs), or null: not yet
     terms: (termsAccepted({ app_metadata: m }) || {}).at || null,
   };

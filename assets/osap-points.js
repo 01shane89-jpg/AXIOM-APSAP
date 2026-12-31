@@ -225,7 +225,7 @@
     ed.querySelector("#pt-n").value = p.n || ""; ed.querySelector("#pt-note").value = p.note || "";
     ed.hidden = false; edPaint();
   }
-  /* the point's icon: a military symbol, a shape or a pin (assets/osap-milsym.js); none = the teal diamond */
+  /* the point's icon: a military or planning icon, a shape or a pin (assets/osap-milsym.js); none = the teal diamond */
   function icPaint(p) {
     var M = W.OSAP_MSYM, r = M && p.sym ? M.draw(p.sym, 22) : null;
     ed.querySelector(".pt-icp").innerHTML = r ? r.html : '<i class="pt-icd"></i>';

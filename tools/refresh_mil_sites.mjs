@@ -14,11 +14,11 @@
 import fs from "node:fs";
 import { ccsAt } from "./geo_cc.mjs";
 import { mentions } from "./mil_sites_lib.mjs";
+import { clientFor } from "./client_name.mjs";
 
 const PROBE = process.env.PROBE === "1", ONLY = (process.env.CONFLICTS || "").split(",").filter(Boolean), FORCE = process.env.SITES_FORCE === "1";
 const OUT = "data/live/conflicts/sites", CF = "data/live/conflicts", TIMEOUT = 100000, REFETCH_DAYS = 6.5, CAP = 2500, BUDGET_MS = 8 * 60000;
 const stamp = new Date().toISOString().slice(0, 16).replace("T", " ") + "Z", NOW = Date.now();
-const UA = "AXIOM-OSAP/1.0 (conflict map military sites; +https://osap.axiom-intelligence-systems.com/) node-fetch";
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const errMsg = (e) => (e.name === "AbortError" ? "timed out" : String(e.cause?.code || e.message || e).slice(0, 160));
 const readJs = (f) => { try { const t = fs.readFileSync(f, "utf8"), i = t.indexOf("={"); return JSON.parse(t.slice(i + 1).trim().replace(/;\s*$/, "")); } catch (e) { return null; } };
@@ -31,7 +31,7 @@ const readCf = (id) => {
 async function post(url, body, accept, ms) {
   const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), ms || TIMEOUT);
   try {
-    const r = await fetch(url, { method: "POST", signal: ctl.signal, body, headers: { "user-agent": UA, accept, "content-type": "application/x-www-form-urlencoded" } });
+    const r = await fetch(url, { method: "POST", signal: ctl.signal, body, headers: { "user-agent": clientFor(url), accept, "content-type": "application/x-www-form-urlencoded" } });
     if (!r.ok) throw new Error("HTTP " + r.status);
     return await r.json();
   } finally { clearTimeout(t); }

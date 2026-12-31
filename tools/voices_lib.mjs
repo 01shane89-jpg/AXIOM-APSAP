@@ -7,15 +7,21 @@
 //           (or, for unnamed reports, adds no voice of its own);
 //   copy    the headline is the same wording as an earlier outlet's (same words, at least 80% overlap, the same figures): syndicated
 //           or wire copy;
+//   state   the outlet is state media of the same country as an earlier one: Xinhua, CGTN, China Daily and Global Times have
+//           different owners on paper and one government behind them, so together they are one voice (28 Dec 2026). Countries whose
+//           entries are separate governments (tools/outlet_owners.json apart) are not folded;
 //   owner   the outlet has the same owner or parent as an earlier one (Wikidata, data/outlet-facts.js) or the same web domain.
 // What is left is an UPPER BOUND: "at most N separate voices". Two outlets in their own words, with different owners, may still
 // rest on one press release or one official; OSAP cannot see that from headlines, so the real number can be lower, never higher
 // (other than a headline that names an agency as its subject, not its source, which the word rule cannot tell apart). It is read
 // from headlines and owner records by fixed rules, not AI and not an analyst, and it is never a rating of the story: one careful
 // voice can be right and twenty can repeat a mistake. State media voices are counted apart: their lines are a government's claim.
-// Pure functions; no files, no network. Rules "voices-v1".
+// Pure functions; the only files read are OSAP's own outlet lists (tools/state_voice.mjs); no network. Rules "voices-v2".
 
-export const VRULES = "voices-v1";
+import { govOf, APART } from "./state_voice.mjs";
+export const VRULES = "voices-v2";
+/** the government behind a state outlet, or "" (not state media, country unknown, or separate governments in one country) */
+export const stateOf = (kind, occ) => (kind === "state" && /^[a-z]{2}$/.test(occ || "") && !APART.has(occ) ? occ : "");
 export const COPY_MIN = 0.8, COPY_WORDS = 5, MAX_GROUPS = 6, MAX_NAMES = 6;
 
 // news agencies and wires a headline names as its source; [key shown, pattern]. Case as written for short all-capital names.
@@ -36,8 +42,10 @@ export const UNNAMED = /\b(?:reportedly|reports? (?:say|says|said|claim|suggest)
 
 const words = (s) => String(s || "").toLowerCase().normalize("NFKD").replace(/[̀-ͯ]/g, "").replace(/[^a-z0-9À-￿]+/g, " ").trim().split(" ").filter((w) => w.length > 1 || /\d/.test(w));
 /** two headlines are the same copy when their word sets overlap by COPY_MIN or more (each at least COPY_WORDS words) */
-export function sameCopy(a, b) {
-  const A = new Set(words(a)), B = new Set(words(b));
+export const wordSet = (s) => new Set(words(s));
+export const sameCopy = (a, b) => sameSets(wordSet(a), wordSet(b));
+/** the same test on word sets already made (tools/lineage_lib.mjs compares each headline with many) */
+export function sameSets(A, B) {
   // a different figure is a different report (a toll that moved), never the same copy
   const nums = (S) => [...S].filter((w) => /\d/.test(w)).sort().join(" ");
   if (nums(A) !== nums(B)) return false;
@@ -76,33 +84,42 @@ export function creditOf(title, outlet) {
   for (const [k, re] of AGENCIES) if (re.test(t) && !re.test(o)) return k;
   return "";
 }
-const agencyOfOutlet = (outlet) => { for (const [k, re] of AGENCIES) if (re.test(String(outlet || ""))) return k; return ""; };
+export const agencyOfOutlet = (outlet) => { for (const [k, re] of AGENCIES) if (re.test(String(outlet || ""))) return k; return ""; };
 
-/** reps: [{ outlet, kind, ms, link, title }] (any order; a ledger's joined reports). facts: data/outlet-facts.js hosts or null.
+/** reps: [{ outlet, kind, occ, ms, link, title }] (any order; a ledger's joined reports). facts: data/outlet-facts.js hosts or null.
  *  -> { rules, n: separate voices at most, o: outlets, st: voices that are state media, cr, cp, sh: outlets folded by credit,
- *  copy and owner, un: outlets crediting unnamed reports, g: [[kind, label, [outlet names]]] the folds, largest first } */
+ *  copy and owner, ss: by the same state, un: outlets crediting unnamed reports, g: [[kind, label, [outlet names]]] the folds, largest first } */
 export function voices(reps, facts) {
   const firsts = [], seen = new Set();
   for (const r of (reps || []).filter((r) => r && r.outlet && isFinite(r.ms)).slice().sort((a, b) => a.ms - b.ms || (String(a.link) < String(b.link) ? -1 : 1))) {
     if (seen.has(r.outlet)) continue; seen.add(r.outlet); firsts.push(r);
   }
-  const vOf = new Map(), voiceKind = new Map(), groups = new Map(), byOwner = new Map(), byAgency = new Map(), done = [];
-  let next = 0, cr = 0, cp = 0, sh = 0, un = 0;
+  const vOf = new Map(), voiceKind = new Map(), groups = new Map(), byOwner = new Map(), byAgency = new Map(), byState = new Map(), done = [];
+  let next = 0, cr = 0, cp = 0, sh = 0, un = 0, ss = 0;
   const fold = (kind, label, name) => { const k = kind + "\n" + label; if (!groups.has(k)) groups.set(k, [kind, label, []]); groups.get(k)[2].push(name); };
   for (const r of firsts) {
-    const own = ownerOf(facts, r.link, r.outlet), ag = creditOf(r.title, r.outlet), self = agencyOfOutlet(r.outlet);
+    const own = ownerOf(facts, r.link, r.outlet), ag = creditOf(r.title, r.outlet), self = agencyOfOutlet(r.outlet), gov = stateOf(r.kind, r.occ);
     let v = -1;
-    if (ag) { v = byAgency.has(ag) ? byAgency.get(ag) : next++; byAgency.set(ag, v); cr++; fold("credit", ag, r.outlet); if (!voiceKind.has(v)) voiceKind.set(v, "other"); }
+    if (ag) { 
+      // "Xinhua reports" in anyone's headline is that government's voice, the same one its other outlets speak with
+      const g = govOf(ag);
+      v = byAgency.has(ag) ? byAgency.get(ag) : g && byState.has(g) ? byState.get(g) : next++;
+      byAgency.set(ag, v); cr++; fold("credit", ag, r.outlet);
+      if (!voiceKind.has(v)) voiceKind.set(v, g ? "state" : "other");
+      if (g && !byState.has(g)) byState.set(g, v);
+    }
     else if (done.length && UNNAMED.test(String(r.title || ""))) { v = -2; un++; }
     else {
       const c = done.find((d) => sameCopy(d.title, r.title));
       if (c) { v = vOf.get(c.outlet); cp++; fold("copy", c.outlet, r.outlet); }
+      else if (gov && byState.has(gov)) { v = byState.get(gov); ss++; fold("state", gov, r.outlet); }
       else if (own && byOwner.has(own.key)) { v = byOwner.get(own.key); sh++; fold("owner", own.label, r.outlet); }
       else if (self && byAgency.has(self)) v = byAgency.get(self);
       else { v = next++; voiceKind.set(v, r.kind === "state" ? "state" : "other"); }
     }
     if (self && v >= 0 && !byAgency.has(self)) byAgency.set(self, v);
     if (own && v >= 0 && !byOwner.has(own.key)) byOwner.set(own.key, v);
+    if (gov && v >= 0 && voiceKind.get(v) === "state" && !byState.has(gov)) byState.set(gov, v);
     vOf.set(r.outlet, v); done.push(r);
   }
   const ids = new Set([...vOf.values()].filter((v) => v >= 0));
@@ -114,5 +131,5 @@ export function voices(reps, facts) {
     return [k, l, names.slice(0, MAX_NAMES), names.length];
   })
     .sort((a, b) => b[3] - a[3] || (a[1] < b[1] ? -1 : 1)).slice(0, MAX_GROUPS);
-  return { rules: VRULES, n, o: firsts.length, st, cr, cp, sh, un, g };
+  return { rules: VRULES, n, o: firsts.length, st, cr, cp, sh, ss, un, g };
 }

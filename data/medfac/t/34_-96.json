@@ -26,6 +26,7 @@
 ["n13757589389",35.93448,-94.41643,"us",{"name":"Luginbuel Hee Haw Airport","aeroway":"aerodrome"}],
 ["n13988489047",34.92836,-95.75222,"us",{"name":"Helton Clinic","amenity":"clinic"}],
 ["n14024582575",35.75556,-95.40468,"us",{"name":"Warren Clinic","amenity":"clinic","operator":"Saint Francis Health System"}],
+["n14500318316",34.10633,-94.32037,"us",{"aeroway":"helipad"}],
 ["n261104401",34.04646,-94.40033,"us",{"name":"J Lynn Helms Sevier County Airport","aeroway":"aerodrome","icao":"KDEQ","wikidata":"Q2901232"}],
 ["n357473827",34.93539,-95.75222,"us",{"name":"Carl Albert Community Mental Health Center","amenity":"hospital","healthcare":"hospital","healthcare:speciality":"psychiatry","emergency":"no","beds":"15","phone":"+1 918 426 7800","addr:housenumber":"1100","addr:street":"East Monroe Avenue","addr:city":"McAlester","addr:postcode":"74502"}],
 ["n358994781",35.36673,-94.37183,"us",{"name":"Mercy","amenity":"clinic"}],

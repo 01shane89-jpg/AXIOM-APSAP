@@ -36,7 +36,7 @@
       (s.near && s.near.length ? '<table class="radt"><tr><th>Sensor</th><th>km</th><th>Reading now</th></tr>' + s.near.map(function (r) {
         var t = Date.parse(r.t);
         return "<tr><td>" + esc(r.name || "Sensor") + "</td><td>" + esc(r.km) + "</td><td>" + esc(usv(r.usv)) + '<br><span class="radm">' + esc(r.cpm) + " CPM, " + esc(TUBE[r.tube] || r.tube) + ", " + esc(ago(t)) + "</span><br>" + stLabel(r) + "</td></tr>";
-      }).join("") + "</table>" : '<p class="obs" style="margin:4px 0">No Safecast sensor reports within 100 km, so OSAP has no open reading here.</p>') +
+      }).join("") + "</table>" : (window.OSAP_EMPTY ? window.OSAP_EMPTY.why({ cant: "No Safecast sensor reports within 100 km, so OSAP has no open reading here." }) : "")) +
       '<p class="obs" style="margin:4px 0;font-size:11px">Typical natural background is about 0.05 to 0.3 µSv/h; sensors near some sites sit higher all the time, so each is compared with its own usual level. ' + esc(CAVEAT) + "</p>" +
       '<p class="obs" style="margin:4px 0;font-size:11px"><a href="' + esc(scMap(s.la, s.lo)) + '" target="_blank" rel="noopener noreferrer">Safecast map here</a> · ' + credit() + "</p></div>";
   }

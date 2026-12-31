@@ -42,17 +42,49 @@
     return Math.abs(s * R * R / 2);
   }
 
+  /* ---------- stories, sources and figures: shared with the Route tab's search (assets/osap-route.js) ---------- */
+  /* a copy already in English goes before one still waiting for its translation, so the story is told by the readable one */
+  function storiesOf(a, recs) {
+    if (!a.stories) return recs.map(function (r) { return [r]; });
+    return a.stories(recs).map(function (st) { return st.length < 2 ? st : st.filter(function (r) { return !r.untr; }).concat(st.filter(function (r) { return r.untr; })); });
+  }
+  /* one outlet is one source, whether its report came from its own feed or through a news search */
+  function outlet(n) { return String(n || "").replace(/\s*\((?:via [^()]*|Bing search)\)\s*$/i, "").trim(); }
+  function sourceCount(names) { var o = {}; names.forEach(function (n) { n = outlet(n).toLowerCase(); if (n) o[n] = 1; }); return Object.keys(o).length; }
+  /* UCDP lists only events with organized violence and gives a best estimate of the deaths in words; read here as its figure */
+  function ucdpEvent(r) { return /^Conflict event \(UCDP/.test(r.cat || ""); }
+  function killedOf(r) { if (r.killed != null) return r.killed; var m = ucdpEvent(r) && /Deaths: best estimate (\d+)/.exec(r.detail || ""); return m ? +m[1] : undefined; }
+  /* one story (its copies, the fullest first) as an item, told by copy r: the one placed in the area, or the one naming a place in it */
+  function recItem(a, st, r, named) {
+    var kinds = st.map(function (c) { return c.social ? "social" : c.lf ? "feed" : c.news ? "news" : "record"; });
+    var topics = []; st.forEach(function (c) { if (c.layer !== "news" || st.length === 1) { var n = a.layerName(c.layer); if (topics.indexOf(n) < 0) topics.push(n); } });
+    if (!topics.length) topics.push(a.layerName(r.layer));
+    return { rec: r, id: r.id, title: r.title, orig: r.orig || "", origLang: r.origLang || "", untr: !!r.untr, detail: r.detail || "", when: a.fmtTs(r), t: ms(r.issued || r.ts), src: r.src ? r.src.name : "", url: r.url || "",
+      kind: ["record", "news", "feed", "social"].filter(function (k) { return kinds.indexOf(k) >= 0; })[0], layer: topics[0], topics: topics, place: named ? "" : [r.place, r.prov].filter(Boolean).join(", "), named: named, conflict: ucdpEvent(r),
+      sev: Math.max.apply(null, st.map(function (c) { return c.sev || 0; })), killed: killedOf(r), injured: r.injured, status: a.status(r) };
+  }
+  /* the automatic event groups, counted in stories and outlets; a group left with one story is not a group */
+  function groupsOf(a, evs, copyOf) {
+    return evs.map(function (v) {
+      var st = storiesOf(a, v.m), m = [];
+      v.m.forEach(function (r) { var it = copyOf[r.id]; if (it && m.indexOf(it) < 0) m.push(it); });
+      return { title: v.head.title, n: st.length, srcs: sourceCount(v.m.map(function (r) { return r.src && r.src.name; })), names: v.m.map(function (r) { return r.src && r.src.name; }), members: m, head: copyOf[v.head.id] || m[0], t: m.reduce(function (x, it) { return Math.max(x, it.t || 0); }, 0) };
+    }).filter(function (e) { return e.members.length >= 2; });
+  }
+
   /* ---------- what lies inside the area ---------- */
   function gather() {
     var a = A(), P = a.area(); if (!P) return null;
     function inside(lat, lon) { return lat != null && lon != null && isFinite(lat) && isFinite(lon) && a.inPoly(lat, lon, P); }
-    var items = [], nolocIn = 0;
-    a.records().forEach(function (r) {
-      if (!a.inPeriod(r)) return;
-      if (!inside(r.lat, r.lon)) { if (r.lat == null) nolocIn++; return; }
-      items.push({ rec: r, id: r.id, title: r.title, orig: r.orig || "", detail: r.detail || "", when: a.fmtTs(r), t: ms(r.issued || r.ts), src: r.src ? r.src.name : "", url: r.url || "",
-        kind: r.social ? "social" : r.lf ? "feed" : r.news ? "news" : "record", layer: a.layerName(r.layer), place: [r.place, r.prov].filter(Boolean).join(", "),
-        sev: r.sev || 0, killed: r.killed, injured: r.injured, status: a.status(r) });
+    var items = [], nolocIn = 0, copyOf = {};
+    /* one article can reach the page as a news headline and again as the copy sorted into each topic: it is one item here, and
+       its other copies' ids lead to it (copyOf), so the counts, the trend and the groups never count it twice */
+    var stories = storiesOf(a, a.records().filter(function (r) { return a.inPeriod(r); }));
+    function put(st, r, named) { var it = recItem(a, st, r, named); st.forEach(function (c) { copyOf[c.id] = it; }); items.push(it); }
+    var loose = [];
+    stories.forEach(function (st) {
+      var r = st.filter(function (c) { return inside(c.lat, c.lon); })[0];
+      if (r) put(st, r); else if (st.every(function (c) { return c.lat == null || !isFinite(c.lat); })) loose.push(st);
     });
     /* reports with no map location (most news and social posts) count when they name a place that the located items inside the
        area name: "mentions Sukhirin". Names under five letters are skipped as too easily confused. */
@@ -62,13 +94,9 @@
       if (n.length >= 5 && !/\d/.test(n)) names[n.toLowerCase()] = n; }); });
     var nl = Object.keys(names).sort(function (x, y) { return y.length - x.length; });
     if (nl.length) nameRe = new RegExp("(^|[^\\p{L}])(" + nl.map(function (n) { return n.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"); }).join("|") + ")(?![\\p{L}])", "iu");
-    if (nameRe) a.records().forEach(function (r) {
-      if (r.lat != null && isFinite(r.lat) || !a.inPeriod(r)) return;
-      var m = nameRe.exec(r.title + " " + String(r.detail || "").slice(0, 400)); if (!m) return;
-      nolocIn--;
-      items.push({ rec: r, id: r.id, title: r.title, orig: r.orig || "", detail: r.detail || "", when: a.fmtTs(r), t: ms(r.issued || r.ts), src: r.src ? r.src.name : "", url: r.url || "",
-        kind: r.social ? "social" : r.lf ? "feed" : r.news ? "news" : "record", layer: a.layerName(r.layer), place: "", named: names[m[2].toLowerCase()],
-        sev: r.sev || 0, killed: r.killed, injured: r.injured, status: a.status(r) });
+    loose.forEach(function (st) {
+      var m = null, r = nameRe && st.filter(function (c) { return m = nameRe.exec(c.title + " " + String(c.detail || "").slice(0, 400)); })[0];
+      if (r) put(st, r, names[m[2].toLowerCase()]); else nolocIn++;
     });
     a.neighbours().forEach(function (r) {
       if (!inside(r.lat, r.lon) || !a.inPeriodDate(r.issued || r.ts)) return;
@@ -80,28 +108,26 @@
       items.push({ id: "o:" + (i.u || i.t), title: i.t, detail: i.x || "", when: i.d ? (i.d.length > 10 ? T().asofT(i.d) : i.d.slice(0, 10)) : "", t: ms(i.d), src: i.src, url: i.u || "",
         kind: "open", layer: i.cat || "Open data", place: "", sev: 0 });
     });
-    var byId = {}; items.forEach(function (it) { byId[it.id] = it; });
-    var evs = a.events().filter(function (v) { return v.loc && inside(v.loc.lat, v.loc.lon); }).map(function (v) {
-      var m = v.m.map(function (r) { return byId[r.id]; }).filter(Boolean);
-      return { title: v.head.title, n: v.m.length, srcs: v.srcs.length, members: m, head: byId[v.head.id] || m[0], t: m.reduce(function (x, it) { return Math.max(x, it.t || 0); }, 0) };
-    }).filter(function (e) { return e.members.length >= 2; });
+    items.forEach(function (it) { copyOf[it.id] = it; });
+    var evs = groupsOf(a, a.events().filter(function (v) { return v.loc && inside(v.loc.lat, v.loc.lon); }), copyOf);
     return { P: P, items: items, events: evs, nolocIn: nolocIn, period: a.periodLabel() };
   }
 
   /* ---------- the Automatic writer ---------- */
+  var HURT = /\b(kill(s|ed|ing)?|dead|deaths?|dies|died|slain|massacred?|injur(ed|es|ies|ing)|wound(ed|s|ing)?|casualt(y|ies)|fatalit(y|ies))\b/i;
   function automatic(g) {
     var refs = [], refOf = {};
     function cite(it) { if (!it) return ""; if (!refOf[it.id]) { refs.push(it); refOf[it.id] = refs.length; } return "[" + refOf[it.id] + "]"; }
     var I = g.items, out = [];
     if (!I.length) return { paras: [], refs: refs };
-    var kinds = { record: 0, feed: 0, news: 0, social: 0, open: 0, neighbour: 0 }, srcs = {};
-    I.forEach(function (it) { kinds[it.kind]++; if (it.src) srcs[it.src] = 1; });
+    var kinds = { record: 0, feed: 0, news: 0, social: 0, open: 0, neighbour: 0 }, nSrc = sourceCount(I.map(function (it) { return it.src; }));
+    I.forEach(function (it) { kinds[it.kind]++; });
     var parts = [kinds.record ? plural(kinds.record, "official or other record") : "", kinds.news ? plural(kinds.news, "news report") : "",
       kinds.feed ? plural(kinds.feed, "headline") + " sorted here automatically and not reviewed" : "",
       kinds.social ? plural(kinds.social, "social media post") + " (unverified)" : "", kinds.open ? plural(kinds.open, "open-data item") : "",
       kinds.neighbour ? plural(kinds.neighbour, "report") + " from neighboring countries' pages" : ""].filter(Boolean);
     var named = I.filter(function (it) { return it.named; }).length;
-    out.push("OSAP holds " + plural(I.length, "item") + " " + (g.where || "inside this area") + " for " + g.period + ", from " + plural(Object.keys(srcs).length, "source") + ": " + parts.join(", ") + "." +
+    out.push("OSAP holds " + plural(I.length, "item") + " " + (g.where || "inside this area") + " for " + g.period + ", from " + plural(nSrc, "source") + ": " + parts.join(", ") + "." +
       (named ? " " + plural(named, "of them has", "of them have") + " no map location but name" + (named === 1 ? "s" : "") + " a place " + (g.placeWhere || "inside the area") + "." : ""));
     /* what it is mostly about, and where */
     var lay = {}; I.forEach(function (it) { if (it.layer) lay[it.layer] = (lay[it.layer] || 0) + 1; });
@@ -110,25 +136,29 @@
     var topP = Object.keys(pl).filter(function (p) { return pl[p] >= 2; }).sort(function (x, y) { return pl[y] - pl[x]; }).slice(0, 3);
     if (topL.length) out.push("Most of it is " + topL.map(function (l) { return l.toLowerCase() + " (" + lay[l] + ")"; }).join(", ") + "." +
       (topP.length ? " The places named most often are " + topP.map(function (p) { return p + " (" + pl[p] + ")"; }).join(", ") + "." : ""));
-    /* trend: the last 7 days against the 7 before, when the period reaches that far back */
-    /* OSAP keeps only the newest automatic headlines of a layer, and a tab's news is read a few days at a time: older weeks look
-       emptier than they were, so those items never make a trend (g.newsShort: the news read does not cover both weeks) */
-    var now = Date.now(), w1 = 0, w2 = 0, left = 0;
-    I.forEach(function (it) { if (!isFinite(it.t)) return; if (it.kind === "feed" || (it.kind === "news" && g.newsShort)) { left++; return; } var d = (now - it.t) / 864e5; if (d >= 0 && d < 7) w1++; else if (d >= 7 && d < 14) w2++; });
-    if (w1 + w2 >= 4) out.push(w1 > w2 * 1.5 ? "Reporting is rising: " + w1 + " items in the last 7 days against " + w2 + " the week before."
-      : w2 > w1 * 1.5 ? "Reporting is falling: " + w1 + " items in the last 7 days against " + w2 + " the week before."
-      : "Reporting is steady: " + w1 + " items in the last 7 days and " + w2 + " the week before.");
-    else if (left) out.push("No trend is given: " + plural(left, "headline") + " here " + (left === 1 ? "comes" : "come") + " from a list that keeps or has read only the newest, so the week before would look quieter than it was.");
+    /* trend: the last 7 days against the 7 before, only from a news read known to hold both weeks whole (g.newsFull, set by a tab's
+       Summarize). Every other list here drops its older items as new ones come in (40 posts and 40 headlines a country, the newest of
+       a layer, alerts still in force), so the week before always looks quieter than it was and every place would seem to be rising */
+    var now = Date.now(), w1 = 0, w2 = 0;
+    if (g.newsFull) I.forEach(function (it) { if (it.kind !== "news" || !isFinite(it.t)) return; var d = (now - it.t) / 864e5; if (d >= 0 && d < 7) w1++; else if (d >= 7 && d < 14) w2++; });
+    if (w1 + w2 >= 4) out.push(w1 > w2 * 1.5 ? "News reporting is rising: " + w1 + " reports in the last 7 days against " + w2 + " the week before."
+      : w2 > w1 * 1.5 ? "News reporting is falling: " + w1 + " reports in the last 7 days against " + w2 + " the week before."
+      : "News reporting is steady: " + w1 + " reports in the last 7 days and " + w2 + " the week before.");
+    else if (!g.newsFull) out.push("No trend is given: the lists behind this summary keep the newest items and drop older ones, so the week before would look quieter than it was.");
     /* the largest automatic event groups */
     var ev = g.events.slice().sort(function (x, y) { return y.n - x.n || y.t - x.t; }).slice(0, 3);
     if (ev.length) out.push("The largest groups of reports about one incident: " + ev.map(function (e) {
-      return "\u201c" + clip(e.title, 110) + "\u201d, " + plural(e.n, "report") + " from " + plural(e.srcs, "source") + " " + e.members.slice(0, 3).map(cite).join("");
+      return "\u201c" + clip(e.title, 110) + "\u201d, " + plural(e.n, "report") + " from " + (window.OSAP_SRCS ? window.OSAP_SRCS.say(e.names, plural(e.srcs, "source"), false) : plural(e.srcs, "source")) + " " + e.members.slice(0, 3).map(cite).join("");
     }).join("; ") + ". Grouping is automatic and is not a finding.");
-    /* casualty figures, as each source gives them, never added up */
+    /* casualty figures, as each source gives them, never added up. Most headlines carry a figure only in their words, which no rule
+       here reads: they are pointed to, so the highest recorded figure is never taken for the highest reported one */
     var cas = I.filter(function (it) { return it.killed != null || it.injured != null; });
-    if (cas.length) {
-      var topK = cas.filter(function (it) { return it.killed != null; }).sort(function (x, y) { return y.killed - x.killed; })[0];
-      out.push(plural(cas.length, "report gives", "reports give") + " casualty figures." + (topK && topK.killed > 0 ? " The highest single figure is " + topK.killed + " killed, reported by " + topK.src + " " + cite(topK) + "." : "") +
+    var said = I.filter(function (it) { return it.killed == null && it.injured == null && !it.untr && HURT.test(it.title); }).sort(function (x, y) { return (y.t || 0) - (x.t || 0); });
+    if (cas.length || said.length) {
+      var topK = cas.filter(function (it) { return it.killed > 0; }).sort(function (x, y) { return y.killed - x.killed; })[0];
+      out.push((cas.length ? plural(cas.length, "record lists", "records list") + " casualty figures." + (topK ? " The highest figure recorded is " + topK.killed + " killed, given by " + topK.src + " " + cite(topK) + "." : "") : "") +
+        (said.length ? (cas.length ? " " : "") + plural(said.length, cas.length ? "other report mentions" : "report mentions", cas.length ? "other reports mention" : "reports mention") + " deaths or injuries in the headline" + (cas.length ? " and may give higher figures" : "") + "; the newest: " +
+          said.slice(0, 3).map(function (it) { return "\u201c" + clip(it.title, 110) + "\u201d (" + it.src + ") " + cite(it); }).join("; ") + "." : "") +
         " These are the sources' claims; they are not added up, because several reports may describe the same incident.");
     }
     /* high-severity items, newest first */
@@ -241,7 +271,7 @@
     var a = A(); if (!spec && (!a || !a.area())) return;
     style();
     var box = document.getElementById(boxId || "rv-pkg"); if (!box) return;
-    var g = spec ? { items: spec.items || [], events: spec.events || [], nolocIn: 0, period: spec.period || "the period shown", where: spec.where, about: spec.about, placeWhere: spec.placeWhere, newsShort: !!spec.newsShort } : gather(), au = automatic(g), refs = au.refs.slice();
+    var g = spec ? { items: spec.items || [], events: spec.events || [], nolocIn: 0, period: spec.period || "the period shown", where: spec.where, about: spec.about, placeWhere: spec.placeWhere, newsFull: spec.newsFull === true } : gather(), au = automatic(g), refs = au.refs.slice();
     /* the numbered list: what the Automatic text cites first, then the rest, newest first, up to MAX_REFS */
     var seen = {}; refs.forEach(function (it) { seen[it.id] = 1; });
     g.items.slice().sort(function (x, y) { return (y.t || 0) - (x.t || 0); }).forEach(function (it) { if (!seen[it.id] && refs.length < MAX_REFS) { seen[it.id] = 1; refs.push(it); } });
@@ -315,5 +345,5 @@
     });
   }
   /* _ai: the same writers for the printable Area report (assets/osap-areareport.js) */
-  window.OSAP_AREASUM = { open: open, _ground: ground, _automatic: automatic, _gather: gather, _ai: { pick: aiPick, write: aiWrite, ground: ground } };
+  window.OSAP_AREASUM = { open: open, _ground: ground, _automatic: automatic, _gather: gather, _story: { of: storiesOf, item: recItem, groups: groupsOf, sources: sourceCount }, _ai: { pick: aiPick, write: aiWrite, ground: ground } };
 })();

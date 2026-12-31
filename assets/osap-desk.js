@@ -76,6 +76,8 @@
     "#deskl #plc .plr .plk{display:none}#deskl #plc .plr .plk.plalso{display:inline}" +
     /* with a mouse, a row's buttons and menu show when it is pointed at or has focus; a touch screen keeps them showing */
     "@media (hover:hover){#deskl #plc .plr>button,#deskl #plc .plr>select{display:none}#deskl #plc .plr:hover>button,#deskl #plc .plr:hover>select,#deskl #plc .plr:focus-within>button,#deskl #plc .plr:focus-within>select{display:inline-flex}}" +
+    /* All on / All off stays in view on the main folders; on the ones inside, it comes with the row's other buttons */
+    "#deskl #plc .pltree>ul>.plf>.plr>button.plsubs{display:inline-flex}" +
     "#deskl #plc .plr>button.plfold{display:inline-flex;align-items:center;justify-content:center}#deskl #plc .pli>.plr.dim>.pln{opacity:.85}" +
     "#deskl #plc .plr>select{max-width:64px}#deskl #plc .plr>button{padding:1px 6px;font-size:11.5px;min-height:26px}" +
     "#deskl #plc .plempty{padding:4px 0 4px 26px}#deskl #plc .plempty button{border:0;background:none;padding:0;min-height:0;color:var(--accent);text-decoration:underline;font-size:12px}" +
@@ -92,7 +94,7 @@
     "#deskl .dktree.dklock .dklk{display:block}#deskl .dktree.dklock #desk-tree,#deskl .dktree.dklock [data-dk=newf]{display:none}#deskl .dktree.dklock{flex:0 0 auto}" +
     "#deskl .dkflash{animation:dkflash 1.2s ease-out 1}@keyframes dkflash{0%{box-shadow:inset 0 0 0 3px var(--accent)}100%{box-shadow:inset 0 0 0 3px transparent}}" +
     /* owner 13 Dec 2026: "a clean UI. no extra words or buttons that don't do anything" */
-    "#deskl #plc.plnone [data-pl=all1],#deskl #plc.plnone [data-pl=all0],#deskl #plc.plnone #plc-q,#deskl #plc.plnone .plio{display:none}" +
+    "#deskl #plc.plnone [data-pl=all1],#deskl #plc.plnone [data-pl=all0],#deskl #plc.plnone [data-pl=labels],#deskl #plc.plnone #plc-q,#deskl #plc.plnone .plio{display:none}" +
     "#deskl #desk-ds .dsclear:disabled{display:none}" +
     /* the satellite pictures are listed with the map layers in this layout; their ticks and opacity in the data set list are hidden here */
     "#deskl #desk-ds .dsx,#deskl #desk-ds .dsxop{display:none}" +

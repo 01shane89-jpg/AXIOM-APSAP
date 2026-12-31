@@ -1,7 +1,7 @@
 // Headless check of Country sides (assets/osap-sides.js): nothing is marked at first; marking a country in Layers tints it on the
 // map in its side's colours and adds a legend key; Russia is drawn whole (data/basemap/sides-full.js), not only its Far East; the
 // choice survives a reload and a data set change, is kept on this device only, and the On/Off switch hides it; Thailand's page
-// has the section too; on a conflict tab a military site in a country marked friend takes the friend frame and says why.
+// has the section too; on a conflict tab a military site in a country marked friend takes the friend edge and says why.
 // Run from the repo root: node tests/sides_smoke.mjs   (needs the playwright package and Chromium; OUT=dir saves screenshots)
 import { createServer } from "node:http";
 import { readFile } from "node:fs/promises";
@@ -82,7 +82,7 @@ ok((await paths()).length === 2 && await p.evaluate(() => !JSON.parse(localStora
 await open("#th/timeline", "th");
 ok((await paths()).length === 2, "after a reload, on Thailand's page, the two marks still draw");
 
-// conflict tab: a site in a country marked friend takes the friend frame; a site in an unmarked country keeps the unknown frame
+// conflict tab: a site in a country marked friend takes the friend edge; a site in an unmarked country stays plain
 await open("#ua/timeline", "ua");
 await mark("ua", "f");
 await p.keyboard.press("Escape"); await p.waitForTimeout(1000);
@@ -93,14 +93,14 @@ await p.waitForTimeout(2500);
 ok(await p.evaluate(() => getComputedStyle(window.__asapMap.getPane("sidespane")).visibility !== "hidden" && [...(function () { const o = []; window.__asapMap.eachLayer((l) => { if (l.feature && l.options.pane === "sidespane") o.push(l); }); return o; })()].length === 3),
   "on the conflict tab the tints stay visible (China, Russia, Ukraine)");
 const fr = await p.evaluate(() => ({ f: document.querySelectorAll("#map .msym.msk-ms_air_f").length, u: document.querySelectorAll("#map .msym.msk-ms_air").length }));
-ok(fr.f === 1 && fr.u === 1, "the Ukrainian site has the friend frame and the other keeps the unknown frame (" + JSON.stringify(fr) + ")");
+ok(fr.f === 1 && fr.u === 1, "the Ukrainian site has the friend edge and the other stays plain (" + JSON.stringify(fr) + ")");
 await p.evaluate(() => { window.__asapMap.eachLayer((m) => { if (m.getLatLng && m.getLatLng().lat === 48.5 && m.getPopup && m.getPopup()) m.openPopup(); }); });
 await p.waitForTimeout(500);
-ok(await p.evaluate(() => /you marked Ukraine friend/.test((document.querySelector(".leaflet-popup-content") || {}).textContent || "")), "the pop-up says the frame is the user's own mark");
-ok(await p.evaluate(() => /you marked friend/i.test((document.querySelector('[data-lg="cf-sites"]') || {}).textContent || "")), "the Military sites legend explains the friend frame");
+ok(await p.evaluate(() => /you marked Ukraine friend/.test((document.querySelector(".leaflet-popup-content") || {}).textContent || "")), "the pop-up says the edge is the user's own mark");
+ok(await p.evaluate(() => /you marked friend/i.test((document.querySelector('[data-lg="cf-sites"]') || {}).textContent || "")), "the Military sites legend explains the friend edge");
 if (OUT) await p.screenshot({ path: OUT + "/sides-ua.png" });
 await p.evaluate(() => window.OSAP_SIDES.set("ua", null)); await p.waitForTimeout(600);
-ok(await p.evaluate(() => document.querySelectorAll("#map .msym.msk-ms_air_f").length === 0 && document.querySelectorAll("#map .msym.msk-ms_air").length === 2), "unmarking redraws the site in the unknown frame");
+ok(await p.evaluate(() => document.querySelectorAll("#map .msym.msk-ms_air_f").length === 0 && document.querySelectorAll("#map .msym.msk-ms_air").length === 2), "unmarking redraws the site plain");
 ok(!sent.length, "nothing is sent anywhere" + (sent.length ? ": " + sent.join(" ") : ""));
 ok(!errors.length, "no page errors" + (errors.length ? ": " + errors.join(" | ") : ""));
 await browser.close(); server.close();

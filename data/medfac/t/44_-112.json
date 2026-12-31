@@ -13,6 +13,7 @@
 ["n11874916546",45.76532,-111.18466,"us",{"name":"B2 UrgentCare - Belgrade","amenity":"clinic","healthcare":"clinic"}],
 ["n12717571896",44.45683,-110.83168,"us",{"name":"Old Faithful Clinic","amenity":"clinic","healthcare":"clinic","operator":"STGi","operator:type":"private","website":"https://www.nps.gov/places/000/old-faithful-medical-clinic.htm"}],
 ["n13341930248",45.69275,-111.05723,"us",{"amenity":"clinic","healthcare":"clinic"}],
+["n14426965003",45.67431,-111.07656,"us",{"name":"Intermountain Health Gallatin Clinic","amenity":"clinic","healthcare":"clinic"}],
 ["n3443538622",45.4246,-110.65923,"us",{"name":"Flying Y Ranch Airport","aeroway":"aerodrome","wikidata":"Q49746323"}],
 ["n357971035",45.68243,-111.038,"us",{"name":"Bozeman Medical Arts Center","amenity":"clinic","healthcare":"clinic","addr:housenumber":"300","addr:street":"North Willson Avenue","addr:city":"Bozeman","addr:postcode":"59715"}],
 ["n369141882",45.26854,-111.64895,"us",{"name":"Ennis-Big Sky Airport","operator":"Madison County","operator:type":"public","aeroway":"aerodrome","icao":"KEKS","wikidata":"Q4906358"}],

@@ -22,6 +22,7 @@
 ["n14144922502",45.58078,-94.17518,"us",{"name":"St. Cloud Foot & Ankle Center","amenity":"clinic","healthcare":"clinic","website":"https://www.stcloudfootankle.com/offices/st-cloud-podiatry-office.cfm","addr:housenumber":"106","addr:street":"Doctors Park","addr:postcode":"56303"}],
 ["n14150059001",45.59519,-94.19842,"us",{"name":"Great Steps Orthotics","amenity":"clinic","healthcare":"clinic","website":"https://greatstepsop.com/","addr:housenumber":"154","addr:street":"19th Street South","addr:postcode":"56377"}],
 ["n14285383183",45.57964,-94.21143,"us",{"name":"Centracare Sleep Center","amenity":"clinic","healthcare":"clinic","website":"https://www.centracare.com/locations/profile/st-cloud-sleep-center/","addr:housenumber":"1586","addr:street":"County Road 134","addr:city":"St. Cloud","addr:postcode":"56303"}],
+["n14499744074",45.54892,-94.21722,"us",{"name":"Centra Care","amenity":"clinic","healthcare":"clinic"}],
 ["n369003724",45.33163,-95.65087,"us",{"name":"Benson Municipal Airport","aeroway":"aerodrome","icao":"KBBB","iata":"BBB","wikidata":"Q619579"}],
 ["n369003762",45.20163,-94.80139,"us",{"name":"Pagels Field","aeroway":"aerodrome"}],
 ["n369003802",45.13524,-95.51697,"us",{"name":"Paynes Airport","aeroway":"aerodrome","wikidata":"Q35287830"}],

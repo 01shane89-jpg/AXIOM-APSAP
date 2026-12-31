@@ -18,12 +18,16 @@ belongs to (`tools/view_reports.json`), and the news job already matches a place
 Show those tagged headlines inside the layers as **automatic reports**. Keep them strictly apart from researched records.
 
 - `tools/refresh_layerfeed.mjs` runs after `tools/news_index.mjs` in the refresh workflow. It reads the last 30 days of the
-  index and writes `data/live/layerfeed/<cc>.js` (`window.OSAP_LAYERFEED`). Each layer keeps its 40 newest headlines.
+  index and writes `data/live/layerfeed/<cc>.js` (`window.OSAP_LAYERFEED`). Each layer keeps its 40 newest headlines, and up to
+  20 older ones that name a place, so a busy news week does not empty the map.
   Each headline goes to one layer only: the first of its tabs in the order insurgency, border, crime, scam, aml, safety,
   health, transport, infra, flood, weather.
 - The file is a projection. It is rebuilt from the index and history on every run, holds nothing of its own, and a country
   with nothing tagged loses its file.
-- A pin comes only from the place the news job already matched. Nothing is geocoded here, and nothing is inferred.
+- A pin is the place the news job already matched. Where there is none, it is a town or region the headline itself names inside the
+  country, by the same rules (`placeIn` in `tools/gazetteer.mjs`), and nothing is inferred beyond that. Until 29 Dec 2026 only the
+  first was used. The file it is read from keeps an area's newest 800 stories, about a day for a country in the news, so older
+  reports lost their pins: Cuba had 10 on 549 reports.
 - Thailand's insurgency layer is skipped because the Deep South job already feeds it.
 
 On the page (`index.html`, `addLayerFeed()`):
@@ -46,7 +50,7 @@ An issue data set is one entry in `tools/issue_sets.json`: the country and layer
 reads (a compound across the border is still Thailand's subject), its own word rule, and headlines the rule must and must not
 match. `tools/refresh_layerfeed.mjs` runs it on every news refresh, into the same `data/live/layerfeed/<cc>.js` file (`q: 1`).
 
-- It replaces the general sort for that layer, and keeps 90 days. The index holds about 30, so earlier matches are carried from the
+- It replaces the general sort for that layer, and keeps 90 days (a set can say otherwise with `days`: Okinawa keeps 30). The index holds about 30, so earlier matches are carried from the
   last file and tested against the rule again on every run. `tools/issue_backfill.mjs` reads the days before that from the news
   archive once, into `tools/issue_seed/<id>.json`.
 - On the page the reports are "Reported, not yet checked": their own list, their own checkbox and their own count, never part of the
@@ -79,7 +83,7 @@ removed every automatic report and other live record from the page; it now repla
   insurgency. This is why every record says it is automatic and none of them count.
 - Headlines are the same ones the Local news tab already shows, so the same rules apply: no private names are added, and
   any name in a headline comes from the outlet.
-- About half the reports have no pin. They appear in the layer list and the timeline, but not on the map.
+- Most reports have no pin (about three in four on 29 Dec 2026), because their headline names no town or region. They appear in the layer list and the timeline, but not on the map.
 - File size: about 2 MB across all countries, and only the open country's file loads (10 to 30 KB).
 
 ## Later

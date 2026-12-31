@@ -252,7 +252,7 @@
 ["w1480345623",22.20775,83.10725,"in",{"aeroway":"helipad"}],
 ["w310728358",22.99378,83.19461,"in",{"name":"Ambikapur Airport","aeroway":"aerodrome","icao":"VEAP"}],
 ["w343147061",22.09111,82.1818,"in",{"name":"SECL Helipad","aeroway":"helipad"}],
-["w444357222",22.08239,82.1612,"in",{"name":"Life Care Hospital And Emergency Care Unit","amenity":"hospital","addr:full":"Hatri Chowk, Juna","addr:district":"Bilaspur","addr:postcode":"495001"}],
+["w444357222",22.08239,82.1612,"in",{"name":"Life Care Hospital And Emergency Care Unit","amenity":"hospital","healthcare":"hospital","addr:full":"Hatri Chowk, Juna","addr:district":"Bilaspur","addr:postcode":"495001"}],
 ["w444505159",22.08833,82.15222,"in",{"name":"Chhattisgarh Institute of Medical Sciences","amenity":"college","healthcare":"hospital"}],
 ["w445425462",22.08485,82.1495,"in",{"name":"Jachman Memorail Mission Hospital","amenity":"hospital","addr:full":"Bilaspur","addr:district":"Bilaspur","addr:postcode":"495001"}],
 ["w446384956",22.3505,82.54856,"in",{"name":"N C HOSPITAL","amenity":"hospital","healthcare":"hospital","emergency":"yes","operator":"Nehru centenary hospital"}],

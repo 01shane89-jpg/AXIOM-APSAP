@@ -1,0 +1,61 @@
+name: Refresh cyber attack trail
+
+# Every 6 hours (tools/refresh_cyber.mjs): what was published about cyber attacks (press, breach registers and filings, official
+# advisories, security researchers, company status pages; tools/cyber_sources.json) into data/live/cyber/attacks.js, one record a
+# victim with the documents behind it. No key, no account. The job stops red, and commits nothing, when its planted attacks are not
+# found or when no press feed or breach register could be read. The records are a paid data set: opened with the tier key to keep
+# earlier documents, sealed again before the commit. A run on another branch parks its output on claude/cyber-preview-data.
+on:
+  schedule:
+    - cron: "41 1,7,13,19 * * *"
+  push:
+    branches: [claude/cyber*]
+    paths: [tools/refresh_cyber.mjs, tools/cyber_lib.mjs, tools/cyber_planted.mjs, tools/cyber_sources.json, .github/workflows/refresh-cyber.yml]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: refresh-cyber-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  cyber:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          ref: ${{ github.ref }}
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+      - name: Read the sources and build the attack records
+        env:
+          OSAP_TIER_KEY: ${{ secrets.OSAP_TIER_KEY }}
+        run: node tools/refresh_cyber.mjs
+      - name: Park test output on a preview-data branch
+        if: ${{ github.ref != 'refs/heads/main' }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          node tools/seal_hidden.mjs  # hidden areas (tools/hidden-areas.json) are sealed before anything is committed
+          node tools/seal_tier.mjs    # paid-plan files (TIER_SEALED in tools/tiers.mjs)
+          git checkout -q --orphan cyber-preview-data
+          git rm -rqf --cached .
+          git add -f data/live/cyber.js data/live/cyber
+          git commit -qm "Test output (cyber attack trail) $(date -u +'%Y-%m-%d %H:%MZ')"
+          git push -qf origin HEAD:refs/heads/claude/cyber-preview-data
+      - name: Commit the records
+        if: ${{ github.ref == 'refs/heads/main' }}
+        run: |
+          node tools/seal_hidden.mjs  # hidden areas (tools/hidden-areas.json) are sealed before anything is committed
+          node tools/seal_tier.mjs    # paid-plan files (TIER_SEALED in tools/tiers.mjs)
+          git config user.name "asap-flood-refresh[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/live/cyber.js data/live/cyber
+          if git diff --cached --quiet; then echo "no change"; exit 0; fi
+          git commit -m "Refresh cyber attack trail $(date -u +'%Y-%m-%d %H:%MZ')"
+          for i in 1 2 3 4; do git pull -q --rebase origin main && git push -q origin HEAD:main && exit 0; sleep $((i * 10)); done
+          exit 1

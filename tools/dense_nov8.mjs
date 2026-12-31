@@ -320,7 +320,7 @@ run("ripe-routing", async (g) => {
   const ccs = COUNTRIES.filter((c) => c.id !== "oki" && /^[A-Z]{2}$/.test(c.a2));
   for (const c of ccs) {
     try {
-      const j = await g("https://stat.ripe.net/data/country-resource-stats/data.json?sourceapp=axiom-osap&resource=" + c.a2 + "&starttime=" + from + "&resolution=1d");
+      const j = await g("https://stat.ripe.net/data/country-resource-stats/data.json?resource=" + c.a2 + "&starttime=" + from + "&resolution=1d");
       const r = routeChange(j.data && j.data.stats); read++;
       if (!r) continue;
       figures[c.id] = { v4Prefixes: r.now, asns: r.asnsNow, chg3d: r.chg };

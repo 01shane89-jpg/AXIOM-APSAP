@@ -4,15 +4,16 @@
 // A feed that fails keeps its previous items (read back from the old files) and is marked stale, so one outage never empties a country.
 import fs from "node:fs";
 import { COMMERCIAL } from "./nc_strip.mjs";
+import { clientFor } from "./client_name.mjs";
 
-export const TIMEOUT = 45000, UA = "AXIOM-OSAP/1.0 (open-source situational awareness; +https://osap.axiom-intelligence-systems.com/)";
+export const TIMEOUT = 45000;
 export const stamp = new Date().toISOString().slice(0, 16).replace("T", " ") + "Z";
 export const err = (e) => (e.name === "AbortError" ? "timed out" : String(e.cause?.code || e.message || e).slice(0, 160));
 export const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 export async function get(url, as = "json", opt = {}) {
   const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), opt.timeout || TIMEOUT);
   try {
-    const r = await fetch(url, { ...opt, signal: ctl.signal, headers: { "user-agent": UA, accept: as === "json" ? "application/json, */*" : "*/*", ...(opt.headers || {}) } });
+    const r = await fetch(url, { ...opt, signal: ctl.signal, headers: { "user-agent": clientFor(url), accept: as === "json" ? "application/json, */*" : "*/*", ...(opt.headers || {}) } });
     if (!r.ok) throw new Error("HTTP " + r.status);
     if (as === "buf") return Buffer.from(await r.arrayBuffer());
     const txt = await r.text();

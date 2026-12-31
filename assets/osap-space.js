@@ -161,10 +161,14 @@
   function cloudTxt(c) { return c == null ? "not known" : '<span class="ospc' + (c <= 30 ? 0 : c <= 70 ? 1 : 2) + '">' + esc(c) + "%</span>"; }
   function satTag(p) { return p.src === "s1" ? '<span class="ospk ospr" title="Radar: sees through cloud, smoke and night. Not a photo.">radar</span>' : '<span class="ospk" title="10 m true color picture. Cloud hides the ground.">picture</span>'; }
   // first: the check runs from the first of several strike reports (the incident or card says which report the times count from)
+  /* which kind of empty (assets/osap-empty.js): a pass list that did not answer is named */
+  function none(r, what) {
+    return window.OSAP_EMPTY ? window.OSAP_EMPTY.why({ what: what, topic: "Satellite passes", maxMin: 1e9, src: [{ name: "Sentinel-1 list (NASA CMR)", ok: !!r.ok.s1, asof: r.now }, { name: "Sentinel-2 list (Element 84 Earth Search)", ok: !!r.ok.s2, asof: r.now }] }) : "";
+  }
   function draw(r, first) {
     var rep = (first ? "the first report" : "the report") + (isFinite(r.t0) ? " (" + zulu(r.t0) + ")" : "");
     var h = [], now = r.now;
-    if (!r.ok.s2 && !r.ok.s1) return '<p class="osp">The Sentinel pass lists could not be read just now (Element 84 Earth Search, NASA CMR). Try again in a few minutes.</p>';
+    if (!r.ok.s2 && !r.ok.s1) return none(r, "");
     h.push('<p class="osp"><b>Next expected passes over the pin</b> (next ' + AHEAD_D + " days)</p>");
     if (r.next.length) {
       // one block a pass (not a table: it must read on a 390 px phone inside a card)
@@ -174,12 +178,11 @@
         return "<li><b>" + esc(when(p.t)) + "</b> · " + esc(inDays(p.t, now)) + "<br>" + esc(p.sat) + (p.track ? " " + esc(p.track) : "") + " " + satTag(p) + " · " + cloud +
           '<br><span class="ospm">Seen ' + esc(p.seen) + (p.seen === 1 ? " time" : " times") + " on this " + esc(p.cycle) + "-day track, last " + esc(agoDays(p.last, now)) + "</span></li>";
       }).join("") + "</ul>");
-    } else h.push('<p class="osp">No pass is expected in the next ' + AHEAD_D + " days from the passes seen over this pin in the last " + LOOK_D + " days" +
-      (r.ok.s1 ? "" : " (Sentinel-1 could not be read)") + (r.ok.s2 ? "" : " (Sentinel-2 could not be read)") + ".</p>");
+    } else h.push(none(r, "pass expected in the next " + AHEAD_D + " days, from the passes seen over this pin in the last " + LOOK_D + " days"));
     if (r.since.length) h.push('<p class="osp"><b>Already passed since ' + esc(rep) + '</b>: ' + r.since.slice(0, 6).map(function (p) {
       return esc(p.sat) + " " + esc(zulu(p.t)) + (p.src === "s1" ? " (radar)" : ", scene cloud " + cloudTxt(p.cloud));
     }).join("; ") + ". Newest imagery here can show them (Sentinel-1 radar appears a few days after the pass).</p>");
-    else h.push('<p class="osp">No Sentinel pass over the pin is listed since ' + esc(rep) + ' yet.</p>');
+    else h.push(none(r, "Sentinel pass over the pin is listed since " + rep + " yet"));
     var b = r.before || r.beforeAny;
     if (b) h.push('<p class="osp"><b>Before ' + esc(rep) + '</b>: ' + esc(b.sat) + " " + esc(zulu(b.t)) + ", scene cloud " + cloudTxt(b.cloud) + (r.before ? " (the newest with 30% cloud or less)" : " (no clearer one in the window)") + ".</p>");
     h.push('<div class="ospb"><button type="button" data-osp="newest">Newest imagery here</button><button type="button" data-osp="ba">Satellite before/after here</button></div>');

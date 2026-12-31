@@ -279,6 +279,13 @@
     if (c.state === "err") return "Holidays, elections and anniversaries could not be loaded (" + esc(navigator.onLine === false ? "offline" : "not available on this plan or not built yet") + "); only the computed dates are shown.";
     return "";
   }
+  /* no date ahead: with the country's file not read, only the computed dates were looked at (assets/osap-empty.js) */
+  function none(c, cc) {
+    if (!c || c.state === "loading" || !W.OSAP_EMPTY) return "";
+    var bad = c.state === "err", t = "Holidays, elections and anniversaries";
+    return W.OSAP_EMPTY.why(bad ? { topic: t, file: "data/live/keydates/" + cc + ".json", cant: t + " could not be read, and no computed religious date falls in the next " + AHEAD + " days." }
+      : { what: "holiday, election, religious date or anniversary in the next " + AHEAD + " days", src: [{ name: "the date lists OSAP holds", asof: Date.now() }] });
+  }
   function noHol(c) { return c && c.state === "ok" && c.data && !(c.data.holidays || []).length ? "Nager.Date has no public holiday list for this country, so its official holidays are not shown." : ""; }
   function tag(st) { var s = ST[st] || ST.computed; return '<span class="kdst kd-' + esc(st) + '" title="' + esc(s[1]) + '">' + esc(s[0]) + "</span>"; }
   function srcLink(it) { var u = safeUrl(it.src); return u ? '<a href="' + esc(u) + '" target="_blank" rel="noopener noreferrer" title="' + esc(it.srcName || "Source") + '">Source ↗</a>' : ""; }
@@ -292,7 +299,7 @@
     var c = load(cc, null), L = build(cc, c.data, localToday(cc)), up = L.items.filter(function (i) { return (i.end || i.date) >= L.today; });
     var h = '<section class="tdcard tdkd" aria-label="Key dates"><div class="tdh"><h2>Key dates</h2><span class="tdcount">next ' + AHEAD + " days, local date · Zulu start</span></div>";
     var note = stateNote(c) || noHol(c); if (note) h += '<p class="tdobs">' + note + "</p>";
-    if (!up.length) h += '<p class="tdobs">No holiday, election, religious date or anniversary is held for the next ' + AHEAD + " days.</p>";
+    if (!up.length) h += none(c, cc);
     up.slice(0, 3).forEach(function (it) {
       h += '<div class="kdrow"><div class="kdd"><b>' + esc(rangeLabel(it)) + '</b><span class="kdz">' + esc(inDays(it, L.today)) + " · from " + esc(zStart(it.date, cc)) + "</span></div>" +
         '<div class="kdb"><span class="kdt">' + esc(it.title) + "</span>" + '<span class="kdw">' + esc(it.why) + "</span>" +
@@ -318,7 +325,7 @@
     return (note ? '<p class="bm">' + note + "</p>" : "") +
       '<p class="bm">Local dates are the country\'s calendar days (' + esc(tz) + "); each row also says when that day starts in Zulu. Today is " + esc(dayLabel(L.today, true)) + " there. " +
       "Official: a government holiday list. Claimed: a reported schedule to check. Computed: worked out from a calendar or from UCDP's event record. The \"why it matters\" lines are fixed wording by kind of date, not an assessment.</p>" +
-      "<h3>Next " + AHEAD + " days</h3>" + (next.length ? '<table class="kdtab">' + head + rows(next) + "</table>" : '<p class="bm">Nothing held for the next ' + AHEAD + " days.</p>") +
+      "<h3>Next " + AHEAD + " days</h3>" + (next.length ? '<table class="kdtab">' + head + rows(next) + "</table>" : none(c, cc)) +
       "<h3>Past " + PAST + " days</h3>" + (past.length ? '<table class="kdtab">' + head + rows(past) + "</table>" : '<p class="bm">Nothing in the past ' + PAST + " days.</p>") +
       '<p class="bm kdcred">' + credits(c) + " Religious dates: the Umm al-Qura, Chinese and Hebrew calendars in this browser, the Easter computus and a published Diwali table; which countries show which is a rough guide by community size. " +
       "National days of armed groups are not listed: no free public list was found.</p>";

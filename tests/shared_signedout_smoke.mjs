@@ -107,9 +107,15 @@ async function signedOut(name, init, t, u, d) {
   const c = await card(p);
   ok(c.text.includes(t) && c.text.includes("SLK Daily") && /Reported, not verified/.test(c.text), name + ": the story's headline and outlet show above the sign-in form " + JSON.stringify(c.text));
   ok(c.href === u && c.h >= 44, name + ": the original is one tap away (" + c.href + ")");
+  const order = await p.evaluate(() => { const y = (q) => document.querySelector("#tierdlg " + q).getBoundingClientRect(); return { gap: y("#tr-h").top - y(".shcard").bottom, form: y('input[name="email"]').top - y("#tr-h").bottom }; });
+  ok(order.gap >= 12 && order.form > 0, name + ": the story comes first, then the sign-in heading above its own form " + JSON.stringify(order));
   ok(!c.gone, name + ": nothing says the story is gone");
   ok(c.clear && !c.wide, name + ": Create an account is not covered and the page is not too wide");
   ok(!log.errors.length, name + ": no page errors " + log.errors.join(" | "));
+  await p.click('#tierdlg button[data-tr="signup"]'); await p.waitForSelector('#tierdlg input[name="agree"]');
+  const up = await p.evaluate(() => { const l = document.querySelector("#tierdlg .trterms"), t = l.querySelector("span"); return { title: document.querySelector("#tr-h").textContent, text: t ? t.innerText : "", side: l.clientWidth - (t ? t.getBoundingClientRect().width : 0), inline: t ? getComputedStyle(t.querySelector("a")).display : "" }; });
+  ok(up.title === "Create your OSAP account" && /^I have read and agree to the Terms of Service, Privacy Policy and Refund Policy$/.test(up.text) && up.side < 48 && up.inline === "inline", name + ": the account form has its own heading and the agreement reads as one sentence " + JSON.stringify(up));
+  await p.click('#tierdlg button[data-tr="signin"]'); await p.waitForSelector('#tierdlg button[data-tr="signup"]');
   await p.evaluate(() => document.querySelector("#tierdlg").scrollTo(0, 0)); await p.screenshot({ path: "/tmp/shared_" + name.replace(/\W+/g, "_") + ".png" }).catch(() => {});
   return { ctx, p, log };
 }

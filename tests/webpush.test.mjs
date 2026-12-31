@@ -101,5 +101,43 @@ ok(validate({ ...base, wp: sub, ntfy: false }).watch.wp.endpoint === sub.endpoin
 ok(!!validate({ ...base, wp: { ...sub, endpoint: "https://evil.example/x" } }).error, "a watch with a subscription to another host does not check");
 ok(validate({ ...base, ntfy: false }).watch.ntfy === undefined, "without a subscription, ntfy is always used");
 
+// ---------- 5. "Send a test alert": the real path, to the caller's own device only ----------
+{
+  const P = await import("../netlify/functions/osap-push.mjs"), pstore = memoryStore(), web = memoryStore(), sent = [];
+  let answer = 201;
+  P._test(pstore, async () => JWKS); P._testWeb(web, async (u, o) => { sent.push({ u, o }); return new Response("", { status: answer }); });
+  const env = { OSAP_OWNERS: "", OSAP_EARLY_ACCESS: "off" }; globalThis.Netlify = { env: { get: (k) => env[k] || "" } };
+  const PEOPLE = { A: { id: "a-full-000001", email: "a@test", app_metadata: { roles: ["full"] } }, B: { id: "b-full-000002", email: "b@test", app_metadata: { roles: ["full"] } }, C: { id: "c-free-000003", email: "c@test", app_metadata: { roles: [] } } };
+  const real = globalThis.fetch;
+  globalThis.fetch = async (u, o = {}) => { const t = /^Bearer (\S+)$/.exec((o.headers || {}).authorization || ""); return t && PEOPLE[t[1]] ? Response.json(PEOPLE[t[1]]) : new Response("{}", { status: 401 }); };
+  const api = async (method, who, body, q = "") => { const r = await P.default(new Request("https://osap.test/api/osap-push" + q, { method, headers: who ? { authorization: "Bearer " + who } : {}, body: body && JSON.stringify(body) })); return { status: r.status, j: await r.json() }; };
+  const w = { v: 1, id: "wdev001", name: "W", cc: "jp", topic: "osap-0123456789abcdef01", minSev: 1, wp: subOk(sub), ntfy: false }, ask = { endpoint: sub.endpoint };
+  ok((await api("POST", "", ask, "?test=1")).status === 401, "test alert: nobody signed in, nothing sent");
+  ok((await api("POST", "C", ask, "?test=1")).status === 402, "test alert: a plan without push alerts gets none");
+  ok((await api("POST", "A", ask, "?test=1")).status === 409 && !sent.length, "test alert: a device not in the account's own list is not sent to");
+  await api("POST", "A", w);
+  ok((await api("POST", "B", ask, "?test=1")).status === 409 && !sent.length, "test alert: one account cannot send to another account's device");
+  let t = await api("POST", "A", { ...ask, title: "words of the caller's own" }, "?test=1");
+  const seen = sent.length === 1 ? JSON.parse((await decrypt(new Uint8Array(sent[0].o.body))).text) : {};
+  ok(t.status === 200 && t.j.ok && sent[0].u === sub.endpoint && seen.t === "OSAP test alert" && !JSON.stringify(seen).includes("caller"), "test alert: goes through the push service to the caller's own device, in OSAP's fixed words");
+  ok(sent[0].o.headers.authorization.endsWith("k=" + (await web.get("vapid")).pub), "test alert: signed with the same key as every real alert");
+  ok((await api("POST", "A", ask, "?test=1")).status === 429 && sent.length === 1, "test alert: a second one straight away is refused");
+  const old = () => Date.now() - 60000;
+  await pstore.setJSON("t/" + PEOPLE.A.id, { at: Array.from({ length: 10 }, old) });
+  ok((await api("POST", "A", ask, "?test=1")).status === 429 && sent.length === 1, "test alert: at most 10 a day");
+  await pstore.setJSON("t/" + PEOPLE.A.id, { at: [] }); answer = 410;
+  t = await api("POST", "A", ask, "?test=1");
+  ok(t.status === 200 && !t.j.ok && t.j.gone, "test alert: a withdrawn device sign-up is said to be gone");
+  ok((await api("GET", "A")).j.watches[0].gone === true, "the account's list then says that watch's device is gone");
+  ok(![...web.m.keys()].some((k) => k.includes("test123")), "the note of a dead sign-up holds a hash, not its address");
+  await api("POST", "A", { ...w, gone: true });
+  ok(!(await api("GET", "A")).j.watches[0].gone && !("gone" in (await pstore.get("u/" + PEOPLE.A.id)).watches[0]), "sending the watch again clears the note, and the page cannot set it");
+  // the refresh job's own send notes a dead sign-up too
+  F._test(web, async () => JWKS, async () => new Response("", { status: 410 }));
+  await post({ sends: [{ sub, msg: { title: "x" } }] }, { authorization: "Bearer " + (await token()), "x-osap-caller": "actions" });
+  ok((await api("GET", "A")).j.watches[0].gone === true, "a real alert that finds the device gone is noted for the account as well");
+  globalThis.fetch = real;
+}
+
 console.log(fails ? `\n${fails} FAILED` : "\nall passed");
 process.exit(fails ? 1 : 0);

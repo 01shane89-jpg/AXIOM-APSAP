@@ -124,8 +124,8 @@ t("a radioactive bomb made into a nuclear one is rejected", () => {
 // 2026-11-19, Russian aircraft near Japan, Korea and Taiwan: real output from the stored index
 t("an intrusion turned into an attack, and an intercept into a rescue, are rejected", () => {
   assert.match(mtSuspect("APEC前夕俄軍機侵擾日韓台 國防部譴責批威脅區域穩定", "Russian military aircraft attacked Japan and Korea on the eve of APEC", now, "zh"), /intrusion/);
-  assert.match(termMissing("風強浪大仍闖金門！中國海警4船編隊侵擾 海巡2小時全數驅離", "Four Chinese police boats attacked, two hours of patrols and all were driven out"), /intrusion|Coast Guard/);
-  assert.match(termMissing("風強浪大仍闖金門！中國海警4船編隊侵擾 海巡2小時全數驅離", "Four Chinese police boats attacked; the Coast Guard drove all of them out in two hours"), /intrusion/);
+  assert.match(termMissing("風強浪大仍闖金門！中國海警4船編隊侵擾 海巡2小時全數驅離", "Four Chinese police boats attacked, two hours of patrols and all were driven out"), /intrusion|Coast Guard|Kinmen/);
+  assert.match(termMissing("風強浪大仍闖金門！中國海警4船編隊侵擾 海巡2小時全數驅離", "Four Chinese police boats attacked off Kinmen; the Coast Guard drove all of them out in two hours"), /intrusion/);
   assert.match(termMissing("リトアニアでドローン侵入、警報発令", "NATO aircraft take off from Lithuania after drone attack"), /intrusion/);
   assert.equal(termMissing("APEC前夕俄軍機侵擾日韓台", "Russian military aircraft harass Japan, South Korea and Taiwan on the eve of APEC"), "");
   assert.equal(termMissing("共機侵擾後發射飛彈", "Chinese aircraft intrude, then fire missiles in an attack drill"), "", "the original names an attack word");
@@ -294,6 +294,68 @@ t("Dhi Qar, two tankers, and names or roles the original does not give (Iran war
   assert.equal(termMissing("الكويت تحبط مخططين لتنظيمي داعش والقاعدة", "Kuwait foils two ISIS and Al-Qaeda plots"), "");
   assert.match(termMissing("کشته شدن سه ایرانی بر اثر انفجار یک خودرو در جنوب عراق", "Three Iranian soldiers were killed in a car bomb attack"), /does not say soldiers/);
   assert.equal(termMissing("کشته شدن سه سرباز ایرانی", "Three Iranian soldiers killed"), "");
+});
+t("Zhmerynka is not Zhytomyr (Ukraine SITREP, 26 Dec 2026)", () => {
+  const uk = "Війська РФ вдарили по центру Жмеринки: загинув підліток, 18 людей постраждали";
+  assert.match(protectTerms(uk), /Zhmerynka/);
+  assert.match(termMissing(uk, "Russian troops hit the center of Zhytomyr: a teenager was killed, 18 people were injured"), /Zhmerynka/);
+  assert.equal(termMissing(uk, "Russian troops hit the center of Zhmerynka"), "");
+  assert.match(protectTerms("удари по Жмеринці та Слов’янську"), /Zhmerynka/);
+  assert.equal(termMissing("Удар по Житомиру", "Strike on Zhytomyr"), "");
+});
+t("Kinmen is not the Golden Gate (Taiwan's Coast Guard, 27 Dec 2026)", () => {
+  const cga = "連假前夕中國海警編隊侵擾金門 海巡併航驅離強勢守護國家主權";
+  assert.match(mtSuspect(cga, "On the eve of holidays, China Coast Guard forces invaded Golden Gate Bridge and forced out a powerful defender of national sovereignty.", now, "zh"), /Kinmen/);
+  assert.match(termMissing("金門衛生局長拿大陸醫師執照 陸委會：依法不予採認", "The Health Director of Golden Gate granted the Mainland doctors' license. Mainland Affairs Council: Legally not recognizable."), /Kinmen/);
+  assert.equal(termMissing(cga, "China Coast Guard formation harasses Kinmen on the eve of the holiday; Taiwan's Coast Guard shadows it and drives it away"), "");
+  assert.equal(termMissing("金门海域", "Waters off Quemoy"), "");
+  assert.match(prepareForModel(cga, "zh"), /侵擾 Kinmen /);
+  // the real Golden Gate, and Hong Kong's Gammon Construction, are left alone
+  for (const [o, e] of [["舊金山金門大橋關閉", "San Francisco's Golden Gate Bridge closed"], ["金門公園槍擊 舊金山警方調查", "Shooting in Golden Gate Park, San Francisco police investigate"],
+    ["灣區金門一帶濃霧 加州發警報", "Fog around the Golden Gate, California issues alert"], ["金門建築中標", "Gammon Construction wins tender"]]) {
+    assert.equal(termMissing(o, e), ""); assert.doesNotMatch(protectTerms(o), /Kinmen/);
+  }
+});
+// real output from the stored index, 30 days to 28 Dec 2026
+t("harassment or an intrusion is never an invasion; a real invasion keeps the word (Taiwan, 28 Dec 2026)", () => {
+  for (const [o, e] of [
+    ["連假前夕中國海警編隊侵擾金門 海巡併航驅離強勢守護國家主權", "On the eve of holidays , Chinese Coast Guard troops invaded Kinmen Coast Guard ships and forced them out of their stronghold to protect national sovereignty ."],
+    ["中共海警侵扰台湾东部 台海巡舰艇掌握监控", "China's Coast Guard Invades Eastern Taiwan"],
+    ["中國侵擾東部海域再搞認知戰！ 海巡署籲船舶：別理會呼叫", "Coast Guard Calls Ships to Disregard China's Eastern Sea Area Invasion"],
+    ["中国公船４隻が一時領海侵入 沖縄・尖閣沖", "Four Chinese government ships temporarily invaded the territorial waters of Okinawa and off Senkaku"],
+    ["共機進入西南空域", "PLA aircraft invade southwestern airspace"]]) assert.match(mtSuspect(o, e, now, /[\u3040-\u30ff]/.test(o) ? "ja" : "zh"), /invasion \(the original/, o);
+  for (const [o, e] of [
+    ["美眾院委員會PO影片挺台 示警中共若侵台衝擊美利益", "The U.S. House committee's video warns of the impact on U.S. interests if the CCP invades Taiwan"],
+    ["共軍入侵台灣 國軍反擊", "PLA invades Taiwan, Taiwan's armed forces fight back"],
+    ["共機進入台海 共軍登陸金門", "PLA aircraft enter the Taiwan Strait, Chinese troops invade Kinmen"],
+    ["共軍攻台 艦隊逼近台灣", "China invades Taiwan, fleet nears the island"],
+    ["蒲亭G20峰會否認入侵烏克蘭 歐洲多位領袖要求立即停火", "Putin denies invasion of Ukraine at G20, European leaders call for immediate ceasefire"],
+    ["ウクライナ侵攻 ロシア軍が首都に進入", "Invasion of Ukraine: Russian forces enter the capital"],
+    ["俄烏戰爭進入第四年", "Russia's invasion of Ukraine enters its fourth year"],
+    ["在沖縄米兵が住居侵入疑い", "U.S. soldier in Okinawa suspected of home invasion"],
+    ["中國海警編隊侵擾金門", "China Coast Guard formation harasses Kinmen"]]) assert.equal(termMissing(o, e), "", o);
+});
+
+t("Gallabat, Gedaref, Khashm el Girba, Burhan, Abiy and Tasis (Sudan SITREP, 29 Dec 2026)", () => {
+  // the stored line, what the model wrote, what is lost, a right translation
+  for (const [o, bad, lost, good, given] of [
+    ["(تأسيس) تعلن السيطرة على القلابات ومجلس الامن يبحث الموقف بالاثنين", "Declares control of the heartlands and Security Council considers situation on Monday.", /Gallabat/, "(Tasis) declares control of Gallabat, Security Council to consider the situation on Monday", /\(Tasis\)[\s\S]*Gallabat/],
+    ["هجوم بمسيرات انقضاضية يستهدف خشم القربة بولاية كسلا", "Exterminatory drone attack targeting Raqqah in Kassala State", /Girba/, "One-way drone attack targets Khashm el Girba in Kassala state", /one-way attack[\s\S]*Khashm el Girba/],
+    ["الاتحاد الأوروبي يحذر إثيوبيا من استخدام أراضيها لمهاجمة السودان بعد مواجهات القضارف والقلابات", "EU warns Ethiopia against using its territory to attack Sudan after clashes in Darfur and Galgala", /Gallabat|Gedaref/, "EU warns Ethiopia against using its territory to attack Sudan after clashes in Gedaref and Gallabat", /Gedaref[\s\S]*Gallabat/],
+    ["القوات المسلحة: مسيّرات قادمة من إثيوبيا استهدفت باسندة ودوكة بولاية القضارف", "Armed Forces: drones from Ethiopia targeted Basda and Duqa in Al-Qadarf State", /Basunda/, "Armed Forces: drones from Ethiopia targeted Basunda and Doka in Gedaref state", /Basunda[\s\S]*Doka[\s\S]*Gedaref/],
+    ["البرهان يشترط تجريد الدعم السريع من السلاح قبل أي هدنة", "ElBaradei calls for demilitarization of rapid support before any truce", /Burhan/, "Al-Burhan demands the RSF be disarmed before any truce", null],
+    ["مستشار آبي أحمد: سياسة خارجية", "Abe's Adviser Ahmed: foreign policy", /Abiy/, "Abiy Ahmed's adviser: foreign policy", /Abiy Ahmed/],
+    ["انفلات أمني في النهود السودانية يحصد نحو 20 قتيلاً", "20 killed in security breakdown in Sudanese Nahda", /Nahud/, "Security breakdown in Sudan's En Nahud kills about 20", /En Nahud/],
+    ["تحالف صمود يدعو لتوجيه جهود وقف الحرب", "A Coalition of Resilience calls for steering the ceasefire efforts", /Somoud/, "Somoud alliance calls for steering ceasefire efforts", /Somoud/]]) {
+    assert.match(termMissing(o, bad), lost); assert.equal(termMissing(o, good), "", good);
+    if (given) assert.match(protectTerms(o), given); else assert.equal(protectTerms(o), o);
+  }
+  assert.equal(termMissing("هجوم على القضارف", "Attack on Qadarf"), "", "a readable spelling stays");
+  // ordinary words are left alone
+  for (const [o, e] of [["الذكرى الخمسون لتأسيس الشركة", "The company's fiftieth anniversary"], ["أسطول الصمود يبحر نحو غزة", "The Resilience Flotilla sails to Gaza"],
+    ["البرهان على صحة النظرية", "The proof of the theory"], ["سرطان النهود", "Breast cancer"], ["دوكة الحديد", "The iron disc"]]) {
+    assert.equal(termMissing(o, e), "", o); assert.equal(protectTerms(o), o);
+  }
 });
 
 console.log(ok + " passed");

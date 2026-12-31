@@ -3,7 +3,9 @@
 // with the tabs it belongs to (tools/view_reports.json), and writes one file per country, data/live/layerfeed/<cc>.js
 // (window.OSAP_LAYERFEED), with the newest tagged headlines per layer. The page shows them in that layer as automatic reports:
 // sorted by machine from the headline's words, not reviewed, never added to a layer's totals and never mixed into the curated
-// records in data/layers/. A pin comes only from the place the news job already matched (data/history/<cc>.js "geo").
+// records in data/layers/. A pin is the place the news job matched (data/history/<cc>.js "geo"), else a town or region the headline itself
+// names inside the country, by the same rules (tools/gazetteer.mjs placeIn). Until 29 Dec 2026 only the first was used, and that file
+// keeps an area's newest 800 stories, so in a busy week a report lost its pin after a day: Cuba had 10 pins on 549 reports.
 // Issue data sets (tools/issue_sets.json, owner 23 Dec 2026): a country's layer on one named problem has its own tighter rule,
 // may read its neighbors' headlines too, and keeps 90 days. The index holds about 30, so earlier matches are carried over from
 // the last file and tested against the rule again on every run; tools/issue_backfill.mjs reads the days before that from the news archive.
@@ -14,6 +16,8 @@ import { fileURLToPath } from "node:url";
 import { compile, selfCheck, pick, isOwn } from "./issue_lib.mjs";
 
 const DAYS = Number(process.env.LAYERFEED_DAYS || 30), PER_LAYER = Number(process.env.LAYERFEED_PER_LAYER || 40);
+// past a layer's newest reports, up to this many older ones that name a place are kept too, looked for among this many
+const PLACED_MORE = Number(process.env.LAYERFEED_PLACED_MORE || 20), PLACED_LOOK = 120;
 const IX = "data/live/news-index", OUT = "data/live/layerfeed";
 // a headline goes to one layer only: the first of its tabs in this order (violence before hazards, hazards before weather).
 // protest, migration and politics (2026-11-14) are the feed-only topics: unrest after violence, politics last before the weather
@@ -54,9 +58,31 @@ for (const f of fs.readdirSync(IX).filter((f) => /^\d{4}-\d{2}-\d{2}\.js$/.test(
 // places the news job matched for each headline (by link), from the country's rolling history
 function places(cc) {
   const out = {};
-  try { for (const i of readJs("data/history/" + cc + ".js").news || []) if (i.link && i.geo && isFinite(i.geo.la) && isFinite(i.geo.lo)) out[i.link] = i.geo; } catch (e) {}
+  try { for (const i of readJs("data/history/" + cc + ".js").news || []) if (i.link) out[i.link] = i.geo && isFinite(i.geo.la) && isFinite(i.geo.lo) ? i.geo : null; } catch (e) {}
   return out;
 }
+// LAYERFEED_GAZ: a folder with the two GeoNames files, read instead of the download (tests)
+const GAZ = process.env.LAYERFEED_GAZ;
+let gz = null, placeIn, isAmbiguousTown;
+try {
+  const g = await import("./gazetteer.mjs"), loadGazetteer = g.loadGazetteer; placeIn = g.placeIn; isAmbiguousTown = g.isAmbiguousTown;
+  gz = await (GAZ ? loadGazetteer(async (u) => fs.readFileSync(GAZ + "/" + u.split("/").pop())) : loadGazetteer());
+} catch (e) { console.log("::warning::layer feed: place names unavailable (" + e.message + "); pins come from the news job and the last file only"); }
+// the pin for one headline: the news job's (it also read the summary), else the headline's own words, else the last file's pin
+function placeOf(cc, r, geo, last) {
+  // null: the news job looked and left the story unplaced, so an older pin of it does not come back from the last file
+  const known = geo[r[5]] !== undefined ? geo[r[5]] : last[r[5]] || null;
+  if (known && !(gz && isAmbiguousTown(gz, cc, known.n))) return known;
+  if (!gz) return known;
+  let best = null;
+  for (const t of [r[2], r[3]]) {
+    const p = t && placeIn(gz, t, [cc]);
+    if (p && (!best || (p.prec === "approx" && best.p !== "approx"))) best = { n: p.name, la: p.lat, lo: p.lon, p: p.prec };
+    if (best && best.p === "approx") break;
+  }
+  return best;
+}
+const lastPins = (cc) => { const out = {}; try { for (const i of readJs(OUT + "/" + cc + ".js").items) if (i.g) out[i.u] = { n: i.g[0], la: i.g[1], lo: i.g[2], p: i.g[3] }; } catch (e) {} return out; };
 fs.mkdirSync(OUT, { recursive: true });
 // the issue data sets: this run's matches plus the earlier ones still inside the window and still passing the rule
 const issue = {};   // cc -> { items, sets }
@@ -77,18 +103,22 @@ for (const s of SETS) {
 const written = new Set();
 let items = 0, pinned = 0;
 for (const [cc, layers] of Object.entries(by)) {
-  const geo = places(cc), iss = issue[cc], out = iss ? iss.items.slice() : [], filed = new Set(out.map((i) => i.u));
+  const geo = places(cc), last = lastPins(cc), iss = issue[cc], out = iss ? iss.items.slice() : [], filed = new Set(out.map((i) => i.u));
   for (const [layer, list] of Object.entries(layers)) {
     const seen = new Set();
+    let kept = 0, more = 0;
     list.sort((a, b) => (b[1] > a[1] ? 1 : b[1] < a[1] ? -1 : 0));
     for (const r of list) {
       if (filed.has(r[5]) || seen.has(r[5])) continue; seen.add(r[5]);
-      const g = geo[r[5]], it = { l: layer, d: r[1], t: r[2], s: r[4], u: r[5] };
+      const g = placeOf(cc, r, geo, last);
+      if (kept >= PER_LAYER && !g) { if (seen.size >= PER_LAYER + PLACED_LOOK) break; continue; }
+      if (kept < PER_LAYER) kept++; else more++;
+      const it = { l: layer, d: r[1], t: r[2], s: r[4], u: r[5] };
       if (r[3]) it.o = r[3];
       if (r[7]) it.f = r[7];
       if (g) { it.g = [g.n, g.la, g.lo, g.p]; pinned++; }
       out.push(it);
-      if (seen.size >= PER_LAYER) break;
+      if (more >= PLACED_MORE || seen.size >= PER_LAYER + PLACED_LOOK) break;
     }
   }
   items += out.length;

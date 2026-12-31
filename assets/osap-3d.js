@@ -248,6 +248,9 @@
   function paneOf(l) { return map.getPane(l.options && l.options.pane || "overlayPane"); }
   function paneShown(p) { if (!p) return true; var s = getComputedStyle(p); return s.display !== "none" && s.visibility !== "hidden"; }
   function paneZ(p) { return p ? +getComputedStyle(p).zIndex || 0 : 0; }
+  /* a layer switched on from a My places folder with areas shows inside them only (assets/osap-places.js scope), here too.
+     Layers that share a pane are already cut by the file that draws them. null: everywhere */
+  function scopeOf(l) { var P = W.OSAP_PLACES; return P && P.scope ? (l._osapStk ? P.scope(l._osapStk) : P.paneScope(l.options && l.options.pane)) : null; }
   function tileUrls(l) {
     var u = l._url, o = l.options;
     if (!u || /^data:/.test(u)) return null;
@@ -273,7 +276,10 @@
       var urls = tileUrls(l); if (!urls) return;
       var o = l.options, op = o.opacity == null ? 1 : o.opacity;
       if (!(op > 0)) return;
-      out.push({ urls: urls, z: paneZ(p) * 1000 + (o.zIndex || 1), op: op, min: o.minNativeZoom || o.minZoom || 0,
+      /* the 3D engine takes one box per picture: the box round them all when a layer is on from two folders */
+      var sc = scopeOf(l), bb = sc && sc.length ? sc.reduce(function (a, b) { return [Math.min(a[0], b[1]), Math.min(a[1], b[0]), Math.max(a[2], b[3]), Math.max(a[3], b[2])]; }, [540, 90, -540, -90]) : null;
+      if (sc && !sc.length) return;
+      out.push({ urls: urls, box: bb, z: paneZ(p) * 1000 + (o.zIndex || 1), op: op, min: o.minNativeZoom || o.minZoom || 0,
         max: Math.min(o.maxNativeZoom || o.maxZoom || 18, 22), tms: !!o.tms, attr: o.attribution || "", base: (o.pane || "tilePane") === "tilePane" });
     });
     return out.sort(function (a, b) { return a.z - b.z; });
@@ -293,6 +299,7 @@
     map.eachLayer(function (l) {
       if (l instanceof L.LayerGroup || l instanceof L.TileLayer || l instanceof L.Renderer || !map.hasLayer(l)) return;
       var p = paneOf(l); if (!paneShown(p)) return;
+      var sc = scopeOf(l), at = sc && l.getLatLng ? l.getLatLng() : null; if (at && !W.OSAP_PLACES.inScope(sc, at.lat, at.lng)) return;
       var o = l.options || {}, id = L2.length, col = o.fillColor || o.color || "#0b7285";
       if (l instanceof L.CircleMarker) {
         if (o.opacity === 0 && !(o.fillOpacity > 0)) return;
@@ -310,6 +317,13 @@
       } else if (l instanceof L.Polyline) {
         var g = l.getLatLngs(); if (!g || !g.length) return;
         var poly = l instanceof L.Polygon, flat = !Array.isArray(g[0]), deep = !flat && Array.isArray(g[0][0]);
+        /* as the flat map's clip does: only the part inside the folder's areas */
+        if (sc) {
+          var LL = function (r) { return r.map(function (q) { return L.latLng(q[0], q[1]); }); }, A = function (r) { return r.map(function (q) { return [q.lat, q.lng]; }); };
+          if (poly) { g = [].concat.apply([], (deep ? g : [flat ? [g] : g]).map(function (pp) { return W.OSAP_PLACES.cutRings(sc, pp.map(A)); })).map(function (pp) { return pp.map(LL); }); deep = true; }
+          else g = W.OSAP_PLACES.cutLines(sc, (flat ? [g] : g).map(A)).map(LL);
+          flat = false; if (!g.length) return;
+        }
         var parts = flat ? [g] : deep ? [].concat.apply([], g) : g;
         parts.forEach(function (x) { nv += x.length; });
         if (nv > 300000) return;
@@ -598,7 +612,7 @@
       R.forEach(function (r, i) {
         var viaUs = demProto && !/\{bbox/.test(r.urls[0]);
         if (viaUs) TPL[i] = { urls: r.urls, base: r.base };
-        style.sources["r" + i] = { type: "raster", tiles: viaUs ? ["osapr://" + i + "/{z}/{x}/{y}"] : r.urls, tileSize: r.size || 256, minzoom: r.min, maxzoom: r.max, scheme: r.tms ? "tms" : "xyz" };
+        style.sources["r" + i] = { type: "raster", tiles: viaUs ? ["osapr://" + i + "/{z}/{x}/{y}"] : r.urls, tileSize: r.size || 256, minzoom: r.min, maxzoom: r.max, scheme: r.tms ? "tms" : "xyz", bounds: r.box || [-180, -85.051129, 180, 85.051129] };
         style.layers.push({ id: "r" + i, type: "raster", source: "r" + i, paint: { "raster-opacity": r.op, "raster-fade-duration": 120, "raster-contrast": r.base ? 0.06 : 0, "raster-saturation": r.base ? 0.08 : 0 } });
         if (r.base) hillAt = style.layers.length;
         if (r.attr && attrs.indexOf(r.attr) < 0) attrs.push(r.attr);
@@ -794,9 +808,9 @@
       });
       /* the toolbar works over the 3D view, so what it changes on the flat map shows here too: data sets, overlays, weather,
          the base map and anything a tool draws are read again from the flat map a moment after they change */
-      var rSig = JSON.stringify(R.map(function (r) { return [r.urls[0], r.op]; })), rIds = R.map(function (r, i) { return "r" + i; }), syncT = 0;
+      var rSig = JSON.stringify(R.map(function (r) { return [r.urls[0], r.op, r.box]; })), rIds = R.map(function (r, i) { return "r" + i; }), syncT = 0;
       function rasterSync() {
-        var R2 = rasters(), sig = JSON.stringify(R2.map(function (r) { return [r.urls[0], r.op]; }));
+        var R2 = rasters(), sig = JSON.stringify(R2.map(function (r) { return [r.urls[0], r.op, r.box]; }));
         if (sig === rSig) return;
         rSig = sig;
         rIds.forEach(function (id) { if (gl.getLayer(id)) gl.removeLayer(id); if (gl.getSource(id)) gl.removeSource(id); });
@@ -805,7 +819,7 @@
           /* new ids each time, so a tile still on its way for a picture just switched off is never drawn in the new one */
           var k = TPL.length, id = "r" + k, viaUs = demProto && !/\{bbox/.test(r.urls[0]);
           TPL[k] = viaUs ? { urls: r.urls, base: r.base } : null;
-          gl.addSource(id, { type: "raster", tiles: viaUs ? ["osapr://" + k + "/{z}/{x}/{y}"] : r.urls, tileSize: r.size || 256, minzoom: r.min, maxzoom: r.max, scheme: r.tms ? "tms" : "xyz" });
+          gl.addSource(id, { type: "raster", tiles: viaUs ? ["osapr://" + k + "/{z}/{x}/{y}"] : r.urls, tileSize: r.size || 256, minzoom: r.min, maxzoom: r.max, scheme: r.tms ? "tms" : "xyz", bounds: r.box || [-180, -85.051129, 180, 85.051129] });
           var before = r.base ? "hill" : ["bld", "bldp", "vf"].filter(function (x) { return gl.getLayer(x); })[0];
           gl.addLayer({ id: id, type: "raster", source: id, paint: { "raster-opacity": r.op, "raster-fade-duration": 120, "raster-contrast": r.base ? 0.06 : 0, "raster-saturation": r.base ? 0.08 : 0 } }, before);
           rIds.push(id);

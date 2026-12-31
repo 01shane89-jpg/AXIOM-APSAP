@@ -4,9 +4,7 @@
 ["n2519597981",33.33121,6.8875,"dz",{"name":"مركز صحي","amenity":"clinic","healthcare":"clinic","addr:city":"البياضة"}],
 ["n4151870597",33.36176,6.84538,"dz",{"name":"Maternité d'El Oued;الأمومة المركزية الوادي","amenity":"hospital","healthcare":"hospital","addr:street":"شارع الأمير عبد القادر","addr:city":"الوادي"}],
 ["n4421589589",33.47428,6.78889,"dz",{"name":"salle de soins istiklal;ق ع حي الاستقلال","amenity":"hospital","healthcare":"hospital"}],
-["n4578243568",33.40344,6.82635,"dz",{"amenity":"clinic","addr:city":"Kouinine"}],
 ["n4578295123",33.48659,6.80076,"dz",{"name":"خدمة الوبائيات والطب الوقائي","amenity":"clinic","healthcare":"clinic","addr:city":"قمار"}],
-["n4641832090",33.40367,6.82602,"dz",{"name":"Hôpital Kouinine;مستشفى كوينين","name:en":"Hospital KOUININE","amenity":"hospital","addr:postcode":"39014","opening_hours":"Su-Th 08:00-18:00"}],
 ["n4652629001",33.5638,6.71518,"dz",{"name":"مستشفى الرقيبة","amenity":"hospital"}],
 ["n4753760034",33.3314,6.88769,"dz",{"amenity":"hospital","healthcare":"hospital","addr:city":"البياضة"}],
 ["n4804307802",33.33191,6.88645,"dz",{"name":"استعجالات طبية طواهرية","amenity":"hospital","healthcare":"hospital","addr:city":"البياضة"}],
@@ -71,7 +69,7 @@
 ["w572188352",33.56226,6.92862,"dz",{"name":"المؤسسة العمومية للصحية الجوارية الشهيد عون الله لمين","amenity":"clinic","healthcare":"clinic","addr:city":"Magrane"}],
 ["w572192258",33.50348,6.93597,"dz",{"amenity":"clinic","healthcare":"clinic","addr:city":"الدبيلة"}],
 ["w738345429",33.72949,7.51725,"dz",{"name":"المؤسسة العمومية للصحة الجوارية الطالب العربي","amenity":"hospital","healthcare":"hospital","phone":"+213 32 10 72 25","addr:city":"الطالب العربي","addr:postcode":"39000"}],
-["w783085816",33.40343,6.82645,"dz",{"amenity":"hospital","healthcare":"hospital"}],
+["w783085816",33.40343,6.82645,"dz",{"name":"Hôpital Kouinine;مستشفى كوينين","name:en":"Hospital KOUININE","amenity":"hospital","healthcare":"hospital","addr:postcode":"39014","opening_hours":"Su-Th 08:00-18:00"}],
 ["w783088425",33.56374,6.71521,"dz",{"name":"مستشفى الرقيبة","amenity":"hospital","healthcare":"hospital"}],
 ["w783105389",33.33188,6.88652,"dz",{"name":"استعجالات طبية طواهرية","amenity":"hospital","healthcare":"hospital"}],
 ["w902672676",33.33905,6.8644,"dz",{"name":"polyclinique 19 mars ouest","amenity":"hospital","healthcare":"hospital","emergency":"no","addr:city":"El Oued","addr:postcode":"39000"}]]

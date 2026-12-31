@@ -1,4 +1,5 @@
 [["n1042153536",42.9887,-108.872,"us",{"name":"Two Jays Six Heliport","aeroway":"helipad"}],
+["n14513344891",43.0249,-108.38266,"us",{"name":"Four Corners Healthcare","amenity":"clinic","healthcare":"clinic","phone":"+1-307-856-2600","website":"https://fchchealth.com","addr:housenumber":"614","addr:street":"East Main Street","addr:city":"Riverton"}],
 ["n369132011",42.07079,-108.37566,"us",{"name":"Hay Reservoir Landing Strip","aeroway":"aerodrome","wikidata":"Q49746727"}],
 ["n369132255",43.06552,-108.46046,"us",{"name":"Riverton Regional Airport","name:en":"Riverton Regional Airport","operator":"City of Riverton","operator:type":"public","phone":"+1 307-856-1737","website":"https://centralwyomingairport.com/","addr:housenumber":"4800","addr:street":"Airport Road","aeroway":"aerodrome","icao":"KRIW","iata":"RIW","aerodrome:type":"regional","wikidata":"Q7338685"}],
 ["n369132319",43.25107,-108.12204,"us",{"name":"Shoshoni Municipal Airport","operator":"Town of Shoshoni","operator:type":"public","aeroway":"aerodrome","wikidata":"Q49750839"}],

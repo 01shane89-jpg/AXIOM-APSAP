@@ -54,8 +54,12 @@ export async function run({ conflict, prev, get, sha256, stamp, tgItems, readJs,
     const old = Object.fromEntries(((prev.alerts && prev.alerts.regions) || []).map((r) => [r.key, r]));
     const regions = Object.entries(j.states || {}).map(([k, v]) => {
       // the source gives 1970 when it has no change time: kept as "time not given", never read as a standing alert
-      const g = region(k), t0 = kyivToUtc(v.changed), since = t0 && t0 >= "2022" ? t0 : "", on = !!v.alertnow;
-      const o = old[k];
+      const g = region(k), t0 = kyivToUtc(v.changed), on = !!v.alertnow, o = old[k];
+      let since = t0 && t0 >= "2022" ? t0 : "";
+      // for a region with no alert the source gives its own cache time as "changed", so it moves on every read. While the region stays
+      // off, the time this job first saw it off is kept and nothing is logged: until 26 Dec 2026 each read logged an "off" row per region
+      // (67 for Kyiv city, no "on" rows), which filled the 1,500-row log in under two days
+      if (!on && o && !o.on && o.since) since = o.since;
       if (!o || o.on !== on || o.since !== since) if (since && since >= iso(now - 7 * 864e5)) log.push({ key: k, en: g ? g.en : k, on, at: since });
       // an alert that has stood for more than 30 days (occupied Crimea and Luhansk) is a standing state, not an event
       return { key: k, en: g ? g.en : k, la: g ? g.la : null, lo: g ? g.lo : null, on, since, standing: on && since && since < iso(now - 30 * 864e5) };

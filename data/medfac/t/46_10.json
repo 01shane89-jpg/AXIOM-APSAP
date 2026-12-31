@@ -83,7 +83,6 @@
 ["n13358982269",47.89212,10.63971,"de",{"name":"Bayerisches Rotes Kreuz","emergency":"ambulance_station","operator":"Kreisverband Ostallgäu","addr:street":"Porschestraße"}],
 ["n13378198909",47.26152,11.40608,"at",{"name":"Samariterbund Tirol Dienststelle Innsbruck","emergency":"ambulance_station","operator":"Rettungsdienst Tirol gGmbH","addr:housenumber":"20","addr:street":"Anzengruberstraße","addr:city":"Innsbruck","addr:postcode":"6020"}],
 ["n13383659132",46.25955,10.5843,"it",{"name":"Dolomiten Medical Clinic","amenity":"clinic","healthcare":"clinic"}],
-["n13519883333",47.01051,10.2882,"at",{"name":"Spirt Clinic Ischgl","amenity":"clinic","healthcare":"clinic","website":"https://www.medalp.com/"}],
 ["n1355671849",46.15401,10.8994,"it",{"aeroway":"helipad"}],
 ["n1355671857",46.17378,10.89164,"it",{"aeroway":"helipad"}],
 ["n1355672141",46.19239,10.88135,"it",{"aeroway":"helipad"}],

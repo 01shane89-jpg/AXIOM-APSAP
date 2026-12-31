@@ -621,7 +621,7 @@ function main() {
     S.marks.clearLayers();
     S.wps.forEach(function (w, i) {
       var m = L.marker([w.lat, w.lon], { pane: "routewppane", draggable: true, keyboard: true, title: wpName(i) + ": drag to move",
-        // NATO (2525D) start point, waypoint and release point, each with its letter
+        // the start point, waypoint and release point, each with its letter
         icon: W.OSAP_SYM && W.OSAP_SYM.tag ? W.OSAP_SYM.tag(i === 0 ? "g_start" : i === S.wps.length - 1 ? "g_release" : "g_waypoint", LET.charAt(i), { cls: "rtv" + (i === 0 ? " s" : i === S.wps.length - 1 ? " e" : ""), scale: 0.8 })
           : L.divIcon({ className: "rtv" + (i === 0 ? " s" : i === S.wps.length - 1 ? " e" : ""), html: "<span>" + LET.charAt(i) + "</span>", iconSize: [26, 26], iconAnchor: [13, 13] }) });
       var pop = D.createElement("div"); pop.setAttribute("data-keep-pop", "1");
@@ -1526,14 +1526,16 @@ function main() {
     var at = q.cor.at, items = [];
     function ms(t) { t = String(t || ""); if (!t) return NaN; if (/^\d{4}-\d\d-\d\d[T ]\d\d:\d\d/.test(t)) { t = t.replace(" ", "T"); if (!/(Z|[+-]\d\d:?\d\d)$/.test(t)) t = t.slice(0, 16) + "Z"; return Date.parse(t); } return Date.parse(t.slice(0, 10) + "T00:00:00Z"); }
     function where(n) { return dist(n.along) + " along, " + dist(n.d) + " off the route"; }
-    function rec(r0, n, named) {
-      return { rec: r0, id: r0.id, title: r0.title, detail: r0.detail || "", when: A.fmtTs(r0), t: ms(r0.issued || r0.ts), src: r0.src ? r0.src.name : "", url: r0.url || "",
-        kind: r0.social ? "social" : r0.news ? "news" : "record", layer: A.layerName(r0.layer), place: n ? [r0.place, r0.prov].filter(Boolean).join(", ") : "", named: named || "",
-        note: n ? where(n) : "", along: n ? n.along : null, sev: r0.sev || 0, killed: r0.killed, injured: r0.injured, status: A.status(r0) };
+    /* one article counts once, whichever of its copies is placed on the route (assets/osap-areasum.js) */
+    var H = W.OSAP_AREASUM && W.OSAP_AREASUM._story; if (!H) { q.reps = { items: [], events: [], named: 0, err: "The report summary is still loading." }; box.hidden = false; box.innerHTML = '<p class="obs">The report summary is still loading; press Search this route again in a moment.</p>'; return; }
+    var copyOf = {}, loose = [];
+    function put(st, r0, n, named) {
+      var it = H.item(A, st, r0, named || ""); it.note = n ? where(n) : ""; it.along = n ? n.along : null;
+      st.forEach(function (c) { copyOf[c.id] = it; }); items.push(it);
     }
-    A.records().forEach(function (r0) {
-      if (r0.lat == null || !A.inPeriod(r0)) return;
-      var n = at(r0.lat, r0.lon); if (n) items.push(rec(r0, n));
+    H.of(A, A.records().filter(function (r0) { return A.inPeriod(r0); })).forEach(function (st) {
+      var n = null, r0 = st.filter(function (c) { return c.lat != null && (n = at(c.lat, c.lon)); })[0];
+      if (r0) put(st, r0, n); else if (st.every(function (c) { return c.lat == null || !isFinite(c.lat); })) loose.push(st);
     });
     /* unlocated reports (most news and social posts) count when they name a town on the route or a place the located items name.
        Names under five letters are skipped as too easily confused. */
@@ -1545,10 +1547,9 @@ function main() {
     var nl = Object.keys(names).sort(function (x, y) { return y.length - x.length; }), named = 0;
     if (nl.length) {
       var re = new RegExp("(^|[^\\p{L}])(" + nl.map(function (n) { return n.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"); }).join("|") + ")(?![\\p{L}])", "iu");
-      A.records().forEach(function (r0) {
-        if (r0.lat != null && isFinite(r0.lat) || !A.inPeriod(r0)) return;
-        var m = re.exec(r0.title + " " + String(r0.detail || "").slice(0, 400)); if (!m) return;
-        named++; items.push(rec(r0, null, names[m[2].toLowerCase()]));
+      loose.forEach(function (st) {
+        var m = null, r0 = st.filter(function (c) { return m = re.exec(c.title + " " + String(c.detail || "").slice(0, 400)); })[0];
+        if (r0) { named++; put(st, r0, null, names[m[2].toLowerCase()]); }
       });
     }
     (A.neighbours ? A.neighbours() : []).forEach(function (x) {
@@ -1561,11 +1562,8 @@ function main() {
       items.push({ id: "o:" + (i.u || i.t), title: i.t, detail: i.x || "", when: i.d ? (i.d.length > 10 && W.OSAP_TIME ? W.OSAP_TIME.asofT(i.d) : String(i.d).slice(0, 10)) : "", t: ms(i.d), src: i.src, url: i.u || "",
         kind: "open", layer: i.cat || "Open data", place: "", note: where(n), along: n.along, sev: 0 });
     });
-    var byId = {}; items.forEach(function (it) { byId[it.id] = it; });
-    var evs = (A.events ? A.events() : []).filter(function (v) { return v.loc && at(v.loc.lat, v.loc.lon); }).map(function (v) {
-      var m = v.m.map(function (x) { return byId[x.id]; }).filter(Boolean);
-      return { title: v.head.title, n: v.m.length, srcs: v.srcs.length, members: m, head: byId[v.head.id] || m[0], t: m.reduce(function (x, it) { return Math.max(x, it.t || 0); }, 0) };
-    }).filter(function (e) { return e.members.length >= 2; });
+    items.forEach(function (it) { copyOf[it.id] = it; });
+    var evs = H.groups(A, (A.events ? A.events() : []).filter(function (v) { return v.loc && at(v.loc.lat, v.loc.lon); }), copyOf);
     q.reps = { items: items, events: evs, named: named };
     var sum = W.OSAP_AREASUM;
     if (!sum) { box.hidden = false; box.innerHTML = '<p class="obs">The report summary is still loading; press Search this route again in a moment.</p>'; return; }

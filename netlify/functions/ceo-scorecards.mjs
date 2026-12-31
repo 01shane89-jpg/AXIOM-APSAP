@@ -11,8 +11,9 @@ import { mtScorecard, mtScorecardRow, LANES } from "../../tools/scorecard_mt.mjs
 import { parseThreadsJs, claimTrailScorecard, claimTrailRow } from "../../tools/scorecard_claim_trail.mjs";
 import { isSealed, loadTierKey, openForTier } from "../../tools/tier_open.mjs";
 import { upsertHistory } from "../../tools/ceo_metrics.mjs";
+import { paidBranchOf } from "../../tools/tiers.mjs";
 
-const BASE = "https://01shane89-jpg.github.io/AXIOM-APSAP/data/live/";
+const BASE = "https://01shane89-jpg.github.io/AXIOM-APSAP/data/live/", RAW = "https://raw.githubusercontent.com/01shane89-jpg/AXIOM-APSAP/";
 // the country summaries are paid data, sealed on Pages once the key is in place (tools/seal_tier.mjs); one that cannot be opened is
 // named as unreadable on the card
 const openText = async (t) => {
@@ -48,8 +49,10 @@ async function fetchEach(ccs, path, parse, { fetchImpl, budgetMs }) {
       const cc = ccs[next++];
       if (Date.now() - t0 > budgetMs) { failed.push(cc + " (time)"); continue; }
       try {
-        const r = await fetchImpl(BASE + path(cc));
-        const doc = r.ok ? parse(await r.text()) : null;
+        // a file kept on a sealed branch (tools/paid_branch.mjs) is read there first, then from Pages
+        const pb = paidBranchOf("data/live/" + path(cc)), a = pb ? await fetchImpl(RAW + pb + "/data/live/" + path(cc)).catch(() => null) : null;
+        let r = a, doc = a && a.ok ? parse(await openText(await a.text())) : null;
+        if (!doc) { r = await fetchImpl(BASE + path(cc)); doc = r.ok ? parse(await openText(await r.text())) : null; }
         if (doc) docs.push(doc); else failed.push(cc + (r.ok ? " (unreadable)" : " (" + r.status + ")"));
       } catch (e) { failed.push(cc + " (fetch)"); }
     }

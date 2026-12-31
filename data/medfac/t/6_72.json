@@ -6,6 +6,7 @@
 ["n9078999375",6.84177,72.99594,"mv",{"aeroway":"helipad"}],
 ["w1118550871",6.03621,73.28247,"mv",{"name":"Maaungoodhoo Health Center","amenity":"hospital","healthcare":"hospital","addr:housenumber":"296","addr:street":"Karanka Magu","addr:city":"Sh. maaungoodhoo","addr:postcode":"03140"}],
 ["w1255413502",6.96967,72.89651,"mv",{"name":"Hoarafushi Airport","aeroway":"aerodrome","icao":"VRAH","iata":"HRF","wikidata":"Q104870680"}],
+["w1554432119",6.57446,73.05011,"mv",{"name":"ކުމުންދޫ ސިއްޙީ މަރުކަޒު","name:en":"Kumundhoo health Center","amenity":"hospital","healthcare":"yes"}],
 ["w298204771",6.28794,73.24387,"mv",{"name":"Health Centre","amenity":"hospital"}],
 ["w485054780",6.95893,73.21154,"mv",{"name":"Kelaa Health Centre","amenity":"hospital"}],
 ["w747433190",6.74531,73.16798,"mv",{"name":"Hanimaadhoo Airport","operator":"Maldives Airports Co.","aeroway":"aerodrome","icao":"VRMH","iata":"HAQ","aerodrome:type":"public","wikidata":"Q2580505"}],

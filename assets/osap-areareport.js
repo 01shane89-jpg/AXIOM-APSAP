@@ -12,7 +12,7 @@
    - the Automatic summary (fixed rules, from assets/osap-areasum.js) and, on request, an AI summary from the same on-device
      writers as the Area summary, labelled "AI generated" and dropped sentence by sentence where it cites nothing.
    Every row keeps its source link and a SHA-256 fingerprint; a report fingerprint covers them all. Map marks use the
-   NATO-style symbols in assets/osap-symbols.js. Figures are the sources' claims (government figures included), never added up.
+   map icons in assets/osap-symbols.js. Figures are the sources' claims (government figures included), never added up.
    Nothing here changes a record, the area or a claim status, and nothing is sent anywhere except tile requests for the maps. */
 (function () {
   "use strict";
@@ -42,16 +42,23 @@
   /* ---------- what kind of incident a report describes, for its map symbol (fixed words, no AI) ---------- */
   var INC = [
     ["landmine", /\b(land ?mines?|mine blast|mine explosion|uxo|unexploded)\b/i],
-    ["strike", /\b(bomb(s|ing|ed)?|ied|explosi(ve|on)s?|blasts?|grenades?|shell(s|ing|ed)|air ?strikes?|artillery|rockets?|mortars?|drone strike|missiles?)\b/i],
+    ["strike", /\b(bomb(s|ing|ed)?|ied|explosi(ve|on)s?|blasts?|grenades?|shell(s|ing|ed)|air ?strikes?|artillery|rockets?|mortars?|drone strikes?|(russian|ukrainian|israeli|military|overnight) strikes?|missiles?)\b/i],
     ["clash", /\b(shoot(ing|out)?s?|shot|gun(fire|men|man)|clash(es|ed)?|fire ?fights?|ambush(ed)?|insurgents? attack|attack(s|ed)?|raid(s|ed)?|firing)\b/i],
     ["maritime", /\b(vessels?|boats?|ships?|coast guard|piracy|pirates?|trawlers?|at sea|maritime)\b/i],
     ["civilian", /\b(displaced|evacuat(ed|ion)|refugees?|civilians? (killed|hurt|injured|wounded)|kidnap(ped|ping)?|abduct(ed|ion))\b/i],
     ["diplomatic", /\b(talks|summit|ministers? met|meeting between|delegation|ceasefire agreement|peace dialogue)\b/i]
   ];
+  /* "Russians kill four people in Kharkiv Oblast" names no weapon: someone killing or wounding people is an attack unless the text
+     tells of an accident, a disaster or a disease ("Bus crash kills four people") */
+  var KILLS = /\b(kill(s|ed)?|wound(s|ed)?|injur(es|ed)|massacred?) (at least |more than |over |nearly |about |up to )?([\p{L}\d,-]+ ){0,2}(people|persons|civilians?|soldiers?|troops|police(men|man)?|officers?|residents?|villagers?|children|women|men)\b/iu;
+  var NOT_ATTACK = /\b(accidents?|crash(es|ed)?|collisions?|collid(es|ed)|derail\w*|capsiz\w*|sinks?|sank|drown\w*|floods?|flooding|landslides?|mudslides?|(earth)?quakes?|storms?|cyclones?|typhoons?|hurricanes?|tornado\w*|lightning|avalanches?|heat ?waves?|cold|fires?|blazes?|collaps\w*|outbreaks?|disease|cholera|virus|dengue|poison\w*|stampede|crush|gas leak)\b/i;
   var INC_KEYS = { landmine: 1, strike: 1, clash: 1, maritime: 1, civilian: 1 };
   function incKind(it) {
     var t = (it.title || "") + " " + clip(it.detail, 300) + " " + (it.layer || "");
-    for (var i = 0; i < INC.length; i++) if (INC[i][1].test(t)) return INC[i][0];
+    for (var i = 0; i < INC.length; i++) {
+      if (INC[i][0] === "maritime" && KILLS.test(it.title || "") && !NOT_ATTACK.test(t)) return "clash";
+      if (INC[i][1].test(t)) return INC[i][0];
+    }
     return "";
   }
 
@@ -97,7 +104,8 @@
     g.items.forEach(function (it) {
       var r = it.rec || it.x || {};
       it.lat = r.lat != null ? +r.lat : null; it.lon = r.lon != null ? +r.lon : null;
-      it.ik = incKind(it);
+      /* a UCDP event is organized violence by definition, whatever words its title has ("Government of Haiti vs Viv Ansanm") */
+      it.ik = incKind(it); if (it.conflict && !INC_KEYS[it.ik]) it.ik = "clash";
       (INC_KEYS[it.ik] || (it.sev >= 3 && it.kind !== "open") ? inc : rep).push(it);
     });
     /* the summary's gather tests open-data positions but does not keep them; read them back from the open-data list */
@@ -220,7 +228,7 @@
     var tz = Math.min(BASES[base()].max, Math.ceil(F.z - 1e-6)), nn = 256 * Math.pow(2, F.z), x = F.x0 + F.w / 2, y = F.y0 + F.h / 2;
     return I.svgLine(u, Math.atan(Math.sinh(Math.PI * (1 - 2 * y / nn))) * 180 / Math.PI, x / nn * 360 - 180, tz, F.w - 4, F.h - 16, { fs: 9.5, fill: "#1b232b", stroke: "#fff" });
   }
-  /* the key under a map: each NATO-style symbol on it, in plain words */
+  /* the key under a map: each icon on it, in plain words */
   var INC_LBL = { clash: "Shooting, clash or attack (reported)", strike: "Explosion: bomb, IED, shelling or strike (reported)", landmine: "Landmine or unexploded ordnance (reported)",
     maritime: "Incident at sea (reported)", civilian: "Civilian harm, abduction or displacement (reported)", diplomatic: "Talks or meeting (reported)" };
   function legendHtml(keys, dots) {
@@ -230,7 +238,7 @@
     return '<ul class="arpleg">' + rows.join("") + "</ul>";
   }
 
-  /* one item as a map mark: its NATO-style symbol where it has one, else a dot */
+  /* one item as a map mark: its icon where it has one, else a dot */
   function markOf(it) { return { lat: it.lat, lon: it.lon, sym: it.obj ? it.sym : (INC_KEYS[it.ik] || it.ik === "diplomatic" ? it.ik : ""), no: it.no, kind: it.kind }; }
   /* the report builder's map snip (assets/osap-rb.js): one map of area P with the given marks on base b, drawn by the same code
      as this report's maps, with its key. Symbols the library does not have are drawn as dots, and the key says so. */
@@ -254,10 +262,12 @@
     return it.named ? "Not mapped; names " + it.named : "Not mapped";
   }
   function repRow(it) {
-    var u = safeUrl(it.url), A0 = A(), kind = it.kind === "neighbour" && A0 ? A0.countryName(it.cc) : it.layer;
+    var u = safeUrl(it.url), A0 = A(), kind = it.kind === "neighbour" && A0 ? A0.countryName(it.cc) : (it.topics || [it.layer]).join(", ");
     var tm = it.when || "";
     return '<tr id="arp-' + esc(it.no) + '"><td class="kn"><span class="arpno">' + esc(it.no) + "</span></td><td class=\"kd\">" + esc(tm) + "</td><td>" +
       '<div class="kt">' + (u ? '<a href="' + esc(u) + '" target="_blank" rel="noopener noreferrer">' + esc(it.title) + "</a>" : esc(it.title)) + "</div>" +
+      /* a report not in English yet has only OSAP's stand-in line as its title: its own headline is printed under it */
+      (it.untr && it.orig ? '<div class="kw">Original headline: <span dir="auto">' + esc(clip(it.orig, 240)) + "</span></div>" : "") +
       '<div class="km">' + stChip(it) + " " + esc([kind, it.src].filter(Boolean).join(" · ")) + (it.ik && INC_LBL[it.ik] ? " · " + esc(INC_LBL[it.ik].replace(/ \(reported\)$/, "")) : "") + "</div>" +
       (it.killed != null || it.injured != null ? '<div class="kw">Casualty figures as the source gives them: ' + esc([it.killed != null ? it.killed + " killed" : "", it.injured != null ? it.injured + " injured" : ""].filter(Boolean).join(", ")) + " (claim)</div>" : "") +
       '<div class="kw"><b>Where:</b> ' + esc(where(it)) + "</div>" +
@@ -307,8 +317,7 @@
   function build() {
     var c = C, A0 = A(), F = frame(c.P), km2 = areaKm2(c.P), now = Date.now();
     var all = c.inc.concat(c.rep), cen = c.P.reduce(function (s, p) { return [s[0] + p[0] / c.P.length, s[1] + p[1] / c.P.length]; }, [0, 0]);
-    var srcs = {}; all.forEach(function (it) { if (it.src) srcs[it.src] = (srcs[it.src] || 0) + 1; });
-    var nSrc = Object.keys(srcs).length;
+    var nSrc = W.OSAP_AREASUM._story.sources(all.map(function (it) { return it.src; }));
     /* the Automatic summary, with its citations renumbered to this report's rows */
     var au = W.OSAP_AREASUM._automatic(c.g), paras = au.paras.map(function (p) {
       return p.replace(/\[(\d{1,3})\]/g, function (m, k) { var it = au.refs[+k - 1]; return it && it.no ? "[" + it.no + "]" : ""; });
@@ -334,7 +343,7 @@
       '<div class="tlrglance"><div><b>' + c.inc.length + "</b><span>reported incident" + (c.inc.length === 1 ? "" : "s") + "</span></div><div><b>" + c.rep.length + "</b><span>other report" + (c.rep.length === 1 ? "" : "s") + "</span></div>" +
       "<div><b>" + c.obj.length + "</b><span>map object" + (c.obj.length === 1 ? "" : "s") + "</span></div><div><b>" + nSrc + "</b><span>source" + (nSrc === 1 ? "" : "s") + "</span></div></div>" +
       (paras.length ? paras.map(function (p) { return '<p class="bm">' + cite(p) + "</p>"; }).join("") : '<p class="bm">No report inside the area for ' + esc(c.g.period) + ". Widen the period above or draw a larger area.</p>") +
-      (c.g.nolocIn ? '<p class="bm">' + plural(c.g.nolocIn, "report has", "reports have") + " no map location and names no place inside the area, so " + (c.g.nolocIn === 1 ? "it is" : "they are") + " left out.</p>" : "") +
+      (c.g.nolocIn ? '<p class="bm">' + plural(c.g.nolocIn, "report has", "reports have") + " no map location and " + (c.g.nolocIn === 1 ? "names" : "name") + " no place inside the area, so " + (c.g.nolocIn === 1 ? "it is" : "they are") + " left out.</p>" : "") +
       (all.length ? '<div id="arp-ai" class="noprint"><p class="obs">Checking for on-device AI…</p></div>' : "") +
       '<p class="tlrcav"><b>Nothing in this report is confirmed.</b> "Reported" means a named source said it; government figures are the government\'s claims, and a credible source can still be wrong. Casualty figures are never added up, because several reports may describe one incident. Every row links to its source and carries a SHA-256 fingerprint.</p>';
     html += '<section><h3 class="tls"><span class="no">' + sec++ + '</span>Overview map</h3><p class="tlrfigc"><b>Figure ' + fig++ + ".</b> The drawn area and everything located inside it: " + ov.n + " mark" + (ov.n === 1 ? "" : "s") + "</p>" +
@@ -348,14 +357,14 @@
         '<div class="arpfig">' + mp.html + "<aside><h4>Key</h4>" + legendHtml(mp.keys, m.some(function (it) { return !it.obj && !INC_KEYS[it.ik] && it.ik !== "diplomatic"; })) + "</aside></div>";
       return s + cap(list) + "</section>";
     }
-    html += section("Reported incidents", c.inc, "Reports that describe shooting, explosions, mines, incidents at sea or harm to civilians, picked by fixed words (no AI), or rated high severity by OSAP's rules. Newest first.", function (l) { return table(l, repRow, "<b>Table 1.</b> Reported incidents, newest first", "When"); });
+    html += section("Reported incidents", c.inc, "Reports that describe shooting, explosions, mines, incidents at sea or harm to civilians, picked by fixed words (no AI), events in the Uppsala Conflict Data Program's list, and reports rated high severity by OSAP's rules. Newest first.", function (l) { return table(l, repRow, "<b>Table 1.</b> Reported incidents, newest first", "When"); });
     html += section("Other reports and records", c.rep, "Official records, news, social posts from official and news accounts, open data and neighboring countries' reports inside the area, plus unmapped reports that name a place in it. Newest first.", function (l) { return table(l, repRow, "<b>Table 2.</b> Other reports and records, newest first", "When"); });
     html += section("Map objects", c.obj, "Points on the map inside the area when the report was made: terrain, flashpoints, crossings, sites, infrastructure and live tracks, whatever overlays are switched on. These are reference layers, not reports. Switch on more in Map overlays to include them.", function (l) {
         var groups = {}, order = []; l.forEach(function (it) { if (!groups[it.group]) { groups[it.group] = []; order.push(it.group); } groups[it.group].push(it); });
         return order.map(function (gname, i) { return '<div class="arpgrp">' + esc(gname) + " (" + groups[gname].length + ")</div>" + table(groups[gname], objRow, "<b>Table " + (3 + i) + ".</b> " + esc(gname), "Symbol"); }).join("");
       });
     html += '<footer class="tlrf">Report fingerprint (SHA-256 over the row fingerprints above, in order): <span class="mg" id="arp-fp">computing…</span><br>' +
-      "Built in the browser from what OSAP holds and shows for this area; nothing was changed. Sources are linked, not stored. Base maps: " + esc(BASES[base()].attr) + "; borders: Natural Earth (public domain). Symbols: NATO-style (APP-6) from milsymbol (MIT); OSAP never marks anyone as hostile or friendly.</footer></article>";
+      "Built in the browser from what OSAP holds and shows for this area; nothing was changed. Sources are linked, not stored. Base maps: " + esc(BASES[base()].attr) + "; borders: Natural Earth (public domain). Icons: Phosphor Icons (MIT), Maki and Temaki (CC0); they show the kind of thing, and OSAP never marks anyone as hostile or friendly.</footer></article>";
     return html;
   }
   function fingerprints() {

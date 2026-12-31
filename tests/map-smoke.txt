@@ -10,11 +10,23 @@ tests/lock_smoke.mjs
 tests/tier_smoke.mjs
 # one lock for every door: the long-press ring, Reports, the Route panel, Overlays and the folder tree ask the plan like the toolbar
 tests/tier_doors_smoke.mjs
+# Settings > Support says first whether an account can sign in, and a free plan warns that it does not change that
+tests/support_panel_smoke.mjs
 # previews open signed in for the owner only, carried from the live site (tools/preview_pass.mjs); everyone else still signs in
 tests/preview_pass_smoke.mjs
 # the paid path end to end: a Free account buys through checkout (Stripe stand-in), the webhook switches the plan on, paid data opens at once; leaving checkout or cancelling
 tests/paid_path_smoke.mjs
 tests/push_server_smoke.mjs
+# count jumps through the real push job and page: a planted jump sends one alert, a quiet day none (tools/count_jump_lib.mjs)
+tests/count_jump_smoke.mjs
+# an alert that covers a region: the form's countries with reasons and sources, one saved alert, the other countries checked (owner 2026-12-28)
+tests/region_alert_smoke.mjs
+# the same alert through the real push job: one alert per story however many of its countries carry it
+tests/region_push_smoke.mjs
+# a push alert all the way to a device's screen, a sign-up for alerts that ended or changed, and stopping alerts when a watch is deleted
+tests/push_device_smoke.mjs
+# a tapped alert opens its story, or My alerts on that alert, with OSAP open or closed (owner 2026-12-28)
+tests/alert_tap_smoke.mjs
 # flash planted case: two outlets' recorded reports of a bombing still raise a FLASH on today's page, word traps stay quiet (tools/flash_proof.mjs)
 tests/flash_proof_smoke.mjs
 # area change alerts planted case: a new report inside a watched area is caught, one outside it and one older than 7 days are not (tools/area_proof.mjs)
@@ -29,6 +41,8 @@ tests/locked_ahead_smoke.mjs
 tests/sync_signin_smoke.mjs
 # opening the app never shows Today and then loads again over a tap on Go to map (run-out sign-in, new release)
 tests/start_reload_smoke.mjs
+# OSAP updates itself while it stays open: a new release and newer news, never over work in progress (owner 2026-12-28)
+tests/self_update_smoke.mjs
 # the first open on a device starts on World; returning users keep their last country (owner 2026-11-15)
 tests/world_start_smoke.mjs
 tests/home_country_smoke.mjs
@@ -49,6 +63,8 @@ tests/area_shapes_smoke.mjs
 tests/area_pick_smoke.mjs
 tests/draw_style_rulers_smoke.mjs
 tests/draw_planning_smoke.mjs
+# callout boxes made on the map: typed, dragged, resized, with a line to their spot (owner 2026-12-28)
+tests/callout_box_smoke.mjs
 tests/area_report_smoke.mjs
 # the report builder: map snip with its sources, SITREP, QC check before export (assets/osap-rb.js)
 tests/report_builder_smoke.mjs
@@ -82,6 +98,12 @@ tests/places_all_smoke.mjs
 tests/places_tree_smoke.mjs
 tests/places_storage_full_smoke.mjs
 tests/places_delete_smoke.mjs
+# layers switched on from a folder with areas (a SITREP) stop at a box round those areas; Map overlays stays worldwide (owner 2026-12-26)
+tests/places_scope_smoke.mjs
+# a ticked folder shows its items in any country, an unticked one shows nothing, map layers included (owner 2026-12-28)
+tests/places_anywhere_smoke.mjs
+# a ticked folder's map layers come on together and are still on after a reload (assets/osap-places.js)
+tests/places_layers_on_smoke.mjs
 # My work side panel on the left of the map, holding My places and saved reports (assets/osap-work.js #mywk)
 tests/mywork_panel_smoke.mjs
 # Map overlays find box, section chips and folding headings; Settings headings (assets/osap-mlfold.js, assets/osap-tidy.js)
@@ -89,6 +111,8 @@ tests/mlfold_smoke.mjs
 tests/map_display_smoke.mjs
 tests/photocheck_smoke.mjs
 tests/skyline_smoke.mjs
+# Find the place in a photo: drop, search, verdict, no upload, war zone stop, not there for others (owner 2026-12-28)
+tests/photoplace_smoke.mjs
 tests/3d_smoke.mjs
 # the map compass behind the north arrow and the shared phone-compass reader (assets/osap-compass.js, assets/osap-heading.js)
 tests/compass_smoke.mjs
@@ -161,6 +185,8 @@ tests/spikes_smoke.mjs
 tests/maploading_smoke.mjs
 tests/streets_english_smoke.mjs
 tests/sw_data_smoke.mjs
+# the host answers with a server error (an outage at Netlify): the saved copy opens, sign-in and plan answers are never replaced
+tests/sw_host_error_smoke.mjs
 tests/sw_offline_shell_smoke.mjs
 tests/offline_smoke.mjs
 tests/workspaces_smoke.mjs
@@ -173,6 +199,8 @@ tests/protect_offer_smoke.mjs
 tests/safety_smoke.mjs
 # the "Leaving OSAP" card before a flagged site opens (assets/osap-leave.js)
 tests/leave_smoke.mjs
+# map controls for geolocation: the view stays put when the base map changes, number keys, hold space, Open in (assets/osap-mapkeys.js)
+tests/mapkeys_smoke.mjs
 tests/wipe_smoke.mjs
 tests/signout_smoke.mjs
 tests/sync_smoke.mjs
@@ -238,6 +266,10 @@ tests/bills_smoke.mjs
 # news search on Today skips misdated days after tomorrow and still covers today and the two days before (2026-11-18)
 tests/news_search_smoke.mjs
 tests/news_wide_smoke.mjs
+tests/news_near_smoke.mjs
+tests/news_own_smoke.mjs
+# plain words are written out as a Boolean search that can be edited; a typed one is followed exactly (owner 2026-12-28)
+tests/news_bool_smoke.mjs
 # the archive in news search: older reports past the index, further back, earliest report OSAP holds first, Full plan only
 tests/news_archive_smoke.mjs
 tests/archive_section_smoke.mjs
@@ -245,6 +277,8 @@ tests/archive_section_smoke.mjs
 tests/news_filter_smoke.mjs
 tests/news_readable_smoke.mjs
 tests/news_speed_smoke.mjs
+# reports are grouped into events again only when one of them changed (opening on Today grouped everything twice, 30 Dec 2026)
+tests/event_regroup_smoke.mjs
 tests/neighbour_redraw_smoke.mjs
 tests/grid_smoke.mjs
 # Map picture: the camera on the readout strip saves the map with grid, Zulu/local time and credits; owner-only layers only for those allowed (assets/osap-mapshot.js)
@@ -351,6 +385,8 @@ tests/pdf_export_smoke.mjs  group=pdf needs=poppler
 tests/pdf_print_open_smoke.mjs  group=pdf
 # an iPhone Home Screen app has no print sheet: the report is made into a PDF on the device (A4 pages, links kept, share sheet)
 tests/pdf_make_smoke.mjs  group=pdf
+# the country report on a phone: nothing wider than the screen, and Export PDF in a Home Screen app is never a blank page (owner 2026-12-30)
+tests/report_phone_smoke.mjs  group=pdf
 # the medical plan as one landscape briefing slide: facilities, PACE, satellite maps, table, contacts; PDF and PowerPoint (assets/osap-medslide.js)
 tests/medslide_smoke.mjs  group=pdf needs=poppler
 # Drop zone edited on the map (move, resize, turn the run-in, phone touch), aircraft drop-down, hazards after a Refresh,
@@ -387,10 +423,14 @@ tests/today_new_dedupe_smoke.mjs
 tests/today_alerts_smoke.mjs
 # Today on a country settles once drawn and a phone can still tap: it redrew itself every 60 ms (owner 2026-12-21: "No buttons work at all")
 tests/today_render_loop_smoke.mjs
+# Today is not drawn again under a finger: a press or a scroll while older reports arrive (phone test on main, 2026-12-28)
+tests/today_hold_smoke.mjs
 # Today gets newer data: its Refresh button, and by itself after 30 minutes away (QA note 2026-12-21: "Data is not refreshing")
 tests/today_refresh_smoke.mjs
 # a Today story opens as a full-page report; on World it lists the outlets behind the count (owner and QA note 2026-12-21)
 tests/today_report_page_smoke.mjs
+# every Today story says where it is, or that it names no place (onboarding note 2026-12-29)
+tests/today_where_smoke.mjs
 # a tap shows the report or the list first, then the related reports and the ranking fill in
 tests/report_first_smoke.mjs
 tests/press_smoke.mjs
@@ -446,6 +486,8 @@ tests/aerial_smoke.mjs
 tests/attention_smoke.mjs
 # Home vs abroad (assets/osap-homeabroad.js): Today card, an outlet's home edition against its English edition
 tests/homeabroad_smoke.mjs
+# Since when? (assets/osap-since.js): Today card, "first in 65 years" claims and the years outlets point back to
+tests/since_smoke.mjs
 # Nobody's reporting this (assets/osap-quiet.js, rules quiet-v1): Today card, Show on map, escaped headlines, file missing, phone
 tests/quiet_smoke.mjs
 # possible explosions on seismometers (assets/osap-seis.js, rules seis-v1, owner only): row in MASINT, own switch, escaped pop-up, file missing, not the owner
@@ -464,6 +506,8 @@ tests/ugf_smoke.mjs
 tests/today_start_smoke.mjs
 # every map info box has a set size and scrolls inside itself, title pinned, close button in view, map does not zoom (owner 2026-12-07)
 tests/popup_size_smoke.mjs
+# a map item's detail box drags and resizes, with a line to the item (assets/osap-popmove.js; owner 2026-12-28)
+tests/popup_move_smoke.mjs
 # the help chat: bottom right on a desktop, ? in the list sheet bar on a phone (beside the toolbar when the map is full screen), answers as text, buttons only point or open, no data changed (assets/osap-help.js)
 tests/help_smoke.mjs
 # the desktop layout: folder tree, Map layers and Data sets in a left column; folder boxes; locked layers never listed (owner 2026-12-13)
@@ -491,3 +535,34 @@ tests/trail_day_smoke.mjs
 tests/legal_pages_phone_smoke.mjs
 # the Measure box opens small, drags by its top row and stays inside the map (assets/osap-measure.js)
 tests/measure_box_smoke.mjs
+# a weather warning reaches a watch on the area it covers (tools/warn_areas.mjs, warn_coded.mjs)
+tests/warn_areas_smoke.mjs
+# every hazard and alert screen says which kind of empty it is: looked, couldn't look, or not in your plan (owner 2026-12-25)
+tests/empty_kinds_smoke.mjs
+# and the news, social, conflict, sanctions, economy, risk, power and daily summary screens (owner 2026-12-25)
+tests/empty_kinds_data_smoke.mjs
+# the "gone quiet" layers stay readable when many flags overlap (made-up positions; owner 2026-12-26)
+tests/watch_crowd_smoke.mjs
+# "Fires now" is grouped into see-through squares when zoomed out, so it never paints the map red (owner 2026-12-26)
+tests/fires_grouped_smoke.mjs
+# street pictures as dots on the map, from KartaView, Panoramax and (with a token) Mapillary (assets/osap-streetpics.js)
+tests/streetpics_smoke.mjs
+# heat detections by date: day picker, exact time and satellite per dot, missing days named (assets/osap-heatdates.js)
+tests/heatdates_smoke.mjs
+# My alerts on Today: what arrived, the saved alerts and setting a new one, in front of Today on a phone and a computer (owner 2026-12-27)
+tests/my_alerts_smoke.mjs
+# the owner's passkey step with real passkeys on a virtual authenticator: set-up, on, stolen password, lost devices, off
+tests/stepup_smoke.mjs
+# A sign-in that ran out is renewed before the app starts, so OSAP starts once and on the last country (owner 2026-12-28)
+tests/renew_first_smoke.mjs
+# Breaking stories lead Today's Top stories, on World and on a country (owner 2026-12-28)
+tests/today_breaking_smoke.mjs
+# a Top story's headline, picture and reports are of one event, and breaking stories lead for Free and Mid accounts (owner 2026-12-28)
+tests/today_headline_smoke.mjs
+# a map item's info box stays open, a report never opens behind a folded panel, See on map leaves a marker that opens the story,
+# and Clear map clears the list as well (QA notes, 28 Dec 2026)
+tests/map_report_open_smoke.mjs
+# counts of sources give way to the list of outlets, and come back (owner 2026-12-29, docs/SOURCE_COUNT_CHECK.md)
+tests/source_count_smoke.mjs
+# the cyber attack trail: one attack followed document by document, and what it shares with others (owner 2026-12-29)
+tests/cyber_smoke.mjs

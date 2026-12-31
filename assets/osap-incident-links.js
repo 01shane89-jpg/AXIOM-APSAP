@@ -118,8 +118,10 @@
 
   /* The Iran tab's list: records in these countries' waters, newest first, with the claims linked to each and the number proposed.
      opts: { days (30), inP (period filter), byInc (forIncidents result), cc (ledger country for the open button), max (25) } */
+  function none(o) { o.topic = "Incident records"; o.file = "data/live/incidents/maritime.js"; o.maxMin = 720; return W.OSAP_EMPTY ? W.OSAP_EMPTY.why(o) : ""; }
   function incidentsHtml(ccs, opts) {
-    if (!ready()) return "<p>Loading incident records…</p>";
+    /* the file was asked for and did not come: say so, not "Loading" for ever */
+    if (!ready()) return state === 2 ? none({ src: [{ name: "The incident records", ok: false }] }) : "<p>Loading incident records…</p>";
     css();
     opts = opts || {};
     var by = opts.byInc || {}, cut = Date.now() - (opts.days || 30) * 864e5, R = W.OSAP_INCIDENTS;
@@ -132,7 +134,9 @@
         (b.proposed.length ? '<div class="cil-p"><span class="cil-tag ml">' + b.proposed.length + " claim" + (b.proposed.length > 1 ? "s" : "") + " proposed</span> " +
           '<button type="button" class="ldbtn cil-b" data-cilopen="' + esc(b.proposed[0].cc + ":" + b.proposed[0].ledger) + '">Review in the claim ledger</button></div>' : "") + "</li>";
     }).join("") + "</ul>";
-    if (!list.length) h = "<p>No incident record in these waters in the last " + (opts.days || 30) + " days.</p>";
+    /* each reporting list says whether its last read worked, so one that failed is named */
+    if (!list.length) h = none({ what: "incident record in these waters in the last " + (opts.days || 30) + " days", src: (R.lists || []).length ? R.lists.map(function (l) { return { name: l.source, ok: l.ok, asof: R.lists_asof || R.asof }; }) : [{ name: "The incident records", asof: R.asof }] });
+    else { var miss = (R.lists || []).filter(function (l) { return l.ok === false; }).map(function (l) { return l.source; }); if (miss.length) h += '<p class="cfi-note"><small>Not read on the last try, so newer records may be missing: ' + esc(miss.join(", ")) + ".</small></p>"; }
     return h + '<p class="cfi-note"><small>' + list.length + " record" + (list.length === 1 ? "" : "s") + (list.length > shown.length ? ", newest " + shown.length + " shown" : "") +
       ". Each is the source's own account, not verified by OSAP. Claims are linked only by the analyst, in the claim ledger. " + esc((R.sources || []).filter(function (s) { return s.src === "ukmto"; }).map(function (s) { return s.lic; })[0] || "") + ".</small></p>";
   }

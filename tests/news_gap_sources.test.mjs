@@ -31,11 +31,10 @@ const dl = /\/t(20\d\d)(\d\d)(\d\d)_\d+\.s?html?$/.exec("https://www.gwytb.gov.c
 assert.deepEqual(dl.slice(1), ["2020", "12", "18"]);
 assert.ok(new RegExp(by("Taiwan Affairs Office (statements)").match).test("https://www.gwytb.gov.cn/xwdt/xwfb/wyly/202612/t20261216_12830310.htm"));
 
-// The Guardian gets the plain user agent in both fetchers; other hosts keep theirs
+// Both fetchers send the one plain name (The Guardian refuses a name with a link in it)
 for (const f of ["tools/refresh_news.mjs", "tools/refresh_conflicts.mjs"]) {
   const t = fs.readFileSync(f, "utf8");
-  assert.match(t, /theguardian\\\.com\$\/i/, f);
-  assert.match(t, /"user-agent": uaFor\(url\)/, f);
+  assert.match(t, /"user-agent": clientFor\(url\)/, f);
 }
 const cf = JSON.parse(fs.readFileSync("tools/conflicts.json", "utf8"));
 const iran = (cf.conflicts || cf).find((c) => c.id === "iran-war");

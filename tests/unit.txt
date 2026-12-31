@@ -1,0 +1,51 @@
+# Unit tests the "required-lines" check runs through tools/run_unit_list.mjs, one path a line. Add a new unit test here, not as a
+# step in .github/workflows/check-index.yml: a small fix that edits a workflow file cannot ride in a bundle (docs/MERGE_BOT.md).
+tests/unit_list.test.mjs
+tests/small_fix.test.mjs
+tests/hold_watch.test.mjs
+tests/bundle_merge.test.mjs
+# what the jobs call themselves to outside sites: one plain name, kept in tools/client_name.mjs; a file with its own name fails
+tests/client_name.test.mjs
+# headlines the news pool carries over are sorted into tabs again when the tab word lists change (tools/view_reports.json)
+tests/news_index_resort.test.mjs
+# feed addresses stay out of published files and job logs: every listed feed has an id
+tests/feed_ids.test.mjs
+# every language a news feed is tagged with has an English name on the page, not a code ("fr report from ...")
+tests/lang_names.test.mjs
+# state media of one government never confirm each other: flash alerts, separate voices, World order; planted cases
+tests/statevoice.test.mjs
+# the area each US weather warning covers (tools/warn_areas.mjs)
+tests/warn_areas.test.mjs
+# Japan's and Taiwan's weather warnings and the areas they cover (tools/warn_coded.mjs)
+tests/warn_coded.test.mjs
+# outlets read from a web page: the link pattern fits, and a page with no story link is a failure
+tests/news_page_links.test.mjs
+# a screen with nothing to show says which kind of empty it is; a new bare blank fails (owner 2026-12-25)
+tests/empty_kinds.test.mjs
+# India's official warnings: the agency's list page and CAP files (tools/warn_sachet.mjs); an answer that is not a feed fails
+tests/warn_sachet.test.mjs
+# the WHO disease outbreak job asks for the fields it uses, not whole notices (WHO's server fails on those)
+tests/who_outbreaks.test.mjs
+tests/since.test.mjs
+# Find the place in a photo: a made-up town is found, another town and a blank picture give no match (docs/PHOTO_PLACE.md)
+tests/photoplace.test.mjs
+# pins on a capital: the city must be in the headline, or an on-the-spot event (tools/capital_pin.mjs)
+tests/capital_pin.test.mjs
+# count jumps: an official daily count well above its own recent normal (tools/count_jump_lib.mjs), replayed on 87 real days
+tests/count_jump.test.mjs
+# reporting regions and security ties: one region a country, a reason and a source a tie, and one list for an alert over several countries
+tests/regions.test.mjs
+# breaking stories: one that many outlets have only just started to report leads, above bigger older ones (owner 2026-12-28)
+tests/breaking.test.mjs
+# the news lane commits as soon as the stories are built; Deep South and social have a lane of their own (owner 2026-12-28)
+tests/refresh_lanes.test.mjs
+# the cyber attack trail: who a headline names as hit, traits with their document, planted attacks (owner 2026-12-29, docs/CYBER_TRAIL.md)
+tests/cyber.test.mjs
+# the Government sources page the Play listing links to (Google Play Misleading Claims policy, 30 Dec 2026)
+tests/gov_sources.test.mjs
+# the daily private backup: sealed before it leaves, off by default, restores to an empty test site only (docs/BACKUP.md)
+tests/backup.test.mjs
+# the read-only standby: the same locks as the live site or stricter, for every plan (docs/STANDBY.md)
+tests/standby.test.mjs
+# the event summaries' files, one per country with a small index: nothing lost in the move, small enough for GitHub (tools/evsum_store.mjs)
+tests/evsum_store.test.mjs

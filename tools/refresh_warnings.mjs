@@ -5,18 +5,22 @@
 // Exit codes: 0 = at least one feed worked, 1 = every feed failed (the old file is left untouched).
 import fs from "node:fs";
 import { translateAll, saveCache } from "./translate.mjs";
-import { parseFeed } from "./feedparse.mjs";
+import { parseFeed, isFeed } from "./feedparse.mjs";
+import { nwsItems, writeAreas, writeCoded } from "./warn_areas.mjs";
+import { jma, ncdr } from "./warn_coded.mjs";
+import { sachet } from "./warn_sachet.mjs";
 
-const TIMEOUT = 30000, PER_AREA = 30;
+const TIMEOUT = 30000, PER_AREA = 30, MAX_CODED = 150;
 const stamp = new Date().toISOString().slice(0, 16).replace("T", " ") + "Z";
 // sold version (OSAP_COMMERCIAL, tools/nc_strip.mjs): feeds tagged nc (MeteoAlarm) are not asked at all
 import { usable } from "./nc_strip.mjs";
+import { clientFor } from "./client_name.mjs";
 const feeds = usable(JSON.parse(fs.readFileSync("tools/warning_feeds.json", "utf8")).feeds);
 
 async function getText(url) {
   const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), TIMEOUT);
   try {
-    const r = await fetch(url, { signal: ctl.signal, headers: { "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/128.0 Safari/537.36 (AXIOM-ASAP hourly refresh)", accept: "application/rss+xml, application/xml, application/json, text/xml, */*" } });
+    const r = await fetch(url, { signal: ctl.signal, headers: { "user-agent": clientFor(url), accept: "application/rss+xml, application/xml, application/json, text/xml, */*" } });
     if (!r.ok) throw new Error("HTTP " + r.status);
     return await r.text();
   } finally { clearTimeout(t); }
@@ -24,6 +28,8 @@ async function getText(url) {
 // Agencies that publish JSON instead of RSS/Atom/CAP. Each adapter returns the same shape as parseFeed.
 const strip = (h) => String(h || "").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
 const ADAPT = {
+  // US National Weather Service: GeoJSON alerts, with the shape or the zones each one covers (tools/warn_areas.mjs)
+  nws: nwsItems,
   // Hong Kong Observatory warning summary: { WTCSGNL: { name, code, actionCode, issueTime, updateTime, type? }, ... }
   hko: (j) => Object.values(j || {}).filter((w) => w && w.name && w.actionCode !== "CANCEL").map((w) => ({
     title: w.name + (w.type ? " (" + w.type + ")" : ""), summary: w.actionCode ? "Status: " + w.actionCode.toLowerCase() : "",
@@ -164,16 +170,20 @@ const IPMA_AREA = { AVR: "Aveiro", BJA: "Beja", BRG: "Braga", BGC: "Bragança", 
 const json = (b) => JSON.parse(String(b).trim().replace(/^[\w.$]+\(/, "").replace(/\);?$/, ""));
 function iso(d) { const t = new Date(d); return isNaN(t) ? "" : t.toISOString().slice(0, 16); }
 
-const status = [], items = {};
+const status = [], items = {}, coded = {};
 const bodies = new Map();   // one fetch per URL: the WMO file serves many countries
 for (const f of feeds) {
   try {
     let list;
     if (f.type === "dpcit") list = await dpcIt(f);
     else if (f.type === "chmicap") list = await chmiCap(f);
+    else if (f.type === "jma") list = await jma(f, getText);
+    else if (f.type === "ncdr") list = await ncdr(f, getText);
+    else if (f.type === "sachet") list = await sachet(f, getText);
     else {
       if (!bodies.has(f.url)) bodies.set(f.url, getText(f.url));
       const body = await bodies.get(f.url);
+      if (!f.type && !isFeed(body)) throw new Error("answers, but not with a feed");
       list = f.type === "capinfo" ? capInfo(body, f) : f.type === "lvgmc" ? lvgmc(body, f) : f.type ? ADAPT[f.type](json(body), f) : parseFeed(body);
     }
     // tz: an agency that prints local time with no zone ("2026-09-29 14:27:00"), e.g. "+08:00"
@@ -182,25 +192,34 @@ for (const f of feeds) {
     // exclude: drop matching items (agencies' test alerts); max_age_days: a feed that keeps old alerts listed shows only recent ones
     if (f.exclude) { const re = new RegExp(f.exclude, "i"); list = list.filter((i) => !re.test(i.title + " " + i.summary)); }
     // a CAP alert past its own expiry time (cap:expires) is over, even while the feed still lists it (MeteoAlarm keeps them)
-    list = list.filter((i) => { const x = Date.parse(i.expires || ""); return isNaN(x) || x > Date.now(); }).map(({ expires, ...i }) => i);
+    list = list.filter((i) => { const x = Date.parse(i.expires || ""); return isNaN(x) || x > Date.now(); }).map(({ expires, ...i }) => (f.areas ? { ...i, until: iso(expires) } : i));
     if (f.max_age_days) { const since = Date.now() - f.max_age_days * 864e5; list = list.filter((i) => Date.parse(i.date) >= since); }
-    list = list.map((i) => ({ ...i, date: iso(i.date) })).sort((a, b) => (b.date > a.date ? 1 : -1)).slice(0, PER_AREA);
-    (items[f.cc] = items[f.cc] || []).push(...list.map((i) => ({ ...i, agency: f.agency, lang: f.lang, feed: f.url })));
+    list = list.map((i) => ({ ...i, date: iso(i.date) })).sort((a, b) => (b.date > a.date ? 1 : -1));
+    // areas: every alert goes to its own file with the area it covers, not only the newest PER_AREA; a failure there never costs the list
+    if (f.areas) {
+      if (f.type === "nws") { try { await writeAreas(list, stamp, getText); } catch (e) { console.error("warn-areas: " + e.message); } }
+      else coded[f.cc] = list.filter((i) => i.zones).slice(0, MAX_CODED).map((i) => ({ ...i, lang: f.lang }));   // written below, once translated
+      list = list.map(({ geom, zones, rings, until, ...i }) => i);
+    }
+    list = list.slice(0, PER_AREA);
+    (items[f.cc] = items[f.cc] || []).push(...list.map((i) => ({ ...i, agency: f.agency, lang: i.lang || f.lang, feed: f.url })));
     status.push({ cc: f.cc, agency: f.agency, url: f.url, ok: true, n: list.length });
   } catch (e) {
     status.push({ cc: f.cc, agency: f.agency, url: f.url, ok: false, error: e.name === "AbortError" ? "timed out" : e.message });
   }
 }
 for (const cc of Object.keys(items)) items[cc] = items[cc].sort((a, b) => (b.date > a.date ? 1 : -1)).slice(0, PER_AREA);
-const all = Object.values(items).flat();
-const tr = await translateAll(all.flatMap((i) => [{ text: i.title, lang: i.lang }, { text: i.summary, lang: i.lang }]));
+const all = Object.values(items).flat().concat(Object.values(coded).flat());
+// a text the feed's own codes already give in English (tools/warn_coded.mjs) is not sent to the translator
+const tr = await translateAll(all.flatMap((i) => [{ text: i.title_en ? "" : i.title, lang: i.lang }, { text: i.summary_en ? "" : i.summary, lang: i.lang }]));
 all.forEach((i, n) => {
   const a = tr[2 * n], b = tr[2 * n + 1];
-  i.title_en = a.en; i.summary_en = b.en; i.mt = /^en\b/i.test(i.lang) ? null : (a.tool || b.tool || "untranslated");
+  i.title_en = i.title_en || a.en; i.summary_en = i.summary_en || b.en; i.mt = i.mt || (/^en\b/i.test(i.lang) ? null : a.tool || b.tool || "untranslated");
   if (i.mt && a.en === i.title && (!i.summary || b.en === i.summary)) i.mt = null;   // already English under another label
 });
 saveCache();
 if (!status.some((s) => s.ok)) { console.error("every warning feed failed"); status.forEach((s) => console.error(" ", s.agency, s.error)); process.exit(1); }
 fs.mkdirSync("data/live", { recursive: true });
 fs.writeFileSync("data/live/warnings.js", "window.ASAP_WARN=" + JSON.stringify({ asof: stamp, feeds: status, items }).replace(/<\//g, "<\\/") + ";\n");
+for (const [cc, list] of Object.entries(coded)) try { writeCoded(cc, list, stamp); } catch (e) { console.error("warn-areas: " + cc + " " + e.message); }
 status.forEach((s) => console.log(s.ok ? "ok  " : "FAIL", s.cc, s.agency, s.ok ? s.n + " items" : s.error));

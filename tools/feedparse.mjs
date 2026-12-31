@@ -1,6 +1,7 @@
 // Minimal RSS, Atom and CAP item reader shared by the warnings and news jobs (no dependencies).
 // A feed that escapes its HTML (&lt;p&gt;) or double-escapes entities (&amp;#8216;) is decoded a second time, and tags that
 // only appear after decoding are removed too, so no markup or entity code reaches a headline or summary.
+import { cleanPic } from "./pic_link.mjs";
 const decode = (s) => { let t = decode1(String(s || "").replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, "$1"));
   if (/&(#x?[0-9a-f]+|[a-z]+);/i.test(t) || /<\/?[a-z][^>]*>/i.test(t)) t = decode1(t);
   return t; };
@@ -25,9 +26,13 @@ function image(b) {
   const raw = b.match(/<media:thumbnail\b[^>]*\burl="([^"]+)"/i) || b.match(/<media:content\b[^>]*\burl="([^"]+)"[^>]*(?:medium="image"|type="image\/)/i) ||
     b.match(/<media:content\b[^>]*(?:medium="image"|type="image\/)[^>]*\burl="([^"]+)"/i) || b.match(/<enclosure\b[^>]*\btype="image\/[^"]*"[^>]*\burl="([^"]+)"/i) ||
     b.match(/<enclosure\b[^>]*\burl="([^"]+)"[^>]*\btype="image\//i) || b.match(/(?:<|&lt;)img\b[^>]{0,300}?\bsrc=(?:"|'|&quot;)([^"'&]+)/i);
-  const u = raw ? raw[1].replace(/&amp;/g, "&").trim() : "";
+  const u = raw ? cleanPic(raw[1].replace(/&amp;/g, "&").trim()) : "";
   return /^https:\/\/[^\s<>"]+$/i.test(u) && u.length < 600 && !/(pixel|spacer|1x1|blank|feedburner\.com\/~r|doubleclick)/i.test(u) ? u : "";
 }
+export const decodeText = (s) => decode(s);
+/** Does the answer hold a feed at all (RSS, Atom, RDF or CAP)? An address that starts to answer with a web page or a site map would
+ *  otherwise read as a feed with no items, so a source that is broken looks like a quiet one (India's warnings, 3 to 25 Dec 2026). */
+export const isFeed = (body) => /<(?:[a-z]+:)?(rss|feed|rdf|alert)\b/i.test(String(body).replace(/<!--[\s\S]*?-->/g, "").slice(0, 4000));
 // opt.image: also return the item's own picture link (the news job asks for it; other jobs' items stay as they were)
 export function parseFeed(xml, opt) {
   const blocks = xml.match(/<(item|entry)\b[\s\S]*?<\/\1>/gi) || [];
@@ -67,12 +72,32 @@ function numDate(t) {
   if (m) return (+m[3] - 543) + "-" + String(TH_MONTHS.indexOf(m[2]) + 1).padStart(2, "0") + "-" + m[1].padStart(2, "0");
   return "";
 }
-export function parseList(html, base, match) {
-  const re = new RegExp(match, "i"), byHref = new Map(), hits = [];
+/** The day in an article's own address ("/2026/12/19/19627.html"), or "". It is the outlet's date for that article; a day printed
+ *  near the link on a list page can belong to the item beside it. */
+export const linkDay = (link) => { const m = /\/(20\d\d)\/(\d\d)\/(\d\d)\//.exec(String(link || "")); return m && +m[2] >= 1 && +m[2] <= 12 && +m[3] >= 1 && +m[3] <= 31 ? m[1] + "-" + m[2] + "-" + m[3] : ""; };
+// A site can start to write its links another way with nothing else changed: "/news/1/x" for "https://site/news/1/x", or the other
+// way round (Al Ittihad did both in Nov and Dec 2026, and read as empty each time). So when no link matches as the page writes it, the
+// same pattern is tried on each link's full, decoded address and, for a link to the site itself, on its path. `landed` is the address
+// the page was served from after any redirect. A page whose links match as written is read exactly as before.
+export function parseList(html, base, match, landed) {
+  const written = listItems(html, base, new RegExp(match, "i"), null);
+  return written.length ? written : listItems(html, landed || base, new RegExp(match, "i"), siteOf(landed || base));
+}
+const siteOf = (u) => { try { return new URL(u).hostname.replace(/^www\./, ""); } catch (e) { return ""; } };
+const plainAddr = (s) => { try { return decodeURI(s); } catch (e) { return s; } };
+function addressMatches(re, link, site) {
+  const u = new URL(link);
+  if (!/^https?:$/.test(u.protocol)) return false;
+  return re.test(plainAddr(link)) || (siteOf(link) === site && re.test(plainAddr(u.pathname + u.search)));
+}
+// site: null matches links as the page writes them; a host name matches them by address
+function listItems(html, base, re, site) {
+  const byHref = new Map(), hits = [];
   for (const m of String(html).matchAll(/<a\b([^>]*)>([\s\S]{0,1500}?)<\/a>/gi)) {
     const href = (m[1].match(/\bhref=["']([^"'#]+)["']/i) || [])[1];
-    if (!href || !re.test(href)) continue;
+    if (!href || (site === null && !re.test(href))) continue;
     let link; try { link = new URL(href.replace(/&amp;/g, "&"), base).href; } catch (e) { continue; }
+    if (site !== null && !addressMatches(re, link, site)) continue;
     // a heading inside the link is the headline itself (the rest of the link may be a view count or a teaser)
     const head = decode((m[2].match(/<h\d\b[^>]*>([\s\S]*?)<\/h\d>/i) || [])[1] || "");
     const title = decode((m[1].match(/\btitle=["']([^"']+)["']/i) || [])[1] || ""), text = head || decode(m[2]);
@@ -83,7 +108,7 @@ export function parseList(html, base, match) {
     const next = hits.slice(k + 1).find((x) => x.link !== h.link), tail = decode(String(html).slice(h.end, Math.min(h.end + 800, next ? next.at : h.end + 800)));
     const o = byHref.get(h.link) || { link: h.link, texts: [], date: "" };
     o.texts.push(...h.texts);
-    if (!o.date) o.date = pageDate(h.full + " " + h.texts.join(" ")) || pageDate(tail);
+    if (!o.date) o.date = linkDay(h.link) || pageDate(h.full + " " + h.texts.join(" ")) || pageDate(tail);
     byHref.set(h.link, o);
   });
   return [...byHref.values()].map((o) => {

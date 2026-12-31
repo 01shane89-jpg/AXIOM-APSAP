@@ -7,6 +7,8 @@
 import fs from "node:fs";
 import { pageDate } from "./news_pagedate.mjs";
 import { pool } from "./pool.mjs";
+import { clientFor } from "./client_name.mjs";
+import { cleanPic } from "./pic_link.mjs";
 
 export const PICS = process.env.NEWS_PICS || "data/live/news-pics.json";
 const KEEP_HIT = 30, KEEP_MISS = 2, MAX = 40000;
@@ -23,7 +25,7 @@ export function readPage(url) {
 async function fetchHead(url) {
   const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 8000);
   try {
-    const r = await fetch(url, { signal: ctl.signal, redirect: "follow", headers: { "user-agent": "Mozilla/5.0 (AXIOM-ASAP hourly refresh)", accept: "text/html" } });
+    const r = await fetch(url, { signal: ctl.signal, redirect: "follow", headers: { "user-agent": clientFor(url), accept: "text/html" } });
     if (!r.ok || !r.body) return "";
     const rd = r.body.getReader(), dec = new TextDecoder(); let html = "", n = 0;
     while (n < 98304) { const { done, value } = await rd.read(); if (done) break; n += value.length; html += dec.decode(value, { stream: true }); if (/<\/head>/i.test(html)) break; }
@@ -36,7 +38,7 @@ export async function ogImage(url) { return (await readPage(url)).img; }
 export function pageImage(html) {
   const m = String(html).match(/<meta[^>]+(?:property|name)=["'](?:og:image(?::secure_url|:url)?|twitter:image(?::src)?)["'][^>]*content=["']([^"']+)["']/i) ||
     String(html).match(/<meta[^>]+content=["']([^"']+)["'][^>]*(?:property|name)=["'](?:og:image(?::secure_url|:url)?|twitter:image(?::src)?)["']/i);
-  const u = m ? m[1].replace(/&amp;/g, "&").trim() : "";
+  const u = m ? cleanPic(m[1].replace(/&amp;/g, "&").trim()) : "";
   return okPic(u) ? u : "";
 }
 
@@ -53,7 +55,7 @@ export function dropSharedPics(list, min = 3) {
 }
 
 export function loadPics(file = PICS) {
-  try { return new Map(Object.entries(JSON.parse(fs.readFileSync(file, "utf8")))); } catch (e) { return new Map(); }
+  try { return new Map(Object.entries(JSON.parse(fs.readFileSync(file, "utf8"))).map(([k, e]) => [k, Array.isArray(e) ? [cleanPic(e[0]), ...e.slice(1)] : e])); } catch (e) { return new Map(); }
 }
 // the cached answer for a link: the picture, "" for a recent miss (do not read again yet), or undefined (not known or stale)
 export function cachedPic(cache, link, today = new Date()) {

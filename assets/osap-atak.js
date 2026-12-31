@@ -62,6 +62,8 @@
     radio: ic('<path d="M12 10v11M9 21h6M12 10l-3 11M12 10l3 11"/><circle cx="12" cy="8" r="1.6" fill="currentColor"/><path d="M8.5 4.5a5 5 0 0 0 0 7M15.5 4.5a5 5 0 0 1 0 7M5.6 2a9 9 0 0 0 0 12M18.4 2a9 9 0 0 1 0 12"/>'),
     heli: ic('<circle cx="12" cy="12" r="9"/><path d="M9 7.5v9M15 7.5v9M9 12h6"/>'),
     /* terrain: a ridge with a sight line over it */
+    /* a square with an arrow leaving it: opens outside OSAP */
+    out: ic('<path d="M10 5H5v14h14v-5"/><path d="M13 4h7v7"/><path d="M20 4l-9 9"/>'),
     mtn: ic('<path d="M2 19l6-9 4 5 3-4 7 8z"/><path d="M3 7h18" stroke-dasharray="2.5 2"/>')
   };
 
@@ -114,7 +116,7 @@
     ["weather", "Weather", I.cloud, "Weather: radar, cloud, wind, warnings, cyclones and forecasts"],
     ["overlays", "Overlays", I.layers, "Map overlays: flooding, terrain, roads, aircraft, your marks"],
     ["basemap", "Base map", I.globe, "Choose the base map: gray, streets, topographic, satellite and more"],
-    ["view", "View", I.view, "View: grid lines, crosshair, 3D, compass, map and list layout, full screen"],
+    ["view", "View", I.view, "View: grid lines, crosshair, labels, 3D, compass, map and list layout, full screen"],
     ["measure", "Measure", I.ruler, "Measure distance, bearing and area"],
     ["route", "Route", I.route, "Plan a route on roads or in a straight line"],
     ["area", "Area", I.area, "Draw an area to filter the map, summarize it or save it as an NAI/TAI"],
@@ -167,12 +169,15 @@
     var b = bar.querySelector(".atk-fold"); b.innerHTML = v ? I.unfold : I.fold; b.setAttribute("aria-expanded", String(!v));
     b.title = v ? "Show the map tools" : "Fold the toolbar away"; popClose(); moreCue();
   }
-  function popOpen(btn, items) {
+  function popFill(items) {
     pop.innerHTML = items.map(function (it) {
       /* [id, label, on]; [null, heading] a small heading; null a rule */
       return !it ? "<hr>" : it[0] === null ? '<div class="atk-ph">' + esc(it[1]) + "</div>" : '<button type="button" role="menuitem" data-pk="' + esc(it[0]) + '"' + (it[2] ? ' class="on"' : "") + ">" + esc(it[1]) + "</button>";
     }).join("");
-    pop.hidden = false; pop._for = btn.getAttribute("data-atk"); pop.style.left = "";
+  }
+  function popOpen(btn, items) {
+    popFill(items);
+    pop.hidden = false; pop._for = btn.getAttribute("data-atk"); pop._ll = null; pop.style.left = "";
     var r = btn.getBoundingClientRect(), mr = mapEl.getBoundingClientRect();
     pop.style.top = Math.max(4, Math.min(r.top - mr.top, mr.height - pop.offsetHeight - 34)) + "px";
     pop.style.right = (mr.right - r.left + 6) + "px";
@@ -189,6 +194,8 @@
         var on = ex.filter(function (x) { return x.id === cur; })[0];
         it.push(null, ["_esri", (on ? "Esri: " + on.name : "Esri maps (" + ex.length + ")") + " \u203a", !!on]);
       }
+      /* maps OSAP may not show inside itself, opened at the map center in a new tab (assets/osap-mapkeys.js) */
+      if (W.OSAP_MAPKEYS) it.push(null, ["_out", "Google, Yandex, Bing and more \u203a"]);
     }
     else {
       it.push(["_back", "\u2039 Base maps"]);
@@ -263,7 +270,7 @@
     }
     else if (k === "point") {
       var hm = W.OSAP_LOC && W.OSAP_LOC.here && W.OSAP_LOC.here();
-      popOpen(b, (W.OSAP_POINTS && W.OSAP_POINTS.snap ? [["snap", "Take a photo here (grid + heading)"]] : []).concat(W.OSAP_PHOTOCHECK && W.OSAP_PHOTOCHECK.open ? [["photo", "Check a photo or video"]] : [], [["centre", "At the map center"], ["tap", "Tap the map to place it"]], hm ? [["me", "At my position"]] : [], [null, ["grid", "Show MGRS on points", ptGrid()]], W.OSAP_PLACES ? [["places", "My places (folders)"]] : []));
+      popOpen(b, (W.OSAP_POINTS && W.OSAP_POINTS.snap ? [["snap", "Take a photo here (grid + heading)"]] : []).concat(W.OSAP_PHOTOCHECK && W.OSAP_PHOTOCHECK.open ? [["photo", "Check a photo or video"]] : [], W.OSAP_PHOTOPLACE ? [["pplace", "Find the place in a photo"]] : [], [["centre", "At the map center"], ["tap", "Tap the map to place it"]], hm ? [["me", "At my position"]] : [], [null, ["grid", "Show MGRS on points", ptGrid()]], W.OSAP_PLACES ? [["places", "My places (folders)"]] : []));
     }
     else if (k === "full") { press("#fs-btn"); setTimeout(paintTools, 80); }
   });
@@ -272,6 +279,8 @@
   function viewItems() {
     var it = [[null, "Map"]];
     if (q("#atk-tools [data-ogrid=lines]")) it.push(["lines", "Grid lines (MGRS)", pressed("#atk-tools [data-ogrid=lines]")], ["cross", "Crosshair", pressed("#atk-tools [data-ogrid=cross]")]);
+    /* the names beside saved points, routes, drawings and rulers (assets/osap-display.js keeps the choice) */
+    if (W.OSAP_DISPLAY) it.push(["labels", "Labels on map items", W.OSAP_DISPLAY.get("ptlab")]);
     if (q("#atk-tools [data-o3d]")) it.push(["3d", "3D terrain"]);
     if (W.OSAP_COMPASS && W.OSAP_COMPASS.open) it.push(["compass", "Compass and bearings", !!(W.OSAP_COMPASS.isOpen && W.OSAP_COMPASS.isOpen())]);
     var lay = bar.querySelector('[data-atk="layout"]');
@@ -283,14 +292,18 @@
     /* the desktop layout's left column (assets/osap-desk.js): Saved layers over Data sets, wide screens only */
     if (W.OSAP_DESK && W.OSAP_DESK.can && W.OSAP_DESK.can()) it.push(null, [null, "Desktop"], ["desk", "Saved layers panel on the left", W.OSAP_DESK.on()]);
     it.push(null, ["full", "Full screen", root.classList.contains("mapfull")]);
+    /* a device with a mouse or trackpad has a keyboard to go with it */
+    if (W.OSAP_MAPKEYS && W.matchMedia && W.matchMedia("(any-pointer:fine)").matches) it.push(["keys", "Map keys (shortcuts)"]);
     return it;
   }
   function viewRun(k) {
     if (k === "lines" || k === "cross") press('#atk-tools [data-ogrid="' + k + '"]');
+    else if (k === "labels") { var lb = !W.OSAP_DISPLAY.get("ptlab"); W.OSAP_DISPLAY.set("ptlab", lb); toast(lb ? "Labels on." : "Labels off. Tap an item to see what it is."); }
     else if (k === "3d") press("#atk-tools [data-o3d]");
     else if (k === "compass") { if (W.OSAP_COMPASS.isOpen && W.OSAP_COMPASS.isOpen()) W.OSAP_COMPASS.close(); else W.OSAP_COMPASS.open(); }
     else if (k === "map" || k === "split" || k === "list") press('#rv-seg [data-rv-mode="' + k + '"]');
     else if (k === "full") press('#atk-tools [data-atk="full"]');
+    else if (k === "keys") W.OSAP_MAPKEYS.open();
     else if (k === "desk" && W.OSAP_DESK) W.OSAP_DESK.set(!W.OSAP_DESK.on());
     setTimeout(paintTools, 60);
   }
@@ -319,7 +332,7 @@
       [null, "Weather"],
       ["wxbrief", "Weather brief", !!(W.OSAP_WX && W.OSAP_WX.brief)],
       [null, "Map drawing"],
-      ["draw", "Draw planning graphics (lines, areas, range rings, labels)", !!W.OSAP_DRAW, !!(W.OSAP_DRAW && W.OSAP_DRAW.isOpen())]
+      ["draw", "Draw planning graphics (callout boxes, lines, areas, range rings, labels)", !!W.OSAP_DRAW, !!(W.OSAP_DRAW && W.OSAP_DRAW.isOpen())]
     ].filter(function (x) { return x[0] === null || (x[2] && !menuHid(x[0])); });
   }
   /* one of the Area menu's choices, from the menu or from the Area card in the Details panel / phone sheet (assets/osap-areafeat.js) */
@@ -364,9 +377,12 @@
     var b = e.target.closest("[data-pk]"); if (!b) return;
     var k = b.getAttribute("data-pk"), f = pop._for, pll = pop._ll; popClose(); pop._ll = null;
     if (f === "plans") { if (pll) act(k, pll); else planRun(k); }
+    else if (f === "outmap") { if (pll && W.OSAP_MAPKEYS) W.OSAP_MAPKEYS.openIn(k, pll.lat, pll.lng); }
     else if (f === "view") viewRun(k);
     else if (f === "basemap") {
-      if (k === "_esri" || k === "_back") basemapPop(bar.querySelector('[data-atk="basemap"]'), k === "_esri");
+      if (k === "_out") { popOpen(bar.querySelector('[data-atk="basemap"]'), [["_back", "\u2039 Base maps"]].concat(outItems())); }
+      else if (W.OSAP_MAPKEYS && W.OSAP_MAPKEYS.items.some(function (x) { return x[0] === k; })) W.OSAP_MAPKEYS.openIn(k);
+      else if (k === "_esri" || k === "_back") basemapPop(bar.querySelector('[data-atk="basemap"]'), k === "_esri");
       else if (W.OSAP_BASEMAP) W.OSAP_BASEMAP.set(k);
     }
     else if (f === "area") areaPick(k);
@@ -377,6 +393,7 @@
       /* Photo to map (assets/osap-points.js): still inside this tap, so iOS can ask for compass access */
       if (k === "snap") W.OSAP_POINTS.snap();
       else if (k === "photo") W.OSAP_PHOTOCHECK.open();
+      else if (k === "pplace") W.OSAP_PHOTOPLACE.open();
       else if (k === "centre") ptAdd(map.getCenter());
       else if (k === "me" && hm) ptAdd(L.latLng(hm.lat, hm.lon));
       else if (k === "tap") { armTap = Date.now(); toast("Tap the map where the point goes"); }
@@ -529,10 +546,10 @@
   function gridCls() { D.documentElement.classList.toggle("osap-ptgrid", ptGrid()); }
   function setGrid(v) { lsSet(K_PTG, v ? "1" : null); gridCls(); ptDraw(); D.dispatchEvent(new Event("osap:ptgrid")); }
   gridCls();
-  /* the label beside a point: its name and photo count (.atk-pn, hidden by Map display > Names on my saved points off),
+  /* the label beside a point: its name and photo count (.atk-pn, hidden by Map display > Labels on map items off),
      and its MGRS (.atk-pg) when the grid is on */
   function ptLab(p) { return '<b class="atk-pn">' + esc(p.n) + (p.ph ? CAM + p.ph : "") + "</b>" + (ptGrid() ? '<b class="atk-pg">' + esc(fmtPt(p.lat, p.lon, "mgrs")) + "</b>" : ""); }
-  /* a point with no chosen icon: the NATO (2525D) point-of-interest symbol; the teal diamond if the symbols did not load */
+  /* a point with no chosen icon: the point-of-interest icon; the teal diamond if the symbols did not load */
   function defIcon(p) {
     var lab = "<span>" + ptLab(p) + "</span>", d = W.OSAP_SYM && W.OSAP_SYM.d && W.OSAP_SYM.d.g_poi;
     if (!d) return L.divIcon({ className: "atk-pt", html: "<i></i>" + lab, iconSize: [18, 18], iconAnchor: [9, 9] });
@@ -542,10 +559,13 @@
   }
   function ptDraw() {
     ptLayer.clearLayers();
-    ptsHere().forEach(function (p) {
+    /* this country's points, and those in a ticked My places folder whatever country is open */
+    var c = cc(), PL = W.OSAP_PLACES;
+    ptsAll().forEach(function (p) {
+      if (p.cc !== c && !(PL && PL.anywhere("pt:" + p.id))) return;
       /* a point hidden in My places (its own box, or a folder above it, unticked: assets/osap-places.js) is not drawn */
       if (W.OSAP_PLACES && !W.OSAP_PLACES.shown("pt:" + p.id)) return;
-      /* the point's own icon (assets/osap-milsym.js: a military symbol, a shape or a pin); the teal diamond otherwise */
+      /* the point's own icon (assets/osap-milsym.js: a military or planning icon, a shape or a pin); the teal diamond otherwise */
       var sy = p.sym && W.OSAP_MSYM ? W.OSAP_MSYM.draw(p.sym) : null;
       var ic = sy ? L.divIcon({ className: "atk-pt atk-sym", html: sy.html + '<span style="left:' + (sy.w + 2) + "px;top:" + Math.max(0, Math.round(sy.cy - 8)) + 'px">' + ptLab(p) + "</span>", iconSize: [sy.w, sy.h], iconAnchor: [sy.ax, sy.ay] }) : defIcon(p);
       /* a photo point that has a heading: a wedge from the point the way the camera faced (turned on the svg, since
@@ -554,12 +574,12 @@
         var an = ic.options.iconAnchor;
         ic.options.html = '<b class="atk-az" style="left:' + (an[0] - 30) + "px;top:" + (an[1] - 30) + 'px" aria-hidden="true"><svg viewBox="0 0 60 60" width="60" height="60" style="transform:rotate(' + Math.round(p.az) + 'deg)"><path d="M30 30 L22 3 A28 28 0 0 1 38 3 Z" fill="rgba(11,114,133,.35)" stroke="#0b7285" stroke-width="1.5"/></svg></b>' + ic.options.html;
       }
-      var m = L.marker([p.lat, p.lon], { pane: "atakpane", keyboard: false, title: p.n,
+      var m = L.marker([p.lat, p.lon + (PL ? PL.turn(p.lon) : 0)], { pane: "atakpane", keyboard: false, title: p.n,
         icon: ic });
       m.bindPopup(function () {
         var d = D.createElement("div"); d.setAttribute("data-keep-pop", ""); d.className = "atk-ptpop";
         var PX = W.OSAP_POINTS;
-        d.innerHTML = "<b>" + esc(p.n) + "</b> <span class=\"obs\">" + (typeof p.addedBy === "string" && p.addedBy ? "added by " + esc(p.addedBy.slice(0, 24)) + (+p.addedAt > 0 && W.OSAP_TIME ? ", " + esc(W.OSAP_TIME.dualT(+p.addedAt, { date: true })) : "") : "your own mark") + "</span>" + (p.sym && W.OSAP_MSYM && W.OSAP_MSYM.valid(p.sym) ? '<p class="obs atk-psym">' + esc(W.OSAP_MSYM.label(p.sym)) + "</p>" : "") + (p.note ? '<p class="atk-note">' + esc(p.note) + "</p>" : "") + (typeof p.az === "number" ? '<p class="atk-paz">Facing <b>' + esc(("00" + Math.round(p.az) % 360).slice(-3)) + "\u00b0 " + (p.azRef === "true" ? "true" : "magnetic") + "</b> \u00b7 " + Math.round(p.az * 6400 / 360) % 6400 + " mils" + (p.azEd ? " (corrected)" : "") + (p.acc ? ' <span class="obs">GPS \u00b1' + esc(p.acc) + " m</span>" : "") + "</p>" : "") + (PX && p.ph ? '<div class="atk-pph"></div>' : "") + "<code>" + esc(fmtPt(p.lat, p.lon, "mgrs")) + "</code><code>" + esc(fmtPt(p.lat, p.lon, "dd")) + "</code>" +
+        d.innerHTML = "<b>" + esc(p.n) + "</b>" + (typeof p.addedBy === "string" && p.addedBy ? " <span class=\"obs\">added by " + esc(p.addedBy.slice(0, 24)) + (+p.addedAt > 0 && W.OSAP_TIME ? ", " + esc(W.OSAP_TIME.dualT(+p.addedAt, { date: true })) : "") + "</span>" : "") + (p.sym && W.OSAP_MSYM && W.OSAP_MSYM.valid(p.sym) ? '<p class="obs atk-psym">' + esc(W.OSAP_MSYM.label(p.sym)) + "</p>" : "") + (p.note ? '<p class="atk-note">' + esc(p.note) + "</p>" : "") + (typeof p.az === "number" ? '<p class="atk-paz">Facing <b>' + esc(("00" + Math.round(p.az) % 360).slice(-3)) + "\u00b0 " + (p.azRef === "true" ? "true" : "magnetic") + "</b> \u00b7 " + Math.round(p.az * 6400 / 360) % 6400 + " mils" + (p.azEd ? " (corrected)" : "") + (p.acc ? ' <span class="obs">GPS \u00b1' + esc(p.acc) + " m</span>" : "") + "</p>" : "") + (PX && p.ph ? '<div class="atk-pph"></div>' : "") + "<code>" + esc(fmtPt(p.lat, p.lon, "mgrs")) + "</code><code>" + esc(fmtPt(p.lat, p.lon, "dd")) + "</code>" +
           '<p class="obs">Dropped ' + esc(new Date(p.t).toISOString().slice(0, 16).replace("T", " ")) + "Z. Kept in this browser only; not a report.</p>" +
           '<div class="atk-pb">' + (PX ? '<button type="button" data-pp="edit">Edit, photos</button>' : "") + '<button type="button" data-pp="measure">Measure from</button><button type="button" data-pp="route">Route from</button><button type="button" data-pp="routeto">Route to</button>' + (W.OSAP_MEDPLAN ? '<button type="button" data-pp="medplan">Medical plan here</button>' : "") + (W.OSAP_PHOTOCHECK && W.OSAP_PHOTOCHECK.open ? '<button type="button" data-pp="photo">Check a photo here</button>' : "") + (menuHid("dzso") ? "" : '<button type="button" data-pp="dzso">DZSO sheet</button>') + '<button type="button" data-pp="copy">Copy</button><button type="button" data-pp="del">Remove</button></div>';
         d.addEventListener("click", function (e) {
@@ -579,6 +599,7 @@
       m.addTo(ptLayer);
     });
   }
+  D.addEventListener("osap:turn", ptDraw);
   function ptAdd(ll, name) {
     var a = ptsAll(), c = cc(), n = 1;
     a.forEach(function (p) { var m = /^P(\d+)$/.exec(p.n || ""); if (p.cc === c && m) n = Math.max(n, +m[1] + 1); });
@@ -690,17 +711,27 @@
   /* ---------- the radial menu ---------- */
   var RAD = [
     ["measure", "Measure", I.ruler], ["route", "Route", I.route], ["pin", "Point", I.pin],
-    ["nai", "NAI/TAI", I.nai], ["watch", "Watch", I.eye], ["plans", "Plans", I.plans], ["lz", "Find LZ", I.heli], ["terrain", "Terrain", I.mtn], ["copy", "Copy", I.copy]
+    ["nai", "NAI/TAI", I.nai], ["watch", "Watch", I.eye], ["plans", "Plans", I.plans], ["lz", "Find LZ", I.heli], ["terrain", "Terrain", I.mtn], ["outmap", "Open in", I.out], ["copy", "Copy", I.copy]
   ];
+  /* "Open in": the same spot and zoom in Google, Yandex, Bing and other map services (assets/osap-mapkeys.js, which loads after this file) */
+  function outItems() { return W.OSAP_MAPKEYS ? [[null, "Open this spot in"]].concat(W.OSAP_MAPKEYS.items, [null, [null, "New tab. That site sees the spot."]]) : []; }
+  function outOpen(r, ll) {
+    if (!W.OSAP_MAPKEYS) { toast("Other maps are still loading. Try again in a moment."); return; }
+    popFill(outItems()); popAt(r, "outmap", ll);
+  }
   /* "Plans" opens a short list: Med plan from here and Hospital assessment here (once assets/osap-medplan.js has loaded; it
      loads after this file) and Evacuate from here (layout owner 2026-10-04: one ring entry for both, so the ring stays at 9 buttons) */
   /* a tenth button, Clear, only while a map tool has something on the map */
   function radNow() { return clrDrawn().length ? RAD.concat([["clear", "Clear", I.x]]) : RAD; }
   function plansOpen(r, ll) {
-    var items = (W.OSAP_MEDPLAN ? [["medplan", "Med plan from here"]] : []).concat(W.OSAP_MEDPLAN && W.OSAP_MEDPLAN.hospital ? [["hosp", "Hospital assessment here"]] : [], [["evac", "Evacuate from here"], ["dzso", "DZSO sheet here"], ["survey", "Site survey here"], ["dive", "Dive plan here"], ["dwrings", "Range rings here"]].filter(function (x) { return !menuHid(x[0]); }), W.OSAP_WX && W.OSAP_WX.briefAt ? [["wxbrief", "Weather brief here"]] : []);
+    var items = (W.OSAP_MEDPLAN ? [["medplan", "Med plan from here"]] : []).concat(W.OSAP_MEDPLAN && W.OSAP_MEDPLAN.hospital ? [["hosp", "Hospital assessment here"]] : [], [["evac", "Evacuate from here"], ["dzso", "DZSO sheet here"], ["survey", "Site survey here"], ["dive", "Dive plan here"], ["dwbox", "Callout box here"], ["dwrings", "Range rings here"]].filter(function (x) { return !menuHid(x[0]); }), W.OSAP_WX && W.OSAP_WX.briefAt ? [["wxbrief", "Weather brief here"]] : []);
     pop.innerHTML = items.map(function (it) { return '<button type="button" role="menuitem" data-pk="' + it[0] + '">' + esc(it[1]) + "</button>"; }).join("");
-    pop.hidden = false; pop._for = "plans"; pop._ll = ll;
-    /* under the Plans button, kept inside the map */
+    popAt(r, "plans", ll);
+  }
+  /* the filled drop-down under the ring button that was pressed, for the spot ll */
+  function popAt(r, what, ll) {
+    pop.hidden = false; pop._for = what; pop._ll = ll;
+    /* under the button, kept inside the map */
     var mr = mapEl.getBoundingClientRect();
     pop.style.right = "auto";
     pop.style.left = Math.max(4, Math.min(r.left - mr.left, mr.width - pop.offsetWidth - 4)) + "px";
@@ -718,7 +749,7 @@
     return P;
   }
   function ringOpen(ll) {
-    ringLL = ll; var p = map.latLngToContainerPoint(ll), sz = mapEl.getBoundingClientRect(), R = 118;
+    ringLL = ll; var p = map.latLngToContainerPoint(ll), sz = mapEl.getBoundingClientRect(), R = Math.max(118, Math.round(radNow().length * 9.4) + 26);
     var x = Math.max(R, Math.min(sz.width - R, p.x)), y = Math.max(R - 10, Math.min(sz.height - R - 30, p.y));
     var RN = radNow(), n = RN.length, r = Math.max(sz.width < 380 ? 70 : 76, Math.round(n * 9.4));  /* wider as actions are added, so the buttons do not touch */
     ring.innerHTML = RN.map(function (a, i) {
@@ -729,6 +760,8 @@
       '<div class="atk-rr" role="group" aria-label="Area radius for NAI/TAI and Watch"><span>Radius</span>' + RADII.map(function (k) {
         return '<button type="button" data-rr="' + k + '"' + (k === radius() ? ' aria-pressed="true"' : "") + ">" + k + "</button>"; }).join("") + "<span>km</span></div>" +
       '<button type="button" class="atk-rx" data-rk="close" aria-label="Close">' + I.x + "</button>";
+    /* the grid and the radius sit just under the lowest button, however wide the ring is */
+    ring.querySelector(".atk-rc").style.top = r + 28 + "px"; ring.querySelector(".atk-rr").style.top = r + 56 + "px";
     ring.style.left = x + "px"; ring.style.top = y + "px"; ring.hidden = false;
     if (!ringMark) ringMark = L.circleMarker(ll, { pane: "atakpane", radius: 5, color: "#fff", weight: 2, fillColor: "#0b7285", fillOpacity: 1, interactive: false });
     ringMark.setLatLng(ll).addTo(map);
@@ -746,6 +779,8 @@
     else if (k === "pin") ptAdd(ll);
     /* Draw (assets/osap-draw.js): range rings centered on the long-pressed spot, sized to the view, opened to set the distances */
     else if (k === "dwrings") { if (W.OSAP_DRAW) { var dw = W.OSAP_DRAW.add("rings", [P]); if (dw) W.OSAP_DRAW.open(dw); } }
+    /* a callout box pointing at the spot, open for typing */
+    else if (k === "dwbox") { if (W.OSAP_DRAW && W.OSAP_DRAW.callout) W.OSAP_DRAW.callout(P); }
     else if (k === "lz") lzLoad(function (Z) { Z.at(P); });
     /* Terrain analysis (assets/osap-terrain.js): a short list at the point, Viewshed from here, Elevation here, and tools other modules add */
     else if (k === "terrain") { if (W.OSAP_TERRAIN_ANALYSIS) W.OSAP_TERRAIN_ANALYSIS.menu(P); else toast("Terrain analysis is still loading. Try again in a moment."); }
@@ -773,7 +808,7 @@
         if (press("[data-aoi-save]")) return;
         if (n > 0) setTimeout(function () { tryIt(n - 1); }, 60); else toast("Saved areas are not available here");
       })(15);
-      else if (W.OSAP_WATCH) setTimeout(function () { W.OSAP_WATCH.open(); var r = q('[name="w-area"][value="drawn"]'); if (r && !r.disabled) { r.checked = true; r.dispatchEvent(new Event("change", { bubbles: true })); } }, 60);
+      else if (W.OSAP_WATCH) setTimeout(function () { W.OSAP_WATCH.open("new"); var r = q('[name="w-area"][value="drawn"]'); if (r && !r.disabled) { r.checked = true; r.dispatchEvent(new Event("change", { bubbles: true })); } }, 60);
     }
   }
   ring.addEventListener("click", function (e) {
@@ -783,6 +818,7 @@
     var b = e.target.closest("[data-rk]"); if (!b) return;
     var k = b.getAttribute("data-rk"), ll = ringLL, br = b.getBoundingClientRect(); ringClose();
     if (k === "plans" && ll) plansOpen(br, ll);
+    else if (k === "outmap" && ll) outOpen(br, ll);
     else if (k !== "close" && ll) act(k, ll);
   });
   D.addEventListener("keydown", function (e) { if (e.key === "Escape") { if (!ring.hidden) ringClose(); popClose(); } });
@@ -794,7 +830,7 @@
   var lp = null, swallow = false;
   mapEl.addEventListener("pointerdown", function (e) {
     if (e.pointerType === "mouse" || !e.isPrimary) { if (lp) { clearTimeout(lp.t); lp = null; } return; }
-    if (e.target.closest(".leaflet-control, .leaflet-popup, #atk-ring, #atk-bar, #atk-tools, #atk-om, #atk-pop")) return;
+    if (e.target.closest(".leaflet-control, .leaflet-popup, .cobox, #atk-ring, #atk-bar, #atk-tools, #atk-om, #atk-pop")) return;
     if (busy()) return;
     var x = e.clientX, y = e.clientY;
     lp = { x: x, y: y, t: setTimeout(function () {
@@ -810,7 +846,7 @@
   mapEl.addEventListener("click", function (e) { if (swallow && e.isTrusted && !e.target.closest("#atk-ring, #pt-ed")) { swallow = false; e.stopPropagation(); e.preventDefault(); } }, true);
   mapEl.addEventListener("contextmenu", function (e) {
     if (!root.classList.contains("atak")) return;
-    if (e.target.closest(".leaflet-control, #atk-ring, #atk-bar, #atk-tools")) return;
+    if (e.target.closest(".leaflet-control, .cobox, #atk-ring, #atk-bar, #atk-tools")) return;
     e.preventDefault();
     if (e.pointerType === "touch" || busy() || swallow) return;
     var r = mapEl.getBoundingClientRect(); ringOpen(map.containerPointToLatLng([e.clientX - r.left, e.clientY - r.top]));
@@ -1066,7 +1102,9 @@
     viewItems().forEach(function (x) { if (x && x[0]) out.push({ id: x[0], name: x[1], menu: "View", run: function () { viewRun(x[0]); } }); });
     return out;
   }
-  W.OSAP_ATAK = { menuTools: menuTools, on: on, areaPick: areaPick, mode: setMode, ring: function (lat, lon) { ringOpen(L.latLng(lat, lon)); }, close: ringClose, overlays: omOpen, points: ptsHere, fmt: fmtPt, toast: toast,
+  W.OSAP_ATAK = { menuTools: menuTools, on: on, areaPick: areaPick, mode: setMode, ring: function (lat, lon) { ringOpen(L.latLng(lat, lon)); }, close: ringClose, overlays: omOpen, points: ptsHere,
+    /* the outside maps for the map center, listed in the middle of the map (the O key, assets/osap-mapkeys.js) */
+    openIn: function () { var r = mapEl.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 3; outOpen({ left: x - 110, bottom: y }, map.getCenter()); }, fmt: fmtPt, toast: toast,
     /* the readout's position format ("mgrs", "dd" or "dms"): read with no argument, set from Settings with one */
     posFmt: function (f) { if (f && FMTS.indexOf(f) >= 0) { fmt = f; lsSet(K_FMT, f); paintStrip(); } return fmt; },
     /* the grid beside saved points: read with no argument, switch with one (Map overlays > Map display) */

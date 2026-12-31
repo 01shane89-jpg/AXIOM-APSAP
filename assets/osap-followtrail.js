@@ -44,7 +44,7 @@
     unread: "OSAP could not read this country's story file just now, so it cannot say who else carried this report. That does not mean nobody did.",
     old: "No trail kept: Go deeper covers the last 72 hours, and no claim ledger followed this report.",
     none: "No trail yet: this report is not part of a story OSAP follows. OSAP follows the most-carried stories in each country, so another outlet may still have it.",
-    plan: "Who repeated this report, who denied it and what changed is part of the Mid plan. The Free plan opens one full trail a day."
+    plan: "Who else carried this report, who denied it and what changed is part of the Mid plan. The Free plan opens one full trail a day."
   };
   var T = { keyOf: keyOf, ledgerOf: ledgerOf, state: state, SAY: SAY };
   if (typeof module === "object" && module.exports) module.exports = T;
@@ -94,8 +94,10 @@
     h += "<h5>" + (x.sheet ? "2. " : "") + "Who else carried it</h5>";
     if (x.busy) h += '<p role="status">Looking for its story…</p>';
     else if (st === "story") {
-      var n = +((t || l).n) || 0;
-      h += "<p>Part of a story " + (n > 1 ? n + " outlets carried" : "OSAP follows") + ": <b>" + esc(plain((t || l).t)) + "</b></p>" +
+      var n = +((t || l).n) || 0, Q = W.OSAP_LINEAGE;
+      /* what this report's own headline shows: another outlet given as its source, or another report's wording */
+      var rp = Q ? (t && Q.one(t, "thread", u)) || (l && Q.one(l, "ledger", u)) || "" : "";
+      h += "<p>Part of a story " + (n > 1 ? (typeof window !== "undefined" && window.OSAP_SRCS && window.OSAP_SRCS.list() ? "several outlets carried" : n + " outlets carried") : "OSAP follows") + ": <b>" + esc(plain((t || l).t)) + "</b></p>" + (rp ? "<p>" + rp + "</p>" : "") +
         (t ? '<button type="button" class="flwp" data-pkgdeepgo="' + esc(t.id) + '">Go deeper: the trail and connections</button>' : "") +
         (l ? '<button type="button"' + (t ? "" : ' class="flwp"') + ' data-flwledger="' + esc(l.id) + '">Claim ledger: up to 30 days</button>' : "") +
         (t && W.OSAP_TRAILMAP ? '<button type="button" data-flwmap="' + esc(t.id) + '">Play it on the map</button>' : "");

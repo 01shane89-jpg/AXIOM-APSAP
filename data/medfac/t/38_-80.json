@@ -132,7 +132,7 @@
 ["n7838172272",39.45038,-79.69358,"us",{"name":"Moore Field","addr:city":"Kingwood","addr:postcode":"26537","aeroway":"aerodrome","wikidata":"Q61726761"}],
 ["n7838207696",39.17616,-79.06901,"us",{"name":"Heaven's Landing Airstrip","aeroway":"aerodrome","wikidata":"Q49746739"}],
 ["n7838207703",39.37317,-79.89101,"us",{"name":"Larew Airport","aeroway":"aerodrome","wikidata":"Q35273455"}],
-["n8057413603",38.39621,-78.81264,"us",{"name":"Harrisonburg Dermatology","amenity":"clinic","healthcare":"clinic","healthcare:speciality":"dermatology","phone":"+1-540-433-8700","website":"https://www.harrisonburgdermatology.com/","addr:housenumber":"4549-8"}],
+["n8057413603",38.39621,-78.81264,"us",{"name":"Harrisonburg Dermatology","amenity":"clinic","healthcare":"clinic","healthcare:speciality":"dermatology","phone":"+1-540-433-8700","website":"https://www.harrisonburgdermatology.com/","addr:housenumber":"4549","addr:street":"Spotswood Trail","addr:city":"Penn Laird","addr:postcode":"22846"}],
 ["n8594361600",39.11949,-78.20029,"us",{"name":"Northwestern Community Services Winchester Clinic","amenity":"clinic","healthcare":"clinic","healthcare:speciality":"behavior;community","addr:housenumber":"170","addr:street":"Prosperity Dr.","addr:city":"Winchester","opening_hours":"Mo-Fr 09:00-17:00"}],
 ["n8998376573",39.55131,-79.35051,"us",{"name":"UPMC Urgent Care","amenity":"clinic","healthcare":"clinic","operator":"UPMC"}],
 ["n911174452",38.08043,-78.93315,"us",{"name":"Augusta Health Urgent Care","amenity":"clinic"}],

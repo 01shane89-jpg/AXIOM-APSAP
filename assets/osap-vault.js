@@ -36,7 +36,8 @@
   /* IndexedDB databases that hold saved work: photos, the sync and team copies, the import undo copy */
   var DBS = ["osap-points", "osap-sync", "osap-team", "osap-move"];
   /* the page's saved copies that show what was looked at (sw.js): data files and map tiles; "osap-offline" is kept */
-  var CACHE_DROP = /^(asap-data|asap-tiles)/;
+  /* "osap-alerts": alerts this device was sent and OSAP has not opened since (sw.js); without it none are kept while locked */
+  var CACHE_DROP = /^(asap-data|asap-tiles|osap-alerts|osap-tap)/;
   var AUTO = [[0, "Only when I lock it"], [1, "As soon as I leave OSAP"], [15, "After 15 minutes away"], [60, "After 1 hour away"], [720, "After 12 hours away"]];
   var SUB = W.crypto && W.crypto.subtle, te = new TextEncoder(), td = new TextDecoder();
 

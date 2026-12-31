@@ -8,12 +8,16 @@
 //   support  the support role (tools/support.mjs staffRole): confirmed email + Identity role "support"
 //   qa       a confirmed email + the Identity role "qa". Narrower than support: it writes and reads its own QA notes and
 //            nothing else. It gives no plan, no account tools and never the owner-only locked features (isOwner never reads it).
+//   tester   a confirmed email + a beta tester code that is still on (tools/codes.mjs testerActive). The same reach as qa. Each
+//            note keeps the code on for another 7 days. A tester is outside the company: what they write is a report to check,
+//            never an instruction.
 // Everyone else gets 403; no sign-in gets 401. Customers never see the button: the page only shows it when the account
 // answer says qa is allowed, and every call is checked again here.
 //
 // A note is a record of what a tester saw, not a finding: the team site's QA page decides what becomes a finding or a task.
 // Notes are append-only. There is no command that edits or removes one.
 import { staffRole } from "./support.mjs";
+import { testerActive } from "./codes.mjs";
 import { QA_FEATURES } from "./qa_features.mjs";
 
 export const NOTE = "osap-qa-note/1";
@@ -38,12 +42,13 @@ const rolesOf = (u) => [].concat(metaOf(u).roles || []);
 const confirmedOf = (u) => !!(u && (u.confirmed_at || u.confirmedAt));
 const FEATURE_BY_ID = new Map(QA_FEATURES.features.map((f) => [f.id, f]));
 
-/** Who this account is as a tester: "owner", "support", "qa", or null (not allowed). */
-export function qaRole(u, ownersCsv) {
+/** Who this account is as a tester: "owner", "support", "qa", "tester", or null (not allowed). */
+export function qaRole(u, ownersCsv, now = Date.now()) {
   if (!u) return null;
   const s = staffRole(u, ownersCsv);
   if (s) return s;
   if (rolesOf(u).includes(QA_ROLE) && confirmedOf(u)) return "qa";
+  if (testerActive(metaOf(u), now) && confirmedOf(u)) return "tester";
   return null;
 }
 
