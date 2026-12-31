@@ -3,7 +3,7 @@
 //   an open report carries the section; a report in a followed story offers Go deeper and its ledger; one that is not says why, and
 //   a story file that could not be read is never "no trail"; the button on lists and the phone's map card opens the same section;
 //   a reading made for a report shows on it, in the library and in its story once one holds it; the library searches, says what is
-//   a machine proposal and leads back to the report; on Free nothing Mid opens; Escape closes one layer; printed reports carry no
+//   a machine proposal and leads back to the report; on Free the trail is there and nothing paid opens; Escape closes one layer; printed reports carry no
 //   button on paper; on a phone nothing runs off the side; page text is shown as text. OUT=dir saves screenshots.
 // Run from the repo root: node tests/followtrail_smoke.mjs  (playwright, Chromium)
 import { createServer } from "node:http";
@@ -85,11 +85,11 @@ const SEC = "#tl-pkg [data-pkgdeep]";
   await p.evaluate((u) => { const d = document.createElement("div"); d.id = "cover"; d.style.cssText = "position:fixed;inset:0;z-index:100001;background:#fff"; d.innerHTML = window.OSAP_FOLLOW.btn({ u, t: "x", c: "us" }); document.body.appendChild(d); }, U(0));
   await p.click("#cover [data-follow]"); await p.waitForSelector("#flwv [data-pkgdeepgo]"); await p.click("#flwv [data-pkgdeepgo]");
   ok(await p.evaluate(() => !!document.elementFromPoint(650, 100).closest("#thv")), "from a report that covers the page, Go deeper opens above it"); await p.keyboard.press("Escape"); await p.evaluate(() => document.getElementById("cover").remove());
-  // Free: the words say Mid, and nothing Mid opens
+  // Free: the trail answers as on every plan, the source step says Full, and nothing paid opens
   await p.evaluate(() => { window.__plans = 0; window.OSAP_TIER = { on: () => true, allows: (t) => t === "free", open: () => { window.__plans++; } }; });
-  await open(p, { u: U(9), t: "Another", d: DAY, c: "us" }); ok(await until(p, "part of the Mid plan[\\s\\S]*Follow it to the sourceMid", "#flwv"), "on Free the section says the trail is Mid, not that there is none");
+  await open(p, { u: U(9), t: "Another", d: DAY, c: "us" }); ok(await until(p, "Follow it to the sourceFull", "#flwv") && !/part of the (Mid|Full) plan/.test(await text(p, "#flwv .flwbody")), "on Free a recent report gets its trail answer, and only the source step says Full");
   await p.click("#flwv [data-flwsrc]"); ok(await p.evaluate(() => window.__plans === 1 && !document.getElementById("srcv")), "on Free the source step opens the plans");
-  await p.evaluate(() => window.OSAP_FOLLOW.library()); ok(await until(p, "Hearing transcript[\\s\\S]*Part of the Mid plan", "#srclib") && !/on chip exports/.test(await text(p, "#srclib")), "on Free the library keeps your own documents and names the Mid part"); await p.keyboard.press("Escape");
+  await p.evaluate(() => window.OSAP_FOLLOW.library()); ok(await until(p, "Hearing transcript[\\s\\S]*Part of the Full plan", "#srclib") && !/on chip exports/.test(await text(p, "#srclib")), "on Free the library keeps your own documents and names the Full part"); await p.keyboard.press("Escape");
   ok(!errors.length, "no page errors " + JSON.stringify(errors)); await ctx.close();
 }
 {

@@ -71,13 +71,13 @@ await call("free", { c: { "tool.route": [1, 0] } }, "POST", now - DAY);   // yes
 const keys = [...store.m.keys()], raw = [...store.m.values()].join(" ");
 ok(keys.length === 4 && keys.every((k) => /^d\/2026-12-0[78]\/r\d+$/.test(k)), "one record a batch under its UTC day, random name, no time in it: " + keys.join(","));
 ok(!/@|tok-|f@x|m@x|t@x|team-1/.test(raw), "no email, token or team id is stored");
-ok(JSON.parse(store.m.get(keys[1])).t === "mid" && JSON.parse(store.m.get(keys[2])).t === "team", "the plan is stored, and a team seat as Team");
+ok(JSON.parse(store.m.get(keys[1])).t === "full" && JSON.parse(store.m.get(keys[2])).t === "team", "the plan is stored, and a team seat as Team");
 ok(raw.includes(LOCKED_KEY) && !raw.includes("ugf"), "a locked feature is stored only as the bucket");
 
 /* ---------- roll-up ---------- */
 let r = await rollUp(store, now);
 const today = r.days[r.days.length - 1], y = r.days.find((x) => x.d === "2026-12-07");
-ok(today.d === "2026-12-08" && today.partial && today.f["tool.route"].free[0] === 2 && today.f["tool.route"].mid[0] === 1, "today is added up live by plan");
+ok(today.d === "2026-12-08" && today.partial && today.f["tool.route"].free[0] === 2 && today.f["tool.route"].full[0] === 1, "today is added up live by plan");
 ok(today.f["plans.dive"].team[1] === 1 && today.f["use.ask"].free[1] === 1, "uses counted apart from opens");
 ok(y && y.f["tool.route"].free[0] === 1, "yesterday closed into its daily total");
 ok(![...store.m.keys()].some((k) => k.startsWith("d/2026-12-07/")) && [...store.m.keys()].filter((k) => k.startsWith("d/2026-12-08/")).length === 3, "a closed day's records are deleted, today's kept");

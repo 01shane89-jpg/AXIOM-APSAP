@@ -2,7 +2,7 @@
 // different years come first with a bar a side, the plain note on why years can differ and the words only one side uses; headlines
 // open at the outlet, a machine translated one shows its original, and text from the data is escaped; an opened row stays open when
 // more claims are shown; Look for one in between hands the Archive the claim's words and the years it says were empty. A Free plan
-// sees the Mid lock, a file that will not load says so, and on a 390 px phone nothing scrolls sideways. External hosts are blocked.
+// sees the Full lock, a file that will not load says so, and on a 390 px phone nothing scrolls sideways. External hosts are blocked.
 // Writes screenshots to SHOTS (default: none). Run from the repo root: node tests/since_smoke.mjs   (needs playwright and Chromium)
 import { createServer } from "node:http";
 import { existsSync } from "node:fs";
@@ -69,7 +69,7 @@ async function open(cc, opts, body = FIXJS, before = "") {
   const { p, ctx } = await open("au", { viewport: { width: 1280, height: 900 } }, "", "window.OSAP_TIER=Object.assign({},window.OSAP_TIER,{on:()=>true,allows:()=>false,open:()=>{window.__plans=1}})");
   await p.evaluate(() => window.OSAP_SINCEQ.mount(document.getElementById("td-since"), "au", "Australia"));
   await p.click("#td-since [data-snplans]", { timeout: 5000 });
-  ok(await p.evaluate(() => window.__plans === 1 && /part of the Mid plan/.test(document.getElementById("td-since").textContent)), "a Free plan sees the lock, which opens the plans"); await ctx.close();
+  ok(await p.evaluate(() => window.__plans === 1 && /part of the Full plan/.test(document.getElementById("td-since").textContent)), "a Free plan sees the lock, which opens the plans"); await ctx.close();
 }
 {
   const { p, ctx } = await open("au", { viewport: { width: 1280, height: 900 } }, "");

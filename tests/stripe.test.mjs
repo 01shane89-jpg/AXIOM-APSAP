@@ -168,6 +168,8 @@ ok(applyPlan(midMeta, planFromStripeEvent(upg, prices)).roles.includes("full"), 
   };
   const call = async (body) => { const r = await CO(new Request("https://osap.test/api/stripe-checkout", { method: "POST", headers: { authorization: "Bearer t" }, body: JSON.stringify(body) })); return { status: r.status, j: await r.json() }; };
   let r = await call({ tier: "mid" });
+  ok(r.status === 410 && !r.j.url && !calls.some((c) => c.startsWith("POST")), "function: Mid is no longer sold: refused, nothing opened, and not turned into Full");
+  r = await call({ tier: "full" });
   ok(r.status === 200 && r.j.url && calls.includes("POST /checkout/sessions"), "function: a Free account gets Stripe's checkout");
   stripeSubs = [psub("sub_m", "active", "price_mid_m", { osap_uid: user.id })]; user.app_metadata = { ...T, ...{ osap_plan: { subscription: "sub_m", status: "active", tier: "mid" } } }; calls = [];
   r = await call({ tier: "full" });
@@ -177,7 +179,7 @@ ok(applyPlan(midMeta, planFromStripeEvent(upg, prices)).roles.includes("full"), 
   r = await call({ tier: "full" });
   ok(r.status === 409 && /already have the Full/.test(r.j.error), "function: choosing Full again: already have it");
   r = await call({ tier: "mid" });
-  ok(r.status === 409 && r.j.portal && !calls.includes("POST /checkout/sessions"), "function: Full choosing Mid goes to the customer portal, no checkout");
+  ok(r.status === 410 && !calls.includes("POST /checkout/sessions"), "function: Full choosing Mid: no longer sold, no checkout");
   // the webhook has not recorded the plan yet (bought a moment ago): Stripe Search still finds it
   stripeSubs = [psub("sub_m2", "active", "price_mid_y", { osap_uid: user.id })]; user.app_metadata = { ...T, ...{} }; calls = [];
   r = await call({ tier: "full" });
@@ -194,7 +196,7 @@ ok(applyPlan(midMeta, planFromStripeEvent(upg, prices)).roles.includes("full"), 
   r = await call({ tier: "full" });
   ok(r.status === 200 && r.j.confirm, "function: Search refused, the recorded subscription still stops a second checkout");
   user.app_metadata = { ...T, ...{} }; stripeSubs = []; calls = [];
-  r = await call({ tier: "mid" });
+  r = await call({ tier: "full" });
   ok(r.status === 200 && r.j.url, "function: Search refused, a Free account can still buy");
 }
 

@@ -6,7 +6,7 @@
 // its own. No network. Run after tools/news_index.mjs.
 // It also writes the story threads (tools/threads_lib.mjs, "Go deeper"): data/live/threads/<cc>.js (window.OSAP_THREADS), every
 // headline of one event in layers, with the names it mentions and the other headlines (any country) that name them.
-// And the Free plan's one full trail a day (tools/trail_day.mjs): data/live/trail-day.js (window.OSAP_TRAIL_DAY).
+// And one trail a day (tools/trail_day.mjs), asked for only by pages kept on a device from before 2026-12-30: data/live/trail-day.js (window.OSAP_TRAIL_DAY).
 // And the stories breaking now (tools/breaking_lib.mjs), for Today on every plan: data/live/breaking.js (window.OSAP_BREAKING).
 //   STORIES_IX (default data/live/news-index), STORIES_OUT (default data/live/stories), THREADS_OUT (default data/live/threads),
 //   STORIES_HOURS (default 72), STORIES_FACTCHECKS (default data/live/factchecks.js)

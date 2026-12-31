@@ -83,7 +83,7 @@ export const KB = {
    "title": "News and stories on Today",
    "tier": "free",
    "tools": [],
-   "text": "Under the daily summary, Today has cards that help you see what is being reported and by whom. Each line is an outlet's own headline and link; OSAP does not judge whether a story is true. Daily summary : the key events of the last 24 hours, with every source. Pick World in the country list for the most reported stories of every country. Reporting level : the country's headline count for the last 24 hours against its normal level and typical range, with the last 15 days, and every country and data set that is spiking now. A spike is a count of headlines, not of events: a prompt to look, not a finding. Story coverage : the stories of the last 72 hours that two or more outlets carried, how many carried each, who owns them (state media, public broadcasters, private or independent outlets) and where they are based. Most covered lists the biggest stories; Go deeper opens every headline about one event, however it was worded. Since when? (Mid plan): headlines that say something is the first, worst or highest in so many years, with the outlets that say it and the year each points back to. Claims where outlets point to different years come first. Look for one in between opens the Archive (Full plan) on the years the claim says were empty. Every line is the outlet's claim, and OSAP does not say which year is right. Follow the trail is on every report. Open a report, or press the button where it is listed: the original is one tap away, then who else carried it ( Go deeper and the claim ledger, Mid plan) and the document behind it. When there is no trail it says so and why. Reports > Source documents lists every document you read, with its passage and your note, and the official documents OSAP found beside the country's stories. Who reported it, who repeated it , under All reports in Go deeper and in the claim ledger (Mid plan), shows which reports give another outlet as their source, which run the same wording as another report, and which outlets they lead to. OSAP reads the headlines only, by fixed rules. A report with no sign of repeating is not marked as original, because the article can still rest on a news agency or one official: open it to see what it cites. Follow it to the source , in Go deeper and in a claim ledger, takes you from headlines to the document they talk about. Search company filings, U.S. rules and notices, the U.S. Congress and its committees' own sites, House meeting papers, hearing transcripts, U.S. Justice Department releases, the White House, the president's remarks and orders, the U.S. Code, Treasury and sanctions notices, the U.S. Geological Survey and the UK Parliament, or paste any address. Search this site does the same on one site you name, such as a company or a ministry. No report to start from? Open Reports > Source documents and type your own question. OSAP shows the passages with your words and the page in a PDF, and can count the same words in a company's other reports. Then you record what the document says next to the headline. That is your own reading: a document shows what it says and does not settle the claim by itself. Blindspots (in Story coverage): stories only state media carried, stories this country's state media did not carry, and stories only outlets elsewhere carried. A blindspot means no matching headline was found in the outlets OSAP reads, not that the story went unreported. Risk equivalent : OSAP's own rating for the country and its major cities, levels 1 Minimal to 5 Extreme, in five categories (security and conflict, crime, health and medical, natural hazards now, infrastructure and services). It is worked out every 6 hours from open indicators, each with its points and source. It is not an official rating: the U.S. State Department advisory is never an input and stays in its own box in the country report. Top stories and New since your last visit list the newest reports for the country. Open a report and press Read the full article to read it at the outlet; OSAP shows the headline only, because the article's text belongs to the outlet. Publishers whose open licence allows it (such as The Conversation and GOV.UK) show Read it here : the whole article, unedited and credited, with its licence and a link to the original. When the news search finds little, Search older days looks further back than the last few days."
+   "text": "Under the daily summary, Today has cards that help you see what is being reported and by whom. Each line is an outlet's own headline and link; OSAP does not judge whether a story is true. Daily summary : the key events of the last 24 hours, with every source. Pick World in the country list for the most reported stories of every country. Reporting level : the country's headline count for the last 24 hours against its normal level and typical range, with the last 15 days, and every country and data set that is spiking now. A spike is a count of headlines, not of events: a prompt to look, not a finding. Story coverage : the stories of the last 72 hours that two or more outlets carried, how many carried each, who owns them (state media, public broadcasters, private or independent outlets) and where they are based. Most covered lists the biggest stories; Go deeper opens every headline about one event, however it was worded. Since when? (Full plan): headlines that say something is the first, worst or highest in so many years, with the outlets that say it and the year each points back to. Claims where outlets point to different years come first. Look for one in between opens the Archive on the years the claim says were empty. Every line is the outlet's claim, and OSAP does not say which year is right. Follow the trail is on every report. Open a report, or press the button where it is listed: the original is one tap away, then who else carried it ( Go deeper and the claim ledger, Full plan) and the document behind it. When there is no trail it says so and why. Reports > Source documents lists every document you read, with its passage and your note, and the official documents OSAP found beside the country's stories. Who reported it, who repeated it , under All reports in Go deeper and in the claim ledger (Full plan), shows which reports give another outlet as their source, which run the same wording as another report, and which outlets they lead to. OSAP reads the headlines only, by fixed rules. A report with no sign of repeating is not marked as original, because the article can still rest on a news agency or one official: open it to see what it cites. Follow it to the source , in Go deeper and in a claim ledger, takes you from headlines to the document they talk about. Search company filings, U.S. rules and notices, the U.S. Congress and its committees' own sites, House meeting papers, hearing transcripts, U.S. Justice Department releases, the White House, the president's remarks and orders, the U.S. Code, Treasury and sanctions notices, the U.S. Geological Survey and the UK Parliament, or paste any address. Search this site does the same on one site you name, such as a company or a ministry. No report to start from? Open Reports > Source documents and type your own question. OSAP shows the passages with your words and the page in a PDF, and can count the same words in a company's other reports. Then you record what the document says next to the headline. That is your own reading: a document shows what it says and does not settle the claim by itself. Blindspots (in Story coverage): stories only state media carried, stories this country's state media did not carry, and stories only outlets elsewhere carried. A blindspot means no matching headline was found in the outlets OSAP reads, not that the story went unreported. Risk equivalent : OSAP's own rating for the country and its major cities, levels 1 Minimal to 5 Extreme, in five categories (security and conflict, crime, health and medical, natural hazards now, infrastructure and services). It is worked out every 6 hours from open indicators, each with its points and source. It is not an official rating: the U.S. State Department advisory is never an input and stays in its own box in the country report. Top stories and New since your last visit list the newest reports for the country. Open a report and press Read the full article to read it at the outlet; OSAP shows the headline only, because the article's text belongs to the outlet. Publishers whose open licence allows it (such as The Conversation and GOV.UK) show Read it here : the whole article, unedited and credited, with its licence and a link to the original. When the news search finds little, Search older days looks further back than the last few days."
   },
   {
    "id": "g:tabs:0",
@@ -168,7 +168,7 @@ export const KB = {
    "sec": "route",
    "st": "Route and Drive",
    "title": "Route and Drive",
-   "tier": "mid",
+   "tier": "full",
    "tools": [
     "Route"
    ],
@@ -180,7 +180,7 @@ export const KB = {
    "sec": "area",
    "st": "Area, NAI and TAI",
    "title": "Area, NAI and TAI",
-   "tier": "mid",
+   "tier": "full",
    "tools": [
     "Area"
    ],
@@ -192,7 +192,7 @@ export const KB = {
    "sec": "satba",
    "st": "Satellite before/after",
    "title": "Satellite before/after",
-   "tier": "mid",
+   "tier": "full",
    "tools": [
     "Area"
    ],
@@ -204,7 +204,7 @@ export const KB = {
    "sec": "point",
    "st": "Points and photos",
    "title": "Points and photos",
-   "tier": "mid",
+   "tier": "full",
    "tools": [
     "Point"
    ],
@@ -216,7 +216,7 @@ export const KB = {
    "sec": "watch",
    "st": "Watches and alerts",
    "title": "Watches and alerts",
-   "tier": "mid",
+   "tier": "full",
    "tools": [
     "Watch"
    ],
@@ -228,7 +228,7 @@ export const KB = {
    "sec": "watch",
    "st": "Watches and alerts",
    "title": "Watches and alerts: Alerts when OSAP is closed",
-   "tier": "mid",
+   "tier": "full",
    "tools": [],
    "text": "On a saved alert, tap Push to phone , then Allow notifications. Alerts then come from OSAP itself, with no other app. On iPhone and iPad, add OSAP to the Home Screen first (Safari, Share, Add to Home Screen) and open it from that icon. Tick Flash alerts only for reported attacks, deaths and hazards only, then press Send to OSAP. OSAP checks it within about a minute of new data arriving. Some official bodies publish the same count every day. If your alert matches that daily report, OSAP tells you when the number is well above its usual level over the last 28 days. Today this covers the daily aircraft and ship count from Taiwan's defence ministry. Prefer the free ntfy app, or want both? Open Or use the free ntfy app in the same panel. The watch is kept in your account on OSAP's server, not in public. An alert is a notice about a report, not a finding."
   },
@@ -630,31 +630,31 @@ export const KB = {
   {
    "id": "f:acct-plans",
    "src": "feature",
-   "title": "Plans sheet (Free, Mid, Full) and prices",
+   "title": "Plans sheet (Free, Full) and prices",
    "area": "Account and plans",
    "tier": "free",
    "tools": [
     "Settings"
    ],
-   "text": "Plans sheet (Free, Mid, Full) and prices. Where: Settings > Plan and sign-in, or tap any lock."
+   "text": "Plans sheet (Free, Full) and prices. Where: Settings > Plan and sign-in, or tap any lock."
   },
   {
    "id": "f:acct-buy",
    "src": "feature",
-   "title": "Buy Mid or Full (Stripe checkout)",
+   "title": "Buy Full (Stripe checkout)",
    "area": "Account and plans",
    "tier": "free",
    "tools": [
     "Plans"
    ],
-   "text": "Buy Mid or Full (Stripe checkout). Where: Plans sheet > Choose Mid / Choose Full."
+   "text": "Buy Full (Stripe checkout). Where: Plans sheet > Choose Full, yearly or monthly."
   },
   {
    "id": "f:acct-manage",
    "src": "feature",
    "title": "Manage or cancel a subscription",
    "area": "Account and plans",
-   "tier": "mid",
+   "tier": "full",
    "tools": [
     "Settings"
    ],
@@ -862,7 +862,7 @@ export const KB = {
    "src": "feature",
    "title": "Social media view (Posts, By platform, Replies)",
    "area": "News and reports",
-   "tier": "mid",
+   "tier": "full",
    "tools": [],
    "text": "Social media view (Posts, By platform, Replies). Where: Social media tab."
   },
@@ -903,7 +903,7 @@ export const KB = {
    "src": "feature",
    "title": "Follow it to the source (read the document behind a headline)",
    "area": "News and reports",
-   "tier": "mid",
+   "tier": "full",
    "tools": [
     "Reports"
    ],
@@ -914,7 +914,7 @@ export const KB = {
    "src": "feature",
    "title": "Go deeper (a story in layers, connections)",
    "area": "News and reports",
-   "tier": "mid",
+   "tier": "free",
    "tools": [
     "Today"
    ],
@@ -925,7 +925,7 @@ export const KB = {
    "src": "feature",
    "title": "Who reported it, who repeated it",
    "area": "News and reports",
-   "tier": "mid",
+   "tier": "free",
    "tools": [],
    "text": "Who reported it, who repeated it. Where: Go deeper > All reports (or See who repeats whom at the top); a claim ledger; Follow the trail on a report."
   },
@@ -934,7 +934,7 @@ export const KB = {
    "src": "feature",
    "title": "Share this trail (story trail picture)",
    "area": "News and reports",
-   "tier": "mid",
+   "tier": "free",
    "tools": [],
    "text": "Share this trail (story trail picture). Where: Go deeper > Share this trail."
   },
@@ -943,7 +943,7 @@ export const KB = {
    "src": "feature",
    "title": "Reporting level (spikes against normal)",
    "area": "News and reports",
-   "tier": "mid",
+   "tier": "full",
    "tools": [
     "Today"
    ],
@@ -954,7 +954,7 @@ export const KB = {
    "src": "feature",
    "title": "Since when? (first or worst in so many years, and the years outlets give)",
    "area": "News and reports",
-   "tier": "mid",
+   "tier": "full",
    "tools": [
     "Today"
    ],
@@ -987,7 +987,7 @@ export const KB = {
    "src": "feature",
    "title": "Official briefing video transcripts",
    "area": "News and reports",
-   "tier": "mid",
+   "tier": "full",
    "tools": [
     "Reports"
    ],
@@ -1020,7 +1020,7 @@ export const KB = {
    "src": "feature",
    "title": "Custom topic (your own words and Boolean search)",
    "area": "Data sets and tabs",
-   "tier": "mid",
+   "tier": "full",
    "tools": [
     "Data sets"
    ],
@@ -1031,7 +1031,7 @@ export const KB = {
    "src": "feature",
    "title": "Conflict tabs (e.g. Thai-Cambodian border, Deep South, Ukraine)",
    "area": "Data sets and tabs",
-   "tier": "mid",
+   "tier": "full",
    "tools": [],
    "text": "Conflict tabs (e.g. Thai-Cambodian border, Deep South, Ukraine). Where: Conflict tab in the reports list."
   },
@@ -1040,7 +1040,7 @@ export const KB = {
    "src": "feature",
    "title": "Verified incident record and analyst confirm/reject",
    "area": "Data sets and tabs",
-   "tier": "mid",
+   "tier": "full",
    "tools": [],
    "text": "Verified incident record and analyst confirm/reject. Where: Conflict tab > incident."
   },
@@ -1049,7 +1049,7 @@ export const KB = {
    "src": "feature",
    "title": "History of violence (UCDP coded events)",
    "area": "Data sets and tabs",
-   "tier": "mid",
+   "tier": "full",
    "tools": [],
    "text": "History of violence (UCDP coded events). Where: Conflict tab > History."
   },
@@ -1058,7 +1058,7 @@ export const KB = {
    "src": "feature",
    "title": "Deep South IED records, search, patterns and weekly brief",
    "area": "Data sets and tabs",
-   "tier": "mid",
+   "tier": "full",
    "tools": [],
    "text": "Deep South IED records, search, patterns and weekly brief. Where: Thailand > Deep South tab."
   },
@@ -1067,7 +1067,7 @@ export const KB = {
    "src": "feature",
    "title": "UFO and UAP reports",
    "area": "Data sets and tabs",
-   "tier": "mid",
+   "tier": "full",
    "tools": [
     "Data sets"
    ],
@@ -1078,7 +1078,7 @@ export const KB = {
    "src": "feature",
    "title": "Bill tracker and beneficiaries trail (US)",
    "area": "Data sets and tabs",
-   "tier": "mid",
+   "tier": "full",
    "tools": [],
    "text": "Bill tracker and beneficiaries trail (US). Where: United States > Bills."
   },
@@ -1087,7 +1087,7 @@ export const KB = {
    "src": "feature",
    "title": "Economy and trade data",
    "area": "Data sets and tabs",
-   "tier": "mid",
+   "tier": "full",
    "tools": [
     "Today"
    ],
@@ -1098,7 +1098,7 @@ export const KB = {
    "src": "feature",
    "title": "Risk rating equivalents (countries and cities)",
    "area": "Data sets and tabs",
-   "tier": "mid",
+   "tier": "full",
    "tools": [],
    "text": "Risk rating equivalents (countries and cities). Where: Country and city pop-ups."
   },
@@ -1107,7 +1107,7 @@ export const KB = {
    "src": "feature",
    "title": "Maritime chokepoints",
    "area": "Data sets and tabs",
-   "tier": "mid",
+   "tier": "full",
    "tools": [
     "Data sets",
     "Overlays"
@@ -1201,7 +1201,7 @@ export const KB = {
    "src": "feature",
    "title": "3D terrain, scale bar and compass",
    "area": "Map screen",
-   "tier": "mid",
+   "tier": "full",
    "tools": [],
    "text": "3D terrain, scale bar and compass. Where: View > 3D."
   },
@@ -1237,7 +1237,7 @@ export const KB = {
    "src": "feature",
    "title": "Heat map and activity badges",
    "area": "Map screen",
-   "tier": "mid",
+   "tier": "full",
    "tools": [
     "Overlays"
    ],
@@ -1257,7 +1257,7 @@ export const KB = {
    "src": "feature",
    "title": "Country sides (friend, neutral, hostile tint)",
    "area": "Map screen",
-   "tier": "mid",
+   "tier": "full",
    "tools": [
     "Overlays"
    ],
@@ -1299,7 +1299,7 @@ export const KB = {
    "src": "feature",
    "title": "Airport weather (METAR/TAF)",
    "area": "Weather and hazards",
-   "tier": "mid",
+   "tier": "full",
    "tools": [
     "Weather",
     "Area",
@@ -1345,7 +1345,7 @@ export const KB = {
    "src": "feature",
    "title": "Night illumination",
    "area": "Weather and hazards",
-   "tier": "mid",
+   "tier": "full",
    "tools": [
     "Reports"
    ],
@@ -1356,7 +1356,7 @@ export const KB = {
    "src": "feature",
    "title": "Radiation and air quality monitors",
    "area": "Weather and hazards",
-   "tier": "mid",
+   "tier": "full",
    "tools": [
     "Overlays"
    ],
@@ -1367,7 +1367,7 @@ export const KB = {
    "src": "feature",
    "title": "Earthquakes (ground shaking, fault lines, plate boundaries)",
    "area": "Overlays",
-   "tier": "mid",
+   "tier": "full",
    "tools": [
     "Overlays"
    ],
@@ -1378,7 +1378,7 @@ export const KB = {
    "src": "feature",
    "title": "Infrastructure (power grid, data centers, sites, bridges)",
    "area": "Overlays",
-   "tier": "mid",
+   "tier": "full",
    "tools": [
     "Overlays"
    ],
@@ -1389,7 +1389,7 @@ export const KB = {
    "src": "feature",
    "title": "Communications infrastructure (masts, towers, phone coverage)",
    "area": "Overlays",
-   "tier": "mid",
+   "tier": "full",
    "tools": [
     "Overlays"
    ],
@@ -1400,7 +1400,7 @@ export const KB = {
    "src": "feature",
    "title": "All air traffic (ADS-B)",
    "area": "Overlays",
-   "tier": "mid",
+   "tier": "full",
    "tools": [
     "Overlays"
    ],
@@ -1411,7 +1411,7 @@ export const KB = {
    "src": "feature",
    "title": "Ships (AIS) with credit line",
    "area": "Overlays",
-   "tier": "mid",
+   "tier": "full",
    "tools": [
     "Overlays"
    ],
@@ -1422,7 +1422,7 @@ export const KB = {
    "src": "feature",
    "title": "Drones and drone reporting",
    "area": "Overlays",
-   "tier": "mid",
+   "tier": "full",
    "tools": [
     "Overlays"
    ],
@@ -1433,7 +1433,7 @@ export const KB = {
    "src": "feature",
    "title": "Official traffic cameras and mapped surveillance cameras",
    "area": "Overlays",
-   "tier": "mid",
+   "tier": "full",
    "tools": [
     "Overlays"
    ],
@@ -1444,7 +1444,7 @@ export const KB = {
    "src": "feature",
    "title": "Population density",
    "area": "Overlays",
-   "tier": "mid",
+   "tier": "full",
    "tools": [
     "Overlays"
    ],
@@ -1466,7 +1466,7 @@ export const KB = {
    "src": "feature",
    "title": "Places (hospitals, police, fuel, embassies, hotels, stations)",
    "area": "Overlays",
-   "tier": "mid",
+   "tier": "full",
    "tools": [
     "Overlays"
    ],
@@ -1477,7 +1477,7 @@ export const KB = {
    "src": "feature",
    "title": "Embassies and evacuation points",
    "area": "Overlays",
-   "tier": "mid",
+   "tier": "full",
    "tools": [
     "Overlays"
    ],
@@ -1488,7 +1488,7 @@ export const KB = {
    "src": "feature",
    "title": "Military sites",
    "area": "Overlays",
-   "tier": "mid",
+   "tier": "full",
    "tools": [
     "Overlays"
    ],
@@ -1499,7 +1499,7 @@ export const KB = {
    "src": "feature",
    "title": "Ground mobility and roads",
    "area": "Overlays",
-   "tier": "mid",
+   "tier": "full",
    "tools": [
     "Overlays"
    ],
@@ -1510,7 +1510,7 @@ export const KB = {
    "src": "feature",
    "title": "Satellite imagery: Sentinel-2 band views, NASA daily true color",
    "area": "Overlays",
-   "tier": "mid",
+   "tier": "full",
    "tools": [
     "Overlays"
    ],
@@ -1521,7 +1521,7 @@ export const KB = {
    "src": "feature",
    "title": "NASA imaging layers (radar imagery, land change alerts)",
    "area": "Overlays",
-   "tier": "mid",
+   "tier": "full",
    "tools": [
     "Overlays"
    ],
@@ -1532,7 +1532,7 @@ export const KB = {
    "src": "feature",
    "title": "Terrain layers and lidar where available",
    "area": "Overlays",
-   "tier": "mid",
+   "tier": "full",
    "tools": [
     "Overlays"
    ],
@@ -1543,7 +1543,7 @@ export const KB = {
    "src": "feature",
    "title": "Your sky (satellites overhead)",
    "area": "Overlays",
-   "tier": "mid",
+   "tier": "full",
    "tools": [
     "Today"
    ],
@@ -1576,7 +1576,7 @@ export const KB = {
    "src": "feature",
    "title": "Route on roads or straight line, waypoints",
    "area": "Map tools",
-   "tier": "mid",
+   "tier": "full",
    "tools": [
     "Route"
    ],
@@ -1587,7 +1587,7 @@ export const KB = {
    "src": "feature",
    "title": "Route between saved points, MGRS on points",
    "area": "Map tools",
-   "tier": "mid",
+   "tier": "full",
    "tools": [
     "Route"
    ],
@@ -1598,7 +1598,7 @@ export const KB = {
    "src": "feature",
    "title": "Route preview, Drive and Drive 3D",
    "area": "Map tools",
-   "tier": "mid",
+   "tier": "full",
    "tools": [
     "Route"
    ],
@@ -1609,7 +1609,7 @@ export const KB = {
    "src": "feature",
    "title": "Navigate / Go (turn by turn)",
    "area": "Map tools",
-   "tier": "mid",
+   "tier": "full",
    "tools": [
     "Route"
    ],
@@ -1620,7 +1620,7 @@ export const KB = {
    "src": "feature",
    "title": "Draw an area (circle, square, polygon), edit shape",
    "area": "Map tools",
-   "tier": "mid",
+   "tier": "full",
    "tools": [
     "Area"
    ],
@@ -1631,7 +1631,7 @@ export const KB = {
    "src": "feature",
    "title": "Summarize area and related reports",
    "area": "Map tools",
-   "tier": "mid",
+   "tier": "full",
    "tools": [
     "Area"
    ],
@@ -1642,7 +1642,7 @@ export const KB = {
    "src": "feature",
    "title": "Save as NAI/TAI",
    "area": "Map tools",
-   "tier": "mid",
+   "tier": "full",
    "tools": [
     "Area"
    ],
@@ -1653,7 +1653,7 @@ export const KB = {
    "src": "feature",
    "title": "Satellite before/after (side by side, swipe)",
    "area": "Map tools",
-   "tier": "mid",
+   "tier": "full",
    "tools": [
     "Area"
    ],
@@ -1673,7 +1673,7 @@ export const KB = {
    "src": "feature",
    "title": "Points with notes, photos and icons",
    "area": "Map tools",
-   "tier": "mid",
+   "tier": "full",
    "tools": [
     "Point"
    ],
@@ -1684,7 +1684,7 @@ export const KB = {
    "src": "feature",
    "title": "Photo and video check (metadata, sun and shadow, frames)",
    "area": "Map tools",
-   "tier": "mid",
+   "tier": "full",
    "tools": [
     "Point"
    ],
@@ -1707,7 +1707,7 @@ export const KB = {
    "src": "feature",
    "title": "Skyline match (where the horizon fits the terrain)",
    "area": "Map tools",
-   "tier": "mid",
+   "tier": "full",
    "tools": [
     "Point"
    ],
@@ -1718,7 +1718,7 @@ export const KB = {
    "src": "feature",
    "title": "Watch an area or keywords (in-app alerts)",
    "area": "Map tools",
-   "tier": "mid",
+   "tier": "full",
    "tools": [
     "Watch"
    ],
@@ -1740,7 +1740,7 @@ export const KB = {
    "src": "feature",
    "title": "Change alerts by area",
    "area": "Map tools",
-   "tier": "mid",
+   "tier": "full",
    "tools": [
     "Watch"
    ],
@@ -1992,7 +1992,7 @@ export const KB = {
    "src": "feature",
    "title": "Country brief and country report",
    "area": "Reports and exports",
-   "tier": "mid",
+   "tier": "full",
    "tools": [
     "Reports"
    ],
@@ -2048,7 +2048,7 @@ export const KB = {
    "src": "feature",
    "title": "Timeline report, summary of this tab, report list, event report",
    "area": "Reports and exports",
-   "tier": "mid",
+   "tier": "full",
    "tools": [
     "Reports"
    ],
@@ -2070,7 +2070,7 @@ export const KB = {
    "src": "feature",
    "title": "Area summary, area report with maps, area brief (PDF)",
    "area": "Reports and exports",
-   "tier": "mid",
+   "tier": "full",
    "tools": [
     "Reports"
    ],
@@ -2081,7 +2081,7 @@ export const KB = {
    "src": "feature",
    "title": "Route plan (print) and route search brief",
    "area": "Reports and exports",
-   "tier": "mid",
+   "tier": "full",
    "tools": [
     "Route",
     "Reports"
@@ -2127,7 +2127,7 @@ export const KB = {
    "src": "feature",
    "title": "Offline maps and data",
    "area": "Settings and safety",
-   "tier": "mid",
+   "tier": "full",
    "tools": [
     "Settings"
    ],

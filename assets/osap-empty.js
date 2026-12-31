@@ -78,7 +78,7 @@
           note:   one more plain sentence }
      All of it is plain text and escaped here. */
   var HEAD = { none: "We looked and found nothing.", down: "We couldn't look.", part: "We couldn't look everywhere.", locked: "You can't see this yet." };
-  var PLAN = { free: "Free", mid: "Mid", full: "Full" };
+  var PLAN = { free: "Free", full: "Full" };
   function names(l) { var n = l.map(function (x) { return x.name; }).filter(function (x, i, a) { return x && a.indexOf(x) === i; }); return n.slice(0, 5).join(", ") + (n.length > 5 ? " and " + (n.length - 5) + " more" : ""); }
   function kindOf(o) {
     var G = window.OSAP_DATA, max = (o.maxMin || 180) * 6e4, now = Date.now();
@@ -96,7 +96,7 @@
   }
   function why(o) {
     var k = kindOf(o), topic = o.topic || "This", note = o.note ? " " + o.note : "";
-    if (k.kind === "locked") return box("locked", HEAD.locked, k.out ? "Sign in to see it: " + topic + "." : topic + " come" + (/s$/.test(topic) ? "" : "s") + " with the " + (PLAN[k.need] || "Mid") + " plan (Settings > Plan).");
+    if (k.kind === "locked") return box("locked", HEAD.locked, k.out ? "Sign in to see it: " + topic + "." : topic + " come" + (/s$/.test(topic) ? "" : "s") + " with the " + (PLAN[k.need] || "Full") + " plan (Settings > Plan).");
     if (o.cant) return box("down", HEAD.down, o.cant + note);
     /* "up to" is the oldest of the reads, never the newest: that is how far everything was checked */
     var upto = k.good.length ? when(Math.min.apply(null, k.good.map(function (x) { return x.ms; }))) : "";

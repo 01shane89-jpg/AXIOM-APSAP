@@ -494,6 +494,8 @@
   /* the same step from Go deeper, for a story with or without a ledger; its readings move to the ledger if one opens later */
   D.addEventListener("click", function (e) {
     var b = e.target.closest && e.target.closest("[data-thsource]"); if (!b || !W.OSAP_THREADSQ) return;
+    /* the trail is on every plan, searching the documents behind it is Full: the plans, not a search the server refuses */
+    var P = W.OSAP_TIER; if (P && P.on && P.on() && P.allows && !P.allows("full")) { W.OSAP_THREADSQ.close(); P.open(); return; }
     var m = String(b.getAttribute("data-thsource")).split(":"), t = m.length === 2 && W.OSAP_THREADSQ.find(m[0], m[1]); if (!t) return;
     var l = forThread(m[0], m[1]);
     loadSource(function (ok) {

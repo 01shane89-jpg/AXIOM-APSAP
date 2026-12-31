@@ -40,10 +40,10 @@ self.addEventListener("install", (e) => {
 let warming = null;
 // plan: the signed-in plan's data rules, sent by the page on the Netlify site (assets/osap-datagate.js, tools/tiers.mjs). A file
 // the plan cannot open is left out rather than asked for (and refused) on every warm-up.
-const TIERS = ["free", "mid", "full"];
+const TIERS = ["free", "mid", "full"]; // mid: rules kept on a device from before 2026-12-30
 function locked(u, plan) {
   if (!plan || !plan.data || !/^(data|source)\//.test(u)) return false;
-  let need = plan.dataDefault || "mid";
+  let need = plan.dataDefault || "full";
   for (const [re, t] of plan.data) { try { if (new RegExp(re).test(u)) { need = t; break; } } catch (e) { /* skip that rule */ } }
   return TIERS.indexOf(plan.tier) < TIERS.indexOf(need);
 }
