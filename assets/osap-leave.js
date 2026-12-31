@@ -136,7 +136,7 @@
   }
   D.addEventListener("click", onLink, true);
   D.addEventListener("auxclick", onLink, true);
-  /* scripts that open a window themselves (osap-et.js, osap-ds-review.js, the record view) */
+  /* scripts that open a window themselves (osap-ds-review.js, the record view) */
   if (openWin) W.open = function (u) {
     var abs = ""; try { abs = u == null ? "" : new URL(String(u), W.location.href).href; } catch (e) { abs = ""; }
     if (abs && risk(abs)) { ask(abs); return null; }

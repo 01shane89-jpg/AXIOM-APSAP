@@ -84,7 +84,7 @@
     if (!DATA) return "Loading…";
     var s = DATA.sources || {}, pw = s.portwatch || {}, b = Date.parse(DATA.built), old = Date.now() - b > STALE;
     if (!hasShips()) return (old ? '<b style="color:#c62828">Stale: not refreshed since ' + esc(DATA.built) + ".</b> " : "") +
-      "Ship counts are not part of this version of OSAP; world prices only." +
+      (W.OSAP_SOLD ? "" : "Ship counts are not part of this version of OSAP; world prices only.") +
       (s.pinksheet && s.pinksheet.ok === false ? " Latest price read failed; showing the previous one." : "");
     return (old ? '<b style="color:#c62828">Stale: not refreshed since ' + esc(DATA.built) + ".</b> " : "") +
       (pw.latest ? "Ship counts to " + esc(pw.latest) + " (PortWatch publishes a few days late)." : "") +
@@ -102,7 +102,7 @@
   function panel() {
     var s = D.getElementById("ck-st"), l = D.getElementById("ck-list"), p = D.getElementById("ck-prices"), n = D.getElementById("ck-pwnote");
     if (s) s.innerHTML = st.on ? status() : "";
-    if (n) n.hidden = !!(DATA && !hasShips());
+    if (n) n.hidden = DATA ? !hasShips() : !!W.OSAP_SOLD;
     var d = D.getElementById("ck-desc");
     if (d && DATA && !hasShips()) d.textContent = "World oil, gas, fertilizer and food prices. Updated daily";
     if (l) l.innerHTML = list();
@@ -132,9 +132,9 @@
     if (D.getElementById("ml-choke")) return true;
     var d = D.createElement("div"); d.id = "ml-choke";
     d.style.cssText = "border-top:1px solid var(--line,#ddd);margin-top:6px;padding-top:4px";
-    d.innerHTML = '<label class="mlrow"><input type="checkbox" data-choke="on"' + (st.on ? " checked" : "") + '><span><b>Shipping chokepoints: traffic against last year</b><i id="ck-desc">Tracked ships a day at 28 straits and canals against last year\'s average, plus world oil, gas, fertilizer and food prices. Updated daily</i></span></label>' +
+    d.innerHTML = '<label class="mlrow"><input type="checkbox" data-choke="on"' + (st.on ? " checked" : "") + '><span><b id="ck-name">' + (W.OSAP_SOLD ? "World prices</b><i id=\"ck-desc\">World oil, gas, fertilizer and food prices. Updated daily" : "Shipping chokepoints: traffic against last year</b><i id=\"ck-desc\">Tracked ships a day at 28 straits and canals against last year's average, plus world oil, gas, fertilizer and food prices. Updated daily") + '</i></span></label>' +
       '<p class="mlkey" id="ck-st"></p><div id="ck-list"></div><div id="ck-prices"></div>' +
-      '<p class="mlkey" id="ck-pwnote">Ships are counted from AIS signals by the IMF. A ship with its transponder off is not counted, so a low number means few tracked ships, not that none passed. Source: IMF PortWatch (NC).</p>';
+      '<p class="mlkey" id="ck-pwnote"' + (W.OSAP_SOLD ? " hidden" : "") + '>Ships are counted from AIS signals by the IMF. A ship with its transponder off is not counted, so a low number means few tracked ships, not that none passed. Source: IMF PortWatch (NC).</p>';
     sea.appendChild(d);
     d.addEventListener("change", function (e) { var t = e.target; if (t.dataset && t.dataset.choke === "on") { st.on = t.checked; save(); run(); } });
     d.addEventListener("click", function (e) {
