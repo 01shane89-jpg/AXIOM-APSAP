@@ -123,6 +123,14 @@ const shot = async (p, n) => { if (OUT) await p.screenshot({ path: join(OUT, n +
 for (const [k, opts] of [["", { viewport: { width: 1300, height: 900 } }], ["phone: ", { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, deviceScaleFactor: 2 }]]) {
   const { ctx, p, errors } = await start(opts), Q = "Does the U.S. want Cuba's nickel?", n = k ? "p-" : ""; mode = "ok";
   await p.evaluate(() => window.OSAP_FOLLOW.library()); await p.waitForSelector("#srclib-ask"); await shot(p, n + "q1-library");
+  /* newsletters on Substack: links only, so nothing is asked of Substack until the analyst presses one */
+  const hits = []; p.on("request", (r) => { if (/substack|chinatalk|sinocism/.test(r.url())) hits.push(r.url()); });
+  ok(await p.evaluate(() => !document.querySelector(".srcnl details").open), k + "the newsletter list starts closed");
+  await p.click(".srcnl summary"); await p.locator(".srcnl").scrollIntoViewIfNeeded(); await shot(p, n + "q1b-newsletters");
+  const nl = await p.evaluate(() => { const b = document.querySelector("#srclib .srcbody"); return { a: [...document.querySelectorAll(".srcnl a")].map((x) => [x.href, x.target, x.rel]), over: b.scrollWidth - b.clientWidth }; });
+  ok(nl.a.length > 5 && nl.a.every((x) => /^https:/.test(x[0]) && x[1] === "_blank" && /noreferrer/.test(x[2])) && new Set(nl.a.map((x) => x[0])).size === nl.a.length && nl.over <= 0, k + "each newsletter is one safe link in a new tab, and nothing runs off the side");
+  await p.fill("#srclib-q", "ukraine"); ok(await p.evaluate((all) => { const d = document.querySelector(".srcnl details"), c = d.querySelectorAll("a").length; return d.open && c > 0 && c < all; }, nl.a.length), k + "the search box narrows the newsletters");
+  await p.fill("#srclib-q", ""); ok(!hits.length, k + "OSAP asks the newsletters for nothing " + JSON.stringify(hits));
   await p.fill("#srclib-ask", Q); await p.press("#srclib-ask", "Enter"); await p.waitForSelector("#srcv");
   ok(await p.evaluate(() => !document.getElementById("srclib") && document.getElementById("src-from").value === "" && document.getElementById("src-to").value === ""), k + "a question opens the search with no dates set");
   await p.fill("#src-s", "Sherritt nickel"); asked = []; await p.fill("#src-at", "sherritt.com"); await p.click("[data-srcsite]");

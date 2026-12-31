@@ -231,7 +231,7 @@ export const QA_FEATURES = {
    "name": "Source documents (every document in one place)",
    "tier": "free",
    "where": "Reports > Source documents; My work > Source documents; or All source documents in Follow the trail",
-   "check": "Start from your own question opens the document search with no report, and Open this question brings it back; documents you read are listed with the passage, your note and a link; search narrows the list; Open its trail goes back to the report; official documents OSAP proposes for the country are marked as machine proposals; Full only for those."
+   "check": "Start from your own question opens the document search with no report, and Open this question brings it back; documents you read are listed with the passage, your note and a link; search narrows the list; Open its trail goes back to the report; official documents OSAP proposes for the country are marked as machine proposals; Full only for those. Newsletters on Substack lists links that open in a new tab; none of their posts appear in OSAP."
   },
   {
    "id": "news-source",
