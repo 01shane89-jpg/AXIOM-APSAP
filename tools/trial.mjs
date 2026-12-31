@@ -82,7 +82,7 @@ export function reminderDue(u, base, now = Date.now()) {
 
 /* ---------- how many trials turn into paid plans ---------- */
 const LIVE = new Set(["active", "trialing", "past_due"]);
-export const TRIAL_BASIS = "Trials started by accounts outside the company. Bought: a personal Mid or Full subscription that Stripe confirmed after the trial began. Team seats and codes do not count, and refunds are not taken off here: the buyers line has money kept.";
+export const TRIAL_BASIS = "Trials started by accounts outside the company. Bought: a personal paid subscription that Stripe confirmed after the trial began. Team seats and codes do not count, and refunds are not taken off here: the buyers line has money kept.";
 /** Counts only, never an account. leaveOut(u): the owner's, the company's and test accounts. */
 export function trialSummary(users, { leaveOut = () => false } = {}, now = Date.now()) {
   const out = { started: 0, running: 0, ended: 0, held: 0, bought: 0, paying_now: 0, reminded: 0, left_out: 0, review_at: REVIEW_AT, review_due: false, basis: TRIAL_BASIS };

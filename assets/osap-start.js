@@ -127,7 +127,7 @@
       var hn = (location.hash || "").replace("#", "").split("/"), tcc = hn.length > 1 && /^[a-z]{2,3}$/.test(hn[0]) ? hn[0] : "th", tq = "?t=" + Math.floor(Date.now() / 6e5);
       /* (World has no daily summary) */
       (tcc === "ww" ? ["data/live/stories/"] : ["data/live/daily/", "data/live/stories/"]).forEach(function (d) {
-        /* only files the signed-in plan opens (assets/osap-datagate.js): the daily summary is Full, the story list Mid */
+        /* only files the signed-in plan opens (assets/osap-datagate.js): the daily summary and the story list are Full */
         var u = d + tcc + ".js" + tq; if (window.OSAP_DATA && !window.OSAP_DATA.ok(u)) return;
         var l = document.createElement("link"); l.rel = "preload"; l.as = "script"; l.href = u; document.head.appendChild(l);
       });

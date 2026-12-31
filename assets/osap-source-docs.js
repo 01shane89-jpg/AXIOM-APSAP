@@ -284,7 +284,7 @@
   }
   function libDraw() {
     if (!lib) return;
-    var cc = libCc(), P = W.OSAP_TIER, locked = !!(P && P.on && P.on() && P.allows && !P.allows("mid")), mine = every(), q = libQ.trim().toLowerCase().split(/\s+/).filter(Boolean);
+    var cc = libCc(), P = W.OSAP_TIER, locked = !!(P && P.on && P.on() && P.allows && !P.allows("full")), mine = every(), q = libQ.trim().toLowerCase().split(/\s+/).filter(Boolean);
     var hit = function (parts) { var t = parts.join(" ").toLowerCase(); return q.every(function (w) { return t.indexOf(w) >= 0; }); };
     var a = mine.filter(function (x) { var r = x.r, p = r.rep || {}; return hit([r.t, r.u, r.d, r.c, r.q, r.n, says(r), p.t, p.s, p.c ? libName(p.c) : ""]); });
     var h = "<section><h3>Documents you read</h3>" + (!mine.length ? "<p>None yet. Open any report, press <b>Follow the trail</b>, then <b>Follow it to the source</b>, or start from your own question above. Each document you record is listed here with a link to it.</p>" :
@@ -292,7 +292,7 @@
         return readingHtml(x.r).replace(/<\/li>$/, "") + '<button type="button" class="srcb" data-libgo="' + mine.indexOf(x) + '">' + (x.r.ask ? "Open this question" : "Open its trail") + '</button></li>'; }).join("") + "</ul>" : "<p>None of them matches these words.</p>")) + "</section>";
     h += "<section><h3>Official documents OSAP found" + (cc && cc !== "ww" ? ": " + esc(libName(cc)) : "") + "</h3>";
     if (!cc || cc === "ww") h += "<p>These are listed country by country. Open a country to see its documents.</p>";
-    else if (locked) h += "<p>Part of the Mid plan, with the claim ledgers they sit beside.</p>" + '<button type="button" class="srcb" data-libplan>See plans</button>';
+    else if (locked) h += "<p>Part of the Full plan, with the claim ledgers they sit beside.</p>" + '<button type="button" class="srcb" data-libplan>See plans</button>';
     else if (lib.osapBusy) h += '<p role="status">Loading…</p>';
     else {
       var all2 = proposed(cc), b = all2.filter(function (x) { return hit([x.p.title, x.p.kind, x.p.u, x.p.date].concat(x.by.map(function (l) { return plain(l.t); }))); });
@@ -308,7 +308,7 @@
     libClose(); css(); libBack = D.activeElement; libQ = "";
     lib = D.createElement("div"); lib.id = "srclib"; lib.className = "srcv"; lib.setAttribute("role", "dialog"); lib.setAttribute("aria-modal", "true"); lib.setAttribute("aria-label", "Source documents");
     lib.innerHTML = '<div class="srcbox"><div class="srctop"><h2>Source documents</h2><button type="button" class="srcx" aria-label="Close">×</button></div><div class="srcbody"><p class="srcwarn">A document shows what it says. It does not settle a claim by itself.</p>' +
-      '<section><h3>Start from your own question</h3><p class="srcm">Search official documents, or one site, without a report to start from. Part of the Mid plan.</p><label for="srclib-ask">The question or claim you are checking</label><input type="text" id="srclib-ask" maxlength="200" autocomplete="off"><button type="button" class="srcb srcp" data-libask>Find documents</button></section>' +
+      '<section><h3>Start from your own question</h3><p class="srcm">Search official documents, or one site, without a report to start from. Part of the Full plan.</p><label for="srclib-ask">The question or claim you are checking</label><input type="text" id="srclib-ask" maxlength="200" autocomplete="off"><button type="button" class="srcb srcp" data-libask>Find documents</button></section>' +
       '<label for="srclib-q">Find a document: its title, a passage, your note, the headline or the site</label><input type="text" id="srclib-q" maxlength="120" autocomplete="off"><div class="srclist"></div></div></div>';
     lib.addEventListener("click", libClick); lib.querySelector("#srclib-q").addEventListener("input", function (e) { libQ = e.target.value; libDraw(); });
     D.body.appendChild(lib); W.addEventListener("keydown", libKey, true);

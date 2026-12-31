@@ -140,7 +140,7 @@ await quiet(() => buildShard(plan(man)["osap/2026-10"], fetchDay));
 ok(true, "the restored day builds again");
 
 /* ---------- the function's index mode ---------- */
-const users = { full: { email: "f@x.test", app_metadata: { roles: ["full"] } }, mid: { email: "m@x.test", app_metadata: { roles: ["mid"] } },
+const users = { full: { email: "f@x.test", app_metadata: { roles: ["full"] } }, plain: { email: "m@x.test", app_metadata: { roles: [] } },
   boss: { email: "boss@x.test", confirmed_at: "2026-01-01", app_metadata: { roles: ["owner"] } } };
 const ORIGIN = "https://01shane89-jpg.github.io/AXIOM-APSAP/data/live/news-archive/";
 const fetchFile = async (url) => {
@@ -164,8 +164,8 @@ const call = async (qs, user = "full", env = {}) => {
 };
 let r = await call("q=pattani", null);
 ok(r.s === 401, "signed out: told to sign in");
-r = await call("q=pattani", "mid");
-ok(r.s === 402 && r.j.need === "full", "Mid plan: told it needs Full");
+r = await call("q=pattani", "plain");
+ok(r.s === 402 && r.j.need === "full", "Free plan: told it needs Full");
 r = await call("q=(pattani");
 ok(r.s === 400 && /not closed/.test(r.j.error), "a bad query comes back with the parser's plain message");
 r = await call("q=pattani");

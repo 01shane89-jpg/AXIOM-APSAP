@@ -21,8 +21,8 @@ const plan = (u) => planOf(u, "boss@example.org", tierOfRoles), base = (u) => pl
 ok(newTrial(0).until === iso(14 * DAY), "a trial is 14 days to the second");
 ok(plan(U("a", { osap_trial: began(0) })) === "full" && plan(U("a", { osap_trial: began(13.99) })) === "full", "Full from the first minute to the last of day 14");
 ok(plan(U("a", { osap_trial: began(14.001) })) === "free", "then Free, with nothing run and nothing written");
-ok(plan(U("a", { osap_trial: began(3), roles: ["mid"] })) === "full" && plan(U("a", { osap_trial: began(15), roles: ["mid"] })) === "mid", "Mid bought during the trial: Full to its end, then Mid");
-ok(base(U("a", { osap_trial: began(3) })) === "free" && base(U("a", { osap_trial: began(3), roles: ["mid"] })) === "mid", "the plan without the trial is what was paid for");
+ok(plan(U("a", { osap_trial: began(3), roles: ["mid"] })) === "full" && plan(U("a", { osap_trial: began(15), roles: ["mid"] })) === "full" && plan(U("a", { osap_trial: began(15) })) === "free", "an old Mid keeps Full after the trial; with nothing bought it is back to Free");
+ok(base(U("a", { osap_trial: began(3) })) === "free" && base(U("a", { osap_trial: began(3), roles: ["mid"] })) === "full", "the plan without the trial is what was paid for");
 ok(!isOwner(U("a", { osap_trial: began(1) }), "boss@example.org"), "a trial never makes an owner, which is all the locked features ask");
 for (const bad of [true, "full", {}, { at: iso(NOW) }, { until: iso(NOW + DAY) }, { at: "x", until: "y" }, { at: 1, until: NOW + DAY }]) ok(!trialActive({ osap_trial: bad }), "a broken record opens nothing: " + JSON.stringify(bad));
 const paid = applyPlan(U("a", { osap_trial: began(3) }).app_metadata, { tier: "full", subscription: "sub_1", status: "active", at: iso(NOW) });
@@ -37,7 +37,7 @@ ok(view(U("a", { osap_trial: began(9.9) })).ending === false && view(U("a", { os
 ok(view(U("a", { osap_trial: began(20) })).state === "over", "over: said so, never offered again");
 ok(view(U("a", { roles: ["mid"] })) === null && view(U("a", { roles: ["full"] })) === null && view(U("a", { osap_beta: { id: "x", until: null } })) === null, "Mid, Full and beta testers are offered nothing");
 ok(view(U("a", { osap_trial: began(2), osap_beta: { id: "x", until: null } })) === null, "a tester code during a trial takes over: no end date is shown that does not apply");
-ok(view(U("a", { osap_trial: began(2), roles: ["mid"] })).paid === "mid", "Mid bought during the trial is named");
+ok(view(U("a", { osap_trial: began(2), roles: ["mid"] })) === null && view(U("a", { osap_trial: began(2), roles: ["full"] })) === null, "Full bought during the trial (or an old Mid): no trial notice left to show");
 ok(!trialOn((k) => (k === "OSAP_TRIAL" ? "off" : "")) && trialOn(() => ""), "OSAP_TRIAL=off switches it off");
 ok(view(null, { on: false }) === null && view(U("a"), { on: false }) === null && view(U("a", { osap_trial: began(2) }), { on: false }).state === "on", "switched off: no offer, and a running trial carries on");
 
@@ -96,7 +96,7 @@ ok(users.due.app_metadata.osap_trial.tries === 3, "an address that keeps failing
 ok(users.due.app_metadata.osap_terms && plan(users.due) === "full", "the reminder leaves the rest of the account as it was");
 const t = sent[0].text;
 ok(/nothing is charged/.test(t) && /goes back to the Free plan by itself/.test(t) && /only reminder/.test(t), "the words: nothing charged, back to Free, the only reminder");
-ok(t.includes(PRICES.full) && t.indexOf("a year") < t.indexOf("a month") && t.indexOf(PRICES.full) < t.indexOf(PRICES.mid), "the yearly price comes first");
+ok(t.includes(PRICES.full) && t.indexOf("a year") < t.indexOf("a month") && !/\bMid\b/.test(t), "the yearly price comes first, and Mid is not offered");
 const shut = trialMail(null, iso(NOW + 3 * DAY), PRICES, false).text;
 ok(!/US\$|choose a plan/.test(shut) && /not on sale/.test(shut), "checkout paused: no price and no plan to choose");
 users.due.app_metadata.osap_trial = began(11); sent.length = 0; await remind({ get: E(mail), identity, transport: good }); ok(/not on sale/.test(sent[0].text), "and the job uses those words when Stripe is off");
@@ -110,8 +110,8 @@ users.due.app_metadata.osap_trial = began(11); sent.length = 0; await remind({ g
   fill(); const same = JSON.stringify(users);
   r = await run(sell); ok(!r.held && !r.released && JSON.stringify(users) === same, "not paused: no trial's end is moved, whatever its date");
   r = await run(off);
-  ok(r.held === 3 && T("ends").held && T("just").held && T("mid").held && plan(users.just) === "full", "paused, with no mailbox set up: trials at their end are kept on " + JSON.stringify(r));
-  ok(!T("old").held && !T("later").held && !T("bought").held && !T("none"), "not kept on: one that ended before the pause, one with days left, someone who bought Full, someone with no trial");
+  ok(r.held === 2 && T("ends").held && T("just").held && !T("mid").held && plan(users.just) === "full", "paused, with no mailbox set up: trials at their end are kept on " + JSON.stringify(r));
+  ok(!T("old").held && !T("later").held && !T("bought").held && !T("none"), "not kept on: one that ended before the pause, one with days left, someone who bought Full, someone who pays the old Mid price (they have Full), someone with no trial");
   ok(T("ends").was === near(1).until && T("ends").at === near(1).at && users.ends.app_metadata.osap_terms && users.ends.app_metadata.osap_seen, "its first end date is kept, and the rest of the account");
   const w = writes; await run({ ...off, ...mail }); ok(writes === w && !sent.length, "the next hour: nothing to write");
   await run({ ...off, ...mail }, NOW + 4 * 24 * H); ok(!sent.length, "no reminder goes out during a pause, for any trial");
@@ -125,7 +125,7 @@ users.due.app_metadata.osap_trial = began(11); sent.length = 0; await remind({ g
   let row1 = userRow(users.ends, tierOfRoles, ""); ok(row1.trial && row1.trialHeld, "and the Users list marks it");
   // checkout opens again
   r = await run({ ...sell, ...mail }, NOW);
-  ok(r.released === 4 && !T("ends").held && T("ends").released && left("ends") === 7, "checkout open: seven days from now, to the second " + JSON.stringify(r));
+  ok(r.released === 3 && !T("ends").held && T("ends").released && left("ends") === 7, "checkout open: seven days from now, to the second " + JSON.stringify(r));
   const to = sent.map((x) => x.to).sort().join(); ok(to === "ends@example.org,just@example.org,later@example.org", "the notice goes out in the same run, to those who would go back to Free: " + to);
   ok(/open again/.test(sent[0].text) && /ran on/.test(sent[0].text) && sent[0].text.includes(PRICES.full) && !/only reminder/.test(sent[0].text), "its words: why it is still on, the end date and the price");
   v = V("ends", NOW, false); ok(v.ending && v.ranOn && !v.held, "Today shows the notice at once");
@@ -134,7 +134,7 @@ users.due.app_metadata.osap_trial = began(11); sent.length = 0; await remind({ g
   // told on day 11, then the pause: the notice still comes; paused again before the seven days are up: kept on again
   fill(); T("ends").reminded = iso(NOW - 3 * DAY); await run({ ...off, ...mail }); r = await run({ ...sell, ...mail }); ok(sent.some((x) => x.to === "ends@example.org"), "someone reminded on day 11 before the pause still gets the notice");
   await run(off, NOW + 7 * DAY - H); ok(T("ends").held && T("ends").was === near(1).until, "a second pause keeps it on again");
-  fill(); await run(off); r = await run({ ...sell, ...mail }, NOW, bad); ok(r.released === 3 && r.failed === 2 && left("ends") === 7, "the email fails: the seven days stand");
+  fill(); await run(off); r = await run({ ...sell, ...mail }, NOW, bad); ok(r.released === 2 && r.failed === 2 && left("ends") === 7, "the email fails: the seven days stand");
   // trials the pause does not reach
   fill(); await run(off); await run(sell); ok(T("later").until === near(5 * 24).until && !T("later").released, "a trial that ends after checkout is open again keeps its 14 days");
   ok(V("later", NOW, true).paused && !V("later", NOW, true).ending && V("later", NOW, true).until === near(5 * 24).until, "during the pause its page says what happens if plans are still closed");

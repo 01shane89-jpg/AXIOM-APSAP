@@ -48,7 +48,7 @@ for (const [mod, dir, topic, none] of [["OSAP_ECON", "econ", "Economic figures",
     if (code === 500) ok(!none.test(g.text), topic + ": a refused read is not called missing data");
   }
 }
-const plan = await p.evaluate(() => { const D = window.OSAP_DATA, k = { ok: D.ok, need: D.need, dark: D.dark }; Object.assign(D, { ok: () => false, need: () => "mid", dark: () => false });
+const plan = await p.evaluate(() => { const D = window.OSAP_DATA, k = { ok: D.ok, need: D.need, dark: D.dark }; Object.assign(D, { ok: () => false, need: () => "full", dark: () => false });
   const h = window.OSAP_EMPTY.held("data/live/econ/ki.json", "Economic figures", "HTTP 404", "None yet."); Object.assign(D, k); return h; });
 ok((await read(plan)).kind === "locked", "a plan without the file says so, not that none is held");
 
