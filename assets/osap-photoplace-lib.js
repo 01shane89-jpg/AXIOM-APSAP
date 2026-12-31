@@ -30,15 +30,24 @@
     for (i = 0; i < n; i++) { for (r = 0, j = 0; j < bits; j++) r |= ((i >> j) & 1) << (bits - 1 - j); rev[i] = r; }
     return (tw[n] = { c: c, s: s, rev: rev });
   }
+  /* radix 4 with one radix 2 pass first when the length is not a power of 4. The digits are still taken in bit-reversed order, so
+     the middle two quarters are swapped in the butterfly */
   function fft1(re, im, o, n, inv) {
-    var t = twiddle(n), rev = t.rev, C = t.c, S = t.s, i, j, k, x, len, half, step, wr, wi, ar, ai, a, b;
+    var t = twiddle(n), rev = t.rev, C = t.c, S = t.s, sg = inv ? 1 : -1, i, j, k, x, len, q, step, a, b, c, d, w1, v1, w2, v2, w3, v3, ar, ai, br, bi, cr, ci, dr, di, h = n >> 1;
     for (i = 0; i < n; i++) { j = rev[i]; if (j > i) { x = re[o + i]; re[o + i] = re[o + j]; re[o + j] = x; x = im[o + i]; im[o + i] = im[o + j]; im[o + j] = x; } }
-    for (len = 2; len <= n; len <<= 1) {
-      half = len >> 1; step = n / len;
-      for (i = 0; i < n; i += len) for (j = 0, k = 0; j < half; j++, k += step) {
-        wr = C[k]; wi = inv ? S[k] : -S[k]; a = o + i + j; b = a + half;
-        ar = re[b] * wr - im[b] * wi; ai = re[b] * wi + im[b] * wr;
-        re[b] = re[a] - ar; im[b] = im[a] - ai; re[a] += ar; im[a] += ai;
+    len = 1;
+    if (Math.round(Math.log2(n)) & 1) { for (i = o; i < o + n; i += 2) { ar = re[i + 1]; ai = im[i + 1]; re[i + 1] = re[i] - ar; im[i + 1] = im[i] - ai; re[i] += ar; im[i] += ai; } len = 2; }
+    for (len *= 4; len <= n; len *= 4) {
+      q = len >> 2; step = n / len;
+      for (j = 0; j < q; j++) {
+        k = j * step; w1 = C[k]; v1 = sg * S[k]; w2 = C[2 * k]; v2 = sg * S[2 * k]; x = 3 * k; if (x >= h) { w3 = -C[x - h]; v3 = -sg * S[x - h]; } else { w3 = C[x]; v3 = sg * S[x]; }
+        for (i = o + j; i < o + n; i += len) {
+          a = i; b = i + q; c = b + q; d = c + q;
+          br = re[b] * w2 - im[b] * v2; bi = re[b] * v2 + im[b] * w2; cr = re[c] * w1 - im[c] * v1; ci = re[c] * v1 + im[c] * w1; dr = re[d] * w3 - im[d] * v3; di = re[d] * v3 + im[d] * w3;
+          ar = re[a] + br; ai = im[a] + bi; br = re[a] - br; bi = im[a] - bi; x = cr + dr; dr = cr - dr; cr = x; x = ci + di; di = ci - di; ci = x;
+          re[a] = ar + cr; im[a] = ai + ci; re[c] = ar - cr; im[c] = ai - ci;
+          re[b] = br - sg * di; im[b] = bi + sg * dr; re[d] = br + sg * di; im[d] = bi - sg * dr;
+        }
       }
     }
   }
@@ -128,18 +137,22 @@
           tr.fill(0); ti.fill(0);
           for (y = 0; y < m; y++) { tr.set(T.re.subarray(y * m, (y + 1) * m), y * n); ti.set(T.im.subarray(y * m, (y + 1) * m), y * n); }
           fwd(tr, ti, n, m);
-          /* a half turn leaves edge directions as they are and mirrors the positions, so its transform is this one read backwards */
+          /* a half turn leaves edge directions as they are and mirrors the positions, so its transform is this one read backwards. Only the
+             real part of each comparison is used, so both are worked out in one transform: this turn in cr, the half turn in ci */
+          for (y = 0; y < n; y++) { var y1 = (n - y) & (n - 1); for (x = 0; x < n; x++) {
+            i = y * n + x; j = y1 * n + ((n - x) & (n - 1));
+            var fr = F.re[i], fi = F.im[i], gr = F.re[j], gi = F.im[j], pr = tr[i], pi = ti[i], qr = tr[j], qi = ti[j];
+            var ar = fr * pr + fi * pi + gr * qr + gi * qi, ai = fi * pr - fr * pi - gi * qr + gr * qi, br = fr * qr + fi * qi + gr * pr + gi * pi, bi = fi * qr - fr * qi - gi * pr + gr * pi;
+            cr[i] = (ar - bi) / 2; ci[i] = (ai + br) / 2;
+          } }
+          inv(cr, ci, n);
           for (var hf = 0; hf < 2; hf++) {
-            for (y = 0; y < n; y++) for (x = 0; x < n; x++) {
-              i = y * n + x; j = hf ? ((n - y) & (n - 1)) * n + ((n - x) & (n - 1)) : i;
-              cr[i] = F.re[i] * tr[j] + F.im[i] * ti[j]; ci[i] = F.im[i] * tr[j] - F.re[i] * ti[j];
-            }
-            inv(cr, ci, n);
+            var cs = hf ? ci : cr;
             /* centre of the photo at (x + c): shift differs for the mirrored one */
             var top = [];
             for (y = Math.ceil(half); y < map.h - half; y++) for (x = Math.ceil(half); x < map.w - half; x++) {
               var ox = hf ? x + c : x - c, oy = hf ? y + c : y - c; ox = (ox + n) & (n - 1); oy = (oy + n) & (n - 1);
-              var v = cr[oy * n + ox] / N2 / Math.sqrt(Math.max(E[y * map.w + x], 0.25) * T.cnt * T.e);
+              var v = cs[oy * n + ox] / N2 / Math.sqrt(Math.max(E[y * map.w + x], 0.25) * T.cnt * T.e);
               if (top.length < 3 || v > top[top.length - 1].s) { push(top, { s: v, x: x, y: y, scale: sc, rot: (rot + 180 * hf) % 360 }, 8, 3); }
             }
             top.forEach(function (t) { out.push(t); });
@@ -164,6 +177,7 @@
 
   /* fine search and the independent check for some coarse places. job { map (finer picture, mpp), photo, width, hole, cands: [{ x, y (map pixels of THIS map), scale, rot }] } */
   function fine(job, tick) {
+    if (job.cam) return fineCam(job, tick);
     var map = job.map, k1 = Math.min(1, job.width / job.mpp / job.photo.w * 1.5), small = resize(job.photo, k1), hole = job.hole ? shrinkHole(job.hole, job.photo, small) : null, res = [], reach = job.reach || 14;
     job.cands.forEach(function (c, ci) {
       var best = null;
@@ -180,6 +194,58 @@
       if (tick) tick((ci + 1) / job.cands.length);
     });
     return res;
+  }
+  /* the same for a slanted photo. job.photo is the photo itself, job.cam the camera (flatten), job.width the ground across the flattened
+     picture. A tilt read off a photo is a few degrees out, which bends the flattened picture, so for the best places the tilt, the lean and
+     the lens are adjusted too, within CAM, before the pieces are checked. */
+  var CAM = { rules: "photoplace-slant-v1", possible: 4.2, strong: 6, tilt: 5, roll: 3, f: 0.15, top: 14 };
+  /* one step of each: tilt, lens (share), lean, turn, height (share). Some go together, because a wrong tilt also looks like a wrong height */
+  var MOVES = [[2.5, 0, 0, 0, 0], [0, 0.06, 0, 0, 0], [0, 0, 1.5, 0, 0], [0, 0, 0, 2, 0], [0, 0, 0, 0, 0.04], [2.5, 0, 0, 0, 0.05], [2.5, 0, 0, 0, -0.05], [0, 0, 1.5, 2, 0], [0, 0, 1.5, -2, 0]];
+  function fineCam(job, tick) {
+    var map = job.map, small = resize(job.photo, Math.min(1, 480 / job.photo.w)), c0 = { f: job.cam.f * small.w / job.photo.w, tilt: job.cam.tilt, roll: job.cam.roll, far: job.cam.far, size: Math.round(Math.min(480, job.width * 1.5 / job.mpp)) }, mask = job.hole ? shrinkHole(job.hole, job.photo, small) : null, memo = {}, top = job.top || CAM.top, total = job.cands.length + top;
+    /* the point of the photo that stays put on the ground while the camera is adjusted */
+    var U = (small.w - 1) / 2, V = (small.h - 1) * 0.6;
+    function flat(c) {
+      var k = [c.f.toFixed(1), c.tilt.toFixed(2), c.roll.toFixed(2)].join(); if (memo[k] !== undefined) return memo[k];
+      var q = flatten(small, c, mask), a = q && q.at(U, V); if (!a) return memo[k] = null;
+      q.ax = a[0] - (q.w - 1) / 2; q.ay = a[1] - (q.h - 1) / 2; q.unit = Math.hypot((U - (small.w - 1) / 2) / c.f, (V - (small.h - 1) / 2) / c.f, 1);
+      /* distance to that point in camera heights; metres a photo pixel there go with distance / f */
+      var t = c.tilt * R, v = (V - (small.h - 1) / 2) / c.f * Math.cos(c.roll * R); q.dist = q.unit / (Math.sin(t) + v * Math.cos(t)); q.cam = c; return memo[k] = q;
+    }
+    var q0 = flat(c0), res = []; if (!q0) return res;
+    function look(b, q, H, rot, ax, ay, r) { /* H: camera height in metres; ax, ay: the fixed point on the map */
+      var k = q.across * H / job.mpp / q.w, T = q.T && q.T.k === k && q.T.rot === rot ? q.T : template(q, k, rot, q.hole); T.k = k; T.rot = rot; q.T = T;
+      var cs = Math.cos(rot * R) * k, sn = Math.sin(rot * R) * k, ox = q.ax * cs - q.ay * sn, oy = q.ax * sn + q.ay * cs, x0 = Math.round(ax - ox), y0 = Math.round(ay - oy), g = around(map, x0, y0, (T.w - 1) / 2 + r), z = corr(g, T, r);
+      return z && (!b || z.s > b.s) ? { s: z.s, x: x0 + z.dx, y: y0 + z.dy, ax: x0 + z.dx + ox, ay: y0 + z.dy + oy, rot: rot, H: H, q: q } : b;
+    }
+    job.cands.forEach(function (c, i) {
+      var H = job.width * c.scale / q0.across, k = q0.across * H / job.mpp / q0.w, cs = Math.cos(c.rot * R) * k, sn = Math.sin(c.rot * R) * k, ax = c.x + q0.ax * cs - q0.ay * sn, ay = c.y + q0.ax * sn + q0.ay * cs, b = null;
+      [-2.5, 0, 2.5].forEach(function (dr) { [0.96, 1, 1.04].forEach(function (f) { b = look(b, q0, H * f, c.rot + dr, ax, ay, 12); }); });
+      if (b) res.push(b); if (tick) tick((i + 1) / total);
+    });
+    res.sort(function (a, b) { return b.s - a.s; });
+    var hi = 0; /* the best fit so far: a place far under it after the first round is not worked on further */
+    return res.map(function (b, i) {
+      if (i < top) {
+        [1, 0.5, 0.25].forEach(function (st) {
+          if (st < 1 && b.s < 0.6 * hi) return;
+          for (var go = 0; go < 5; go++) {
+            var was = b.s;
+            MOVES.forEach(function (d) { [-st, st].forEach(function (sg) {
+              var o = b.q.cam, c = { f: o.f * (1 + sg * d[1]), tilt: o.tilt + sg * d[0], roll: o.roll + sg * d[2], far: c0.far, size: c0.size };
+              if (Math.abs(c.tilt - c0.tilt) > CAM.tilt || c.tilt > 90 || c.tilt < 3 || Math.abs(c.roll - c0.roll) > CAM.roll || Math.abs(c.f / c0.f - 1) > CAM.f) return;
+              var q = flat(c); if (q) b = look(b, q, b.H * (c.f / o.f) * b.q.dist / q.dist * (1 + sg * d[4]), b.rot + sg * d[3], b.ax, b.ay, 4);
+            }); });
+            if (b.s - was < 0.004) break;
+          }
+        });
+        hi = Math.max(hi, b.s);
+        if (tick) tick((job.cands.length + i + 1) / total);
+      }
+      var q = b.q, w = q.across * b.H, ck = pieces(map, q, w / job.mpp / q.w, b, q.hole);
+      return { s: b.s, x: b.x, y: b.y, rot: ((b.rot % 360) + 360) % 360, scale: w / job.width, agree: ck.agree, of: ck.of, odds: ck.odds, pieces: ck.pieces,
+        cam: { f: q.cam.f * job.photo.w / small.w, tilt: q.cam.tilt, roll: q.cam.roll, far: c0.far, size: c0.size }, height: b.H, w: q.w, h: q.h };
+    });
   }
   /* the lines of the map around a point, on a square of side 2h+1 */
   function around(map, x, y, h) {
@@ -227,7 +293,7 @@
         s = m > 0 ? s / Math.sqrt(m * e) : 0; if (!b || s > b.s) b = { s: s, dx: dx, dy: dy };
       }
       of++; var ok = Math.hypot(b.dx, b.dy) <= TOL + 0.3; if (ok) agree++;
-      out.push({ i: ix, ok: ok, s: +b.s.toFixed(2) });
+      out.push({ i: ix, ok: ok, dx: b.dx, dy: b.dy, s: +b.s.toFixed(2) });
     });
     return { agree: agree, of: of, odds: tail(agree, of, CHANCE), pieces: out };
   }
@@ -237,15 +303,57 @@
 
   /* sort fine results and grade the best one */
   /* extra: how much higher the bars stand when the area searched is bigger than the boxes the grades were tested on */
+  /* A slanted photo has more ways to bend into place, so the pieces alone are not enough: how far the whole photo's fit stands above the next
+     best place counts too, as 10 x log10 of the ratio, and the bars are CAM.possible and CAM.strong on the sum. */
   function rank(list, far, extra) {
-    extra = extra || 0;
-    var l = list.slice().sort(function (a, b) { return b.odds - a.odds || b.s - a.s; }), out = [];
+    extra = extra || 0; var cam = list.some(function (c) { return c.cam; }), top = list.slice().sort(function (a, b) { return b.s - a.s; });
+    if (cam) list.forEach(function (c) {
+      var o = top.filter(function (t) { return t !== c && Math.hypot(t.x - c.x, t.y - c.y) > far; })[0], g = o && o.s > 0 && c.s > 0 ? Math.log(c.s / o.s) / Math.LN10 : 0;
+      c.gap = c.gap == null ? g : Math.min(c.gap, g); });
+    function score(c) { return c.cam ? c.odds + 10 * c.gap : c.odds; }
+    var l = list.slice().sort(function (a, b) { return score(b) - score(a) || b.s - a.s; }), out = [];
     l.forEach(function (c) { if (!out.some(function (o) { return Math.hypot(o.x - c.x, o.y - c.y) <= far; })) out.push(c); });
-    var a = out[0], b = out[1], lead = a ? a.odds - (b ? b.odds : 0) : 0;
-    var g = !a || a.odds < GRADE.possible + extra ? "none" : a.odds >= GRADE.strong + extra && lead >= GRADE.lead ? "strong" : "possible";
-    return { rules: RULES, grade: g, lead: lead, list: out };
+    out.forEach(function (c) { c.score = score(c); });
+    var a = out[0], b = out[1], lead = a ? a.score - (b ? b.score : 0) : 0, G = cam ? CAM : GRADE;
+    var g = !a || a.score < G.possible + extra ? "none" : a.score >= G.strong + extra && lead >= GRADE.lead ? "strong" : "possible";
+    return { rules: cam ? CAM.rules : RULES, grade: g, lead: lead, list: out };
   }
   function turns() { var t = []; for (var a = 0; a < 180; a += STEP) t.push(a); return t; }
+
+  /* ---- a slanted photo ----
+     On flat ground the horizon gives the camera's tilt: it lies tan(tilt) x focal length above the middle of the photo. With the tilt, the
+     lens and the height, each photo pixel is one spot on the ground, so the ground part can be laid out as seen from straight above.
+     cam { f: focal length in photo pixels, tilt: degrees the camera looks below level (90 = straight down), roll: degrees the horizon
+     leans clockwise, far: how many camera heights away the ground is still used }. Lengths come out in camera heights.
+     Returns { d, w, h, hole (1 = no ground here), across: ground across the picture, eye: [right, up] from its middle to the spot under the
+     camera, at(u, v): photo pixel -> picture pixel or null }. Hills and tall buildings do not lie flat: they smear away from the camera. */
+  function flatten(ph, cam, mask) {
+    var t = cam.tilt * R, ro = cam.roll * R, st = Math.sin(t), ct = Math.cos(t), cr = Math.cos(ro), sr = Math.sin(ro), f = cam.f, far = cam.far || 4, cx = (ph.w - 1) / 2, cy = (ph.h - 1) / 2, i;
+    function ground(u, v) { var a = (u - cx) / f, b = (v - cy) / f, x = a * cr + b * sr, y = -a * sr + b * cr, dn = st + y * ct; if (dn <= 1e-3) return null; return [x / dn, (ct - y * st) / dn]; }
+    var x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
+    for (var gy = 0; gy <= 60; gy++) for (var gx = 0; gx <= 60; gx++) { var g = ground(gx / 60 * (ph.w - 1), gy / 60 * (ph.h - 1)); if (!g || Math.hypot(g[0], g[1]) > far) continue; x0 = Math.min(x0, g[0]); x1 = Math.max(x1, g[0]); y0 = Math.min(y0, g[1]); y1 = Math.max(y1, g[1]); }
+    if (x1 <= x0 || y1 <= y0) return null;
+    var k = (cam.size || 480) / Math.max(x1 - x0, y1 - y0), w = Math.max(8, Math.round((x1 - x0) * k)), h = Math.max(8, Math.round((y1 - y0) * k)), o = new Float32Array(w * h), hole = new Uint8Array(w * h), n = 0;
+    /* far ground is stretched and near ground shrunk: near parts are read from smaller copies of the photo, so they do not flicker */
+    var half = [ph]; for (i = 1; i < 5 && half[i - 1].w > 60; i++) half.push(resize(half[i - 1], 0.5));
+    for (var y = 0; y < h; y++) for (var x = 0; x < w; x++) {
+      var X = x0 + (x + 0.5) / k, F = y1 - (y + 0.5) / k, z = F * ct + st, a = X / z, b = (ct - F * st) / z;
+      var q = y * w + x; if (z <= 0 || Math.hypot(X, F) > far) { hole[q] = 1; continue; }
+      var u = (a * cr - b * sr) * f + cx, v = (a * sr + b * cr) * f + cy;
+      if (u < 1 || v < 1 || u > ph.w - 2 || v > ph.h - 2 || (mask && mask[(v | 0) * ph.w + (u | 0)])) { hole[q] = 1; continue; }
+      var den = f / z / k, l = Math.min(half.length - 1, Math.log2(Math.max(1, den))), l0 = l | 0, l1 = Math.min(half.length - 1, l0 + 1), H = half[l0], J = half[l1]; l -= l0; n++;
+      o[q] = at(H, (u + 0.5) * H.w / ph.w - 0.5, (v + 0.5) * H.h / ph.h - 0.5) * (1 - l) + (l ? at(J, (u + 0.5) * J.w / ph.w - 0.5, (v + 0.5) * J.h / ph.h - 0.5) * l : 0);
+    }
+    /* outside: the mean, so no false edge of its own */
+    var s = 0; for (i = 0; i < o.length; i++) if (!hole[i]) s += o[i]; s /= Math.max(1, n); for (i = 0; i < o.length; i++) if (hole[i]) o[i] = s;
+    return { d: o, w: w, h: h, hole: hole, across: w / k, eye: [-(x0 + x1) / 2, -(y0 + y1) / 2], used: n / (w * h),
+      from: function (px, py) { var X = x0 + (px + 0.5) / k, F = y1 - (py + 0.5) / k, z = F * ct + st, a = X / z, b = (ct - F * st) / z; return [(a * cr - b * sr) * f + cx, (a * sr + b * cr) * f + cy]; },
+      at: function (u, v) { var g = ground(u, v); return g && Math.hypot(g[0], g[1]) <= far ? [(g[0] - x0) * k - 0.5, (y1 - g[1]) * k - 0.5] : null; } };
+  }
+  /* how far out, in camera heights, the ground is still used: 4, or for a zoomed-in photo of far ground three times its nearest ground */
+  function reach(tilt, f, h) { return Math.max(4, 3 / Math.tan(Math.min(89, tilt + Math.atan(h / 2 / f) / R) * R)); }
+  /* the horizon drawn on the photo as two points (they may lie outside it) -> { tilt, roll } */
+  function horizon(a, b, w, h, f) { if (b[0] < a[0]) { var c = a; a = b; b = c; } var ro = Math.atan2(b[1] - a[1], b[0] - a[0]), cx = (w - 1) / 2, cy = (h - 1) / 2, d = (cx - a[0]) * -Math.sin(ro) + (cy - a[1]) * Math.cos(ro); return { tilt: Math.atan(d / f) / R, roll: ro / R }; }
 
   /* ---- a drawn area ----
      Each piece is a square small enough for one search. side: metres of one piece for a photo `width` metres across; step: how far apart
@@ -302,7 +410,7 @@
     return { rules: EYE.rules, grade: why === "good" ? "good" : why === "some" ? "possible" : "none", why: why, n: n, rot: ((Math.atan2(f.b, f.a) / R) % 360 + 360) % 360, width: width, centre: f.at([w / 2, h / 2]), at: f.at, miss: miss, worst: worst, limit: lim, spread: sp };
   }
 
-  var api = { pieceOf: pieceOf, cells: cells, inside: inside, EYE: EYE, eye: eye, RULES: RULES, GRADE: GRADE, WORK: WORK, SCALES: SCALES, MAXN: MAXN, turns: turns, coarse: coarse, fine: fine, rank: rank, merge: merge, resize: resize, template: template, _: { fwd: fwd, inv: inv, tail: tail, lines: lines } };
+  var api = { CAM: CAM, reach: reach, flatten: flatten, horizon: horizon, pieceOf: pieceOf, cells: cells, inside: inside, EYE: EYE, eye: eye, RULES: RULES, GRADE: GRADE, WORK: WORK, SCALES: SCALES, MAXN: MAXN, turns: turns, coarse: coarse, fine: fine, rank: rank, merge: merge, resize: resize, template: template, _: { fwd: fwd, inv: inv, tail: tail, lines: lines } };
   root.OSAP_PHOTOPLACE_LIB = api;
   if (typeof module !== "undefined" && module.exports) module.exports = api;
 })(typeof self !== "undefined" ? self : globalThis);
