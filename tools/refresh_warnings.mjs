@@ -15,6 +15,7 @@ const stamp = new Date().toISOString().slice(0, 16).replace("T", " ") + "Z";
 // sold version (OSAP_COMMERCIAL, tools/nc_strip.mjs): feeds tagged nc (MeteoAlarm) are not asked at all
 import { usable } from "./nc_strip.mjs";
 import { clientFor } from "./client_name.mjs";
+import { issuer } from "./warn_issuer.mjs";
 const feeds = usable(JSON.parse(fs.readFileSync("tools/warning_feeds.json", "utf8")).feeds);
 
 async function getText(url) {
@@ -202,7 +203,7 @@ for (const f of feeds) {
       list = list.map(({ geom, zones, rings, until, ...i }) => i);
     }
     list = list.slice(0, PER_AREA);
-    (items[f.cc] = items[f.cc] || []).push(...list.map((i) => ({ ...i, agency: f.agency, lang: i.lang || f.lang, feed: f.url })));
+    (items[f.cc] = items[f.cc] || []).push(...list.map((i) => ({ ...i, agency: issuer(f.agency), lang: i.lang || f.lang, feed: f.url })));
     status.push({ cc: f.cc, agency: f.agency, url: f.url, ok: true, n: list.length });
   } catch (e) {
     status.push({ cc: f.cc, agency: f.agency, url: f.url, ok: false, error: e.name === "AbortError" ? "timed out" : e.message });

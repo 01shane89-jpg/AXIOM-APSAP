@@ -70,6 +70,7 @@
     "background:transparent;color:var(--muted);cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.cvtabs button:hover{color:var(--ink)}" +
     ".cvtabs button[aria-pressed=true]{background:var(--accent-soft,#D6E3EE);color:var(--ink);border-color:var(--accent,#1D5A86)}" +
     // the blindspot kind filter: a wrapping row of small chips with the same selected look
+    "@media (max-width:480px){.cvtabs:not(.cvkinds){flex-wrap:wrap}.cvtabs:not(.cvkinds) button{flex:1 1 40%}}" +
     ".cvtabs.cvkinds{flex-wrap:wrap;gap:6px;padding:0;background:none;border:0;border-radius:0}" +
     ".cvtabs .cvsm{flex:0 1 auto;min-height:30px;padding:3px 10px;font-weight:500;font-size:12.5px;border-color:var(--line);background:var(--surface)}" +
     ".cvlist{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,420px),1fr));gap:0 18px}" +
@@ -93,8 +94,8 @@
     ".cvspbox details.cfmt{margin:4px 0 0;font-size:12.5px;line-height:1.45}.cvspbox details.cfmt>summary{cursor:pointer;min-height:28px;padding-top:4px;color:var(--accent,#1f5f99)}" +
     ".cvspbox .mt{font-size:12.5px;margin:3px 0 0;padding:4px 7px;border-left:3px dashed #8a8f98}.cvspbox .cfm{font-size:11.5px;color:var(--muted);margin:3px 0}" +
     ".cvmore{margin-top:6px;min-height:32px;padding:3px 12px;font-weight:600}.cvfoot{margin-top:8px;font-size:12px;color:var(--muted)}.cvfoot p{margin:3px 0}" +
-    "@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .cvb{color:#fed7aa;background:#4a2412;border-color:#9a3412}}:root[data-theme=dark] .cvb{color:#fed7aa;background:#4a2412;border-color:#9a3412}" +
-    ".cvb.cvbrk,:root[data-theme=dark] .cvb.cvbrk,:root:not([data-theme=light]) .cvb.cvbrk{color:#fff;background:#b3261e;border-color:#b3261e}";
+    ":root[data-map=grey] .cvb,:root[data-map=dark] .cvb{color:#fed7aa;background:#4a2412;border-color:#9a3412}" +
+    ":root .cvb.cvbrk{color:#fff;background:#b3261e;border-color:#b3261e}";
 
   function bar(s) {
     var n = s.n || 1, h = "";
@@ -201,8 +202,8 @@
     if (brk(s)) h += BRK;
     if (b) h += '<span class="cvb" tabindex="0" title="' + esc(b[1]) + '">' + esc(b[0]) + "</span>";
     var th = W.OSAP_THREADSQ && W.OSAP_THREADSQ.ofLinks(CC, (s.src || []).map(function (r) { return r[5]; }));
-    if (th) h += '<button type="button" class="cvdeep" data-cvdeep="' + esc(th.id) + '">Go deeper</button>';
-    if (W.OSAP_FOLLOW) h += " " + W.OSAP_FOLLOW.btn({ u: u, t: t, s: s.s, d: s.d, c: CC, l: (s.src || []).map(function (r) { return r[5]; }) });
+    if (th) h += '<button type="button" class="cvdeep" data-cvdeep="' + esc(th.id) + '">Follow the trail</button>';
+    else if (W.OSAP_FOLLOW) h += " " + W.OSAP_FOLLOW.btn({ u: u, t: t, s: s.s, d: s.d, c: CC, l: (s.src || []).map(function (r) { return r[5]; }) });
     var sp = spRefs(cardLinks(s.src, s.u));
     h += spBtn("s" + s.id, sp) + spPanel("s" + s.id, sp);
     h += '<details class="cvsrc" data-cvid="' + esc(s.id) + '"' + (open[s.id] ? " open" : "") + "><summary>Who carried it</summary><ul>" + srcRows(s) + '</ul><div class="cvo">Record fingerprint (SHA-256 of the links): ' + esc(String(s.fp || "").slice(0, 16)) + "…</div></details></li>";
@@ -221,7 +222,7 @@
     if (parts.length) h += '<span class="cvmeta cvparts">' + parts.map(function (p) { return esc(p[1]) + " <b>" + p[2] + "</b>"; }).join(" · ") + "</span>";
     if (t.names && t.names.length) h += '<span class="cvmeta">Names: ' + esc(t.names.slice(0, 5).map(function (n) { return n[0]; }).join(", ")) + "</span>";
     var sp = spRefs(cardLinks(t.rows, t.u));
-    return h + '<button type="button" class="cvdeep" data-cvdeep="' + esc(t.id) + '">Go deeper</button> ' + (W.OSAP_FOLLOW ? W.OSAP_FOLLOW.btn({ u: u, t: txt(t.t), s: t.s, d: t.d0, c: CC }) : "") + spBtn("t" + t.id, sp) + spPanel("t" + t.id, sp) + "</li>";
+    return h + '<button type="button" class="cvdeep" data-cvdeep="' + esc(t.id) + '">Follow the trail</button> ' + spBtn("t" + t.id, sp) + spPanel("t" + t.id, sp) + "</li>";
   }
   function ledgers() { var Q = W.OSAP_LEDGERQ; return Q && CC !== "ww" ? Q.list(CC) : []; }
   function threads() { var Q = W.OSAP_THREADSQ, f = Q && Q.get(CC); return f && f.threads && f.threads.length ? f.threads : null; }
@@ -234,20 +235,24 @@
     return L.filter(function (s) { return s.b && (!bsel || s.b === bsel); });
   }
   function locked() { var T = W.OSAP_TIER; return !!(T && T.on && T.on() && T.allows && !T.allows("full")); }
+  /* Since when? (assets/osap-since.js): its own list, shown here as one of the views */
+  var SINCE = '<div id="td-since" class="cvsince"></div>';
+  function since() { var b = el.querySelector("#td-since"); if (b && W.OSAP_SINCEQ) W.OSAP_SINCEQ.mount(b, CC, NAME); }
   function render() {
     if (!el) return;
     var S = data(), h = '<div class="cvhead"><h2>Story coverage</h2>';
     if (!S) {
       h += "</div>";
       if (state < 2) h += '<p class="tdobs">Loading…</p>';
-      else if (locked()) h += '<p class="tdobs">Story coverage and blind spots are part of the Full plan. The trail behind each story is on every plan: press Go deeper on a story above.</p>' + (W.OSAP_TIER && W.OSAP_TIER.open ? '<button type="button" class="cvmore" data-cvplans>See plans</button>' : "");
-      else h += '<p class="tdobs">Story coverage for ' + esc(NAME) + " has not been built yet. It is made by the next news refresh.</p>";
-      el.innerHTML = h; el.hidden = false; return;
+      else if (locked()) h += '<p class="tdobs">Story coverage, blind spots and Since when? are part of the Full plan. The trail behind each story is on every plan: press Follow the trail on a story above.</p>' + (W.OSAP_TIER && W.OSAP_TIER.open ? '<button type="button" class="cvmore" data-cvplans>See plans</button>' : "");
+      else h += '<p class="tdobs">Story coverage for ' + esc(NAME) + " has not been built yet. It is made by the next news refresh.</p>" + SINCE;
+      el.innerHTML = h; el.hidden = false; since(); return;
     }
     var all = S.stories || [], nb = all.filter(function (s) { return s.b; }).length, L = list();
     h += '<span class="cvsub">Last ' + esc(S.hours) + " hours · " + plural(S.outlets || 0, "outlet") + " · " + plural(S.reports || 0, "headline") + " · built " + esc(when(String(S.asof).replace(" ", "T"))) + "</span></div>";
     h += '<div class="cvtabs" role="group" aria-label="Show"><button type="button" data-cvview="top" aria-pressed="' + (view === "top") + '">Most covered</button>' +
       (CC === "ww" ? "" : '<button type="button" data-cvview="blind" aria-pressed="' + (view === "blind") + '">Blindspots (' + nb + ")</button>") +
+      (W.OSAP_SINCEQ ? '<button type="button" data-cvview="since" aria-pressed="' + (view === "since") + '" title="Headlines that say first, worst or highest in so many years, and the year each outlet points back to">Since when?</button>' : "") +
       // Claim ledgers (assets/osap-ledger.js): disputed stories followed for up to 30 days, including those past this window
       (ledgers().length ? '<button type="button" data-cvledger title="Disputed stories followed for up to 30 days, including those that have left these 72 hours">Claim ledgers (' + ledgers().length + ")</button>" : "") + "</div>";
     if (view === "blind") {
@@ -255,6 +260,7 @@
         Object.keys(BLIND).map(function (k) { var n = all.filter(function (s) { return s.b === k; }).length;
           return '<button type="button" class="cvsm" data-cvb="' + k + '" aria-pressed="' + (bsel === k) + '" title="' + esc(BLIND[k][1]) + '">' + esc(BLIND[k][0]) + " (" + n + ")</button>"; }).join("") + "</div>";
     }
+    if (view === "since") { el.innerHTML = h + SINCE; el.hidden = false; since(); return; }
     if (!L.length) h += '<p class="tdobs">' + (view === "top" ? "No story was carried by two or more outlets in the last " + esc(S.hours) + " hours." :
       "No blindspot of this kind in the last " + esc(S.hours) + " hours.") + "</p>";
     else h += '<ul class="cvlist">' + L.slice(0, shown).map(view === "top" && threads() ? threadHtml : storyHtml).join("") + "</ul>" + (L.length > shown ? '<button type="button" class="cvmore" data-cvmore>Show ' + Math.min(PAGE, L.length - shown) + " more of " + L.length + "</button>" : "");
