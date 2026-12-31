@@ -91,6 +91,7 @@ const closeIt = (p) => p.click('#brief [data-il="close"]');
   ok(!(await page(p)).open, "Escape closes it");
   // from Map overlays > Weather
   await p.click('#atk-tools [data-atk="weather"]'); await p.waitForTimeout(500);
+  await p.evaluate(() => { const d = document.querySelector("#ml-wx .wxreps"); if (d) d.open = true; });
   const wb = await p.$('#ml-wx [data-ilopen]');
   ok(!!wb, "Weather panel has a Night illumination button");
   if (wb) { await wb.click(); await p.waitForTimeout(400); ok((await page(p)).open, "opens from the Weather panel"); await closeIt(p); }

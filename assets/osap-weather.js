@@ -2483,11 +2483,12 @@
     var wxv = document.querySelector('#view-seg button[data-view="weather"]');
     return '<div id="ml-wx"><div class="mlh">Weather</div>' +
       (wxv ? '<button type="button" class="wxopen" data-wxopen="1">Open forecasts and warnings</button>' : "") +
+      '<details class="wxreps"><summary>Weather reports and night light</summary>' +
       '<button type="button" class="wxopen" data-wxeasy="1">Easy-read weather: pictures by day, in plain words</button>' +
       '<button type="button" class="wxopen" data-wxbrief="1">One-page weather brief: ' + esc(placeLabel()) + "</button>" +
       '<button type="button" class="wxopen" data-wxbpick="1" aria-pressed="false">Weather brief for a spot: tap the map</button>' +
       '<p class="mlkey">For an area, draw it with Area, then Weather brief. Long-press any point, then Plans, for a brief there.</p>' +
-      '<button type="button" class="wxopen" data-ilopen="1">Night illumination: sun, twilight and moon</button>' +
+      '<button type="button" class="wxopen" data-ilopen="1">Night illumination: sun, twilight and moon</button></details>' +
       /* the weather model and the forecast hour drive every model layer below (rain, cloud, wind, temperature) */
       '<div class="wxmodel"><label class="mlop">Weather model <select id="wx-model">' + MAP_MODELS.map(function (m) { return '<option value="' + m[0] + '"' + (m[0] === MODEL ? " selected" : "") + ">" + esc(m[1]) + "</option>"; }).join("") +
       '</select></label><i class="wxl" id="wx-mnote">' + esc(modelNote(MODEL)) + "</i>" +
@@ -2646,6 +2647,7 @@
       ".wxbp table.wxbt td,.wxbp table.wxbt th{line-height:1.15}.wxbp table.wxbm td,.wxbp table.wxbm th{padding:0 2px;line-height:1.2}.wxbp table.wxbm th .wxl{font-size:.85em}.wxbp p.wxthr,.wxbp footer{font-size:7.6px;line-height:1.2}",
       ".bmeasure .wxbp,html.briefing .wxbp{font-size:8.6px;line-height:1.25}.bmeasure .wxbp h3,html.briefing .wxbp h3{margin:4px 0 1px}.bmeasure .wxbp td,.bmeasure .wxbp th{padding:0 3px}",
       "@media print{.wxscroll{overflow:visible}html.briefing .wxbp{font-size:8.6px;line-height:1.25}html.briefing .wxbp td,html.briefing .wxbp th{padding:0 3px}html.briefing .wxbp .bcols{gap:10px}}",
+      "#ml-wx .wxreps{margin:0 0 8px}#ml-wx .wxreps>summary{cursor:pointer;min-height:34px;line-height:34px;font-size:13px;font-weight:600}@media (pointer:coarse){#ml-wx .wxreps>summary{min-height:44px;line-height:44px}}" +
       "#ml-wx .wxopen{display:block;width:100%;margin:2px 0 8px;font:inherit;font-size:13px;font-weight:600;min-height:34px;padding:4px 10px;border:1px solid var(--line);border-radius:6px;background:var(--surface);color:var(--ink);cursor:pointer;text-align:left}" +
       "#ml-wx .wxrow .wxmore{display:none;margin:0 0 6px 24px}#ml-wx .wxrow.on .wxmore{display:block}#ml-wx .wxlic{font-style:normal;opacity:.75;font-size:.9em}#ml-wx .wxnote{font-style:normal;color:var(--accent,#1b6)}",
       "#ml-wx .wxmodel{margin:2px 0 8px;padding:6px 8px;border:1px solid var(--line);border-radius:6px}#ml-wx .wxmodel label.mlop{display:block}#ml-wx .wxmodel select{display:block;width:100%;max-width:100%;box-sizing:border-box;font:inherit;margin-top:2px}#ml-wx .wxmodel>i{display:block;font-style:normal;margin:2px 0 4px}",

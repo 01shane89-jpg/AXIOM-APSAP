@@ -400,7 +400,7 @@ export const QA_FEATURES = {
    "name": "Economy and trade data",
    "tier": "full",
    "where": "Today > pick a country > Economy",
-   "check": "Currency, staple food and fuel prices and inflation load with source and date."
+   "check": "Currency, staple food and fuel prices and inflation load with source and date; World prices opens oil, gas, fertilizer and food."
   },
   {
    "id": "tabs-risk",
@@ -568,7 +568,7 @@ export const QA_FEATURES = {
    "area": "Weather and hazards",
    "name": "Airport weather (METAR/TAF)",
    "tier": "full",
-   "where": "Plans > Weather brief (or Area > Weather brief), Observed now",
+   "where": "Reports > Weather > One page (or Area > Weather brief), Observed now",
    "check": "The nearest airfield's METAR is decoded with its time and age; a TAF in force is named; none within range says so."
   },
   {
@@ -1068,7 +1068,7 @@ export const QA_FEATURES = {
    "area": "Plans",
    "name": "Weather brief",
    "tier": "free",
-   "where": "Plans > Weather brief",
+   "where": "Weather > Weather reports and night light > One-page weather brief; or Reports > Weather > One page; or long-press > Plans > Weather brief here",
    "check": "Brief fills for the place and time."
   },
   {

@@ -85,7 +85,7 @@ async function page(opts, serve) {
 {
   // not the owner: the app file is a 404, so Today has no "Nobody's reporting this" card, no layer, and no errors
   const { ctx, p, errs } = await page({ viewport: { width: 1280, height: 900 } }, "notowner");
-  await p.waitForSelector("#td-attn", { state: "attached", timeout: 60000 });
+  await p.waitForSelector("#td-cover", { state: "attached", timeout: 60000 });
   await p.waitForTimeout(1500);
   const st = await p.evaluate(() => ({ q: !!window.OSAP_QUIETQ || !!window.OSAP_QUIET, hidden: (document.querySelector("#td-quiet") || { hidden: true }).hidden }));
   ok(!st.q && st.hidden, "not the owner: no card and no layer");

@@ -43,7 +43,7 @@ export const KB = {
    "tools": [
     "Watch"
    ],
-   "text": "Today opens each time you start the app. Today shows the weather, warnings and alerts, top stories, a daily summary and what is new since your last visit. Economy shows the currency against the U.S. dollar (30 days and a year), staple food and fuel prices where WFP reports markets, and inflation, each with a small trend line and a link to its source. Inflation is the government's own figure, marked Official claim. A Watch flag means a figure moved fast (currency down more than 10% in 30 days or 30% in a year, a staple food or fuel price up more than 20% in a month); such moves often come before unrest, but a flag is a computed signal, not an assessment. Full detail in the country brief opens the brief with a page of all the figures. Search the news from the box at the top. Use quotes to keep a phrase together and a minus sign to leave a word out. Tap the blue Go to map button at the top to go to the map. To start on the map every time, pick Map at the foot of Today. Key dates lists the next three dates that matter in the country: public holidays, elections and referendums, religious periods (Ramadan, Eid, Christmas, Easter, Diwali, Lunar New Year, Songkran and others) and anniversaries of its deadliest days of violence in UCDP's record. Each says why it matters, links its source and is marked Official (a government holiday list), Claimed (a reported election schedule) or Computed (worked out from a calendar or a record). Dates are the local day, with the time that day starts in Zulu. Show all opens the full list for the past 7 and next 60 days in the country brief. When a country has no news in the last 24 hours, Top stories says so and gives the time of the newest item. Tap Newest older items to see them, or News from nearby countries for the latest from its neighbors and the same region. A card showing old data gives its age in gray, for example (17 days old). The OSAP logo at the top left brings you back to Today."
+   "text": "Today opens each time you start the app. Today shows the weather, warnings and alerts, top stories, a daily summary and what is new since your last visit. Economy shows the currency against the U.S. dollar (30 days and a year), staple food and fuel prices where WFP reports markets, and inflation, each with a small trend line and a link to its source. World prices opens oil, gas, fertilizer and food. Inflation is the government's own figure, marked Official claim. A Watch flag means a figure moved fast (currency down more than 10% in 30 days or 30% in a year, a staple food or fuel price up more than 20% in a month); such moves often come before unrest, but a flag is a computed signal, not an assessment. Full detail in the country brief opens the brief with a page of all the figures. Search the news from the box at the top. Use quotes to keep a phrase together and a minus sign to leave a word out. Tap the blue Go to map button at the top to go to the map. To start on the map every time, pick Map at the foot of Today. Key dates lists the next three dates that matter in the country: public holidays, elections and referendums, religious periods (Ramadan, Eid, Christmas, Easter, Diwali, Lunar New Year, Songkran and others) and anniversaries of its deadliest days of violence in UCDP's record. Each says why it matters, links its source and is marked Official (a government holiday list), Claimed (a reported election schedule) or Computed (worked out from a calendar or a record). Dates are the local day, with the time that day starts in Zulu. Show all opens the full list for the past 7 and next 60 days in the country brief. When a country has no news in the last 24 hours, Top stories says so and gives the time of the newest item. Tap Newest older items to see them, or News from nearby countries for the latest from its neighbors and the same region. A card showing old data gives its age in gray, for example (17 days old). The OSAP logo at the top left brings you back to Today."
   },
   {
    "id": "g:start:4",
@@ -1292,9 +1292,9 @@ export const KB = {
    "tools": [
     "Weather",
     "Area",
-    "Plans"
+    "Reports"
    ],
-   "text": "Airport weather (METAR/TAF). Where: Plans > Weather brief (or Area > Weather brief), Observed now."
+   "text": "Airport weather (METAR/TAF). Where: Reports > Weather > One page (or Area > Weather brief), Observed now."
   },
   {
    "id": "f:wx-heatdates",
@@ -1929,9 +1929,10 @@ export const KB = {
    "tier": "free",
    "tools": [
     "Weather",
-    "Plans"
+    "Plans",
+    "Reports"
    ],
-   "text": "Weather brief. Where: Plans > Weather brief."
+   "text": "Weather brief. Where: Weather > Weather reports and night light > One-page weather brief; or Reports > Weather > One page; or long-press > Plans > Weather brief here."
   },
   {
    "id": "f:rep-menu",

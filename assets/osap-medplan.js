@@ -2867,7 +2867,7 @@
     var wet = s.wx.rain3 >= 20;
     el.innerHTML = '<div class="mpscroll"><table><thead><tr><th>Day (UTC)</th><th>Sunrise</th><th>Lowest visibility</th><th>Highest gust</th><th>Low cloud</th><th>Rain</th><th>Feels like (max)</th><th>Flags (rules)</th></tr></thead><tbody>' + rows + "</tbody></table></div>" +
       "<p>Ground: " + esc(s.wx.rain3) + " mm of rain in the last 3 days, so the ground is probably " + (wet ? "<b>wet</b>: expect slow-go off road and soft landing zones." : "<b>dry</b>.") +
-      ' <span class="obs noprint">The Ground movement layer (Overlays) shows go, slow-go and no-go terrain and movement restrictions.</span></p>' +
+      ' <span class="obs noprint">The ground mobility layer (Overlays, Elevation and terrain analysis) shows go, slow-go and no-go terrain and movement restrictions.</span></p>' +
       '<p class="obs">Forecast for ' + esc(fieldLabel(s.from)) + ". Visibility, gusts and low cloud are model values for one point; use an aviation forecast for flying decisions.</p>";
   }
   /* every source with its state, as [source, state text]; the sources section and the plan record both read it */

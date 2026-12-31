@@ -194,7 +194,8 @@
   }
   /* the section a row sits in: the nearest heading (.mlh) above it */
   function rowSection(i) {
-    for (var n = i.parentNode, k = 0; n && n.id !== "ml-panel" && k < 12; n = n.parentNode, k++) {
+    var part = i.closest("[data-mlin]"); // a section moved inside another counts as that one (index.html mlArrange)
+    for (var n = part ? part.parentNode : i.parentNode, k = 0; n && n.id !== "ml-panel" && k < 12; n = n.parentNode, k++) {
       var h = n.firstElementChild;
       if (h && h.classList && h.classList.contains("mlh")) {
         var t = ""; Array.prototype.forEach.call(h.childNodes, function (c) { if (c.nodeType === 3 || (c.nodeType === 1 && !c.matches("button,input,select,.rhtag"))) t += c.textContent; });
@@ -209,7 +210,7 @@
       /* a layer's own switch is a Map overlays row (label.mlrow); filters inside a layer (ship kinds, Fit to view) are not layers */
       /* a row that is hidden on its own (not inside a folded section) stands in for a switch shown elsewhere: Infrastructure's
          Power plants row while the power grid section has its own (assets/osap-infra.js here()), so it is not listed twice */
-      if (i.closest(LY_SKIP) || !i.closest("label.mlrow") || i.closest("label.mlrow").hasAttribute("hidden") || out.some(function (o) { return o.el === i; })) return;
+      if ((i.closest(LY_SKIP) && !i.closest("#ml-disp [data-mlin]")) || !i.closest("label.mlrow") || i.closest("label.mlrow").hasAttribute("hidden") || out.some(function (o) { return o.el === i; })) return;
       var a = Array.prototype.filter.call(i.attributes, function (x) { return /^data-/.test(x.name); })[0];
       var base = a ? slug(a.name.slice(5) + "-" + a.value) : "t-" + slug(rowName(i));
       if (!base || base === "t-") return;

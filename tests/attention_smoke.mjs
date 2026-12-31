@@ -44,6 +44,7 @@ async function open(cc, opts, fixture = true, patch) {
   await p.waitForFunction(() => window.OSAP_TODAY && window.OSAP_ATTNQ && window.TSAP, null, { timeout: 60000 });
   if (patch) await p.evaluate(patch);
   await p.evaluate(() => { if (!window.OSAP_TODAY.isOpen()) window.OSAP_TODAY.show(); });
+  await p.waitForSelector("#td-cover [data-cvview=attn]", { timeout: 30000 }); await p.click("#td-cover [data-cvview=attn]"); // a view of Story coverage
   await p.waitForFunction(() => { const e = document.getElementById("td-attn"); return e && !e.hidden && e.querySelector("table"); }, null, { timeout: 30000 });
   return { p, ctx, errors };
 }

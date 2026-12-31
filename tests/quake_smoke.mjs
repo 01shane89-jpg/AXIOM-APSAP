@@ -54,7 +54,7 @@ async function desktop() {
   const { ctx, p, errors, got } = await open({ viewport: { width: 1360, height: 860 } });
   await load(p);
   ok((await p.evaluate(() => [...document.querySelectorAll("#ml-quake input[data-eq]")].map((i) => i.dataset.eq + (i.checked ? "+" : "")).join())) === "shake,plates,faults", "three rows, all off");
-  ok(await p.evaluate(() => document.getElementById("ml-ref").nextElementSibling.id === "ml-quake"), "the section sits after Land, sea and night lights");
+  ok(await p.evaluate(() => { const s = document.getElementById("ml-sat") || document.getElementById("ml-ref"); return s.nextElementSibling.id === "ml-quake"; }), "the section sits after Satellite imagery");
   ok(got.length === 0, "nothing is fetched while off");
   await view(p, 10, 125, 6); await tick(p, "shake", true); await p.waitForTimeout(1200);
   const b = await eqs(p, "shake");

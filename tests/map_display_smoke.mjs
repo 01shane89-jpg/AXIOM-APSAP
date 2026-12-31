@@ -58,13 +58,13 @@ const at = async (c, z) => { await p.evaluate(([c, z]) => window.FW.map.setView(
 const vis = (sel) => p.evaluate((s) => Array.prototype.filter.call(document.querySelectorAll(s), (e) => e.offsetParent !== null && getComputedStyle(e).display !== "none").length, sel);
 const tick = (k, v) => p.evaluate(([k, v]) => { const i = document.querySelector('#ml-disp input[data-disp="' + k + '"]'); if (i.checked !== v) i.click(); }, [k, v]);
 
-/* the section: last in Map overlays, right after Dense points, with the defaults */
+/* the section: last in Map overlays, with country borders and dense points as its parts, and the defaults */
 const sec = await p.evaluate(() => {
-  const d = document.getElementById("ml-disp"), prev = d.previousElementSibling;
-  return { prev: prev && prev.id, head: d.querySelector(".mlh").textContent, on: Array.prototype.map.call(d.querySelectorAll(":scope > label input[data-disp]"), (i) => i.getAttribute("data-disp") + "=" + i.checked).join(" "),
+  const d = document.getElementById("ml-disp");
+  return { parts: [...d.querySelectorAll(":scope > [data-mlin]")].map((x) => x.id).join(), head: d.querySelector(".mlh").textContent, on: Array.prototype.map.call(d.querySelectorAll(":scope > label input[data-disp]"), (i) => i.getAttribute("data-disp") + "=" + i.checked).join(" "),
     kindsHidden: d.querySelector("[data-poikinds]").hidden, traffic: /traffic/i.test(d.textContent) };
 });
-ok(sec.head === "Map display" && sec.prev === "ml-heat", "Map display sits right after Dense points (" + sec.prev + ")");
+ok(sec.head === "Map display" && sec.parts === "ml-bounds,ml-heat", "Map display holds country borders and dense points (" + sec.parts + ")");
 ok(sec.on === "scale=true ptlab=true group=true poi=false street=false", "defaults: scale, names and grouping on, points of interest and street pictures off (" + sec.on + ")");
 ok(sec.kindsHidden && sec.traffic, "kinds of place stay folded while points of interest is off; the traffic note is there");
 

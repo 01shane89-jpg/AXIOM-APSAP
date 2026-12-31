@@ -134,6 +134,7 @@ async function waitBrief(p, re) {
 {
   const { ctx, p, errors } = await open({ width: 1400, height: 900 }, () => { try { localStorage.setItem("osap-home", "map"); } catch (e) {} });
   await p.evaluate(() => window.OSAP_ATAK.overlays("weather"));
+  await p.click("#ml-wx .wxreps > summary");
   const btn = await p.waitForSelector("#ml-wx [data-wxbpick]", { state: "visible", timeout: 20000 });
   ok(/One-page weather brief: Thailand/.test(await p.$eval("#ml-wx [data-wxbrief]", (b) => b.textContent)), "toolbar brief button names the place");
   await btn.click();
