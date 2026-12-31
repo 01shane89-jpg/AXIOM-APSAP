@@ -11,8 +11,8 @@
 // Pictures: Phosphor Icons, fill weight (MIT, (c) 2023 Phosphor Icons), Maki (Mapbox, CC0) and Temaki (CC0); a few are OSAP's own.
 // Most are the drawings the owner sent on 29 Dec 2026 (tools/icon_art.json, Font Awesome Free outlines, CC BY 4.0), in OSAP's button.
 // Shape rule: a round icon is a place or a thing that is there; a rounded square is something that was reported to have happened.
-// Color says what kind of thing it is, never whose side it is on. The one exception is the user's own choice: Country sides
-// (assets/osap-sides.js), the link chart and the user's own map points let a user mark something friend, hostile and so on, on their
+// Color says what kind of thing it is, never whose side it is on. The one exception is the user's own choice:
+// the link chart and the user's own map points let a user mark something friend, hostile and so on, on their
 // device only; the edge of the icon then takes the color of the side the user picked (S.side in the runtime, keys "<key>_<side>").
 // Hospitals are not drawn here: they keep the red cross.
 import fs from "fs";
@@ -364,10 +364,10 @@ const RUNTIME = `
   };
   /* "<key>_<side>": military sites in a country the user marked, and the link chart's bodies the user marked */
   Object.keys(S.d).forEach(function (k) {
-    var la = /^la_/.test(k) && k !== "la_place" && !/_[fanhs]$/.test(k); if (!la && !/^(ms_air|ms_naval|ms_depot|milbase)$/.test(k)) return;
+    var la = /^la_/.test(k) && k !== "la_place" && !/_[fanhs]$/.test(k); if (!la) return;
     for (var c in SIDES) {
       if (!S.d[k + "_" + c]) S.d[k + "_" + c] = [S.side(k, c)].concat(S.d[k].slice(1));
-      S.m[k + "_" + c] = [S.m[k][0] + (la ? ", marked " + SIDES[c][1] + " by you" : ", in a country you marked " + SIDES[c][1]), "", la ? "Link analysis (your designation)" : "Military sites (your country sides)"];
+      S.m[k + "_" + c] = [S.m[k][0] + ", marked " + SIDES[c][1] + " by you", "", "Link analysis (your designation)"];
     }
   });
   /* map icon: a zero-size L.divIcon on the point; the symbol box inside is sized from the base size times --msk

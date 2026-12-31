@@ -22,6 +22,11 @@ const slide = (p, k, v) => p.locator(`#pplace [data-pp="cam:${k}"]`).evaluate((n
   const b = await p.locator("#pplace .pic img").boundingBox(), y0 = 0.2, x1 = 0.1, x2 = 0.9; await p.mouse.move(b.x + x1 * b.width, b.y + y0 * b.height); await p.mouse.down(); await p.mouse.move(b.x + x2 * b.width, b.y + y0 * b.height, { steps: 5 }); await p.mouse.up(); await p.waitForTimeout(150);
   const want = Math.atan((0.5 - y0) * h / f) / R, got = await p.evaluate(() => window.OSAP_PHOTOPLACE.camera()), line = await p.locator("#pplace .pic line").evaluate((n) => parseFloat(n.getAttribute("y1")) / 100);
   ok(Math.abs(got.tilt - want) < 0.8 && got.roll === 0 && Math.abs(line - y0) < 0.02 && !(await state(p)).covers, `a line drawn at ${y0} of the height gives tilt ${got.tilt} (true ${want.toFixed(1)}), stays there, and covers nothing`);
+  // the window can repaint in the middle of a drag (the search area changed, a lookup came back): the drag must survive it
+  const redraw = () => p.evaluate(() => { const a = document.querySelector("#pplace .chead"); document.dispatchEvent(new Event("osap:area")); return a !== document.querySelector("#pplace .chead"); });
+  const drag = async (y1, y2) => { const q = await p.locator("#pplace .pic img").boundingBox(), at = (x, y) => p.mouse.move(q.x + x * q.width, q.y + y * q.height, { steps: 3 }); await at(x1, y1); await p.mouse.down(); await at(0.4, (y1 + y2) / 2); const did = await redraw(); await at(0.7, y2); await p.mouse.up(); await p.waitForTimeout(150); return did; };
+  await p.click('#pplace [data-pp="horizon"]'); const d1 = await drag(0.3, 0.3), t1 = await p.evaluate(() => window.OSAP_PHOTOPLACE.camera().tilt), w1 = Math.atan(0.2 * h / f) / R; ok(d1 && Math.abs(t1 - w1) < 0.8, `a horizon drag survives a repaint: tilt ${t1} (true ${w1.toFixed(1)})`);
+  const d2 = await drag(0.4, 0.6), c2 = (await state(p)).covers; ok(d2 && c2 === 1, `a cover drag survives a repaint: ${c2} cover`); await p.click('#pplace [data-pp="uncover"]');
   await slide(p, "tilt", 22); await slide(p, "roll", 3); await p.selectOption('#pplace [data-pp="height"]', "100"); await p.selectOption('#pplace [data-pp="box"]', "1");
   if (OUT) await p.screenshot({ path: OUT + "/pp-slant-ready.png" });
   await p.click('#pplace [data-pp="run"]'); await done(p);

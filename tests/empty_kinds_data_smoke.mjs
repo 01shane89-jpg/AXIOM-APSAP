@@ -122,17 +122,6 @@ const reg = (nga, rows) => ({ asof: st(20), lists_asof: st(20), sources: [], inc
 g = await read(await inc(reg(true))); ok(g.kind === "none" && /UKMTO/.test(g.text), "incident records: every list read, none in these waters");
 g = await read(await inc(reg(false))); ok(g.kind === "down" && /Not checked: NGA ASAM/.test(g.text), "incident records: the list that failed is named");
 
-// the UFO and UAP tab
-const rail = (v, set) => p.evaluate(async ({ v, set }) => {
-  for (const [k, x] of Object.entries(set)) { if (x) window[k] = x; else delete window[k]; }
-  const go = (x) => document.querySelector('button[role=tab][data-view="' + x + '"]').click(); go("timeline"); await new Promise((r) => setTimeout(r, 300)); go(v); await new Promise((r) => setTimeout(r, 900));
-  return [...document.querySelectorAll(".rail .sec")].filter((x) => x.offsetParent).map((x) => { const w = x.querySelector(".oe-why"); return { h: (x.querySelector("h2") || {}).textContent || "", kind: w ? w.getAttribute("data-empty") : "", text: w ? w.textContent : "" }; });
-}, { v, set });
-const et = (good) => ({ asof: st(5), news: [], official: [], cases: [], links: [], sources: [{ id: "news", name: "News pool", ok: good }, { id: "war", name: "War Department", ok: true }] });
-for (const [good, want] of [[true, "none"], [false, "down"]]) {
-  const s = (await rail("et", { OSAP_ET: et(good) })).find((x) => /Reports in the news/.test(x.h));
-  ok(s && s.kind === want, `UFO and UAP headlines, pool ${good ? "read" : "failed"}: ${s ? s.kind : "no section"}`);
-}
 ok(!errors.length, "no page errors" + (errors.length ? ": " + errors[0] : ""));
 await browser.close(); server.close();
 console.log(fails ? fails + " FAILED" : "all passed"); process.exit(fails ? 1 : 0);

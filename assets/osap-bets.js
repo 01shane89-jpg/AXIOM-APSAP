@@ -64,7 +64,7 @@
     return '<table class="reg btt"><tr><th>Kind of mark</th><th>Odds said</th><th>Came true</th><th>Beat the odds?</th></tr>' + ["big", "mid", "cluster", "major"].map(function (k) {
       var r = R[k]; return r ? "<tr><td>" + esc(N[k]) + '<br><span class="obs">' + many(r.n, "past mark") + "</span></td><td>" + pct(r.px) + "</td><td>" + pct(r.won) + "</td><td>" + (beat(r) ? "<b>Yes</b>, but half were wrong" : "Not shown") + "</td></tr>" : ""; }).join("") + "</table>" +
       '<p class="note">Measured on 1,120 past markets about strikes, wars, ceasefires and leaders, using only what could be seen at the time. A few large events weigh heavily in it.</p>' +
-      (Object.keys(tl).length ? '<p class="note">Since OSAP began watching: ' + esc(Object.keys(tl).map(function (k) { return N[k] + ": " + tl[k].won + " of " + tl[k].n + " came true"; }).join("; ")) + ".</p>" : "");
+      (Object.keys(tl).length ? '<p class="note">Marks on this page whose market has ended: ' + esc(Object.keys(tl).map(function (k) { return N[k] + ": " + tl[k].won + " of " + tl[k].n + " came true"; }).join("; ")) + ".</p>" : "");
   }
   function home() {
     var O = st.O;
