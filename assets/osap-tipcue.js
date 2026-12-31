@@ -45,8 +45,7 @@
     ".tcx .tcm{color:var(--muted,#56626f);font-size:11.5px;margin:3px 0}.tcx .tco{font-weight:700;color:#15803d}.tcx .tcn{font-weight:700;color:#a16207}" +
     ".tcx button{font:inherit;font-size:12px;font-weight:600;min-height:32px;padding:2px 9px;margin:3px 4px 3px 0;border:1px solid var(--accent,#1D5A86);border-radius:6px;background:var(--surface,#fff);color:var(--ink,#111);cursor:pointer}" +
     "@media (pointer:coarse){.tcx button{min-height:44px}}" +
-    ":root[data-theme=dark] .tcx .tco{color:#86efac}:root[data-theme=dark] .tcx .tcn{color:#fcd34d}" +
-    "@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .tcx .tco{color:#86efac}:root:not([data-theme=light]) .tcx .tcn{color:#fcd34d}}";
+    ":root[data-map=grey] .tcx .tco,:root[data-map=dark] .tcx .tco{color:#86efac}:root[data-map=grey] .tcx .tcn,:root[data-map=dark] .tcx .tcn{color:#fcd34d}";
   function css() { if (D.getElementById("tc-css")) return; var s = D.createElement("style"); s.id = "tc-css"; s.textContent = CSS; D.head.appendChild(s); }
   var STATE = { usable: "A usable pass saw the area while it was dark", seen_not_usable: "Passes saw the area while it was dark, none usable (too little of the area, or cloud)",
     none_yet: "No pass listed over the area while it was dark yet (Sentinel lists a pass 2 to 4 hours after it, Landsat up to 2 days)", none: "No pass saw the area while it was dark",

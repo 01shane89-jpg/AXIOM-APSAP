@@ -88,7 +88,7 @@
     ".aslv{display:inline-block;font-size:10.5px;font-weight:700;text-transform:uppercase;letter-spacing:.03em;border-radius:3px;padding:0 5px;color:#7c2d12;background:#fde7d6;border:1px solid #f3b58b}" +
     ".asgo{font-size:12.5px;font-weight:600;color:var(--accent,#1f5f99);margin-top:2px}.asgo::after{content:' \\203A'}" +
     ".asfoot{font-size:12px;color:var(--muted);margin:8px 0 0}" +
-    "@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .aslv{color:#fed7aa;background:#4a2412;border-color:#9a3412}}:root[data-theme=dark] .aslv{color:#fed7aa;background:#4a2412;border-color:#9a3412}";
+    ":root[data-map=grey] .aslv,:root[data-map=dark] .aslv{color:#fed7aa;background:#4a2412;border-color:#9a3412}";
   function mount(box, cc, name) {
     if (!box) return;
     if (ASIA.indexOf(cc) < 0) { box.hidden = true; return; }

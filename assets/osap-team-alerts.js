@@ -25,7 +25,7 @@
     st.textContent = "#tierdlg .tmalist{list-style:none;margin:6px 0 8px;padding:0}#tierdlg .tmalist>li{border:1px solid var(--line,#c5ced8);border-radius:6px;padding:8px 12px;margin:0 0 8px;overflow-wrap:anywhere}" +
       "#tierdlg .tmarow{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:6px}#tierdlg .tmarow .refresh{min-height:44px;font-size:14px;padding:8px 14px;border-radius:6px}" +
       "#tierdlg .tmarow label.trcheck{min-height:44px;align-items:center;margin:0}#tierdlg .tmarow label.trcheck input{margin-top:0}#tierdlg .tmarow .tmadel{margin-left:auto;color:#b42318}" +
-      "#tierdlg .tmalist .tmamsg{margin:6px 0 0}#tierdlg .tmaproof:empty{display:none}#tierdlg .tmabad{color:#b42318}:root[data-theme=dark] #tierdlg .tmabad{color:#fda29b}@media (prefers-color-scheme:dark){:root:not([data-theme=light]) #tierdlg .tmabad{color:#fda29b}}:root[data-theme=dark] #tierdlg .tmarow .tmadel{color:#fda29b}@media (prefers-color-scheme:dark){:root:not([data-theme=light]) #tierdlg .tmarow .tmadel{color:#fda29b}}";
+      "#tierdlg .tmalist .tmamsg{margin:6px 0 0}#tierdlg .tmaproof:empty{display:none}#tierdlg .tmabad{color:#b42318}:root[data-map=grey] #tierdlg .tmabad,:root[data-map=dark] #tierdlg .tmabad{color:#fda29b}:root[data-map=grey] #tierdlg .tmarow .tmadel,:root[data-map=dark] #tierdlg .tmarow .tmadel{color:#fda29b}";
     D.head.appendChild(st);
   }
   /* the status line: in the row it is about when that row is on screen, else under the block's heading */
