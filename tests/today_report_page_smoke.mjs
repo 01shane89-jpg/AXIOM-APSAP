@@ -47,7 +47,7 @@ async function run(label, opts) {
   ok(pg && pg.shown && pg.full, `${label}: a Top story opens as a full page, not the map`);
   ok(pg && pg.title.trim() === pick.t.trim(), `${label}: the page is that story's report ("${pg ? pg.title.slice(0, 50) : ""}")`);
   ok(pg && pg.see && pg.share, `${label}: with the report's own options (See on map, Share)`);
-  ok(!pick.tools || (pg && pg.tools >= 3), `${label}: and the story's tools above it (${pg ? pg.tools : 0})`);
+  ok(!pick.tools || (pg && pg.tools === 1), `${label}: and Follow the trail above it (${pg ? pg.tools : 0})`);
   ok(pg && pg.inPage && !pg.sheet, `${label}: the report stays in the page (no bottom sheet)`);
   ok(pg && pg.today && pg.back, `${label}: Today stays open behind it, and focus is on Back`);
   const sx = await p.evaluate(() => { const g = document.getElementById("td-page"); return g.scrollWidth - g.clientWidth; });

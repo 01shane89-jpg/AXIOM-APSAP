@@ -70,7 +70,7 @@ export const QA_FEATURES = {
    "area": "Account and plans",
    "name": "Team claim watch (follow a claim with my team)",
    "tier": "full",
-   "where": "Claim ledger > Follow this claim with my team; Settings > Plan and sign-in > Team and organization > Team claim watch",
+   "where": "Follow the trail > Claim ledger > Follow this claim with my team; Settings > Plan and sign-in > Team and organization > Team claim watch",
    "check": "Without a team it says a Team seat is needed; on a team the claim appears for every member; Alert me, Open ledger and Unpin work."
   },
   {
@@ -214,7 +214,7 @@ export const QA_FEATURES = {
    "area": "News and reports",
    "name": "Claim ledger and source traceability",
    "tier": "full",
-   "where": "Report details > Source traceability",
+   "where": "Follow the trail > Claim ledger; or Today > Story coverage > Claim ledgers",
    "check": "Disputed stories show who said what first, who else carried it, and follow-ups; no true/false ruling."
   },
   {
@@ -223,7 +223,7 @@ export const QA_FEATURES = {
    "name": "Follow the trail (on every report)",
    "tier": "free",
    "where": "Any report: the Follow the trail section when it is open, or the Follow the trail button where it is listed (Today, Local news, News search, Story coverage, conflict tabs, area summary, printed reports)",
-   "check": "The original opens in one tap; a report in a followed story offers Go deeper and its claim ledger; one that is not says plainly why there is no trail; a story file that could not be read says so instead of no trail; on Free the trail opens and the document search is marked Full."
+   "check": "The original opens in one tap; a report in a followed story offers See the whole trail; one that is not says plainly why there is no trail; a story file that could not be read says so instead of no trail; on Free the trail opens and the document search is marked Full."
   },
   {
    "id": "news-source-docs",
@@ -238,7 +238,7 @@ export const QA_FEATURES = {
    "area": "News and reports",
    "name": "Follow it to the source (read the document behind a headline)",
    "tier": "full",
-   "where": "Claim ledger > Follow it to the source; or Go deeper on a story > Follow it to the source; or Reports > Source documents > Start from your own question",
+   "where": "Follow the trail > Follow it to the source; or inside a claim ledger; or Reports > Source documents > Start from your own question",
    "check": "Search finds documents by collection and says when a collection could not be searched; Search this site lists pages of one site you name, or says why it cannot; Read it here shows the passages with the PDF page; a saved reading shows in the ledger and in the saved trail; no true/false ruling."
   },
   {
@@ -254,15 +254,15 @@ export const QA_FEATURES = {
    "area": "News and reports",
    "name": "Find in report (search words inside any report)",
    "tier": "free",
-   "where": "Any open report: Find in report beside Export PDF, or the magnifier at the top of a report panel, claim ledger or Go deeper",
+   "where": "Any open report: Find in report beside Export PDF, or the magnifier at the top of a report panel, claim ledger or Follow the trail",
    "check": "Words are marked in the report with a count for each; Next and Previous scroll to them; closing it clears the marks; an exported PDF or print has no marks and no search bar."
   },
   {
    "id": "news-godeeper",
    "area": "News and reports",
-   "name": "Go deeper (a story in layers, connections)",
+   "name": "The whole trail (a story in layers, connections)",
    "tier": "free",
-   "where": "Today > Story coverage > a story; or Report details > Part of a story",
+   "where": "Follow the trail on a story in Today or Story coverage; or a report > Follow the trail > See the whole trail",
    "check": "Layers open (what happened, why, officials, who is affected, next); outlets and links match; a connection opens its story with a trail back."
   },
   {
@@ -270,7 +270,7 @@ export const QA_FEATURES = {
    "area": "News and reports",
    "name": "Who reported it, who repeated it",
    "tier": "free",
-   "where": "Go deeper > All reports (or See who repeats whom at the top); a claim ledger; Follow the trail on a report",
+   "where": "Follow the trail > All reports (or See who repeats whom at the top); a claim ledger; Follow the trail on a report",
    "check": "Each marked report's headline really gives that outlet as its source or runs the same wording; the link goes to the other report; no report is called original; no true/false ruling."
   },
   {
@@ -278,7 +278,7 @@ export const QA_FEATURES = {
    "area": "News and reports",
    "name": "Share this trail (story trail picture)",
    "tier": "free",
-   "where": "Go deeper > Share this trail",
+   "where": "Follow the trail > Share this trail",
    "check": "Phone-sized picture shows the earliest report OSAP holds, who else carried it, denials and sources; it saves and shares."
   },
   {
@@ -294,7 +294,7 @@ export const QA_FEATURES = {
    "area": "News and reports",
    "name": "Since when? (first or worst in so many years, and the years outlets give)",
    "tier": "full",
-   "where": "Today > OSAP finds > Since when?",
+   "where": "Today > Story coverage > Since when?; a story's own claims also show in Follow the trail > Check it",
    "check": "Each claim shows a bar for the year outlets point back to; headlines open at the outlet; Look for one in between opens the Archive with dates filled in (Full); Free sees the Full lock that opens the plans sheet."
   },
   {
