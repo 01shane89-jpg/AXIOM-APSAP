@@ -333,6 +333,23 @@ const shot = (p, n) => p.screenshot({ path: process.env.SHOT_DIR ? process.env.S
   const n11 = (await note(p)) || "";
   ok(/Your free trial of Full ends on/.test(n11) && /Nothing is charged/.test(n11) && n11.indexOf("a year") > 0 && n11.indexOf("a year") < n11.indexOf("a month"), "trial, day 11: Today says it ends soon, with the yearly price first: " + n11);
   await shot(p, "trial-today-day11");
+  // checkout paused (docs/FREE_TRIAL.md): kept on with no end date shown; then the seven days' notice, also to someone who closed the day 11 note
+  await p.click("#td-trial [data-tdtrx]"); await p.waitForTimeout(300);
+  meta[id].osap_trial = { at: from(14).at, was: from(14).until, held: new Date().toISOString(), until: new Date(Date.now() + 6.5 * 864e5).toISOString() };
+  await p.reload(); await p.waitForTimeout(5000); await today(p);
+  ok((await state(p)).tier === "full" && !(await note(p)), "trial kept on: still Full, and Today gives no end date");
+  await p.evaluate(() => window.OSAP_TIER.open()); await p.waitForTimeout(400);
+  const kept = (await dialog(p)) || "";
+  ok(/Your free trial of Full runs on for now/.test(kept) && /seven more days/.test(kept) && !/ends on|ends soon|free trial, ends/.test(kept), "trial kept on: the plans say so, with no date that will not hold");
+  await shot(p, "trial-kept-on");
+  meta[id].osap_trial = { at: from(14).at, was: from(14).until, released: new Date().toISOString(), until: new Date(Date.now() + 7 * 864e5).toISOString() };
+  await p.reload(); await p.waitForTimeout(5000); await today(p);
+  ok(/Your free trial of Full ends on/.test((await note(p)) || ""), "trial, checkout open again: Today shows the notice, though the day 11 one was closed " + (await note(p)));
+  await shot(p, "trial-notice-today");
+  await p.evaluate(() => window.OSAP_TIER.open()); await p.waitForTimeout(400);
+  ok(/its last seven days/.test((await dialog(p)) || ""), "trial, checkout open again: the plans give the reason");
+  await shot(p, "trial-notice-plans");
+  meta[id].osap_trial = from(10.5); await p.evaluate(() => localStorage.removeItem("osap-trial-closed")); await p.reload(); await p.waitForTimeout(5000); await today(p);
   // buys Full with three days left: the page sees the payment, and no trial notice is left
   await p.click("#td-trial [data-acct]"); await p.waitForTimeout(500);
   await shot(p, "trial-day11-plans");
