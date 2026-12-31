@@ -13,7 +13,7 @@
    a page or Word file is taken apart with the browser's inert parser and only its text is shown, as text. Nothing is kept: closing
    the viewer drops the document. It changes no record, claim, count or saved reading.
    Reader: pdf.js 6.5.438 (assets/vendor/pdfjs-6.5.438, Mozilla, Apache 2.0), loaded when a PDF is opened.
-   API: window.OSAP_DOCVIEW { open({ url, title, q, page, near, use(passage, page) }), file(File, { q, use }), pick(), close(), isOpen(), _t } */
+   API: window.OSAP_DOCVIEW { open({ url, link (the page a person opens, where it is another address), title, q, page, near, use(passage, page) }), file(File, { q, use }), pick(), close(), isOpen(), _t } */
 (function () {
   "use strict";
   var LIB = "assets/vendor/pdfjs-6.5.438/", API = "api/source-docs", MAX_FILE = 80 * 1024 * 1024, MAX_TEXT = 4e6, LIST = 300, SPAN = 320;
@@ -114,7 +114,7 @@
   function say(h) { V.view.innerHTML = '<div class="dvsay">' + h + "</div>"; }
   function wait(t, got, all) { var p = V.view.querySelector("progress"); if (p && V.waiting === t) { if (all) { p.max = all; p.value = got; } return; } V.waiting = t; say('<p role="status">' + esc(t) + "</p><progress></progress>"); if (all) wait(t, got, all); }
   function failed(v, msg) {
-    if (V !== v) return; V.failed = true; v.el.querySelector(".dvfind").innerHTML = ""; var u = safeUrl(v.o.url);
+    if (V !== v) return; V.failed = true; v.el.querySelector(".dvfind").innerHTML = ""; var u = safeUrl(v.o.link || v.o.url);
     say("<p><b>" + esc(msg) + "</b></p>" + (v.o.file ? "" : "<p>This does not tell you what the document says.</p>") + (u ? '<a class="dvb" href="' + esc(u) + '" target="_blank" rel="noopener noreferrer">Open it on its site</a>' : "") + '<button type="button" class="dvb" data-dv="pick">Open a file from this device</button>' +
       (v.need && W.OSAP_TIER && W.OSAP_TIER.open ? '<button type="button" class="dvb dvp" data-dv="plan">' + (v.need === "signin" ? "Sign in" : "See plans") + "</button>" : ""));
   }
@@ -125,7 +125,7 @@
   }
   /** a document by its address, through OSAP's server */
   function open(o) {
-    var v = start({ url: o.url, title: o.title || hostOf(o.url), sub: o.title && o.title !== hostOf(o.url) ? hostOf(o.url) : "", q: o.q, page: o.page, near: o.near, use: o.use }); wait("Opening the document. A long one can take half a minute.");
+    var v = start({ url: o.url, link: o.link, title: o.title || hostOf(o.url), sub: o.title && o.title !== hostOf(o.url) ? hostOf(o.url) : "", q: o.q, page: o.page, near: o.near, use: o.use }); wait("Opening the document. A long one can take half a minute.");
     var t = W.OSAP_TIER, bad = function (m, need) { var e = new Error(m); e.need = need; return e; };
     return loadFind().then(function () { return t && t.token ? t.token() : null; }).then(function (a) {
       return fetch(API + "?" + new URLSearchParams({ open: o.url, whole: "1" }), { headers: a ? { authorization: "Bearer " + a } : {}, cache: "no-store", signal: v.abort ? v.abort.signal : undefined }).catch(function () { throw bad(navigator.onLine === false ? "Offline: this needs a connection." : "OSAP could not be reached. Try again."); });
@@ -183,7 +183,7 @@
     f.appendChild(v.bar.el); var r = D.createElement("div"); r.className = "dvrow";
     r.innerHTML = '<button type="button" class="dvb" data-dv="hits" aria-expanded="false">List</button>' + (v.o.use ? '<button type="button" class="dvb dvp" data-dv="use" disabled>Use<span class="dvwide">&nbsp;this</span>&nbsp;passage</button>' : "") + '<button type="button" class="dvb" data-dv="copy" disabled>Copy<span class="dvwide">&nbsp;passage</span></button><span class="dvsay2" role="status"></span><span class="dvsp"></span>' +
       (many ? '<span class="dvpg"><label for="dcv-pg" class="dvwide">Page</label><input type="text" id="dcv-pg" aria-label="Page" inputmode="numeric" value="1"><span>of ' + num(v.pages.length) + "</span></span>" : "");
-    f.appendChild(r); v.side.hidden = W.innerWidth <= 760; var u = safeUrl(v.url || v.o.url);
+    f.appendChild(r); v.side.hidden = W.innerWidth <= 760; var u = safeUrl(v.o.link || v.url || v.o.url);
     v.el.querySelector(".dvact").innerHTML = '<button type="button" class="dvb" data-dv="out" aria-label="Smaller">\u2212</button><button type="button" class="dvb" data-dv="in" aria-label="Larger">+</button>' + (u ? '<a class="dvb" href="' + esc(u) + '" target="_blank" rel="noopener noreferrer" aria-label="Open the original on its site"><span class="dvwide">Original&nbsp;</span>\u2197</a>' : "");
     foot(v);
   }
@@ -230,7 +230,7 @@
   function use(v, copy) {
     var s = v.spots[v.at]; if (!s) return; var t = passage(v.pages[s.p].text, s), pg = v.type === "pdf" ? s.p + 1 : 0, say2 = v.el.querySelector(".dvsay2");
     if (!copy) { var f = v.o.use, src = { file: !!v.o.file }; close(); f(t, pg, src); return; }
-    var line = "\u201c" + t + "\u201d " + (v.o.title || "") + (pg ? ", PDF page " + pg : "") + (safeUrl(v.url || v.o.url) ? ". " + (v.url || v.o.url) : ""), done = function (k) { say2.textContent = k ? "Copied with its page" + (v.o.file ? "." : " and link.") : "Copying is blocked here."; setTimeout(function () { say2.textContent = ""; }, 3500); };
+    var line = "\u201c" + t + "\u201d " + (v.o.title || "") + (pg ? ", PDF page " + pg : "") + (safeUrl(v.o.link || v.url || v.o.url) ? ". " + (v.o.link || v.url || v.o.url) : ""), done = function (k) { say2.textContent = k ? "Copied with its page" + (v.o.file ? "." : " and link.") : "Copying is blocked here."; setTimeout(function () { say2.textContent = ""; }, 3500); };
     if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(line).then(function () { done(true); }, function () { done(false); }); else done(false);
   }
 

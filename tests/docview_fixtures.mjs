@@ -1,11 +1,12 @@
 // Small documents made in memory for the document viewer's tests: a PDF with pages of several sizes, one turned, one that is only a
 // drawing (a stand-in for a scan), and a Word file. Nothing here is a real document.
-/** pages: [{ lines: [text], w, h, rotate }]; a page with no lines holds a filled box and no text */
+/** pages: [{ lines: [text], w, h, rotate }]; { han: text } is a line of Chinese in a font the file does not carry;
+ *  a page with no lines holds a filled box and no text */
 export function makePdf(pages) {
-  const o = ["<</Type/Catalog/Pages 2 0 R/OpenAction<</S/JavaScript/JS(app.alert\\(1\\))>>>>", `<</Type/Pages/Kids[${pages.map((_, i) => 4 + i * 2 + " 0 R").join(" ")}]/Count ${pages.length}>>`, "<</Type/Font/Subtype/Type1/BaseFont/Helvetica>>"];
+  const o = ["<</Type/Catalog/Pages 2 0 R/OpenAction<</S/JavaScript/JS(app.alert\\(1\\))>>>>", `<</Type/Pages/Kids[${pages.map((_, i) => 4 + i * 2 + " 0 R").join(" ")}]/Count ${pages.length}>>`, "<</Type/Font/Subtype/Type1/BaseFont/Helvetica>>"], han = "<</Type/Font/Subtype/Type0/BaseFont/STSong-Light/Encoding/UniGB-UCS2-H/DescendantFonts[<</Type/Font/Subtype/CIDFontType0/BaseFont/STSong-Light/CIDSystemInfo<</Registry(Adobe)/Ordering(GB1)/Supplement 2>>/DW 1000>>]>>";
   pages.forEach((p, i) => {
-    const w = p.w || 612, h = p.h || 792, s = p.lines ? "BT /F1 12 Tf 14 TL 50 " + (h - 72) + " Td " + p.lines.map((l) => "(" + l.replace(/[\\()]/g, "\\$&") + ") Tj T*").join(" ") + " ET" : "0.8 g 60 60 300 300 re f";
-    o.push(`<</Type/Page/Parent 2 0 R/MediaBox[0 0 ${w} ${h}]${p.rotate ? "/Rotate " + p.rotate : ""}/Resources<</Font<</F1 3 0 R>>>>/Contents ${5 + i * 2} 0 R>>`, `<</Length ${s.length}>>stream\n${s}\nendstream`);
+    const w = p.w || 612, h = p.h || 792, s = p.han ? "BT /F2 18 Tf 50 " + (h - 90) + " Td <" + [...p.han].map((c) => c.charCodeAt(0).toString(16).padStart(4, "0")).join("") + "> Tj ET" : p.lines ? "BT /F1 12 Tf 14 TL 50 " + (h - 72) + " Td " + p.lines.map((l) => "(" + l.replace(/[\\()]/g, "\\$&") + ") Tj T*").join(" ") + " ET" : "0.8 g 60 60 300 300 re f";
+    o.push(`<</Type/Page/Parent 2 0 R/MediaBox[0 0 ${w} ${h}]${p.rotate ? "/Rotate " + p.rotate : ""}/Resources<</Font<</F1 3 0 R/F2 ${han}>>>>/Contents ${5 + i * 2} 0 R>>`, `<</Length ${s.length}>>stream\n${s}\nendstream`);
   });
   let b = "%PDF-1.4\n"; const at = o.map((x, i) => { const p = b.length; b += `${i + 1} 0 obj${x}endobj\n`; return p; }), xr = b.length;
   return Buffer.from(b + `xref\n0 ${o.length + 1}\n0000000000 65535 f \n${at.map((x) => String(x).padStart(10, "0") + " 00000 n \n").join("")}trailer<</Size ${o.length + 1}/Root 1 0 R>>\nstartxref\n${xr}\n%%EOF`, "latin1");

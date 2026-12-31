@@ -134,7 +134,7 @@
   function taken(d, S0) { return function (t, pg, src) { if (!box || S !== S0 || S.doc !== d) return; keep(); S.err.rec = ""; S.rec.q = t; S.rec.raw = src.file ? "" : t; S.rec.pg = pg ? String(pg) : ""; D.getElementById("src-q").value = t; D.getElementById("src-pg").value = S.rec.pg; S.jump = "#src-c"; draw(); }; }
   function whole(i) {
     keep(); var d = S.doc, j = d.j, m = d.meta || {}, p = i == null ? null : j.passages[i], S0 = S;
-    viewer(function (V) { if (S === S0) V.open({ url: d.asked, title: m.title || j.title || hostOf(d.asked), q: S.w || S.q, page: p && j.type === "pdf" ? p.page : p ? 1 : 0, near: p ? p.text : "", use: taken(d, S0) }); });
+    viewer(function (V) { if (S === S0) V.open({ url: d.asked, link: m.u || "", title: m.title || j.title || hostOf(d.asked), q: S.w || S.q, page: p && j.type === "pdf" ? p.page : p ? 1 : 0, near: p ? p.text : "", use: taken(d, S0) }); });
   }
   function own() { keep(); var S0 = S, d = S.doc, q = S.w || S.q; viewer(function (V) { if (S === S0) V.pick({ q: q, use: d && d.j ? taken(d, S0) : null }); }); }
 
