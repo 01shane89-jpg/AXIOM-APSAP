@@ -50,7 +50,7 @@
         "Today then opens on your first country. Your countries show as chips on Today and beside the country picker on the map: one tap switches.",
         "Tap " + b("☆ Pin") + " beside the country picker to add the open country (up to 5), " + b("★ Pinned") + " to take it off. The " + b("My countries") + " card on Today shows the newest headline in each and how many are new.",
         "Today says how many headlines and warnings are new since you last looked at that country, and marks them " + b("New") + ". The count starts again once you have looked.",
-        "Change your countries or role any time: Settings, " + b("My countries and setup") + ". All of this stays on this device."]) +
+        "Change your countries or role any time: " + b("My countries and setup") + ", at the foot of the country list. All of this stays on this device."]) +
       "<h3>Install it like an app</h3>" +
       ul(["Settings, " + b("Install OSAP as an app") + " installs it in one tap where the browser allows (Edge and Chrome on a computer, Android), or shows the steps for this device.",
         "iPhone or iPad: in Safari tap Share, then " + b("Add to Home Screen") + ".",
@@ -183,7 +183,7 @@
         b("Take photo") + " or " + b("Add from library") + " adds pictures. Each original is kept unchanged with its SHA-256 fingerprint, on this device only.",
         "Tap a point on the map for " + b("Measure from") + ", " + b("Route from") + ", " + b("Route to") + " (adds it to the end of the route you are planning), " + b("Medical plan here") + ", " + b("Check a photo here") + ", " + b("Copy") + " and " + b("Remove") + ".",
         "Drag the top of any map item's detail box to move it out of the way, and pull its corner or edges to resize it. A line keeps it joined to the item."]) +
-      tip("Points and photos stay on this device unless you turn on Sync my devices, which sends points (not photos) locked with your sync code. Clearing this site's data in the browser removes them, so use Move to another device to keep a copy.") },
+      tip("Points and photos stay on this device unless you turn on Sync my devices, which sends points (not photos) locked with your sync code. Clearing this site's data in the browser removes them, so keep a copy with Settings, Sync my devices, Move or back up with a file.") },
 
     { id: "watch", t: "Watches and alerts", h:
       fig("watch", "Watch an area") +
@@ -357,9 +357,8 @@
       ul(["The gear holds settings for this device, in four groups: Display, Location and privacy, Data and devices, and Setup, help and safety. " + b("Map colors") + " (Light, Gray, Dark), " + b("Grid format") + " (MGRS, Lat/long, DMS) and " + b("Distance units") + " (km, miles, nautical mi).",
         b("Use my location") + ": off until you turn it on. OSAP then starts on your country and shows where you are. Only the country is stored, never your position.",
         b("Language") + ": English, Thai, Vietnamese, Filipino, Indonesian, Malay, Chinese, Japanese or Korean for the app's menus and buttons. Reports stay in their original language. The translations are AI drafts, marked AI generated.",
-        b("My countries and setup") + ": your pinned countries and how you use OSAP, the questions asked the first time.",
         b("Install OSAP as an app") + ": its own icon and window, working offline; one tap in Edge, Chrome and on Android, the steps on iPhone. Gone from the list once OSAP is installed.",
-        b("User guide") + ": this guide. " + b("Show tips") + " turns the tips on or off and " + b("Take the tour") + " runs the tour of the toolbar (see Tips and the tour).",
+        b("User guide") + ": this guide. At its top, " + b("Take the tour") + " runs the tour of the toolbar (see Tips and the tour), " + b("Staying hidden online") + " gives plain advice on hiding who and where you are, and " + b("Reviews") + " shows what others say and takes yours.",
         "The safety settings (" + b("Protected mode") + ", " + b("Lock my saved work") + ", " + b("Staying hidden online") + ", " + b("Erase this device") + ") are in Staying secure."]) +
       "<h3>Offline maps and data</h3>" +
       ul(["Save a country so OSAP opens and works with no signal: the Offline map, the country's layers, brief, news, history and the medical plan's hospitals.",
@@ -369,7 +368,7 @@
         "With no signal, an " + b("Offline") + " tag on the map says when the country was saved and how old that is; it turns orange after 3 days. Tap it to update.",
         "Live weather, road routing, satellite fire and flood layers, Refresh now and AI summaries still need signal."]) +
       "<h3>Move to another device</h3>" +
-      ul(["No account is needed. Your saved data goes into one file locked with a passphrase you choose.",
+      ul(["In Settings, " + b("Sync my devices") + ", press " + b("Move or back up with a file") + ". No account is needed. Your saved data goes into one file locked with a passphrase you choose.",
         "On the old device: type a passphrase twice, press " + b("Make backup file") + ", then " + b("Save file") + " or " + b("Share or AirDrop") + ".",
         "On the new device: " + b("Open backup") + ", type the passphrase, then " + b("Replace and reload") + ". This replaces what the new device had; " + b("Put back what was here before") + " undoes it.",
         "If the passphrase is lost the file cannot be opened. Four or more random words make a strong one.",
@@ -392,14 +391,14 @@
       ul([b("Protected mode") + ": off until you turn it on. The page then contacts no outside service itself: maps, weather and search go through OSAP's own server, so those services never see your device. Traffic cameras, sync, push and the AI download stay off. Turning it on reloads OSAP.",
         b("Lock my saved work") + ": keeps your saved points, photos, areas, routes, watches, workspaces and plans encrypted on this device whenever OSAP is locked. Unlocking needs Face ID, Touch ID or Windows Hello, or a passphrase where the device cannot give those.",
         b("How OSAP protects your identity") + ": what is protected from the start, what Protected mode adds, what OSAP keeps about your account, and what it cannot hide.",
-        b("Staying hidden online") + ": plain advice on hiding who and where you are while using OSAP, and a check of where OSAP's server sees your device connecting from.",
+        b("Staying hidden online") + " (at the top of this guide): plain advice on hiding who and where you are while using OSAP, and a check of where OSAP's server sees your device connecting from.",
         b("Erase this device") + ": press and hold " + b("Hold to erase") + " until it fills, and it erases everything OSAP keeps in this browser. Let go early and nothing happens. Opening OSAP with #panic on the end of the address shows the same confirm screen at once. Nothing is erased without that hold. " + b("Sign out") + " erases this device too: it first offers " + b("Save a copy") + " (a file locked with your passphrase, opened again with Move to another device), then " + b("Hold to sign out and erase") + "."]) },
 
     { id: "tips", t: "Tips and the tour", h:
       ul(["Now and then a small " + b("Tip") + " at the foot of the screen suggests a tool, chosen by what you are doing: after you draw an area it suggests " + b("Area summary") + "; on Today it points out " + b("Story coverage") + "; otherwise a tool you have not used yet.",
         b("Show me") + " rings the tool on screen and " + b("Open it") + " opens it. " + b("Next tip") + " shows another, " + b("More in the guide") + " opens this guide at the right place.",
-        "Tips never cover an open window, plan or menu, never come while you are tapping or typing, and come a few times a visit at most. They keep coming until you turn them off: close a tip with its " + b("×") + ", press " + b("Turn off tips") + ", or untick " + b("Show tips") + " in Settings. Once off they stay off on this device. To turn them back on, tick " + b("Show tips") + " in Settings or press " + b("Turn tips on") + " below.",
-        b("Take the tour") + " in Settings rings each toolbar button in turn and says what it is for. Most sections of this guide have " + b("Show me in the app") + ", which does the same for that feature.",
+        "Tips never cover an open window, plan or menu, never come while you are tapping or typing, and come a few times a visit at most. They keep coming until you turn them off: close a tip with its " + b("×") + ", press " + b("Turn off tips") + ", or press " + b("Turn tips off") + " here. Once off they stay off on this device. To turn them back on, tick " + b("Show tips") + " in Settings or press " + b("Turn tips on") + " below.",
+        b("Take the tour") + " at the top of this guide rings each toolbar button in turn and says what it is for. Most sections of this guide have " + b("Show me in the app") + ", which does the same for that feature.",
         "What you have seen and used is kept on this device only, never sent anywhere.",
         b("Help") + " (bottom right on a computer, the round " + b("?") + " beside the toolbar on a phone) answers how to find or use a part of OSAP, from this guide only and within your plan. Its buttons point you to a tool, open this guide or show the plans; it never changes your data or settings, and it does not answer about the news. Answers are AI generated where AI is switched on; otherwise it shows the matching parts of this guide. Your question is sent to OSAP's server to answer and is not saved. " + b("−") + " makes it small again.",
         b("Your tour") + ", below, ticks off each tour step you have seen. " + b("Resume") + " picks up at the first step you have not seen, and you can tap any step to start there. A " + b("Show me in the app") + " button you have used shows a tick."]) +
@@ -436,7 +435,7 @@
         "<b>A layer shows nothing.</b> Check the period: 24 h may hide older reports. Some layers draw only when you zoom in.",
         "<b>“Point not saved: storage is full”.</b> Delete some saved items or workspaces you no longer need, then try again.",
         "<b>No alerts arrive.</b> On iPhone, open OSAP from the Home Screen. For alerts while OSAP is closed, use Push to phone.",
-        "<b>New phone.</b> Use Settings, " + b("Move to another device") + " before you reset the old one.",
+        "<b>New phone.</b> Use Settings, " + b("Sync my devices") + ", " + b("Move or back up with a file") + " before you reset the old one.",
         "<b>Where did the data come from?</b> Settings, " + b("Credits and data sources") + "."]) }
   ];
   if (!ROADS) S = S.filter(function (x) { return x.id !== "evac"; });
@@ -451,6 +450,8 @@
       '<button type="button" class="gbtn" data-g="print">Export PDF</button>' +
       '<button type="button" class="gx" data-g="close" aria-label="Close the guide">&times;</button></div>' +
       '<div class="gbody"><p class="gsub">AXIOM OSAP, Open Source Awareness Platform. Short help for each part of the app. It works with no signal.</p>' +
+      '<div class="gtbtns gdoors">' + [["tour", "Take the tour", W.OSAP_TIPS], ["safe", "Staying hidden online", W.OSAP_SAFETY], ["reviews", "Reviews", W.OSAP_REVIEWS && W.OSAP_REVIEWS.on()]].map(function (d) {
+        return d[2] ? '<button type="button" class="gshow" data-gdoor="' + d[0] + '">' + d[1] + "</button>" : ""; }).join("") + "</div>" +
       '<input type="search" class="gfind" placeholder="Find in the guide" aria-label="Find in the guide">' +
       '<nav class="gtoc" aria-label="Contents">' + S.map(function (s) { return '<a href="#" data-gto="' + s.id + '">' + esc(s.t) + "</a>"; }).join("") + "</nav>" +
       '<p class="gnone" hidden>Nothing in the guide matches that.</p>' +
@@ -463,9 +464,11 @@
     /* a picture that has not been saved yet is left out rather than shown broken */
     Array.prototype.forEach.call(box.querySelectorAll(".gfig img"), function (im) { im.addEventListener("error", function () { var f = im.closest("figure"); if (f) f.hidden = true; }); });
     box.addEventListener("click", function (e) {
-      var t = e.target.closest && e.target.closest("[data-g],[data-gto],[data-gwalk],[data-gtgo],[data-gtips],[data-gplans]"); if (!t) return;
+      var t = e.target.closest && e.target.closest("[data-g],[data-gto],[data-gwalk],[data-gtgo],[data-gtips],[data-gplans],[data-gdoor]"); if (!t) return;
       e.preventDefault();
       if (t.hasAttribute("data-gplans")) { if (W.OSAP_TIER && W.OSAP_TIER.open) { close(); W.OSAP_TIER.open(); } return; }
+      var dr = t.getAttribute("data-gdoor");
+      if (dr) { if (dr === "tour") W.OSAP_TIPS.tour("resume"); else { close(); (dr === "safe" ? W.OSAP_SAFETY : W.OSAP_REVIEWS).open(); } return; }
       if (t.hasAttribute("data-gwalk")) { if (W.OSAP_TIPS) W.OSAP_TIPS.walk(t.getAttribute("data-gwalk")); return; }
       if (t.hasAttribute("data-gtips")) { if (W.OSAP_TIPS && W.OSAP_TIPS.set) { W.OSAP_TIPS.set(t.getAttribute("data-gtips") === "on"); progress(); } return; }
       if (t.hasAttribute("data-gtgo")) { var gv = t.getAttribute("data-gtgo"); if (W.OSAP_TIPS) W.OSAP_TIPS.tour(gv === "resume" ? "resume" : +gv); return; }
