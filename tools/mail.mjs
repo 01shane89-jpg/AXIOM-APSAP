@@ -2,10 +2,15 @@
 // welcome and instructions") and the one reminder before a free trial ends (owner 2026-12-29). OSAP sends no other email itself;
 // Stripe (Link) sends receipts, Netlify Identity sends sign-up and password emails.
 //
-// Sent through Google Workspace's SMTP server as the support@ mailbox, with an app password for that mailbox:
-//   OSAP_MAIL_USER  the mailbox, e.g. support@axiom-intelligence-systems.com
-//   OSAP_MAIL_PASS  its Google app password (16 letters; Google Account > Security > 2-Step Verification > App passwords)
-// Without both, nothing is sent and the invite still works: the person sees it when they sign in.
+// Sent through Google Workspace's SMTP server. The account that signs in and the address people see are two settings, because
+// support@ is an alias, and an app password belongs to the account behind it:
+//   OSAP_MAIL_USER  the Google account that signs in (its own address, not an alias)
+//   OSAP_MAIL_PASS  that account's app password (16 letters; Google Account > Security > 2-Step Verification > App passwords)
+//   OSAP_MAIL_FROM  the address people see and reply to, e.g. support@axiom-intelligence-systems.com. It must be listed in that
+//                   account's Gmail under Settings > Accounts > Send mail as, or Google puts the account's own address instead.
+//                   Unset: the account's own address. Set to something that is not an address: mail is off, so a typing mistake
+//                   never shows customers the account's own address.
+// Without the first two, nothing is sent and the invite still works: the person sees it when they sign in.
 //
 // The message is the same generic text for everyone: no names, no team name, nothing the inviting admin typed, so an invite
 // cannot be used to put someone else's words in OSAP's mail. Logs never carry the address.
@@ -15,7 +20,8 @@ const COOLDOWN_MS = 6 * 3600e3; // one invite email per address per 6 hours, how
 
 export function mailEnv(get) {
   const user = String(get("OSAP_MAIL_USER") || "").trim(), pass = String(get("OSAP_MAIL_PASS") || "").replace(/\s+/g, "");
-  return { ok: !!(user && pass && /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(user)), user, pass };
+  const from = String(get("OSAP_MAIL_FROM") || "").trim() || user, address = /^[^@\s<>,;:"]+@[^@\s<>,;:"]+\.[^@\s<>,;:"]+$/;
+  return { ok: !!(pass && address.test(user) && address.test(from)), user, pass, from };
 }
 
 function htmlOf(lines, app) {
@@ -91,7 +97,7 @@ export async function sendInvite(env, to, origin, store, { transport, now = Date
     const last = store ? await store.get(key, { type: "json" }) : null;
     if (last && now - Date.parse(last.at) < COOLDOWN_MS) return "recent";
     const m = inviteMail(origin);
-    await (await transport(env)).sendMail({ from: "Axiom Support <" + env.user + ">", to: addr, replyTo: env.user, subject: m.subject, text: m.text, html: m.html });
+    await (await transport(env)).sendMail({ from: "Axiom Support <" + env.from + ">", to: addr, replyTo: env.from, subject: m.subject, text: m.text, html: m.html });
     if (store) await store.setJSON(key, { at: new Date(now).toISOString() });
     return "sent";
   } catch (e) {

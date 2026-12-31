@@ -16,7 +16,7 @@ The app at its own address, signed in by a code sent to the account's email, wit
 2. Run `node tools/make_backup_key.mjs standby` and commit `tools/backup-key.json`. In Netlify add `BACKUP_R2_STANDBY_BUCKET` = `osap-standby`.
 3. Move the domain's DNS from Squarespace to Cloudflare. Copy and compare every record first, the Google mail records above all.
 4. Build and deploy: `node standby/build.mjs`, then `wrangler deploy` in `standby/`. A deploy has the app as it was that day, so repeat it after big releases.
-5. Type the secrets into Cloudflare yourself: `OSAP_TIER_KEY`, `STANDBY_SECRET` (40 or more random characters), `STANDBY_LIST_KEY`, `STRIPE_READ_KEY` (a restricted key, Subscriptions: read), `OSAP_MAIL_USER`, `OSAP_MAIL_PASS` (a new app password) and `WATCH_TO` (where to email you). Add `STRIPE_PRICE_MID` and `STRIPE_PRICE_FULL` as in Netlify. **Never add `OSAP_OWNER_KEY`.**
+5. Type the secrets into Cloudflare yourself: `OSAP_TIER_KEY`, `STANDBY_SECRET` (40 or more random characters), `STANDBY_LIST_KEY`, `STRIPE_READ_KEY` (a restricted key, Subscriptions: read), `OSAP_MAIL_USER`, `OSAP_MAIL_PASS` (a new app password), `OSAP_MAIL_FROM` (all three as in `tools/mail.mjs`) and `WATCH_TO` (where to email you). Add `STRIPE_PRICE_MID` and `STRIPE_PRICE_FULL` as in Netlify. **Never add `OSAP_OWNER_KEY`.**
 6. Try it on a test address first, with `STANDBY_OPEN` = `on`: signed out, Free, paid, canceled, seat, locked.
 
 ## Switching

@@ -14,7 +14,7 @@ Free accounts; a reminder on day 11 with the yearly price first; count how many 
 - **Buying during a trial** works as for a Free account.
   `planWithoutTrial` is the plan without the trial; buying and the reminder go by that.
 - **The reminder**: `netlify/functions/osap-trial-remind.mjs`, hourly at :37, one email from support@ from the start of day 11. It needs
-  `OSAP_MAIL_USER` and `OSAP_MAIL_PASS` (`tools/mail.mjs`). Today shows the same reminder in the app with or without the email.
+  `OSAP_MAIL_USER` and `OSAP_MAIL_PASS`, and `OSAP_MAIL_FROM` for the support@ address (`tools/mail.mjs`). Today shows the same reminder in the app with or without the email.
   When paid plans are not on sale, neither one offers a plan.
 - **The count**: Settings > Users (owner), and `latest.trials` in the CEO snapshot (docs/CEO_METRICS.md). Our own and test
   accounts are left out.

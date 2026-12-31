@@ -85,11 +85,12 @@ for (const k in users) delete users[k];
 Object.assign(users, { due: U("due", { osap_trial: began(10.1) }), early: U("early", { osap_trial: began(9.9) }), over: U("over", { osap_trial: began(14.1) }), bought: U("bought", { osap_trial: began(12), roles: ["mid"] }),
   tester: U("tester", { osap_trial: began(12), osap_beta: { id: "x", until: null } }), told: U("told", { osap_trial: { ...began(12), reminded: iso(NOW - DAY) } }), free: U("free"), raw: U("raw", { osap_trial: began(12) }, { confirmed_at: null }) });
 ok(Object.values(users).filter((u) => reminderDue(u, base(u))).map((u) => u.id).join() === "due", "due: only a running trial on day 11 or later that would go back to Free, once");
-const mail = { OSAP_MAIL_USER: "support@example.org", OSAP_MAIL_PASS: "x" }, sell = { STRIPE_SECRET_KEY: "sk_test_x", STRIPE_PRICE_MID: "m,my", STRIPE_PRICE_FULL: "f,fy" };
+const mail = { OSAP_MAIL_USER: "owner@example.org", OSAP_MAIL_PASS: "x", OSAP_MAIL_FROM: "support@example.org" }, sell = { STRIPE_SECRET_KEY: "sk_test_x", STRIPE_PRICE_MID: "m,my", STRIPE_PRICE_FULL: "f,fy" };
 const E = (o) => (k) => ({ OSAP_EARLY_ACCESS: "off", ...o })[k], sent = [], good = () => ({ sendMail: async (x) => { sent.push(x); } }), bad = () => ({ sendMail: async () => { throw new Error("smtp down"); } });
 r = await remind({ get: E({}), identity, transport: good }); ok(r.off && !sent.length && !users.due.app_metadata.osap_trial.reminded, "no mailbox set up: nothing sent, nothing marked");
 r = await remind({ get: E({ ...mail, ...sell }), identity, transport: bad }); ok(r.failed === 1 && !users.due.app_metadata.osap_trial.reminded, "the email fails: it is left to try again");
 r = await remind({ get: E({ ...mail, ...sell }), identity, transport: good }); ok(r.sent === 1 && sent.length === 1 && sent[0].to === "due@example.org", "sent once, to that account");
+ok(sent[0].from === "Axiom Support <support@example.org>" && sent[0].replyTo === "support@example.org", "from support@, not from the account that signs in");
 r = await remind({ get: E({ ...mail, ...sell }), identity, transport: good }); ok(r.due === 0 && sent.length === 1, "the next hour: not again");
 users.due.app_metadata.osap_trial = began(11); for (let i = 0; i < 6; i++) await remind({ get: E({ ...mail, ...sell }), identity, transport: bad });
 ok(users.due.app_metadata.osap_trial.tries === 3, "an address that keeps failing is tried three times, then left alone");
