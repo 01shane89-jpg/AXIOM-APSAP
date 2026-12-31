@@ -110,6 +110,7 @@ tests/mywork_panel_smoke.mjs
 tests/mlfold_smoke.mjs
 tests/map_display_smoke.mjs
 tests/photocheck_smoke.mjs
+tests/phototext_smoke.mjs
 tests/skyline_smoke.mjs
 # Find the place in a photo: drop, search, verdict, no upload, war zone stop, not there for others (owner 2026-12-28)
 tests/photoplace_slant_smoke.mjs

@@ -1,1 +1,0 @@
-window.ASAP_NEWS={"asof":"2026-12-31 05:44Z","sources":[{"cc":"tv","source":"Bing News search: Tuvalu RNZ","ok":true,"n":7,"old":4,"newest":"2026-12-31T02:30","fid":"4kfia","search":true},{"cc":"tv","source":"Tuvalu (Bing search)","ok":true,"n":0,"old":7,"newest":"2026-07-25T09:04","fid":"bq9ky","search":true}],"coverage":{"countries":198,"with":198,"none":[]},"items":{"tv":[]}};
