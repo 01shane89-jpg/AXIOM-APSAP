@@ -38,7 +38,9 @@ const WP = "https://www.washingtonpost.com/a";
 // "20 sources", and was picked by mistake on a slow machine (31 Dec 2026, a fixed 0.6 s wait)
 await p.evaluate(() => { window.OSAP_STORIES = null; window.dispatchEvent(new Event("osap-trail-day")); });
 await p.waitForFunction(() => {
-  if (window.OSAP_STORIES) { window.OSAP_STORIES = null; window.dispatchEvent(new Event("osap-trail-day")); }   // the day's file came in late
+  // the day's file came in late, or the feed history did, which gives every record a new id: draw the list again
+  const ids = new Set(window.TSAP.records.map((r) => r.id)), stale = [...document.querySelectorAll(".tdnews .tdst [data-rec]")].some((b) => !ids.has(b.dataset.rec));
+  if (window.OSAP_STORIES || stale) { window.OSAP_STORIES = null; window.dispatchEvent(new Event("osap-trail-day")); return false; }
   return document.querySelectorAll(".tdnews .tdst").length >= 5 && !document.querySelector(".tdnews .tdcovt");
 }, null, { timeout: 20000 });
 const picked = await p.evaluate((WP) => {
