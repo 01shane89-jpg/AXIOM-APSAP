@@ -112,7 +112,8 @@
     // A small screen: the whole panel scrolls, and only the bar with Close and the tabs stay in reach. The headline, the summary lines
     // and the buttons used to stay as well, which left about half a phone's screen for the story itself.
     "@media (max-width:560px),(max-height:560px){#thv .thp{overflow:auto;-webkit-overflow-scrolling:touch;scroll-padding-top:110px}#thv .thbody{flex:0 0 auto;overflow:visible}" +
-      "#thv .thbar,#thv .thnav{position:sticky;background:var(--surface,#fff)}#thv .thbar{top:0;z-index:3;padding-top:6px;padding-bottom:4px}#thv .thnav{top:var(--thbar,50px);z-index:2;padding-top:6px;padding-bottom:6px}}" +
+      "#thv .thbar,#thv .thnav{position:sticky;background:var(--surface,#fff)}#thv .thbar{top:0;z-index:3;padding-top:6px;padding-bottom:4px}#thv .thnav{top:var(--thbar,50px);z-index:2;padding-top:6px;padding-bottom:6px}" +
+      "#thv .thp>.thbar,#thv .thp>.thnav{padding-left:12px;padding-right:12px}#thv .thp>.thtop{padding:0 12px}}" +
     // the Find bar goes in between: without a width of its own it would run off the side of a phone, arrows and Close with it
     "#thv .thp>.ofind{flex:0 0 auto;width:calc(100% - 16px)}" +
     "#thv details.thpart{border:1px solid var(--line,#ccc);border-radius:6px;margin:0 0 8px;background:var(--surface,#fff)}" +
@@ -141,7 +142,7 @@
     "#thv .thck ul{margin:4px 0 0;padding:0 0 0 18px}#thv .thck li{margin:3px 0;overflow-wrap:anywhere}#thv .thck ul.ths{padding:0;list-style:none}" +
     "#thv .thoff{display:block;font-size:12px;font-weight:600;color:#9a3412;margin-top:2px}#thv .thsig-warn{font-weight:600;color:#9a3412}#thv .thtabs .thsh{display:none}#thv .thfig{font-size:15px;font-weight:700;margin:2px 0}" +
     ":root[data-theme=dark] #thv .thsig-warn,:root[data-theme=dark] #thv .thoff{color:#fdba74}@media (prefers-color-scheme:dark){:root:not([data-theme=light]) #thv .thsig-warn,:root:not([data-theme=light]) #thv .thoff{color:#fdba74}}" +
-    "@media (max-width:560px){#thv .thbar,#thv .thtop,#thv .thnav{padding-left:12px;padding-right:12px}#thv .thbody{padding:8px 12px 24px}#thv h2{font-size:16px}#thv .thtabs button{font-size:12.5px;padding:4px 3px}#thv .thtabs .thl{display:none}#thv .thtabs .thsh{display:inline}}";
+    "@media (max-width:560px){#thv .thtop{padding:8px 12px 6px}#thv .thbody{padding:8px 12px 24px}#thv h2{font-size:16px}#thv .thtabs button{font-size:12.5px;padding:4px 3px}#thv .thtabs .thl{display:none}#thv .thtabs .thsh{display:inline}}";
 
   /* A strand whose first headline shares fewer than two words with the story (its lead headline and its event words) was most
      likely joined to it by mistake, so the reader is told before trusting it as part of this story's trail (7 Dec 2026: the US
