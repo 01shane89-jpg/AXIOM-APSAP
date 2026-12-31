@@ -856,7 +856,7 @@ export const QA_FEATURES = {
    "name": "Photo and video check (metadata, sun and shadow, frames)",
    "tier": "full",
    "where": "Point > Check a photo or video",
-   "check": "Metadata reads; shadow bearing gives times; video frame capture works; nothing uploads."
+   "check": "Metadata reads; shadow bearing gives times; video frame capture works; Read the text turns a clear sign into text beside its piece of the photo, in the letters picked; nothing uploads."
   },
   {
    "id": "tool-seenit",
