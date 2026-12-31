@@ -272,9 +272,9 @@ for (const [tok, vp, tag] of [["tok-free", { width: 1400, height: 900 }, "deskto
     const P = document.getElementById("tidy-pop"); if (!P || P.hidden) return null;
     const r = P.getBoundingClientRect(), hit = document.elementFromPoint(r.left + r.width / 2, r.top + Math.min(r.height / 2, 60));
     const plan = P.querySelector('[data-tp="@plan"]');
-    return { over: P.contains(hit), mycc: !!P.querySelector('[data-tp="@mycc"]'), plan: plan ? plan.textContent : null, exp: document.querySelector("#today [data-tdset]").getAttribute("aria-expanded"), r: Math.round(r.right), w: innerWidth };
+    return { over: P.contains(hit), guide: !!P.querySelector('[data-tp="@guide"]'), plan: plan ? plan.textContent : null, exp: document.querySelector("#today [data-tdset]").getAttribute("aria-expanded"), r: Math.round(r.right), w: innerWidth };
   });
-  ok(pop && pop.over && pop.mycc && pop.exp === "true" && pop.r <= pop.w, tag + " Today: the gear opens Settings over Today, with My countries and setup " + JSON.stringify(pop));
+  ok(pop && pop.over && pop.guide && pop.exp === "true" && pop.r <= pop.w, tag + " Today: the gear opens Settings over Today, with the user guide " + JSON.stringify(pop));
   ok(pop && pop.plan === (free ? "Plan and sign-infree · Free plan. Upgrade" : "Plan and sign-infull · Full plan"), tag + " Settings: Plan and sign-in names the account and plan " + JSON.stringify(pop && pop.plan));
   if (process.env.SHOT_DIR) await p.screenshot({ path: process.env.SHOT_DIR + "/today-settings-" + tag + ".png" });
   await p.keyboard.press("Escape"); await p.waitForTimeout(300);

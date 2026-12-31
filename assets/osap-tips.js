@@ -2,11 +2,11 @@
    each and every feature. And will keep reminding them of tools to use until they turn off the feature").
    - Tips: now and then a small note at the foot of the screen suggests one tool, chosen by what the user is doing: a follow-up to
      the tool just used (an area drawn: Area summary), what is on screen (Today: Story coverage), or a tool not used yet on this
-     device. "Show me" points at the tool; "Next tip" shows another; "Turn off tips" (or Settings > Show tips) stops them.
+     device. "Show me" points at the tool; "Next tip" shows another; "Turn off tips" (or the user guide, Tips and the tour) stops them.
      Tips keep coming, tools never used first, then the ones seen longest ago, until the user turns them off.
    - Closing is turning off (owner 6 Dec, from the ops lead's first run as a free user: "the user guide pop-up should turn off if the
      user closed out of it. but they can turn it on if they want later"): the x on a tip, and the x or "No thanks" on the tour
-     offer, turn tips off on this device, and a short note says where to turn them back on (Settings > Show tips, or the
+     offer, turn tips off on this device, and a short note says where to turn them back on (Settings > User guide, or the
      guide's "Tips and the tour" section). A card that goes by itself after LIFE does not count as closing.
    - Unobtrusive by rule: never in the first 40 s of a visit, never within 6 s of a tap or key, never over an open window, plan,
      menu or tool card, never over the phone's list sheet while it is raised (the tour offer waits for it too), at least 3 minutes apart (a follow-up 90 s), 3 a visit at most, gone by itself after 25 s.
@@ -171,7 +171,7 @@
     { id: "pointwatch", name: "Point and Watch", tool: ["Point", "Watch"], t: b("Point") + " saves a spot; " + b("Watch") + " tells you about new reports in an area." },
     { id: "mywork", name: "My work", tool: "My work", t: b("My work") + " keeps everything you saved, and exports it." },
     { id: "reports", name: "Reports", tool: "Reports", t: b("Reports") + " makes briefs and reports to print or save as PDF." },
-    { id: "settings", name: "Settings", sel: "#tidy-set", t: "Settings: offline maps, the " + b("User guide") + ", this tour again, and the " + b("Show tips") + " switch." },
+    { id: "settings", name: "Settings", sel: "#tidy-set", t: "Settings: offline maps, and the " + b("User guide") + ", which has this tour again and the switch for tips." },
     { id: "ring", name: "Long-press the map", t: "Long-press the map (right-click on a computer) for actions at any spot. That is the tour: tips will suggest a tool now and then until you turn them off in Settings." }
   ];
   function planStep(name) { return { tool: [name, "Plans"], t: "Open " + b("Plans") + " and pick " + b(name) + ", or use its own button where the toolbar has one." }; }
@@ -195,8 +195,8 @@
     terrain: [{ tool: "Plans", t: "Open " + b("Plans") + " and pick " + b("Terrain analysis") + ", or long-press the map and pick " + b("Terrain") + "." }],
     reports: [{ tool: "Reports", t: "Tap " + b("Reports") + " and pick a report. A grayed one says what to do first. " + b("Report builder") + " is there too." }],
     settings: [{ sel: "#tidy-set", t: "Tap the gear for Settings." }],
-    security: [{ sel: "#tidy-set", t: "Tap the gear: " + b("Protected mode") + ", " + b("Lock my saved work") + ", " + b("Staying hidden online") + " and " + b("Erase this device") + " are there." }],
-    tips: [{ sel: "#tidy-set", t: "Tap the gear: " + b("Show tips") + " turns tips on or off, and " + b("Take the tour") + " runs the tour again." }]
+    security: [{ sel: "#tidy-set", t: "Tap the gear: " + b("Protected mode") + ", " + b("Lock my saved work") + " and " + b("Erase this device") + " are there." }],
+    tips: [{ sel: "#tidy-set", t: "Tap the gear, then " + b("User guide") + ": the tour is at its top, and Tips and the tour turns tips on or off." }]
   };
 
   /* ---------- the ring and its callout ---------- */
@@ -399,7 +399,7 @@
     else if (k === "guide") { cardOff(); if (W.OSAP_GUIDE) W.OSAP_GUIDE.open(tip.guide); }
     else if (k === "show") { cardOff(); spot([{ tool: tip.tool, card: tip.card, sel: tip.sel, t: tip.t }], { single: true, title: "Tip" }); }
   }
-  var OFF_MSG = "Tips are off. To turn them back on: Settings, Show tips.";
+  var OFF_MSG = "Tips are off. To turn them back on: Settings, User guide, Tips and the tour.";
   function toast(msg) {
     if (!todayOpen() && W.OSAP_ATAK && W.OSAP_ATAK.toast) { W.OSAP_ATAK.toast(msg); return; }
     css(); cardOff();

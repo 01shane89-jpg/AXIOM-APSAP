@@ -73,7 +73,7 @@
   function body() {
     var s = state(), h = '<h2 id="inst-h">Install OSAP as an app</h2>';
     if (s === "installed") return h + '<p class="iok">' + (justInstalled ? "Installed. Open OSAP from its icon from now on." : desktopApp() ? "You are using the OSAP program." : "OSAP is installed: you are using the app now.") + "</p>" +
-      '<p class="in">Your saved work stays with this device and this browser. To use OSAP on another device, install it there too, then use Settings, Sync my devices or Move to another device.</p>';
+      '<p class="in">Your saved work stays with this device and this browser. To use OSAP on another device, install it there too, then use Settings, Sync my devices, to sync or to move with a file.</p>';
     h += WHY;
     if (s === "prompt") h += '<div class="ib" style="justify-content:flex-start"><button type="button" class="ig" data-inst="go">Install OSAP</button></div>' +
       '<p class="in">Your browser asks you to confirm. Afterwards OSAP is in your Start menu, Dock, app list or home screen.</p>';

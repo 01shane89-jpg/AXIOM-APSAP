@@ -320,7 +320,7 @@
     return [
       [null, "Medical"],
       ["medplan", "Medical plan", !!W.OSAP_MEDPLAN, !!(mp && !mp.hidden)],
-      ["hosp", "Hospital assessment", !!(W.OSAP_MEDPLAN && W.OSAP_MEDPLAN.hospital)],
+      ["hosp", "Medical plan: one hospital (Hospital assessment)", !!(W.OSAP_MEDPLAN && W.OSAP_MEDPLAN.hospital)],
       ["sea", "Sea transit medevac", !!(W.OSAP_SEATRANSIT && W.OSAP_SEATRANSIT.open)],
       ["dive", "Dive plan and dive medical plan (Navy tables)", true],
       [null, "Movement"],

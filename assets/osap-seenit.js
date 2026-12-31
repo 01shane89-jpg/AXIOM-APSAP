@@ -684,19 +684,21 @@
       "#snb .snb-srch{list-style:none;padding:0;margin:8px 0}#snb .snb-srch li{display:flex;gap:10px;align-items:center;margin:6px 0}#snb .snb-srch .snb-b{flex:none;min-width:160px}" +
       "#snb .snb-foot{color:var(--muted,#56626f);font-size:12px;border-top:1px solid var(--line,#d5dbe1);margin:12px 0 0;padding-top:8px}" +
       "#snb a{color:#0b7285}" +
-      ".snbq-card .snbq-row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.snbq-card p{margin:4px 0}.snbq-card .snbq-go{min-height:40px;padding:0 14px;border-radius:6px;border:0;background:#0b7285;color:#fff;font:600 14px system-ui,-apple-system,sans-serif;cursor:pointer}" +
-      "@media (max-width:700px){.snbq-card{display:grid;grid-template-columns:1fr auto;align-items:center;column-gap:10px}.snbq-card .tdh{margin:0}.snbq-card .snbq-row{display:contents}.snbq-card .snbq-row p{grid-column:1/-1;margin:6px 0 0}#snb:not([hidden]){padding:0}#snb .snb-box{border-radius:0;min-height:100%}#snb .snb-srch li{flex-direction:column;align-items:flex-start;gap:2px}}";
+      ".snbq-card .snbq-row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.snbq-card p{margin:4px 0}.snbq-bs{display:flex;gap:8px;flex-wrap:wrap}.snbq-card .snbq-go{min-height:40px;padding:0 14px;border-radius:6px;border:0;background:#0b7285;color:#fff;font:600 14px system-ui,-apple-system,sans-serif;cursor:pointer}" +
+      "@media (max-width:700px){.snbq-bs{flex:1 0 100%}.snbq-bs .snbq-go{flex:1}#snb:not([hidden]){padding:0}#snb .snb-box{border-radius:0;min-height:100%}#snb .snb-srch li{flex-direction:column;align-items:flex-start;gap:2px}}";
     D.head.appendChild(s);
   }
 
-  /* Today: a small card with one button */
+  /* Today: one small card for both photo checks, this one and assets/osap-photocheck.js */
   function mount(box) {
     if (!box) return;
     style();
     box.hidden = false; box.classList.add("snbq-card");
-    box.innerHTML = '<div class="tdh"><h2>Seen it before?</h2></div><div class="snbq-row"><button type="button" class="snbq-go" data-snbq>Check a photo</button>' +
-      '<p class="tdobs">Got a dramatic photo in your feed? See if it already ran in the news, and when. On this device, nothing uploaded.</p></div>';
+    box.innerHTML = '<div class="tdh"><h2>Photo and video check</h2></div><div class="snbq-row"><span class="snbq-bs"><button type="button" class="snbq-go" data-snbq>Seen it before?</button>' +
+      '<button type="button" class="snbq-go" data-snbpc>Where and when</button></span>' +
+      '<p class="tdobs">Got a dramatic photo in your feed? Seen it before? tells you if it already ran in the news. Where and when checks its metadata, signature, shadows and skyline. On this device, nothing uploaded.</p></div>';
     box.querySelector("[data-snbq]").addEventListener("click", function () { open(); });
+    box.querySelector("[data-snbpc]").addEventListener("click", function () { if (W.OSAP_PHOTOCHECK) W.OSAP_PHOTOCHECK.open(); });
   }
 
   /* Photo and video check: a "Seen it before?" button under a photo or a video frame */
