@@ -383,7 +383,8 @@ export const QA_FEATURES = {
    "name": "UFO and UAP reports",
    "tier": "full",
    "where": "Data sets > UFO and UAP reports",
-   "check": "Cases list loads and map pins match."
+   "check": "Cases list loads and map pins match.",
+   "retired": "2026-12-31"
   },
   {
    "id": "tabs-bills",
@@ -543,7 +544,8 @@ export const QA_FEATURES = {
    "name": "Country sides (friend, neutral, hostile tint)",
    "tier": "full",
    "where": "Overlays > Country sides",
-   "check": "Tint follows what you set; military sites follow your sides."
+   "check": "Tint follows what you set; military sites follow your sides.",
+   "retired": "2026-12-31"
   },
   {
    "id": "map-health",
@@ -606,15 +608,15 @@ export const QA_FEATURES = {
    "area": "Weather and hazards",
    "name": "Night illumination",
    "tier": "full",
-   "where": "Reports > Night illumination",
+   "where": "Reports > Weather > Night light",
    "check": "Moon and sun times match the place; values make sense."
   },
   {
    "id": "wx-radiation",
    "area": "Weather and hazards",
-   "name": "Radiation and air quality monitors",
+   "name": "Air quality",
    "tier": "full",
-   "where": "Overlays",
+   "where": "Weather > Air quality",
    "check": "Monitors load with readings and time."
   },
   {
@@ -655,7 +657,8 @@ export const QA_FEATURES = {
    "name": "Ships (AIS) with credit line",
    "tier": "full",
    "where": "Overlays > Ships",
-   "check": "Ships load; credit line shows; no owner-only marks appear."
+   "check": "Ships load; credit line shows; no owner-only marks appear.",
+   "retired": "2026-12-31"
   },
   {
    "id": "ov-drones",
@@ -808,7 +811,8 @@ export const QA_FEATURES = {
    "name": "Navigate / Go (turn by turn)",
    "tier": "full",
    "where": "Route > Navigate",
-   "check": "Your dot sits on the route; heading line shows; turns announced."
+   "check": "Your dot sits on the route; heading line shows; turns announced.",
+   "retired": "2026-12-31"
   },
   {
    "id": "tool-area",
@@ -991,7 +995,7 @@ export const QA_FEATURES = {
    "area": "Plans",
    "name": "Country medical overview",
    "tier": "full",
-   "where": "Reports > Country medical overview",
+   "where": "Reports > Medical > Country overview",
    "check": "Opens for the country with sources."
   },
   {
@@ -1016,7 +1020,8 @@ export const QA_FEATURES = {
    "name": "Evacuation plan (P/A/C/E routes, checkpoints, phase lines)",
    "tier": "full",
    "where": "Plans > Evacuation plan",
-   "check": "Routes to embassy, airports and seaport; roles editable; map graphics right; print."
+   "check": "Routes to embassy, airports and seaport; roles editable; map graphics right; print.",
+   "retired": "2026-12-31"
   },
   {
    "id": "plan-flight",
@@ -1087,7 +1092,7 @@ export const QA_FEATURES = {
    "area": "Reports and exports",
    "name": "Country brief and country report",
    "tier": "full",
-   "where": "Reports > Country",
+   "where": "Reports > Country brief",
    "check": "Opens and exports PDF with title, time, page X of Y."
   },
   {
@@ -1103,7 +1108,7 @@ export const QA_FEATURES = {
    "area": "Reports and exports",
    "name": "Intelligence brief (PowerPoint)",
    "tier": "full",
-   "where": "Reports > Intelligence brief",
+   "where": "Reports > PowerPoint brief",
    "check": "Deck downloads; NEEDS ANALYST REVIEW boxes present; no judgments written by OSAP."
   },
   {
@@ -1111,7 +1116,7 @@ export const QA_FEATURES = {
    "area": "Reports and exports",
    "name": "Daily summary and daily brief (PDF)",
    "tier": "full",
-   "where": "Reports > Daily",
+   "where": "Reports > Daily brief",
    "check": "PDF matches the summary; AI note present."
   },
   {
@@ -1127,7 +1132,7 @@ export const QA_FEATURES = {
    "area": "Reports and exports",
    "name": "Timeline report, summary of this tab, report list, event report",
    "tier": "full",
-   "where": "Reports > On screen now",
+   "where": "Reports > Timeline",
    "check": "Each reflects what is on screen."
   },
   {
@@ -1143,7 +1148,7 @@ export const QA_FEATURES = {
    "area": "Reports and exports",
    "name": "Area summary, area report with maps, area brief (PDF)",
    "tier": "full",
-   "where": "Reports > Drawn area",
+   "where": "Reports > Area",
    "check": "Maps print; only reports inside the area."
   },
   {
@@ -1159,7 +1164,7 @@ export const QA_FEATURES = {
    "area": "Reports and exports",
    "name": "Report builder (SITREP), snip to report, situation report",
    "tier": "full",
-   "where": "Reports > Products, My work",
+   "where": "Reports > Report builder",
    "check": "Snips land in the builder; Make sitrep on a data set tab opens a one-page draft; export works."
   },
   {

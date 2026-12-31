@@ -22,6 +22,8 @@
   function fig(name, cap) { return '<figure class="gfig"><img src="' + IMG + name + '.jpg" alt="' + esc(cap) + '" loading="lazy" decoding="async"><figcaption>' + esc(cap) + "</figcaption></figure>"; }
   function tip(t) { return '<p class="gtip">' + t + "</p>"; }
 
+  /* road routes, Navigate and the evacuation planner are described only where the app has a road router (assets/osap-sold.js) */
+  var ROADS = !W.OSAP_ROADS || W.OSAP_ROADS("car");
   /* ---------- the guide ---------- */
   var S = [
     { id: "start", t: "Getting started", h:
@@ -82,7 +84,7 @@
         b("Timeline") + ": the master timeline, every report in the period in time order. " + b("Alerts") + " holds the alerts for the open country, with how many there are.",
         "Each data set you show has a tab of its own, and so do the conflict tabs, such as " + b("Thai–Cambodian border") + " and " + b("Deep South") + " in Thailand. Opening a tab makes it the timeline's topic.",
         "Tap a report for its details: what the source said, its link, its record fingerprint and related reports.",
-        b("Reports") + ", " + b("Summary of this tab") + " and " + b("Report list (print)") + " turn the open tab into a page to print or save."]) },
+        b("Reports") + ", " + b("Timeline") + ", " + b("Tab summary") + " and " + b("Print the list") + " turn the open tab into a page to print or save."]) },
 
     { id: "map", t: "The map screen", h:
       fig("map", "The map with the toolbar down the right") +
@@ -99,7 +101,7 @@
       "<p>Top to bottom, the toolbar holds:</p>" +
       ul([b("Today") + ": weather, alerts and top stories for the country.",
         b("Search") + ": find a place, or type an MGRS, UTM or lat/long grid. Grids work with no signal. Tap a result for " + b("Save as point") + ", " + b("Route to here") + " or " + b("Copy grid") + ".",
-        b("Search") + " finds more than places: a country by name or code (" + b("Estonia") + " or " + b("ee") + " opens it), a tool (" + b("Med plan") + ", " + b("Evac") + ", " + b("LZ finder") + ", " + b("Flight plan") + ", " + b("Terrain analysis") + "), a report (" + b("OSIR") + ", " + b("PowerPoint") + "), a data set (it goes on the map) or a setting (" + b("Dark map") + ", " + b("miles") + ", " + b("Offline maps") + "). Everyday words work too: " + b("hospital") + " finds Med plan, " + b("night") + " finds Dark map. The last row searches the news. On a computer press " + b("/") + " or " + b("Ctrl+K") + " (" + b("Cmd+K") + " on a Mac) to start typing, the arrow keys and Enter to pick, Esc to close.",
+        b("Search") + " finds more than places: a country by name or code (" + b("Estonia") + " or " + b("ee") + " opens it), a tool (" + b("Med plan") + ", " + (ROADS ? b("Evac") + ", " : "") + b("LZ finder") + ", " + b("Flight plan") + ", " + b("Terrain analysis") + "), a report (" + b("OSIR") + ", " + b("PowerPoint") + "), a data set (it goes on the map) or a setting (" + b("Dark map") + ", " + b("miles") + ", " + b("Offline maps") + "). Everyday words work too: " + b("hospital") + " finds Med plan, " + b("night") + " finds Dark map. The last row searches the news. On a computer press " + b("/") + " or " + b("Ctrl+K") + " (" + b("Cmd+K") + " on a Mac) to start typing, the arrow keys and Enter to pick, Esc to close.",
         b("Data sets") + ": the reporting topics, such as conflict, crime, natural disasters, public safety and news. Tick a set to show it on the map; tap its name to open its list. " + b("Clear map") + " takes everything off. " + b("Heat detections by date") + " (under Natural disasters) shows every fire and heat detection NASA published for any day since 1 November 2000: pick the day, step back and forward, and tap a dot for the exact time in UTC and local, the satellite, the confidence and the heat output. It shows that something was hot, not what caused it.",
         b("Weather") + ": radar, satellite rain, cloud, wind, temperature, air quality, cyclones and warnings. " + b("Model time") + " looks ahead up to 72 hours. " + b("Open forecasts and warnings") + " opens the full weather view, with the one-page brief, the detailed report and the " + b("5-day chart") + " (a military-style chart: night and day halves, winds, crosswind on a runway you pick, density and pressure altitude, sun, moon, illumination and mission impacts hour by hour).",
         b("Overlays") + ": map layers that are not reports: infrastructure (communications, power plants of every fuel, the grid, data centers, airfields, ports, dams, submarine cables, railways, bridges and tunnels, water and sewage works, telephone exchanges, government sites, prisons, border crossings, police and fire stations, refineries and pipelines, roads), embassies and evacuation points, elevation and terrain analysis, key terrain, aircraft and ships, borders, and your own marks. Under " + b("Live aircraft") + ", " + b("GPS interference (last 24 h)") + " shades 1° cells where many aircraft reported poor GPS accuracy (yellow low, orange medium, red high; faint green normal); tap a cell for its counts and period. It is inferred from aircraft reports: an empty cell means too few aircraft to judge, not no jamming, and it does not detect spoofing.",
@@ -113,7 +115,7 @@
         b("Grid") + " and " + b("Crosshair") + " (in View): MGRS grid lines that get finer as you zoom in, and a cross on the map center with its grid.",
         b("3D") + " (in View): tilt and turn the map over real ground. Tap the compass for north-up and flat, " + b("2D") + " to go back.",
         b("Compass") + " (in View, or tap the north arrow (top left of the map). On a phone it shows the way you face, true and magnetic, and a cone on your location dot; " + b("Heading up") + " turns the map to the way you face and " + b("North up") + " turns it back. On any device it gives the bearing and distance from you (or the map center) to the map center or the mouse pointer, in degrees or mils.",
-        b("Plans") + ": every planning tool in one drop-down. Medical: " + b("Medical plan") + " (" + b("Med plan") + "), " + b("Hospital assessment") + ". Movement: " + b("Evacuation plan (Evac)") + ", " + b("Landing zones (HLZ finder)") + ". Comms and ground: " + b("Comms planning") + " (" + b("Comms") + "), " + b("Terrain analysis") + ". And the " + b("Weather brief") + ". The button lights while the medical plan, Evac or Comms planning is open.",
+        b("Plans") + ": every planning tool in one drop-down. Medical: " + b("Medical plan") + " (" + b("Med plan") + "), " + b("Hospital assessment") + ". Movement: " + (ROADS ? b("Evacuation plan (Evac)") + ", " : "") + b("Landing zones (HLZ finder)") + ". Comms and ground: " + b("Comms planning") + " (" + b("Comms") + "), " + b("Terrain analysis") + ". And the " + b("Weather brief") + ". The button lights while one of its panels is open.",
         b("Measure") + ", " + b("Route") + ", " + b("Area") + ", " + b("Point") + " and " + b("Watch") + ": each has its own section below. " + b("Point") + " also offers " + b("Check a photo or video") + ".",
         b("Draw") + ": your own marks on the map. " + b("Callout box") + ": tap a spot or an object, then type in the box that opens; a line joins it to the spot. Drag the box to move it, pull an edge or corner to resize it, click its words to change them, and press ⋯ for color, text size and " + b("Delete") + ". Also lines, areas, range rings and text labels.",
         b("My work") + ": opens on the left of the map with My places (your saved map items in folders) and your saved reports and notes; What's new, Trends and Export are on its top row.",
@@ -129,7 +131,7 @@
       ul(["Press and hold anywhere on the map (right-click with a mouse) for a ring of actions at that point.",
         b("Measure") + " and " + b("Route") + " start from the point. " + b("Point") + " drops a mark there.",
         b("NAI/TAI") + " and " + b("Watch") + " draw a circle of the chosen " + b("Radius") + " and open the save form or the watch form. They replace any area already drawn.",
-        b("Plans") + " offers " + b("Med plan from here") + ", " + b("Hospital assessment here") + " and " + b("Evacuate from here") + ".",
+        b("Plans") + " offers " + b("Med plan from here") + (ROADS ? ", " + b("Hospital assessment here") + " and " + b("Evacuate from here") : " and " + b("Hospital assessment here")) + ".",
         b("Find LZ") + " searches for landing zones round the point. " + b("Terrain") + " opens viewshed, line of sight, elevation and radio coverage.",
         b("Copy") + " copies the grid. Tap the grid chip to copy it too."]) +
       tip("The ring does not open while the Measure card is open or while you are drawing an area.") },
@@ -143,17 +145,17 @@
         "The full card lists every leg (true, magnetic and back bearing), every point's grid, and units km, mi, nm or mils.",
         b("Plan route") + " sends the points to Route. " + b("Profile") + " shows the ground between the points (see Terrain analysis)."]) },
 
-    { id: "route", t: "Route and Drive", h:
+    { id: "route", t: "Route", h:
       ul(["Tap " + b("Route") + ". Add waypoints by typing a place or grid and pressing " + b("Add") + ", by tapping the map, or with " + b("My location") + ". Up to 25 waypoints.",
-        b("Travel by") + ": Drive, Truck, Walk, Cycle or Straight line. Straight line asks for a speed: on foot, vehicle off-road, boat, helicopter, aircraft or your own.",
+        b("Travel by") + ": " + (ROADS ? "Drive, Truck, Walk, Cycle or Straight line" : "Straight line") + ". Straight line asks for a speed: on foot, vehicle off-road, boat, helicopter, aircraft or your own.",
         "Set " + b("Depart (Zulu)") + " and a stop time at each waypoint to get arrival times.",
-        "The result gives distance, time, arrival and up to 3 alternatives, then elevation, light, weather along the route, hazards near the route and turn-by-turn directions.",
-        b("Navigate") + " (or " + b("Go") + " on the phone's route bar) starts turn-by-turn navigation: the map follows you, turned to your direction of travel, with the next turn, its distance and lanes, spoken turns, time left and arrival in Zulu and local time. Leave the route and it finds a new one from where you are. Hazards OSAP holds near the route are called out ahead. " + b("Simulate drive") + " rehearses it without GPS.",
+        "The result gives distance, time and arrival" + (ROADS ? ", up to 3 alternatives and turn-by-turn directions" : "") + ", then elevation, light, weather along the route and hazards near the route.",
+        !ROADS ? "" : b("Navigate") + " (or " + b("Go") + " on the phone's route bar) starts turn-by-turn navigation: the map follows you, turned to your direction of travel, with the next turn, its distance and lanes, spoken turns, time left and arrival in Zulu and local time. Leave the route and it finds a new one from where you are. Hazards OSAP holds near the route are called out ahead. " + b("Simulate drive") + " rehearses it without GPS.",
         b("Search this route") + " finds reports within 1 to 25 km of the route. " + b("Comms along route") + " checks phone coverage along it.",
         b("Preview route") + " steps through pictures along the route: street pictures where they exist, otherwise satellite, terrain and map. Filter to critical points, hazards, bridges or support.",
         b("▶ Drive the route from here") + " plays the preview like a drive, at 1× to 8× speed.",
-        "Save as GPX, KML or GeoJSON, print it, copy a link or name it and press " + b("Save") + ". Routes stay on this device."]) +
-      tip("Route and Navigate are planning and awareness aids: the road, its signs and local law come first. If road routing does not answer, OSAP shows straight lines and says so; navigation then gives the bearing to the next waypoint.") +
+        "Save as GPX, KML or GeoJSON, print it, copy a link or name it and press " + b("Save") + ". Routes stay on this device."].filter(Boolean)) +
+      tip(ROADS ? "Route and Navigate are planning and awareness aids: the road, its signs and local law come first. If road routing does not answer, OSAP shows straight lines and says so; navigation then gives the bearing to the next waypoint." : "Routes are straight lines on the ground: a planning aid. They know nothing of roads, terrain or obstacles.") +
       fig("route", "Route") },
 
     { id: "area", t: "Area, NAI and TAI", h:
@@ -271,7 +273,7 @@
         "The table of Primary, Secondary and Tertiary hospitals covers major trauma, severe head injury, major burn and complex limb trauma. It says when to bypass a hospital and go straight to the next.",
         "Only capabilities from a credible source count: an official register or your own check. OpenStreetMap and Wikipedia are shown but never qualify.",
         "Record your own check on a hospital under " + b("Assessment") + ". It replaces older checks and expires after the hours you set.",
-        "One hospital on its own, with no plan: press " + b("Hospital assessment") + " in a hospital's map popup, or long-press, " + b("Plans") + ", " + b("Hospital assessment here") + ", or " + b("Reports") + ", " + b("Hospital assessment") + ". It prints with " + b("Export PDF") + ".",
+        "One hospital on its own, with no plan: press " + b("Hospital assessment") + " in a hospital's map popup, or long-press, " + b("Plans") + ", " + b("Hospital assessment here") + ", or " + b("Reports") + ", " + b("Medical") + ", " + b("One hospital") + ". It prints with " + b("Export PDF") + ".",
         "The status at the top is GREEN (complete), AMBER (needs medical checks) or RED (a blocking error). The checklist under it says what is missing.",
         b("Print view (map and details)") + " shows every page with maps, then " + b("Export PDF") + "."]) +
       tip("The plan is an automatic draft from open data, not AI and not approved. Acceptance is never assumed: call the receiving hospital. Drive times assume no traffic.") },
@@ -334,15 +336,15 @@
 
     { id: "reports", t: "Reports to print or share", h:
       fig("reports", "The Reports menu") +
-      ul(["Tap " + b("Reports") + " for every report OSAP makes: country brief, country report, daily summary, weather brief, 5-day weather chart and detailed weather, night illumination, timeline report, area summary, medical plan, route plan and situation report.",
-        "A grayed entry says what to do first, for example " + b("Draw an area first") + " or " + b("Plan a route first") + ".",
+      ul(["Tap " + b("Reports") + " for the 12 reports OSAP makes: country brief, daily brief, weather, medical, timeline, area, route, a report to share, OSIR, PowerPoint brief, report builder and source documents. Where a report comes in more than one length or format, the buttons under its name pick one, for example " + b("One page") + ", " + b("5-day chart") + " or " + b("Hour by hour") + " under " + b("Weather") + ".",
+        "A grayed one needs something first. Tap it: OSAP says what to do, or takes you there, for example to draw an area or plan a route.",
         "Each report opens as a page with one " + b("Export PDF") + " button. It opens the print dialog: choose " + b("Save as PDF") + " and A4 or Letter. Every page carries the report's title, when it was exported (Zulu and local time), " + b("Page X of Y") + " and, where any part is AI generated, a note saying so; source links stay clickable in the PDF.",
-        b("Intelligence brief (PowerPoint)") + ": pick the country, a region (the whole country, one province or the drawn area), a topic and the dates, then " + b("Make PowerPoint") + ". The deck is built on your device and downloads; nothing is sent anywhere. OSAP writes no judgments: the bottom line is a machine count, and every slide that needs one carries a red " + b("NEEDS ANALYST REVIEW") + " box.",
+        b("PowerPoint brief") + ": pick the country, a region (the whole country, one province or the drawn area), a topic and the dates, then " + b("Make PowerPoint") + ". The deck is built on your device and downloads; nothing is sent anywhere. OSAP writes no judgments: the bottom line is a machine count, and every slide that needs one carries a red " + b("NEEDS ANALYST REVIEW") + " box.",
         b("OSIR (Open Source Intelligence Report)") + ": a printable report in OSIR format (Full plan), with every source and its SHA-256 fingerprint. " + b("Daily brief (PDF)") + " and " + b("Area brief (PDF)") + " make today's summary, or the last 24 hours inside the drawn area, as a PDF in one tap.",
         b("TAK package") + ": workspaces in " + b("My work") + ", the Route tab, evacuation plans, the medical plan and landing zones can be saved as a TAK data package (.zip) that opens in ATAK and WinTAK, markers and areas included.",
         "The country brief ends with the country's " + b("Key dates") + ": every holiday, election, religious date and anniversary of the past 7 and next 60 days, with its source."]) +
       "<h3>Report builder</h3>" +
-      ul(["Turns your clips into a finished SITREP (Full plan). Open it from " + b("Reports") + ", " + b("Report builder (SITREP)") + ".",
+      ul(["Turns your clips into a finished SITREP (Full plan). Open it from " + b("Reports") + ", " + b("Report builder") + ", " + b("Build a SITREP") + ".",
         b("Sandbox") + ": the open workspace's map snips and sources. Draw a box, circle or lasso with " + b("Area") + " and pick " + b("Snip to report") + " (in the Area menu or in Reports), or press " + b("Snip drawn area") + " or " + b("Snip this view") + " in the builder. Saved items from " + b("My work") + " can be added as sources.",
         "A snip is data, not a screenshot: the area, the base map and every item inside it, each with its title, link, publisher, times, claim status and SHA-256 fingerprint. Its map is drawn with a north arrow, scale bar, a key that lists only the symbols shown, a lat/long grid, the as-of time and the base map credit. " + b("Re-render") + " snips the same area with today's data as a new version and keeps the old one.",
         b("New SITREP") + " starts the product: header, BLUF, situation, key judgments (each with a likelihood word, a separate confidence level and citations), figures, gaps, outlook and numbered sources. Cite a source as [S1], a figure as [F1] and one item on it as [F1.I3]. " + b("Data statistics") + " counts what the product cites: items, sources, dates and source types.",
@@ -437,6 +439,7 @@
         "<b>New phone.</b> Use Settings, " + b("Move to another device") + " before you reset the old one.",
         "<b>Where did the data come from?</b> Settings, " + b("Credits and data sources") + "."]) }
   ];
+  if (!ROADS) S = S.filter(function (x) { return x.id !== "evac"; });
 
   /* ---------- the page ---------- */
   var box = null, lastFocus = null;

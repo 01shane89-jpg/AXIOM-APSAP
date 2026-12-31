@@ -4509,7 +4509,6 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
     { id: "bets", name: "Betting markets", title: "Betting markets", sof: true, live: true, noMap: true },
     { id: "sanctions", name: "Sanctions", title: "Sanctions", sof: true, live: true },
     { id: "opendata", name: "Open data", title: "Open data: every public feed", sof: true, live: true },
-    { id: "et", name: "UFO and UAP reports", title: "UFO and UAP reports", sof: true, live: true },
     { id: "route", name: "Route", title: "Route planning", sof: true, live: true },
     { id: "comms", name: "Comms planning", title: "Comms planning: PACE, coverage, links, networks, power and status", sof: true, live: true });
   var LBY = {}; LAYERS.forEach(function (l) { LBY[l.id] = l; });
@@ -8150,14 +8149,7 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
     });
   }
   if (window.OSAP_XF && xMine()) {} else if (/^https?:$/.test(location.protocol)) { if (document.readyState === "complete") xLoad(); else window.addEventListener("load", xLoad); } else xLoadFailed = true;
-  function showSof(v) { if (v === "presence") showPresence(); else if (v === "rupresence" || v === "irpresence") showActorPresence(v); else if (v === "crisis") showCrisis(); else if (v === "hazards") showHazards(); else if (v === "news") showNews(); else if (v === "social") showSocial(); else if (v === "security") showSecurity(); else if (v === "maritime") showMaritime(); else if (v === "cyber") showCyber(); else if (v === "bets") showBets(); else if (v === "sanctions") showSanctions(); else if (v === "opendata") showOpenData(); else if (v === "et") showEt(); else if (v === "route") showRoute(); else if (v === "comms") showComms(); else showPartners(); }
-  /* ET: UFO and UAP reports (assets/osap-et.js, data/live/et.js); reported claims, never verified events */
-  function showEt() {
-    sofLayer.clearLayers(); sofM = {};
-    if (!window.OSAP_ETTAB) { window.OSAP_ET_WAIT = showEt; railO.innerHTML = '<div class="sec"><p class="obs">Loading…</p></div>'; return; }
-    window.OSAP_ETTAB.show({ rail: railO, layer: sofLayer, map: map, cc: CC, name: C.name, bounds: cBounds, esc: esc, inPeriod: inPeriodDate, periodLabel: periodLabel,
-      put: function (k, m) { sofM[k] = m; } });
-  }
+  function showSof(v) { if (v === "presence") showPresence(); else if (v === "rupresence" || v === "irpresence") showActorPresence(v); else if (v === "crisis") showCrisis(); else if (v === "hazards") showHazards(); else if (v === "news") showNews(); else if (v === "social") showSocial(); else if (v === "security") showSecurity(); else if (v === "maritime") showMaritime(); else if (v === "cyber") showCyber(); else if (v === "bets") showBets(); else if (v === "sanctions") showSanctions(); else if (v === "opendata") showOpenData(); else if (v === "route") showRoute(); else if (v === "comms") showComms(); else showPartners(); }
   /* Route: route planning (assets/osap-route.js, loaded the first time the tab opens). The analyst's own plan, kept in this
      browser; never a record. The Measure tool's "Plan route" hands its points over through OSAP_ROUTE_SEED. */
   var routeSeed = null, routeAppend = false, routeLoading = false;
@@ -8423,7 +8415,7 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
      it is intuitive): infrastructure first (communications, power: owner could not find them lower down), then terrain, roads and movement, aircraft, then your own marking (country sides,
      boundaries), then display options. Sections not named here stay where their module put them. */
   var ML_ORDER = [["#ml-infra"], [null, /embass|evacuat/i], ["#ml-cams"], ["#ml-elev"], [null, /^Terrain/], ["#ml-pop"], ["#ml-sat"], ["#ml-ref"], ["#ml-quake"], ["#mob-sec", /^Ground movement/], ["#ml-air", /^Live aircraft/], [null, /^Ships|^Shipping|^Live ships/], ["#ml-warn", /^Airspace and sea warnings/], ["#ml-asp", /^Restricted airspace/],
-    [null, /boundar/i], ["#ml-sides", /^Country sides/], ["#ml-heat", /^Dense points/], ["#ml-disp", /^Map display/]];
+    [null, /boundar/i], ["#ml-heat", /^Dense points/], ["#ml-disp", /^Map display/]];
   function mlArrange() {
     var pan = document.getElementById("ml-panel"), base = pan && pan.querySelector(".mlbase"), ex = document.getElementById("ml-extra");
     if (!base) return;
@@ -11717,7 +11709,6 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
 <!-- in-app reader for open-licence articles (The Conversation, GOV.UK), data/live/fulltext/ from tools/refresh_fulltext.mjs -->
 <script src="assets/osap-reader.js"></script>
 <script src="assets/osap-coverage.js"></script>
-<script src="assets/osap-asiasec.js"></script>
 <script src="assets/osap-ask.js"></script>
 <script src="assets/osap-spikes.js"></script>
 <!-- What the news is missing (assets/osap-attention.js, rules attn-v1): before Today, which mounts its card -->
@@ -11755,7 +11746,6 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
 <script src="assets/osap-clock.js"></script>
 <script src="assets/osap-ds-review.js"></script>
 <script src="assets/osap-heat.js"></script>
-<script src="assets/osap-sides.js"></script>
 <script src="assets/osap-space.js"></script>
 <script src="assets/osap-conflicts.js"></script>
 <script src="assets/osap-cf-iran.js"></script>
@@ -11776,7 +11766,6 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
 <script src="assets/osap-aoi.js"></script>
 <script src="assets/osap-mobility.js"></script>
 <script src="assets/osap-viewrep.js"></script>
-<script src="assets/osap-et.js"></script>
 <script src="assets/osap-socialstats.js"></script>
 <script src="assets/osap-geo.js"></script>
 <script src="assets/osap-measure.js"></script>

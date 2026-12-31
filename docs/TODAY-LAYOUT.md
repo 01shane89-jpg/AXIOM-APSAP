@@ -9,7 +9,7 @@ Today opens news first, the way news front pages are laid out (owner decision 20
    - Every story has a picture. The outlet's own picture loads through OSAP's picture relay. Under it there is always a locator map cut from `assets/world-watermark.svg`, with a dot on the story's place. The map shows when the outlet gives no picture or its picture fails.
    - Last in the rail, after the warnings, one small card links to our Claim Trail newsletter on Substack (owner 2026-12-31). The same link is in Settings.
    - Source headlines are never rewritten. Titles stand out by size and weight only, and every label (Unverified report, State media, Official statement) stays.
-4. Daily summary, then Asia security shortcuts where they apply.
+4. Daily summary.
 5. OSAP finds band: Nobody's reporting this, Reporting level, What the news is missing, Story coverage.
 6. Tools band: Check a photo, Ask about this country, Your sky, Home vs abroad.
 7. Footer (`#td-foot`).

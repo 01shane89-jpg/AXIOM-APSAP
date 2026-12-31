@@ -14,10 +14,10 @@ window.OSAP_SYM = { d: {"clash":["<svg xmlns=\"http://www.w3.org/2000/svg\" view
   };
   /* "<key>_<side>": military sites in a country the user marked, and the link chart's bodies the user marked */
   Object.keys(S.d).forEach(function (k) {
-    var la = /^la_/.test(k) && k !== "la_place" && !/_[fanhs]$/.test(k); if (!la && !/^(ms_air|ms_naval|ms_depot|milbase)$/.test(k)) return;
+    var la = /^la_/.test(k) && k !== "la_place" && !/_[fanhs]$/.test(k); if (!la) return;
     for (var c in SIDES) {
       if (!S.d[k + "_" + c]) S.d[k + "_" + c] = [S.side(k, c)].concat(S.d[k].slice(1));
-      S.m[k + "_" + c] = [S.m[k][0] + (la ? ", marked " + SIDES[c][1] + " by you" : ", in a country you marked " + SIDES[c][1]), "", la ? "Link analysis (your designation)" : "Military sites (your country sides)"];
+      S.m[k + "_" + c] = [S.m[k][0] + ", marked " + SIDES[c][1] + " by you", "", "Link analysis (your designation)"];
     }
   });
   /* map icon: a zero-size L.divIcon on the point; the symbol box inside is sized from the base size times --msk

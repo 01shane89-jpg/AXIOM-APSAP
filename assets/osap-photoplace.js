@@ -458,7 +458,7 @@
       else if (k === "clue") { CLUE.q = e.target.value; return; } else if ((m = /^nm:(\d+)$/.exec(k))) { E.pairs[+m[1]].name = e.target.value.slice(0, 60); return; } else return; eyeDraw();
     });
     el.addEventListener("keydown", function (e) { if (e.key === "Enter" && e.target.getAttribute("data-pp") === "clue") lookup(e.target.value); });
-    var ed = null; function cpos(e, c) { var r = c.getBoundingClientRect(); return [(e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height]; }
+    var ed = null; function cpos(e, c) { if (!c.isConnected) c = el.querySelector('[data-eye="' + c.getAttribute("data-eye") + '"]') || c; var r = c.getBoundingClientRect(); return [(e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height]; }
     el.addEventListener("pointerdown", function (e) { var c = e.target; if (!c.getAttribute || !c.getAttribute("data-eye")) return; e.preventDefault(); ed = { c: c, w: c.getAttribute("data-eye"), a: cpos(e, c), sx: e.clientX, sy: e.clientY, X: E.X, Y: E.Y, far: false }; });
     D.addEventListener("pointermove", function (e) {
       if (!ed) return; var b = cpos(e, ed.c); if (Math.hypot(e.clientX - ed.sx, e.clientY - ed.sy) > 5) ed.far = true; if (!ed.far) return;
@@ -482,7 +482,7 @@
     /* drag on the photo to cover a label, an arrow or a logo */
     var dr = null; function pos(e, i) { var r = i.getBoundingClientRect(); return [Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)), Math.max(0, Math.min(1, (e.clientY - r.top) / r.height))]; }
     el.addEventListener("pointerdown", function (e) { var p = e.target.closest && e.target.closest(".pic"); if (!p || S.busy) return; e.preventDefault(); var i = p.querySelector("img"); dr = { i: i, p: p, a: pos(e, i), n: D.createElement("i"), line: S.line }; if (!dr.line) p.appendChild(dr.n); });
-    D.addEventListener("pointermove", function (e) { if (!dr) return; var b = pos(e, dr.i); if (dr.line) { dr.e = b; camLine(dr.a[0], dr.a[1], b[0], b[1]); return; } dr.b = [Math.min(dr.a[0], b[0]), Math.min(dr.a[1], b[1]), Math.max(dr.a[0], b[0]), Math.max(dr.a[1], b[1])]; cover(dr.n, dr.b); });
+    D.addEventListener("pointermove", function (e) { if (!dr) return; var b = pos(e, dr.i); if (dr.line) { dr.e = b; camLine(dr.a[0], dr.a[1], b[0], b[1]); return; } dr.b = [Math.min(dr.a[0], b[0]), Math.min(dr.a[1], b[1]), Math.max(dr.a[0], b[0]), Math.max(dr.a[1], b[1])]; if (!dr.n.isConnected) { var pc = el.querySelector(".pic"); if (pc) pc.appendChild(dr.n); } cover(dr.n, dr.b); });
     D.addEventListener("pointerup", function () { if (!dr) return; var b = dr.b, ln = dr.line && dr; dr = null; if (ln) { if (ln.e && Math.abs(ln.e[0] - ln.a[0]) > 0.1) horizonAt(ln.a, ln.e); else paint(); return; } if (b && b[2] - b[0] > 0.015 && b[3] - b[1] > 0.015 && S.covers.length < 40) { S.covers.push(b); S.res = null; lay.clearLayers(); } paint(); });
     map.on("move", function () { if (isOpen() && !S.area) drawBox(); }); map.on("zoomend", tiny);
     /* the area was changed or deleted with the Area tool */
@@ -531,6 +531,7 @@
     return h + '<p class="mut" role="status">Searches the ' + kmText(a.km2) + " km² you drew, in " + a.n + (a.n === 1 ? " piece" : " pieces") + ": up to " + minText(a.secs) + "." + (given() ? "" : " Giving the " + (slant() ? "camera height" : "ground across the photo") + " makes it faster.") + "</p>";
   }
   function tiny() { var n = el && el.querySelector("[data-pp-tiny]"); if (!n) return; var c = map.getCenter(), px = P.box * 1000 / (156543.034 * Math.cos(c.lat * RAD) / Math.pow(2, map.getZoom())); n.textContent = px < 24 ? " At this zoom the box is too small to see: zoom in, or draw the area by hand." : ""; }
+  var shot = null;
   function paint() {
     if (!el) return; var p = S.photo, r = S.res;
     var h = '<div class="chead"><h2>Find the place in a photo <span class="tag" title="Never a confirmation">Proposals</span></h2>' + (W.OSAP_SPLIT ? W.OSAP_SPLIT.btn() : "") + '<button type="button" data-pp="close" aria-label="Close Find the place in a photo">Close</button></div>';
@@ -564,7 +565,9 @@
     }
     if (S.err) h += '<p class="err" role="alert">' + esc(S.err) + "</p>";
     el.firstElementChild.innerHTML = h; el.classList.toggle("wide", !!p && S.view !== "ground" && S.mode === "eye");
-    var pic = el.querySelector(".pic"); if (pic) S.covers.forEach(function (b) { var n = D.createElement("i"); cover(n, b); pic.appendChild(n); });
+    /* the same picture element stays through every repaint: a new one has no size until it loads, and a drag under way would lose it */
+    var pic = el.querySelector(".pic"), im = pic && pic.querySelector("img"); if (im) { if (shot && shot.src === im.src) pic.replaceChild(shot, im); else shot = im; }
+    if (pic) S.covers.forEach(function (b) { var n = D.createElement("i"); cover(n, b); pic.appendChild(n); });
     pair(el.querySelector(".pair")); if (slant()) camDraw(); eyeDraw(); paintProg(); tiny(); drawBox();
   }
   function paintProg() { if (!el) return; var i = el.querySelector(".bar i"), s = el.querySelector("[data-pp-stage]"); if (i) i.style.width = Math.round(S.prog * 100) + "%"; if (s && s.textContent !== S.stage) s.textContent = S.stage; }
