@@ -383,7 +383,8 @@ export const QA_FEATURES = {
    "name": "UFO and UAP reports",
    "tier": "full",
    "where": "Data sets > UFO and UAP reports",
-   "check": "Cases list loads and map pins match."
+   "check": "Cases list loads and map pins match.",
+   "retired": "2026-12-31"
   },
   {
    "id": "tabs-bills",
@@ -535,7 +536,8 @@ export const QA_FEATURES = {
    "name": "Country sides (friend, neutral, hostile tint)",
    "tier": "full",
    "where": "Overlays > Country sides",
-   "check": "Tint follows what you set; military sites follow your sides."
+   "check": "Tint follows what you set; military sites follow your sides.",
+   "retired": "2026-12-31"
   },
   {
    "id": "map-health",
@@ -604,9 +606,9 @@ export const QA_FEATURES = {
   {
    "id": "wx-radiation",
    "area": "Weather and hazards",
-   "name": "Radiation and air quality monitors",
+   "name": "Air quality",
    "tier": "full",
-   "where": "Overlays",
+   "where": "Weather > Air quality",
    "check": "Monitors load with readings and time."
   },
   {
@@ -647,7 +649,8 @@ export const QA_FEATURES = {
    "name": "Ships (AIS) with credit line",
    "tier": "full",
    "where": "Overlays > Ships",
-   "check": "Ships load; credit line shows; no owner-only marks appear."
+   "check": "Ships load; credit line shows; no owner-only marks appear.",
+   "retired": "2026-12-31"
   },
   {
    "id": "ov-drones",
@@ -800,7 +803,8 @@ export const QA_FEATURES = {
    "name": "Navigate / Go (turn by turn)",
    "tier": "full",
    "where": "Route > Navigate",
-   "check": "Your dot sits on the route; heading line shows; turns announced."
+   "check": "Your dot sits on the route; heading line shows; turns announced.",
+   "retired": "2026-12-31"
   },
   {
    "id": "tool-area",
@@ -1008,7 +1012,8 @@ export const QA_FEATURES = {
    "name": "Evacuation plan (P/A/C/E routes, checkpoints, phase lines)",
    "tier": "full",
    "where": "Plans > Evacuation plan",
-   "check": "Routes to embassy, airports and seaport; roles editable; map graphics right; print."
+   "check": "Routes to embassy, airports and seaport; roles editable; map graphics right; print.",
+   "retired": "2026-12-31"
   },
   {
    "id": "plan-flight",
