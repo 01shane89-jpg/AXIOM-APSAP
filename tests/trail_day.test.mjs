@@ -37,8 +37,9 @@ assert.equal(dayTrail(null, [], of, NOW, meta), null, "nothing to show is no fil
 assert.equal(dayTrail(null, [story("ru", B)], () => [thread("r1", B, { k: { state: 4 } })], NOW, meta), null);
 assert.equal(dayTrail({ ...one, threads: [T.us[1], T.fr[0]] }, world, of, NOW, meta).threads.length, 1, "a file with two trails is replaced by one with one");
 
-// the plan rules: Free opens this one file; every threads file, Story coverage and the claim ledger stay Mid
+// the plan rules: Free opens this one file; and since 30 Dec 2026 every country's trail; Story coverage and the claim ledger are Full
 assert.ok(allows("free", tierOfPath("data/live/trail-day.js")));
-for (const p of ["data/live/threads/us.js", "data/live/threads/ww.js", "data/live/threads/trail-day.js", "data/live/trail-day/us.js", "data/live/trail-day.json", "data/live/stories/us.js", "data/live/ledger/us.js"])
-  assert.ok(!allows("free", tierOfPath(p)) && allows("mid", tierOfPath(p)), p + " stays Mid");
+for (const p of ["data/live/threads/us.js", "data/live/threads/ww.js"]) assert.ok(allows("free", tierOfPath(p)), p + " is free");
+for (const p of ["data/live/threads/trail-day.js", "data/live/trail-day/us.js", "data/live/trail-day.json", "data/live/stories/us.js", "data/live/ledger/us.js"])
+  assert.ok(!allows("free", tierOfPath(p)) && allows("full", tierOfPath(p)), p + " is Full");
 console.log("trail_day: all checks passed");
