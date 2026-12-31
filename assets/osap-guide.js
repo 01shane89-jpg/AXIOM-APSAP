@@ -84,7 +84,7 @@
         b("Timeline") + ": the master timeline, every report in the period in time order. " + b("Alerts") + " holds the alerts for the open country, with how many there are.",
         "Each data set you show has a tab of its own, and so do the conflict tabs, such as " + b("Thai–Cambodian border") + " and " + b("Deep South") + " in Thailand. Opening a tab makes it the timeline's topic.",
         "Tap a report for its details: what the source said, its link, its record fingerprint and related reports.",
-        b("Reports") + ", " + b("Summary of this tab") + " and " + b("Report list (print)") + " turn the open tab into a page to print or save."]) },
+        b("Reports") + ", " + b("Timeline") + ", " + b("Tab summary") + " and " + b("Print the list") + " turn the open tab into a page to print or save."]) },
 
     { id: "map", t: "The map screen", h:
       fig("map", "The map with the toolbar down the right") +
@@ -273,7 +273,7 @@
         "The table of Primary, Secondary and Tertiary hospitals covers major trauma, severe head injury, major burn and complex limb trauma. It says when to bypass a hospital and go straight to the next.",
         "Only capabilities from a credible source count: an official register or your own check. OpenStreetMap and Wikipedia are shown but never qualify.",
         "Record your own check on a hospital under " + b("Assessment") + ". It replaces older checks and expires after the hours you set.",
-        "One hospital on its own, with no plan: press " + b("Hospital assessment") + " in a hospital's map popup, or long-press, " + b("Plans") + ", " + b("Hospital assessment here") + ", or " + b("Reports") + ", " + b("Hospital assessment") + ". It prints with " + b("Export PDF") + ".",
+        "One hospital on its own, with no plan: press " + b("Hospital assessment") + " in a hospital's map popup, or long-press, " + b("Plans") + ", " + b("Hospital assessment here") + ", or " + b("Reports") + ", " + b("Medical") + ", " + b("One hospital") + ". It prints with " + b("Export PDF") + ".",
         "The status at the top is GREEN (complete), AMBER (needs medical checks) or RED (a blocking error). The checklist under it says what is missing.",
         b("Print view (map and details)") + " shows every page with maps, then " + b("Export PDF") + "."]) +
       tip("The plan is an automatic draft from open data, not AI and not approved. Acceptance is never assumed: call the receiving hospital. Drive times assume no traffic.") },
@@ -336,15 +336,15 @@
 
     { id: "reports", t: "Reports to print or share", h:
       fig("reports", "The Reports menu") +
-      ul(["Tap " + b("Reports") + " for every report OSAP makes: country brief, country report, daily summary, weather brief, 5-day weather chart and detailed weather, night illumination, timeline report, area summary, medical plan, route plan and situation report.",
-        "A grayed entry says what to do first, for example " + b("Draw an area first") + " or " + b("Plan a route first") + ".",
+      ul(["Tap " + b("Reports") + " for the 12 reports OSAP makes: country brief, daily brief, weather, medical, timeline, area, route, a report to share, OSIR, PowerPoint brief, report builder and source documents. Where a report comes in more than one length or format, the buttons under its name pick one, for example " + b("One page") + ", " + b("5-day chart") + " or " + b("Hour by hour") + " under " + b("Weather") + ".",
+        "A grayed one needs something first. Tap it: OSAP says what to do, or takes you there, for example to draw an area or plan a route.",
         "Each report opens as a page with one " + b("Export PDF") + " button. It opens the print dialog: choose " + b("Save as PDF") + " and A4 or Letter. Every page carries the report's title, when it was exported (Zulu and local time), " + b("Page X of Y") + " and, where any part is AI generated, a note saying so; source links stay clickable in the PDF.",
-        b("Intelligence brief (PowerPoint)") + ": pick the country, a region (the whole country, one province or the drawn area), a topic and the dates, then " + b("Make PowerPoint") + ". The deck is built on your device and downloads; nothing is sent anywhere. OSAP writes no judgments: the bottom line is a machine count, and every slide that needs one carries a red " + b("NEEDS ANALYST REVIEW") + " box.",
+        b("PowerPoint brief") + ": pick the country, a region (the whole country, one province or the drawn area), a topic and the dates, then " + b("Make PowerPoint") + ". The deck is built on your device and downloads; nothing is sent anywhere. OSAP writes no judgments: the bottom line is a machine count, and every slide that needs one carries a red " + b("NEEDS ANALYST REVIEW") + " box.",
         b("OSIR (Open Source Intelligence Report)") + ": a printable report in OSIR format (Full plan), with every source and its SHA-256 fingerprint. " + b("Daily brief (PDF)") + " and " + b("Area brief (PDF)") + " make today's summary, or the last 24 hours inside the drawn area, as a PDF in one tap.",
         b("TAK package") + ": workspaces in " + b("My work") + ", the Route tab, evacuation plans, the medical plan and landing zones can be saved as a TAK data package (.zip) that opens in ATAK and WinTAK, markers and areas included.",
         "The country brief ends with the country's " + b("Key dates") + ": every holiday, election, religious date and anniversary of the past 7 and next 60 days, with its source."]) +
       "<h3>Report builder</h3>" +
-      ul(["Turns your clips into a finished SITREP (Full plan). Open it from " + b("Reports") + ", " + b("Report builder (SITREP)") + ".",
+      ul(["Turns your clips into a finished SITREP (Full plan). Open it from " + b("Reports") + ", " + b("Report builder") + ", " + b("Build a SITREP") + ".",
         b("Sandbox") + ": the open workspace's map snips and sources. Draw a box, circle or lasso with " + b("Area") + " and pick " + b("Snip to report") + " (in the Area menu or in Reports), or press " + b("Snip drawn area") + " or " + b("Snip this view") + " in the builder. Saved items from " + b("My work") + " can be added as sources.",
         "A snip is data, not a screenshot: the area, the base map and every item inside it, each with its title, link, publisher, times, claim status and SHA-256 fingerprint. Its map is drawn with a north arrow, scale bar, a key that lists only the symbols shown, a lat/long grid, the as-of time and the base map credit. " + b("Re-render") + " snips the same area with today's data as a new version and keeps the old one.",
         b("New SITREP") + " starts the product: header, BLUF, situation, key judgments (each with a likelihood word, a separate confidence level and citations), figures, gaps, outlook and numbered sources. Cite a source as [S1], a figure as [F1] and one item on it as [F1.I3]. " + b("Data statistics") + " counts what the product cites: items, sources, dates and source types.",
