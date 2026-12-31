@@ -1,0 +1,19 @@
+{
+  // OSAP's read-only standby (docs/STANDBY.md). Not deployed. Secrets are typed into Cloudflare by the owner, never kept here:
+  // OSAP_TIER_KEY, STANDBY_SECRET, STANDBY_LIST_KEY, STRIPE_READ_KEY, OSAP_MAIL_USER, OSAP_MAIL_PASS, WATCH_TO.
+  // OSAP_OWNER_KEY must never be added: the standby has no use for it.
+  "name": "osap-standby",
+  "main": "worker.mjs",
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "workers_dev": false,
+  "preview_urls": false,
+  "alias": { "@netlify/identity": "./identity-stub.mjs", "nodemailer": "../netlify/node_modules/nodemailer" },
+  "assets": { "directory": "../_standby", "binding": "ASSETS", "run_worker_first": true },
+  "r2_buckets": [{ "binding": "LIST", "bucket_name": "osap-standby" }],
+  "durable_objects": { "bindings": [{ "name": "COUNTER", "class_name": "Counter" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Counter"] }],
+  "triggers": { "crons": ["* * * * *"] },
+  "observability": { "enabled": false },
+  "vars": { "STANDBY_OPEN": "off", "WATCH_URL": "https://osap.axiom-intelligence-systems.com" }
+}

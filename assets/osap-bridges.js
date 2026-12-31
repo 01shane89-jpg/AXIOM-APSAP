@@ -14,7 +14,7 @@
   "use strict";
   var D = document, W = window;
   if (W.OSAP_BRIDGES) return;
-  /* zoom 13 is as close as the street and topographic base maps go; the imagery maps go closer, and footbridges join there */
+  /* footbridges join closer in than zoom 13, on the maps that go closer */
   var MINZ = 13, FOOTZ = 14, CAP = 2500;
   var FOOT = ["footway", "path", "steps", "cycleway", "pedestrian", "bridleway"];
   var S = { on: false, busy: false, err: "", box: null, foot: false, list: [], at: "", via: "", cut: false, ctl: null, seq: 0 };

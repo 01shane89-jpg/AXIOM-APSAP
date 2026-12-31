@@ -687,9 +687,10 @@
           if (e.g) { e.g.reports.forEach(function (x) { if (srcN.indexOf(x.source) < 0) srcN.push(x.source); }); if (!u && e.g.reports[0]) u = e.g.reports[0].url; }
           else e.c.recs.forEach(function (x) { if (srcN.indexOf(x.src.name) < 0) srcN.push(x.src.name); });
           meta = (e.g ? e.g.reports.length + " reports from " + pl(srcN.length, "source") : e.c.many ? e.c.recs.length + " records from " + pl(srcN.length, "source") : "One report") + ": " + srcN.slice(0, 3).join(", ") + (srcN.length > 3 ? " +" + (srcN.length - 3) : "");
+          if ((window.OSAP_SRCS && window.OSAP_SRCS.list()) && srcN.length > 1) meta = "Reports from " + window.OSAP_SRCS.names(srcN);
           var refs = e.recs.map(function (r) { return r.__ref; }).filter(Boolean);
           var where = e.how === "exact" ? (e.where || "As the source places it") : e.how === "area" ? e.where + " (province center, approximate)" : "Not tied to one place" + (e.where ? " (" + e.where + ")" : "");
-          var why = e.g ? "Reported by " + pl(srcN.length, "source") : e.c.why.join(", ");
+          var why = e.g ? "Reported by " + (window.OSAP_SRCS ? window.OSAP_SRCS.say(srcN, pl(srcN.length, "source"), false) : pl(srcN.length, "source")) : e.c.why.join(", ");
           rows.push([cell(String(e.n), { bold: true, align: "center", fontSize: 11 }), cell(lead ? recWhen(lead) : dtg(e.from), { fontSize: 9 }),
             { text: [{ text: String(e.title).length > 140 ? String(e.title).slice(0, 137) + "…" : String(e.title), options: safeUrl(u) && !(e.c && e.c.many) ? { hyperlink: { url: safeUrl(u) }, color: "1E6FA8", bold: true, breakLine: true } : { bold: true, breakLine: true } },
               { text: meta + (refs.length ? " · Annex A " + (refs.length <= 3 ? refs.join(", ") : refs.slice(0, 2).join(", ") + " +" + (refs.length - 2)) : ""), options: { fontSize: 8.5, color: MUTED } }], options: { fontSize: 10, color: INK, valign: "middle" } },

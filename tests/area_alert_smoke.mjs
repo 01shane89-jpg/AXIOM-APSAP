@@ -106,6 +106,17 @@ async function open(opts, { searchDown = false } = {}) {
   }, w);
   ok(strict.far === 0, `no match lies outside the circle (${strict.n} checked, ${strict.dup} share a title and time with another record)`);
 
+  // the line under the chosen place and the form's own count give the same number of stories
+  await p.evaluate(() => window.OSAP_WATCH.open("new"));
+  await p.waitForSelector("#w-pq");
+  await p.evaluate(() => { const R = window.TSAP.records, h = R.find((r) => r.news && r.url); ["zzp1", "zzp2"].forEach((id, i) => R.push(Object.assign({}, h, { id, title: "Zzpcopies road closed", url: "https://example.org/zzpcopies", news: !i, lf: !!i, layer: i ? "crime" : h.layer, lat: 7.0084, lon: 100.4767, ts: new Date(Date.now() - 36e5).toISOString(), issued: null, __sk: null, __t: null, __kwt: null }))); });
+  await p.fill("#w-pq", "7.0084, 100.4767"); await p.click("[data-w-pfind]");
+  await p.waitForFunction(() => /Chosen:/.test(document.querySelector("#w-pmsg").textContent) && /^Matches [\d,]+ of/.test(document.querySelector("#w-count").textContent), null, { timeout: 8000 }).catch(() => {});
+  await p.waitForTimeout(600);
+  const pn = await p.evaluate(() => { const t = document.querySelector("#w-pmsg").textContent, c = document.querySelector("#w-count").textContent; window.TSAP.records.splice(-2, 2); return { t: (t.match(/([\d,]+) reports? on this map/) || [])[1], c: (c.match(/^Matches ([\d,]+) of/) || [])[1] }; });
+  ok(pn.t && pn.t === pn.c, `the place line and the form count agree with a story held twice (${pn.t} and ${pn.c})`);
+  await p.keyboard.press("Escape");
+
   // 2. a typed grid needs no network
   await p.evaluate(() => window.OSAP_WATCH.open("new"));
   await p.waitForSelector("#w-pq");
@@ -143,6 +154,13 @@ async function open(opts, { searchDown = false } = {}) {
     const c = window.OSAP_WATCH.count({ cc: window.OSAP_WATCH.country, minSev: 3 }), other = window.OSAP_WATCH.count({ cc: "tw", minSev: 3 }); R.forEach((r, i) => { r.sev = was[i]; }); return { c, other }; });
   ok(sv.c.n === 0 && sv.c.why === "severity" && sv.c.without === sv.c.all && /marked Low/.test(sv.c.text), "High only with nothing marked High names severity as the reason");
   ok(sv.other === null, "another country's watch is not judged on this map's reports");
+  // the same story in several topics counts once (2026-12-28: a Nairobi alert said 91 reports for 66 stories). A made-up headline, so it does not depend on the day's news
+  const st = await p.evaluate(() => { const R = window.TSAP.records, h = R.find((r) => r.news && r.url), w = { cc: window.OSAP_WATCH.country, kw: [], q: null };
+    const before = window.OSAP_WATCH.count(w), mk = (id, o) => Object.assign({}, h, { id, title: "Zzqcopies bridge closed", url: "https://example.org/zzqcopies", ts: new Date(Date.now() - 36e5).toISOString(), issued: null, __sk: null, __t: null, __kwt: null }, o);
+    R.push(mk("zzq1", { news: true }), mk("zzq2", { news: false, lf: true, layer: "crime" }), mk("zzq3", { news: false, lf: true, layer: "drugs" }), mk("zzq4", { news: true, title: "Zzqcopies bridge open", url: "https://example.org/zzqcopies-2" }));
+    const after = window.OSAP_WATCH.count(w), kw = window.OSAP_WATCH.count(Object.assign({}, w, { kw: ["zzqcopies"] })), hits = window.OSAP_WATCH.matches(Object.assign({}, w, { kw: ["zzqcopies"] })).length;
+    R.splice(R.length - 4, 4); return { add: after.all - before.all, kw: kw.n, hits, text: kw.text }; });
+  ok(st.hits === 4 && st.kw === 2 && st.add === 2, `three copies of one story and one other story count as 2 (${st.hits} records; count ${st.kw}, added to the total ${st.add})`);
   await p.check("#w-pushnext");
   await p.click('#wform button[type="submit"]');
   await p.waitForSelector("[data-push-zero]", { timeout: 15000 }).catch(() => {});

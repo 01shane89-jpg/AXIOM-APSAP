@@ -86,4 +86,14 @@ for (const t of ["35 miners killed, 9 injured in mine collapse in eastern Sudan"
   "43 قتيلاً في انهيار منجم للذهب في السودان"]) assert.ok(!fits(t, true), "an accident, not the war: " + t);
 assert.ok(fits("Drone strike causes gold mine collapse in South Darfur, 12 killed", true), "a strike on a mine is the war");
 assert.ok(fits("Airstrikes kill 15 civilians in South Darfur localities, gold mines", true));
+// 29 Dec 2026 SITREP: South Sudan news entered through the South Sudan news rows ("Sudan" inside "South Sudan"), and an Algerian story
+// through طويلة ("long", as in "long experience"), which is also the North Darfur town Tawila
+for (const t of ["EDITORIAL: South Sudan needs unified forces to end road ambushes, attacks", "Two UN peacekeepers killed in South Sudan road crash",
+  "Soudan du Sud: rester dans des camps, le dilemme des déplacés de Malakal South Sudan: displaced people from Malakal",
+  "مقتل ثلاثة في هجوم مسلح في جنوب السودان"]) assert.ok(!fits(t, false), "South Sudan, not this war: " + t);
+for (const t of ["Sudan accuses South Sudan fighters of joining RSF attack", "South Sudan mercenaries killed in Kordofan drone strike", "الجيش السوداني يتصدى لهجوم",
+  "Drone strike hits Sudanese border post", "Fighting at Gallabat crossing"]) assert.ok(fits(t, false), "keep: " + t);
+assert.ok(!fits("تحرير الرعايا الصينيين من قبل الجزائر.. نجاح يعكس خبرة طويلة في مكافحة الإرهاب", false, sd.news_extra.terms), "طويلة here means long");
+assert.ok(fits("هجوم بمسيرة على مخيم طويلة", false, sd.news_extra.terms));
+assert.ok(fits("قصف على معبر القلابات", false, sd.news_extra.terms));
 console.log("conflict Sudan feeds ok");

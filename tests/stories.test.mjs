@@ -90,6 +90,21 @@ assert.equal(g.length, 2);
   assert.ok(home(faa[0].title).items.every((x, k, l) => !k || l[k - 1].ms <= x.ms), "a joined story's reports are in time order");
 }
 
+// a group that matches two stories which don't match each other does not chain them (28 Dec 2026: "Serbia to elect president in
+// shadow of deadly factory blasts" joined Trump's remarks on the blasts to the election, so the election story opened with them)
+{
+  const T0 = Date.parse("2026-12-25T10:00Z");
+  const G = (ws, k, h, tag) => ({ w: new Set(ws.split(" ")), items: Array.from({ length: k }, (_, i) => ({ title: tag + i, ms: T0 + (h + i * 0.1) * 36e5 })) });
+  const filler = [];
+  for (let i = 0; i < 300; i++) filler.push(G(`council vote${i} item${i} budget plan${i} ward${i}`, 1, i % 24, "f" + i + "_"));
+  const blasts = G("trump question russian sabotag xland factori blast", 6, 0, "A");
+  const bridge = G("xland elect presid shadow deadli factori blast", 2, 2, "B");
+  const vote = G("xland elect presid earli vote turnout", 6, 4, "C");
+  const j = joinEvents([...filler, blasts, bridge, vote]), home = (t) => j.find((g) => g.items.some((x) => x.title === t));
+  assert.notEqual(home("A0"), home("C0"), "the remarks on the blasts and the election stay two stories");
+  assert.equal(home("B0"), home("C0"), "the bridging headline goes with the story it matches best");
+}
+
 // enough background headlines that each side counts as publishing (20 state, 10 home)
 const bg = [];
 for (let i = 0; i < 22; i++) bg.push(rep("State Agency", "Minister opens ceremony number " + i + " in town" + i, { flags: "g" }));
@@ -211,7 +226,7 @@ assert.deepEqual(ccsOfInstitutions("Cyber-hacking targets the CIA and security a
 assert.deepEqual(ccsOfInstitutions("MI5 issues urgent warning to UK defence companies; Kremlin denies"), ["gb", "ru"]);
 assert.deepEqual(ccsOfInstitutions("Special forces unit on social media"), [], "no acronym inside other words (special, social)");
 assert.deepEqual(ccsOfInstitutions("Congress party wins Kerala; Department of Justice in Manila files case"), [], "bodies other states also have do not count");
-const env = { ...process.env, STORIES_IX: ix, STORIES_OUT: out, STORIES_END: "2026-10-23T12:00:00Z" };
+const env = { ...process.env, STORIES_IX: ix, STORIES_OUT: out, STORIES_END: "2026-10-23T12:00:00Z", STORIES_PLACES: "0" };
 execFileSync("node", ["tools/news_stories.mjs"], { cwd: repo, env, encoding: "utf8" });
 const read = (f) => { const w = {}; new Function("window", fs.readFileSync(f, "utf8"))(w); return w; };
 const th = read(path.join(out, "th.js")).OSAP_STORIES;

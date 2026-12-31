@@ -1,6 +1,7 @@
 // Minimal RSS, Atom and CAP item reader shared by the warnings and news jobs (no dependencies).
 // A feed that escapes its HTML (&lt;p&gt;) or double-escapes entities (&amp;#8216;) is decoded a second time, and tags that
 // only appear after decoding are removed too, so no markup or entity code reaches a headline or summary.
+import { cleanPic } from "./pic_link.mjs";
 const decode = (s) => { let t = decode1(String(s || "").replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, "$1"));
   if (/&(#x?[0-9a-f]+|[a-z]+);/i.test(t) || /<\/?[a-z][^>]*>/i.test(t)) t = decode1(t);
   return t; };
@@ -25,7 +26,7 @@ function image(b) {
   const raw = b.match(/<media:thumbnail\b[^>]*\burl="([^"]+)"/i) || b.match(/<media:content\b[^>]*\burl="([^"]+)"[^>]*(?:medium="image"|type="image\/)/i) ||
     b.match(/<media:content\b[^>]*(?:medium="image"|type="image\/)[^>]*\burl="([^"]+)"/i) || b.match(/<enclosure\b[^>]*\btype="image\/[^"]*"[^>]*\burl="([^"]+)"/i) ||
     b.match(/<enclosure\b[^>]*\burl="([^"]+)"[^>]*\btype="image\//i) || b.match(/(?:<|&lt;)img\b[^>]{0,300}?\bsrc=(?:"|'|&quot;)([^"'&]+)/i);
-  const u = raw ? raw[1].replace(/&amp;/g, "&").trim() : "";
+  const u = raw ? cleanPic(raw[1].replace(/&amp;/g, "&").trim()) : "";
   return /^https:\/\/[^\s<>"]+$/i.test(u) && u.length < 600 && !/(pixel|spacer|1x1|blank|feedburner\.com\/~r|doubleclick)/i.test(u) ? u : "";
 }
 export const decodeText = (s) => decode(s);

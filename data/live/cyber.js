@@ -1,0 +1,1 @@
+window.OSAP_CYBER_IX={"schema":"osap-cyber/1","rules":"cyber-v1","asof":"2026-12-30 19:45Z","n":272,"docs":545,"kinds":{"register":207,"press":315,"official":6,"company":10,"research":7},"read":{"company":[45,45],"register":[4,4],"official":[3,3],"research":[4,4],"press":[6,6]},"items":272};

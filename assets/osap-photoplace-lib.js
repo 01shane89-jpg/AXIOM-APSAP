@@ -236,16 +236,73 @@
   function tail(k, n, p) { if (!n || k <= 0) return 0; var s = 0, c = 1, i; for (i = 0; i <= n; i++) { if (i >= k) s += c * Math.pow(p, i) * Math.pow(1 - p, n - i); c = c * (n - i) / (i + 1); } return s > 0 ? -Math.log(s) / Math.LN10 : 99; }
 
   /* sort fine results and grade the best one */
-  function rank(list, far) {
+  /* extra: how much higher the bars stand when the area searched is bigger than the boxes the grades were tested on */
+  function rank(list, far, extra) {
+    extra = extra || 0;
     var l = list.slice().sort(function (a, b) { return b.odds - a.odds || b.s - a.s; }), out = [];
     l.forEach(function (c) { if (!out.some(function (o) { return Math.hypot(o.x - c.x, o.y - c.y) <= far; })) out.push(c); });
     var a = out[0], b = out[1], lead = a ? a.odds - (b ? b.odds : 0) : 0;
-    var g = !a || a.odds < GRADE.possible ? "none" : a.odds >= GRADE.strong && lead >= GRADE.lead ? "strong" : "possible";
+    var g = !a || a.odds < GRADE.possible + extra ? "none" : a.odds >= GRADE.strong + extra && lead >= GRADE.lead ? "strong" : "possible";
     return { rules: RULES, grade: g, lead: lead, list: out };
   }
   function turns() { var t = []; for (var a = 0; a < 180; a += STEP) t.push(a); return t; }
 
-  var api = { RULES: RULES, GRADE: GRADE, WORK: WORK, SCALES: SCALES, MAXN: MAXN, turns: turns, coarse: coarse, fine: fine, rank: rank, merge: merge, resize: resize, template: template, _: { fwd: fwd, inv: inv, tail: tail, lines: lines } };
+  /* ---- a drawn area ----
+     Each piece is a square small enough for one search. side: metres of one piece for a photo `width` metres across; step: how far apart
+     the pieces stand, so a photo on a seam still lies whole inside one of them. */
+  function pieceOf(width) { var side = Math.min(4000, Math.floor(width / WORK * 1000)); return { side: side, step: side - Math.ceil(width * 1.5) }; }
+  /* the pieces that touch ring ([[lat, lng]...]), nearest its middle first; stops counting past max */
+  function cells(ring, step, max) {
+    var la = ring.map(function (p) { return p[0]; }), lo = ring.map(function (p) { return p[1]; }), s = Math.min.apply(null, la), n = Math.max.apply(null, la), w = Math.min.apply(null, lo), e = Math.max.apply(null, lo), dy = step / 111195, out = [], my = (s + n) / 2, mx = (w + e) / 2;
+    var rows = Math.max(1, Math.ceil((n - s) / dy)), y0 = my - rows * dy / 2;
+    for (var r = 0; r < rows; r++) {
+      var a = y0 + r * dy, b = a + dy, k = Math.cos(Math.max(Math.abs(a), Math.abs(b)) * R), dx = dy / Math.max(0.02, k), cols = Math.max(1, Math.ceil((e - w) / dx)), x0 = mx - cols * dx / 2;
+      for (var c = 0; c < cols; c++) { var x = x0 + c * dx; if (touches(ring, a, x, b, x + dx)) { out.push({ lat: a + dy / 2, lng: x + dx / 2 }); if (max && out.length > max) return out; } }
+    }
+    return out.sort(function (p, q) { return d2(p) - d2(q); });
+    function d2(p) { var u = (p.lng - mx) * Math.cos(my * R), v = p.lat - my; return u * u + v * v; }
+  }
+  function inside(ring, y, x) { var c = false; for (var i = 0, j = ring.length - 1; i < ring.length; j = i++) if ((ring[i][0] > y) !== (ring[j][0] > y) && x < (ring[j][1] - ring[i][1]) * (y - ring[i][0]) / (ring[j][0] - ring[i][0]) + ring[i][1]) c = !c; return c; }
+  /* an edge of the ring crosses the square, or the square lies wholly inside the ring */
+  function touches(ring, s, w, n, e) {
+    if (inside(ring, (s + n) / 2, (w + e) / 2)) return true;
+    for (var i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+      var t0 = 0, t1 = 1, y = ring[j][0], x = ring[j][1], dy = ring[i][0] - y, dx = ring[i][1] - x, ok = [[-dy, y - s], [dy, n - y], [-dx, x - w], [dx, e - x]].every(function (q) { if (q[0] === 0) return q[1] >= 0; var t = q[1] / q[0]; if (q[0] < 0) t0 = Math.max(t0, t); else t1 = Math.min(t1, t); return t0 <= t1; });
+      if (ok) return true;
+    }
+    return false;
+  }
+
+  /* ---- matching by eye: the analyst marks the same feature on the photo and on the satellite picture ("photoplace-eye-v1") ----
+     pairs [{ a: [u, v] photo pixels, b: [e, s] metres east and south of any fixed point }], w, h: the photo's size.
+     One turn, one size and one shift must carry every photo mark onto its satellite mark. The test for each pair is where the OTHER pairs
+     say it should be, so a pair cannot vouch for itself. A flat overhead photo of the right place passes; a mirror image, a mixed-up pair or
+     another place does not. It cannot tell two places with the same layout apart (rows of identical roofs): the panel says so. */
+  var EYE = { rules: "photoplace-eye-v1", few: 4, many: 6, share: 0.08, floor: 1.5, spread: 0.12 };
+  function sim(ps) {
+    var n = ps.length, u = 0, v = 0, e = 0, s = 0, a = 0, b = 0, d = 0;
+    ps.forEach(function (p) { u += p.a[0] / n; v += p.a[1] / n; e += p.b[0] / n; s += p.b[1] / n; });
+    ps.forEach(function (p) { var x = p.a[0] - u, y = p.a[1] - v, X = p.b[0] - e, Y = p.b[1] - s; a += x * X + y * Y; b += x * Y - y * X; d += x * x + y * y; });
+    if (n < 2 || !(d > 1) || !(Math.hypot(a, b) > 0)) return null;
+    a /= d; b /= d; return { a: a, b: b, at: function (q) { var x = q[0] - u, y = q[1] - v; return [e + a * x - b * y, s + b * x + a * y]; } };
+  }
+  /* the area the marks span, as a share of the photo */
+  function span(ps, w, h) {
+    var q = ps.map(function (p) { return p.a; }).sort(function (a, b) { return a[0] - b[0] || a[1] - b[1]; }), A = 0;
+    function half(l) { var o = []; l.forEach(function (c) { while (o.length > 1 && (o[o.length - 1][0] - o[o.length - 2][0]) * (c[1] - o[o.length - 2][1]) - (o[o.length - 1][1] - o[o.length - 2][1]) * (c[0] - o[o.length - 2][0]) <= 0) o.pop(); o.push(c); }); o.pop(); return o; }
+    var H = half(q).concat(half(q.slice().reverse())); H.forEach(function (c, i) { var d = H[(i + 1) % H.length]; A += c[0] * d[1] - d[0] * c[1]; });
+    return Math.abs(A) / 2 / (w * h);
+  }
+  function eye(ps, w, h) {
+    var f = sim(ps), n = ps.length; if (!f) return { rules: EYE.rules, grade: "none", why: "few", n: n };
+    var width = Math.hypot(f.a, f.b) * w, lim = Math.max(EYE.floor, EYE.share * width);
+    var miss = ps.map(function (p, i) { if (n < 3) return null; var g = sim(ps.filter(function (_, j) { return j !== i; })); if (!g) return null; var q = g.at(p.a); return Math.hypot(q[0] - p.b[0], q[1] - p.b[1]); });
+    var known = miss.filter(function (m) { return m != null; }), worst = known.length ? Math.max.apply(null, known) : null, sp = span(ps, w, h);
+    var fits = known.length === n && worst <= lim, why = n < EYE.few ? "few" : !fits ? "miss" : sp < EYE.spread ? "narrow" : n < EYE.many ? "some" : "good";
+    return { rules: EYE.rules, grade: why === "good" ? "good" : why === "some" ? "possible" : "none", why: why, n: n, rot: ((Math.atan2(f.b, f.a) / R) % 360 + 360) % 360, width: width, centre: f.at([w / 2, h / 2]), at: f.at, miss: miss, worst: worst, limit: lim, spread: sp };
+  }
+
+  var api = { pieceOf: pieceOf, cells: cells, inside: inside, EYE: EYE, eye: eye, RULES: RULES, GRADE: GRADE, WORK: WORK, SCALES: SCALES, MAXN: MAXN, turns: turns, coarse: coarse, fine: fine, rank: rank, merge: merge, resize: resize, template: template, _: { fwd: fwd, inv: inv, tail: tail, lines: lines } };
   root.OSAP_PHOTOPLACE_LIB = api;
   if (typeof module !== "undefined" && module.exports) module.exports = api;
 })(typeof self !== "undefined" ? self : globalThis);

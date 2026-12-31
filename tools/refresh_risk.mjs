@@ -11,6 +11,9 @@
 //  - The major cities in data/risk/cities.json (GeoNames, CC BY 4.0; tools/build_risk_cities.mjs).
 // Cities: security uses the conflict deaths within 50 km, hazards the events within 150-300 km of the city; crime, health and
 // infrastructure are national figures (no free city-level source covers every country), which each record says.
+//  - Reported strikes: OSAP's own headline index (data/live/news-index, about 30 days) read with the fixed word rules in
+//    tools/strike_lib.mjs. They add no points: they only withhold a Minimal or Low security level (Partial). What was found is
+//    kept 60 days in data/live/risk/_strikes.json, because the headline index is shorter than the lag of the conflict deaths.
 // Writes data/live/risk/<cc>.json for every country and data/live/risk/index.json (the overall level of each).
 import fs from "node:fs";
 import vm from "node:vm";
@@ -18,6 +21,8 @@ import crypto from "node:crypto";
 import { COUNTRIES, ccsAt } from "./geo_cc.mjs";
 import { RULE, LEVELS, CATS, rate, km, latest, deathsFrom, outbreakEvents, hazardEvents, wbRows } from "./risk_lib.mjs";
 import { clientFor } from "./client_name.mjs";
+import { RULES as STRIKE_RULES, targets, matcher, reported, keep } from "./strike_lib.mjs";
+import { outletName } from "./stories_lib.mjs";
 
 const OUT = process.env.RISK_OUT || "data/live/risk";
 const LIVE = process.env.RISK_LIVE || "data/live";
@@ -143,6 +148,25 @@ const quakeCc = {};
 for (const q of quakePts) for (const c of ccsAt(q.lat, q.lon, 1)) (quakeCc[c] = quakeCc[c] || []).push(q);
 const fresh = (d, days) => d && NOW - Date.parse(String(d).length <= 10 ? d + "T00:00Z" : d) <= days * DAY;
 
+// strikes many outlets report, per country; a run that cannot read the headlines keeps what was held
+function readStrikes() {
+  const dir = LIVE + "/news-index", f = OUT + "/_strikes.json"; let old = {};
+  try { const j = JSON.parse(fs.readFileSync(f, "utf8")); if (j.rules === STRIKE_RULES) old = j.items || {}; } catch (e) {}
+  const match = matcher(targets(CITIES.cities)), rows = {}; let days = 0;
+  try {
+    for (const d of fs.readdirSync(dir).filter((x) => /^\d{4}-\d\d-\d\d\.js$/.test(x))) {
+      const w = loadJs(dir + "/" + d), day = w && w.OSAP_NEWSIX_DAY; if (!day) continue; days++;
+      for (const r of Object.values(day).flat()) for (const h of match(r[2] || r[3])) if (Date.parse(r[1] + "Z") <= NOW) (rows[h.cc] = rows[h.cc] || []).push([r[1], outletName(r[4]), r[2] || r[3], r[5]]);
+    }
+  } catch (e) { log("reported strikes: headlines not read:", e.message); }
+  const items = {};
+  for (const cc of [...new Set([...Object.keys(old), ...Object.keys(rows)])].sort()) { const k = keep(old[cc], rows[cc] && reported(rows[cc]), NOW); if (k) items[cc] = k; }
+  fs.writeFileSync(f, JSON.stringify({ schema: "osap-risk-strikes/1", rules: STRIKE_RULES, items }) + "\n");
+  log("reported strikes:", days, "days of headlines;", Object.keys(items).join(" ") || "none");
+  return items;
+}
+const STRIKES = readStrikes();
+
 // ---------- 3. every country ----------
 const sha = (s) => crypto.createHash("sha256").update(s).digest("hex");
 let list = COUNTRIES.map((c) => c.id).filter((v, i, a) => a.indexOf(v) === i).sort();
@@ -159,6 +183,7 @@ for (const cc of list) {
     const d = deathsFrom(rows, since365);
     I.deaths = { n: d.n, events: d.events, popM: pop ? pop.v / 1e6 : 0, window: since365 + " to " + iso(NOW), src: "https://ucdp.uu.se/", note: "UCDP Georeferenced Event Dataset and monthly candidate events; candidate data lags one to two months." };
   }
+  if (STRIKES[cc === "oki" ? "jp" : cc]) I.strike = STRIKES[cc === "oki" ? "jp" : cc];
   const who = ((WHO && WHO.items) || []).filter((x) => (x.ccs || []).includes(cc === "oki" ? "jp" : cc) && x.date >= since90);
   const cdc = ((CDC && CDC.items) || []).filter((x) => (x.ccs || []).includes(cc === "oki" ? "jp" : cc) && x.date >= since90);
   const healthEv = outbreakEvents(who, cdc);
@@ -172,6 +197,8 @@ for (const cc of list) {
   // the cities: local conflict deaths (50 km) and local hazard events; crime, health and infrastructure stay national
   const cityOut = cities.map((ct) => {
     const Ic = Object.assign({}, I);
+    // headlines rarely place a strike, so its cities are Partial where the country is; where the country keeps its level, so do they
+    if (R.cats.security.partial !== true) delete Ic.strike;
     if (rows) { const d = deathsFrom(rows, since365, ct, 50); Ic.deaths = Object.assign({}, I.deaths, { n: d.n, events: d.events, popM: ct.pop > 0 ? ct.pop / 1e6 : 0, note: "Within 50 km of the city; per million of the city's people. " + I.deaths.note }); }
     const hzc = hazardEvents({
       gdacs: gdacsPts.filter((g) => km(ct.lat, ct.lon, g.lat, g.lon) <= 150),

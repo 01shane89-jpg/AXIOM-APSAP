@@ -3,6 +3,7 @@
 // and national outlets' RSS feeds (tools/news_feeds.json), with a news search where a country has no working outlet. Headlines are machine-translated to English
 // (tools/translate.mjs) with the original kept. Items are unverified reports: a link, an outlet and a date.
 // Writes data/live/news.js. Exit codes: 0 = at least one source worked, 1 = all failed (old file left untouched).
+import { cleanPic, cleanItemPic } from "./pic_link.mjs";
 import fs from "node:fs";
 import { translateAll, saveCache, seed } from "./translate.mjs";
 import { updateHistory, storedTranslations } from "./history.mjs";
@@ -14,6 +15,7 @@ import { getFeed, landed, robotsAllow, unwrap } from "./news_fetch.mjs";
 import { charsetOf } from "./feedparse.mjs";
 import { loadRelevance, itemRelevance, kept, preTranslation } from "./topics_lib.mjs";
 import { loadGazetteer, placeIn } from "./gazetteer.mjs";
+import { weakCapitalPin } from "./capital_pin.mjs";
 import { COUNTRIES, ccsInText } from "./geo_cc.mjs";
 import { splitByCountry } from "./split_country.mjs";
 import { wireElsewhere } from "./wire_elsewhere.mjs";
@@ -82,7 +84,7 @@ for (let b = 0; USE_GDELT && b < codes.length; b += BATCH) {
   const n = {};
   if (j) for (const a of j.articles || []) {
     const cc = SCN[a.sourcecountry]; if (!cc || !a.url || !a.title || !part.some((x) => x[0] === cc)) continue;
-    push(cc, [{ title: a.title.trim(), summary: "", date: gdeltDate(a.seendate), link: a.url, outlet: a.domain || "", ...(/^https:\/\//.test(a.socialimage || "") ? { img: a.socialimage } : {}),
+    push(cc, [{ title: a.title.trim(), summary: "", date: gdeltDate(a.seendate), link: a.url, outlet: a.domain || "", ...(/^https:\/\//.test(a.socialimage || "") ? { img: cleanPic(a.socialimage) } : {}),
       lang: LANG[a.language] || (a.language || "").slice(0, 2).toLowerCase(), via: "GDELT" }]);
     n[cc] = (n[cc] || 0) + 1;
   }
@@ -101,7 +103,7 @@ const feeds = listed.flatMap((f) => (f.covers ? [...(f.covers.includes(f.cc) ? [
 const seenAt = new Map(), seenDetail = new Map(), seenImg = new Map();
 try {
   const t = fs.readFileSync("data/live/news.js", "utf8"), prev = JSON.parse(t.slice(t.indexOf("=") + 1).trim().replace(/;$/, ""));
-  for (const l of Object.values(prev.items || {})) for (const i of l) if (i.link && i.date) { seenAt.set(i.link, i.date); if (i.detail) seenDetail.set(i.link, i); if (i.img) seenImg.set(i.link, i.img); }
+  for (const l of Object.values(prev.items || {})) for (const i of l) if (i.link && i.date) { seenAt.set(i.link, i.date); if (i.detail) seenDetail.set(i.link, i); if (i.img) seenImg.set(i.link, cleanPic(i.img)); }
 } catch (e) {}
 // item dates (time zone fixes, nothing in the future): tools/news_date.mjs
 // About 330 feeds: read several hosts at once but never more than one request at a time to the same host.
@@ -280,6 +282,7 @@ const OG_MAX = Number(process.env.OG_MAX || 400);
   const t1 = Date.now(), cache = loadPics();
   // a feed's own picture goes into the cache too, so the World list (tools/world_pictures.mjs) finds it after the item leaves the snapshot
   const day = new Date().toISOString().slice(0, 10), flat = Object.entries(items).filter(([k]) => !k.includes(":")).flatMap(([, l]) => l);
+  for (const i of Object.values(items).flat()) cleanItemPic(i);   // items carried over from the last run, regional ones included
   for (const i of flat) if (i.img && i.link) cache.set(i.link, [i.img, day]);
   for (const i of flat) if (!i.img && i.link && seenImg.has(i.link)) i.img = seenImg.get(i.link);
   const r = await fillPics(flat, cache, OG_MAX, new Date(), PICS_BY);
@@ -325,12 +328,13 @@ const NAME_ALIAS = { th: ["Thai"], af: ["Afghan"], so: ["Somali"], kg: ["Kyrgyz"
 // geo.p is the honest precision: "approx" = a town or city centre, "province" = the rough centre of a named region.
 // Items that name no place carry no geo and are not pinned.
 let gzWire = null;
+const unpinned = new Set();   // items whose capital pin was dropped: still that country's own news for the wire rule below
 try {
   const gz = await loadGazetteer();
   gzWire = gz;
   let placed = 0;
   for (const [cc, list] of Object.entries(items)) for (const i of list) {
-    if (i.geo !== undefined) continue;
+    if (i.geo !== undefined) { if (!cc.startsWith("us:") && weakCapitalPin(cc, i)) { i.geo = null; unpinned.add(i); } continue; }
     const texts = [[i.title_en, i.summary_en].filter(Boolean).join(" \n "), i.title];
     let g = null;
     // a US state's own outlet: only a place inside that state, else the state's rough centre
@@ -343,12 +347,14 @@ try {
     if (!g && !st && i._local && !namesCountry(cc, texts.join(" "))) { i._drop = true; continue; }
     if (!g && st) g = stateCentre(gz, st);
     i.geo = g ? { n: g.name, la: g.lat, lo: g.lon, p: g.prec } : null;
-    if (g) placed++;
+    // a capital named only by the summary is mostly where the reporter or the government sits (tools/capital_pin.mjs)
+    if (!st && weakCapitalPin(cc, i)) { i.geo = null; unpinned.add(i); }
+    if (i.geo) placed++;
   }
   let dropped = 0;
   for (const k of Object.keys(items)) { const n = items[k].length; items[k] = items[k].filter((i) => !i._drop); dropped += n - items[k].length; }
   for (const l of Object.values(items)) for (const i of l) { delete i._local; delete i._pair; }
-  console.log("placed", placed, "of", all.length, "items by name;", dropped, "items from mixed feeds (local TV, world services) naming no place in their state or country left out");
+  console.log("placed", placed, "of", all.length, "items by name;", dropped, "items from mixed feeds (local TV, world services) naming no place in their state or country left out;", unpinned.size, "not pinned on a capital only their summary names");
   function namesCountry(cc, text) {
     // the page's name, and the demonyms and short forms a name does not start (Thai, Afghan, Korea, Burma)
     const c = COUNTRIES.find((x) => x.id === cc), extra = NAME_ALIAS[cc] || [];
@@ -367,7 +373,7 @@ try {
   let wired = 0;
   for (const k of Object.keys(items)) {
     const n = items[k].length;
-    items[k] = items[k].filter((i) => !i._wire || !!(i.geo) || !wireElsewhere(gzWire, k, [i.title_en, i.summary_en, i.title].filter(Boolean).join(" \n ")));
+    items[k] = items[k].filter((i) => !i._wire || !!(i.geo) || unpinned.has(i) || !wireElsewhere(gzWire, k, [i.title_en, i.summary_en, i.title].filter(Boolean).join(" \n ")));
     wired += n - items[k].length;
     for (const i of items[k]) delete i._wire;
   }

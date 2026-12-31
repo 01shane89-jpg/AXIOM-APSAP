@@ -12,7 +12,7 @@
    - Live feeds (ThaiWater, GISTDA) are never cached here; the page handles their failure itself.
    - Map tiles from other hosts: cached as they are viewed, capped at MAX_TILES entries. Tiles a person saved for offline use
      (assets/osap-offline.js) live in their own cache, OFFLINE, which is read first and never trimmed. */
-const VERSION = "63f95c2595e1";
+const VERSION = "30c76fc998c9";
 const SHELL = "asap-shell-" + VERSION, TILES = "asap-tiles", MAX_TILES = 1500, OFFLINE = "osap-offline";
 // A phone on a slow connection opens from its saved copies rather than waiting: feed files wait at most DATA_WAIT ms and the
 // page itself PAGE_WAIT ms for the network; the network copy keeps downloading and is used on the next open.
@@ -26,9 +26,11 @@ const PRECACHE = [
 "./",
 "index.html",
 "manifest.webmanifest",
+"assets/osap-cyber.js",
 "assets/osap-readable.js",
 "assets/osap-news.js",
 "assets/osap-daily.js",
+"assets/osap-lineage.js",
 "assets/osap-threads.js",
 "assets/osap-trail.js",
 "assets/osap-trailmap.js",
@@ -502,6 +504,9 @@ const PRECACHE = [
 "assets/osap-zonetime.js",
 "assets/osap-atak.js",
 "assets/osap-imgdate.js",
+"assets/osap-streetpics.js",
+"assets/osap-heatdates.js",
+"assets/osap-mapkeys.js",
 "assets/osap-tidy.js",
 "assets/osap-cpick.js",
 "assets/osap-install.js",
@@ -668,6 +673,7 @@ const PRECACHE = [
 "assets/osap-orig.js",
 "assets/osap-mycountries.js",
 "assets/osap-empty.js",
+"assets/osap-srcs.js",
 "assets/osap-weather.js",
 "assets/osap-work.js",
 "assets/osap-grade.js",
@@ -706,7 +712,8 @@ const PRECACHE = [
 "assets/fonts/ibmplexsanscondensed-Gg8gN4UfRSqiPg7Jn2ZI12V4DCEwkj1E4LVeHY5a67vipYY1Fw.woff2",
 "assets/fonts/ibmplexsanscondensed-Gg8gN4UfRSqiPg7Jn2ZI12V4DCEwkj1E4LVeHY5a67vjpYY1Fw.woff2",
 "assets/fonts/ibmplexsanscondensed-Gg8gN4UfRSqiPg7Jn2ZI12V4DCEwkj1E4LVeHY5a67vspYY.woff2",
-"assets/vendor/leaflet-1.9.4.js"
+"assets/vendor/leaflet-1.9.4.js",
+"assets/vendor/milsymbol-3.0.4.js"
 ];
 // Network-first: the page and every data file. Only data/live and the flood snapshot change between deploys (the refresh
 // jobs), but briefs, layers and reference data change in ordinary merges that do not touch assets/, so all of data/ is asked for.
@@ -736,7 +743,7 @@ const NEVER = [/\/\/([^/]*\.)?huggingface\.co\//, /\/\/([^/]*\.)?hf\.co\//, /raw
 // Saved after install rather than during it (see the top of this file).
 // The font files (about 450 KB, the browser fetches only the subsets a page uses) are saved by the warm-up so text keeps its
 // face with no signal on a device whose first visit fetched them before this worker took over.
-const LATER = [/^data\//, /^assets\/fonts\/.*\.woff2$/, /^assets\/tiles-/, /^assets\/vendor\/pptxgenjs/, /^assets\/vendor\/html2canvas/, /^assets\/osap-milsym-cat/, /^assets\/osap-icons-cat/, /^assets\/logo\.png$/, /^assets\/world-watermark\.svg$/, /^assets\/guide\//];
+const LATER = [/^data\//, /^assets\/fonts\/.*\.woff2$/, /^assets\/tiles-/, /^assets\/vendor\/milsymbol/, /^assets\/vendor\/pptxgenjs/, /^assets\/vendor\/html2canvas/, /^assets\/osap-milsym-cat/, /^assets\/osap-icons-cat/, /^assets\/logo\.png$/, /^assets\/world-watermark\.svg$/, /^assets\/guide\//];
 const CORE = PRECACHE.filter((u) => !LATER.some((r) => r.test(u)));
 const DATA = "asap-data";
 const home = (u) => new URL(u, self.registration.scope).href;
@@ -826,11 +833,17 @@ const opened = (req) => (r) => (r && sealedPath(req.url) ? unseal(r) : r);
 // The saved copy answered for a Refresh-now request because the network failed is marked (X-OSAP-Saved-Copy), so the page can
 // say it is showing this device's last copy, not that OSAP stopped refreshing: on 9 Dec 2026 a laptop waking from sleep got the
 // copy saved 12 h 43 min earlier and the Today badge read "DATA 12 H 43 MIN OLD" in red while every feed was fresh.
-const savedCopy = (r) => {
+const savedCopy = (r, why) => {
   if (!r) return r;
-  const h = new Headers(r.headers); h.set("X-OSAP-Saved-Copy", "1");
+  const h = new Headers(r.headers); h.set("X-OSAP-Saved-Copy", "1"); if (why) h.set("X-OSAP-Saved-Why", why);
   return new Response(r.body, { status: r.status, statusText: r.statusText, headers: h });
 };
+
+// The host answered, but with a server error (500 to 599): the same as no answer, so this device's saved copy is used. Until 30 Dec
+// 2026 an outage at the host that answered 503 showed its error page on devices that held a full copy of OSAP. Only server errors:
+// signed out (401), not in the plan (402) and not there or locked (404) are real answers and are always passed on.
+// tests/sw_host_error_smoke.mjs
+const broke = (res) => !!res && res.status >= 500;
 
 self.addEventListener("install", (e) => {
   // cache: "reload" skips the browser's HTTP cache (GitHub Pages lets it keep files for 10 minutes),
@@ -934,8 +947,8 @@ self.addEventListener("fetch", (e) => {
       // Refresh now: wait for the network copy however long it takes, and save it as the copy for the plain address
       e.respondWith(fetch(req.url, { cache: "no-store", credentials: "same-origin" }).then((res) => {
         if (res.ok) e.waitUntil(save(url.origin + url.pathname, res.clone()));
-        return res;
-      }).catch(() => saved(req).then(savedCopy)).then(opened(req)));
+        return broke(res) ? saved(req).then((r) => savedCopy(r, "host-error") || res) : res;
+      }).catch(() => saved(req).then((r) => savedCopy(r))).then(opened(req)));
       return;
     }
     // "no-cache" asks the server every time (a cheap check when nothing changed), so a new deploy shows on the next load.
@@ -958,18 +971,18 @@ self.addEventListener("fetch", (e) => {
     // the network copy keeps downloading and is saved for the next open (or Refresh now, above).
     const wait = /\/data\//.test(url.pathname) ? DATA_WAIT : PAGE_WAIT;
     e.respondWith(Promise.race([net.catch(() => null), new Promise((r) => setTimeout(() => r(null), wait))])
-      .then((res) => res || saved(req).then((r) => {
-        if (!r) return req.mode === "navigate" ? net.catch(() => saved(home("index.html")).then((x) => x || Promise.reject(new TypeError("offline")))) : net;
+      .then((res) => res && !broke(res) ? res : saved(req).then((r) => {
+        if (!r) return req.mode === "navigate" ? net.then((n) => (broke(n) ? saved(home("index.html")).then((x) => x || n) : n), () => saved(home("index.html")).then((x) => x || Promise.reject(new TypeError("offline")))) : net;
         if (wait !== DATA_WAIT || !oldCopy(r)) return r;
         return Promise.race([net.then((n) => (n && n.ok ? n : r), () => r), new Promise((ok) => setTimeout(() => ok(r), OLD_WAIT))]);
       })).catch(fallback).then(opened(req)));
     return;
   }
   if (url.origin === location.origin) {
-    // App files: this version's copy first, then the network; an older version's copy only when the network fails.
+    // App files: this version's copy first, then the network; an older version's copy only when the network or the host fails.
     e.respondWith(caches.open(isData(req.url) ? DATA : SHELL).then((c) => find(c, req)).then((hit) => hit || fetch(req).then((res) => {
       if (res.ok) e.waitUntil(save(req, res.clone()));
-      return res;
+      return broke(res) ? saved(req).then((r) => r || res) : res;
     }).catch(() => saved(req).then((r) => r || Promise.reject(new TypeError("offline"))))));
     return;
   }

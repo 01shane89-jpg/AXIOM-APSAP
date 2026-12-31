@@ -40,6 +40,9 @@
   function ms(d) { return Date.parse(String(d || "").slice(0, 16) + "Z"); }
   function when(d) { var T = W.OSAP_TIME, t = ms(d); return isFinite(t) && T && T.dualT ? T.dualT(t, { date: true }) : String(d || "").replace("T", " ") + "Z"; }
   function plural(n, one, many) { return n + " " + (n === 1 ? one : many || one + "s"); }
+  /* the count of sources, or the outlets by name while the count is withheld (assets/osap-srcs.js) */
+  function srcSay(a, text, more) { var S = typeof window !== "undefined" && window.OSAP_SRCS; return S ? S.say(a, text, more) : text; }
+  function named() { var S = typeof window !== "undefined" && window.OSAP_SRCS; return !!(S && S.list()); }
   var NAMES = null;
   function cName(id) {
     if (!id) return "";
@@ -183,21 +186,23 @@
 
   /* who owns and pays for the outlet (assets/osap-outletfacts.js, its Wikidata record), when that file is in */
   function about(link) { var Q = W.OSAP_OUTLETFACTSQ; return Q && Q.of(link) ? Q.html(link) : ""; }
-  function rowLine(r, lead) {
+  /* who gives another outlet as its source, who shares another's wording (assets/osap-lineage.js), when that file is in */
+  function lin(fn, t, x) { var Q = W.OSAP_LINEAGE; return Q ? Q[fn](t, "thread", x) : ""; }
+  function rowLine(r, lead, mk) {
     /* [outlet, kind, home, outlet's country, date, link, headline, machine translated, country inferred] */
     var u = safeUrl(r[5]), place = r[3] ? cName(r[3]) + (r[8] ? " (placed by where its stories are filed)" : "") : "country not known";
     return "<li>" + (u ? '<a href="' + esc(u) + '" target="_blank" rel="noopener noreferrer"><b>' + esc(r[0]) + "</b></a>" : "<b>" + esc(r[0]) + "</b>") +
       ' <span class="tho" style="display:inline">· ' + esc(KIND[r[1]] || "") + (r[1] === "state" ? " (a claim)" : "") + " · based in " + esc(place) + " · " + esc(when(r[4])) + "</span>" +
-      (r[6] && r[6] !== lead ? '<span class="tho">' + esc(txt(r[6])) + (r[7] ? " (machine translated)" : "") + "</span>" : r[7] ? '<span class="tho">Same headline as above (machine translated)</span>' : "") + about(r[5]) + "</li>";
+      (r[6] && r[6] !== lead ? '<span class="tho">' + esc(txt(r[6])) + (r[7] ? " (machine translated)" : "") + "</span>" : r[7] ? '<span class="tho">Same headline as above (machine translated)</span>' : "") + (mk ? '<span class="tho">' + mk + "</span>" : "") + about(r[5]) + "</li>";
   }
   function storyLine(t, s, key) {
     var ix = s[0], n = s[1], lead = t.rows[ix[0]], u = safeUrl(lead[5]), hl = txt(lead[6]);
     var state = ix.some(function (i) { return t.rows[i][1] === "state"; });
     return "<li>" + (u ? '<a class="tht" href="' + esc(u) + '" target="_blank" rel="noopener noreferrer">' + esc(hl) + "</a>" : '<span class="tht">' + esc(hl) + "</span>") +
       (key === "said" ? '<span class="thclaim" title="What an official or agency says: their claim, not established fact">Claim</span>' : state ? '<span class="thclaim" title="At least one of these reports is by state media: that government\'s line">Incl. state media</span>' : "") +
-      '<span class="tho">' + esc(lead[0]) + (n > 1 ? " and " + plural(n - 1, "other outlet") : "") + " · " + esc(when(lead[4])) + "</span>" +
+      '<span class="tho">' + esc(n > 1 ? srcSay([lead[0]].concat(ix.map(function (i) { return t.rows[i][0]; })), lead[0] + " and " + plural(n - 1, "other outlet")) : lead[0]) + " · " + esc(when(lead[4])) + "</span>" +
       (fewWords(t, lead) ? OFFW : "") +
-      '<details class="threp"><summary>' + (ix.length > 1 ? "All " + ix.length + " reports" : "Source") + "</summary><ul>" + ix.map(function (i) { return rowLine(t.rows[i], lead[6]); }).join("") + "</ul></details></li>";
+      '<details class="threp"><summary>' + (ix.length > 1 ? "All " + ix.length + " reports" : "Source") + "</summary><ul>" + ix.map(function (i) { return rowLine(t.rows[i], lead[6], lin("mark", t, i)); }).join("") + "</ul></details></li>";
   }
   function partsHtml(t) {
     var by = {}; (t.parts || []).forEach(function (p) { by[p[0]] = p[1]; });
@@ -241,9 +246,9 @@
       (cur[2] > (cur[3] || []).length ? '<p class="tho">Showing ' + (cur[3] || []).length + " of " + cur[2] + ". Other stories first, then this event as reported elsewhere.</p>" : "");
   }
   function allHtml(t) {
-    return '<p class="thnote">Every report in this story, oldest first: each outlet\'s own headline and link, who owns it and where it is based.' + (t.r > t.rows.length ? " " + t.rows.length + " of " + t.r + " are listed: the first and the newest." : "") + '</p><ul class="ths" style="padding:0">' +
-      t.rows.map(function (r) { var u = safeUrl(r[5]); return "<li>" + (u ? '<a class="tht" href="' + esc(u) + '" target="_blank" rel="noopener noreferrer">' + esc(txt(r[6])) + "</a>" : esc(txt(r[6]))) +
-        '<span class="tho">' + esc(r[0]) + " · " + esc(KIND[r[1]] || "") + (r[1] === "state" ? " (a claim)" : "") + " · based in " + esc(r[3] ? cName(r[3]) : "country not known") + " · " + esc(when(r[4])) + (r[7] ? " · machine translated" : "") + "</span>" + about(r[5]) + "</li>"; }).join("") + "</ul>";
+    return '<p class="thnote">Every report in this story, oldest first: each outlet\'s own headline and link, who owns it and where it is based.' + (t.r > t.rows.length ? " " + t.rows.length + " of " + t.r + " are listed: the first and the newest." : "") + "</p>" + lin("section", t, function (h, n, note, inner) { return '<section class="thck"><h3>' + esc(h) + "</h3>" + inner + '<p class="tho">' + note + "</p></section>"; }) + '<ul class="ths" style="padding:0">' +
+      t.rows.map(function (r, i) { var mk = lin("mark", t, i), u = safeUrl(r[5]); return "<li>" + (u ? '<a class="tht" href="' + esc(u) + '" target="_blank" rel="noopener noreferrer">' + esc(txt(r[6])) + "</a>" : esc(txt(r[6]))) +
+        '<span class="tho">' + esc(r[0]) + " · " + esc(KIND[r[1]] || "") + (r[1] === "state" ? " (a claim)" : "") + " · based in " + esc(r[3] ? cName(r[3]) : "country not known") + " · " + esc(when(r[4])) + (r[7] ? " · machine translated" : "") + "</span>" + (mk ? '<span class="tho">' + mk + "</span>" : "") + about(r[5]) + "</li>"; }).join("") + "</ul>";
   }
   function checkHtml(t, cc) {
     var k = t.k || {}, o = t.o || {}, n = t.n || 0, H = "";
@@ -251,11 +256,11 @@
     var nc = Object.keys(ctry).length, sig = [];
     // who carried it: plain signals from the thread's own counts (OSAP's outlet list), never a verdict
     if (k.state && k.state >= n) sig.push(["warn", "Only state media carried this. It is that government's account until other outlets report it."]);
-    else if (k.state) sig.push(["", plural(k.state, "state media outlet") + " and " + plural(n - k.state, "other outlet") + " carried this. State media give their government's line."]);
+    else if (k.state) sig.push(["", (named() ? "State media and other outlets" : plural(k.state, "state media outlet") + " and " + plural(n - k.state, "other outlet")) + " carried this. State media give their government's line."]);
     if (nc === 1 && n >= 2) sig.push(["warn", "Every outlet that carried it is based in one country (" + esc(cName(Object.keys(ctry)[0])) + ")."]);
-    else if (nc > 1) sig.push(["", "Outlets based in " + plural(nc, "country", "countries") + " carried it" + (o.dom ? ", " + o.dom + " of them in " + esc(cName(cc)) : "") + "."]);
+    else if (nc > 1) sig.push(["", "Outlets based in " + plural(nc, "country", "countries") + " carried it" + (o.dom && !named() ? ", " + o.dom + " of them in " + esc(cName(cc)) : "") + "."]);
     if (mt) sig.push(["", plural(mt, "headline") + " here " + (mt === 1 ? "is" : "are") + " machine translated: a word can be wrong."]);
-    H += '<section class="thck"><h3>Who carried it</h3><p><b>' + plural(n, "outlet") + "</b>, " + plural(t.r, "report") + ".</p><ul>" +
+    H += '<section class="thck"><h3>Who carried it</h3><p><b>' + esc(srcSay(t.rows.map(function (r) { return r[0]; }), plural(n, "outlet"), t.r > t.rows.length)) + "</b>" + (named() ? "" : ", " + plural(t.r, "report")) + ".</p><ul>" +
       sig.map(function (x) { return '<li class="thsig' + (x[0] ? " thsig-" + x[0] : "") + '">' + x[1] + "</li>"; }).join("") +
       '</ul><p class="tho">Many outlets repeat one news agency\'s report, so more outlets is not more evidence. See who owns each one under All reports.</p></section>';
     // figures the reports give differently
@@ -313,15 +318,17 @@
     p.innerHTML = '<div class="thtop"><div class="thbar"><div class="thtrail">' + (trail.length > 1 ? crumbs.join(" › ") : "Go deeper") + "</div>" +
       '<button type="button" class="thx" data-thclose aria-label="Close">×</button></div>' +
       (t ? "<h2>" + (safeUrl(t.u) ? '<a href="' + esc(t.u) + '" target="_blank" rel="noopener noreferrer">' + esc(txt(t.t)) + "</a>" : esc(txt(t.t))) + "</h2>" +
-        '<p class="thm"><b>' + plural(t.n, "outlet") + "</b>, " + plural(t.r, "report") + " · " + esc(cName(top.cc)) + " · " + esc(when(t.d0)) + " to " + esc(when(t.d)) + "</p>" +
-        '<p class="thm">' + [k.state ? k.state + " state media" : "", k.public ? k.public + " public" : "", k.other ? k.other + " private or independent" : ""].filter(Boolean).join(", ") +
-          " · " + [o.dom ? o.dom + " based in " + esc(cName(top.cc)) : "", o.out ? o.out + " elsewhere" : ""].filter(Boolean).join(", ") + "</p>" +
-        // Share this trail (assets/osap-trail.js): the first report, repeats, denials and sources as one vertical picture
-        (W.OSAP_TRAIL ? '<button type="button" class="thshare" data-thshare title="A phone-sized picture of this story\'s reporting trail: the earliest report OSAP holds, who repeated it, headlines that deny or dispute it, and the sources. Claims, never a verdict.">Share this trail</button>' : "") +
+        '<p class="thm"><b>' + esc(srcSay(t.rows.map(function (r) { return r[0]; }), plural(t.n, "outlet"), t.r > t.rows.length)) + "</b>" + (named() ? "" : ", " + plural(t.r, "report")) + " · " + esc(cName(top.cc)) + " · " + esc(when(t.d0)) + " to " + esc(when(t.d)) + "</p>" +
+        (named() ? "" : '<p class="thm">' + [k.state ? k.state + " state media" : "", k.public ? k.public + " public" : "", k.other ? k.other + " private or independent" : ""].filter(Boolean).join(", ") +
+          " · " + [o.dom ? o.dom + " based in " + esc(cName(top.cc)) : "", o.out ? o.out + " elsewhere" : ""].filter(Boolean).join(", ") + "</p>") +
+        // who repeated whom, in one line; the list is at the top of All reports (assets/osap-lineage.js)
+        (t.lin && ((t.lin.k || [])[0] || (t.lin.k || [])[1]) && W.OSAP_LINEAGE && tab !== "all" ? '<p class="thm">' + esc(lin("line", t)) + ' <button type="button" class="thgo" data-thtab="all" style="font:inherit;background:none;border:0;padding:0;min-height:28px;color:var(--accent,#1f5f99);text-decoration:underline;cursor:pointer">See who repeats whom</button></p>' : "") +
+        // Share this trail (assets/osap-trail.js): the first report, who else carried it, denials and sources as one vertical picture
+        (W.OSAP_TRAIL ? '<button type="button" class="thshare" data-thshare title="A phone-sized picture of this story\'s reporting trail: the earliest report OSAP holds, who else carried it, headlines that deny or dispute it, and the sources. Claims, never a verdict.">Share this trail</button>' : "") +
         // Play on the map (assets/osap-trailmap.js): the same trail played over time, outlets lighting up where they are based
         (W.OSAP_TRAILMAP ? ' <button type="button" class="thshare" data-thmap="' + esc(top.cc + ":" + top.id) + '" title="Play this story\'s reporting trail on the map: each outlet lights up when it published, where it is based. Claims, never a verdict.">Play on the map</button>' : "") +
         // Claim ledger (assets/osap-ledger.js): a disputed story followed past these 72 hours, for up to 30 days
-        (W.OSAP_LEDGERQ && W.OSAP_LEDGERQ.forThread(top.cc, top.id) ? ' <button type="button" class="thshare" data-thledger="' + esc(top.cc + ":" + W.OSAP_LEDGERQ.forThread(top.cc, top.id).id) + '" title="This story followed for up to 30 days: the earliest report OSAP holds, who repeated it, the official line, denials, figures that changed, and sensor checks. Claims, never a verdict.">Claim ledger</button>' : "") +
+        (W.OSAP_LEDGERQ && W.OSAP_LEDGERQ.forThread(top.cc, top.id) ? ' <button type="button" class="thshare" data-thledger="' + esc(top.cc + ":" + W.OSAP_LEDGERQ.forThread(top.cc, top.id).id) + '" title="This story followed for up to 30 days: the earliest report OSAP holds, who else carried it, the official line, denials, figures that changed, and sensor checks. Claims, never a verdict.">Claim ledger</button>' : "") +
         // Follow it to the source (assets/osap-source-docs.js, opened by assets/osap-ledger.js): from headlines on to the document itself
         (W.OSAP_LEDGERQ ? ' <button type="button" class="thshare" data-thsource="' + esc(top.cc + ":" + top.id) + '" title="Search official documents, read the passage and record what it says next to the headline.">Follow it to the source</button>' : "") +
         '<div class="thtabs" role="tablist">' + [["parts", "The story", "Story"], ["dev", "Timeline", "Timeline"], ["check", "Check it", "Check it"], ["conn", "Connections", "Links"], ["all", "All reports", "Reports"]].map(function (b) {

@@ -39,6 +39,8 @@ const UA_FORCES = /(?<![\p{L}\p{N}])[ВЗ]СУ(?![\p{L}\p{N}])/u;
 const US_EN = /\bU\.\s?S\.?|\bUS(?:A)?\b|\bAmerica|\bUnited States\b/;
 const US_CYR = /США|САЩ|ЗША|Соедин[её]нн\p{L}*\s+Штат|Злучан\p{L}*\s+Штат|Сполучен\p{L}*\s+Штат|америк|Америк|Вашингтон|Пентагон|Трамп|Рубио|Рубіо|Уиткофф|Віткофф|Хегсет|Вэнс|Венс/u;
 const EISENKOT_EN = /\b(?:Ei[sz]|A[ijy]z)enkot/i;
+// raised when words are added below, so a conflict tab asks once more for a headline whose translation had lost one of them
+export const GLOSSARY_V = 1;
 const KEEP = [
   [/\branjau(?:\s+laut)?\b/gi, "mine", MINE_EN, "mine"],                   // Indonesian, Malay
   [/ทุ่นระเบิด/g, "mine", MINE_EN, "mine"],                                // Thai
@@ -125,6 +127,28 @@ const KEEP = [
   // not where the cargo follows (ناقلتي نفط, ناقلتان للغاز): the model reads those right.
   [/(?<=(?:هرمز|Hormuz|لغم|ألغام|بحري)[\s\S]*)ناقلت(?:ان|ين)(?![\u0600-\u06FF]|\s+(?:ال|لل)?(?:نفط|غاز|بضائع|حاويات|جند))|ناقلت(?:ان|ين)(?![\u0600-\u06FF]|\s+(?:ال|لل)?(?:نفط|غاز|بضائع|حاويات|جند))(?=[\s\S]*(?:هرمز|Hormuz|لغم|ألغام|بحري))/g,
     "two tankers", /tanker|\bships?\b|vessel|\bLNG\b|(?:oil|gas|bulk|crude) carrier/i, "tankers (ناقلتان)"],
+  // 2026-12-29, Sudan SITREP (the fighting on the Ethiopian border). القلابات (Gallabat, the border town) was lost in 10 of 10 lines:
+  // "Qal`abat", "Qallaba", "Galgala", and Radio Dabanga's "«Tasis» declares control of Gallabat" as "control of the heartlands".
+  // خشم القربة (Khashm el Girba, Kassala state) came out as "Raqqah", a city in Syria; القضارف (Gedaref) as "Darfur" or "Qadarfah" ("Qadarf" is let through);
+  // باسندة and دوكة (Basunda, Doka, both in Gedaref state) as "Basda" and "Duqah"; الروصيرص (Roseires) as "Ruseris"; النهود (En Nahud,
+  // West Kordofan; also an ordinary word, so only beside a Sudan word) as "Nahda". The article is part of the name; و ف ب stay.
+  [/(?<=(?<![\u0600-\u06FF])[وفب]{0,2})(?:ال|لل)قلابات(?![\u0600-\u06FF])/g, "Gallabat", /\b(?:G|Q)all?abat\b|\bMetem+a\b/i, "Gallabat (القلابات)"],
+  [/(?<=(?<![\u0600-\u06FF])[وفبل]{0,2})خشم القربة(?![\u0600-\u06FF])/g, "Khashm el Girba", /\b(?:Girba|Gerba|Qirbah?)\b/i, "Khashm el Girba (خشم القربة)"],
+  [/(?<=(?<![\u0600-\u06FF])[وفب]{0,2})(?:ال|لل)قضارف(?![\u0600-\u06FF])/g, "Gedaref", /\b(?:Al-?|El-?)?(?:G[ae]d+ar[aei]f|Qa?dar[ie]?f)\b/i, "Gedaref (القضارف)"],
+  [/(?<=(?<![\u0600-\u06FF])[وفبل]{0,2})باسند[ةه](?![\u0600-\u06FF])/g, "Basunda", /\bBas[uo]nda/i, "Basunda (باسندة)"],
+  [/(?<=(?<![\u0600-\u06FF])[وفبل]{0,2})دوك[ةها](?![\u0600-\u06FF])(?=[\s\S]*(?:قضارف|Gedaref))|(?<=(?:قضارف|Gedaref|قلابات|Gallabat)[\s\S]*(?<![\u0600-\u06FF])[وفبل]{0,2})دوك[ةها](?![\u0600-\u06FF])/g, "Doka", /\bDok[ae]h?\b/i, "Doka (دوكة)"],
+  [/(?<=(?<![\u0600-\u06FF])[وفب]{0,2})(?:ال|لل)رو?صيرص(?![\u0600-\u06FF])/g, "Roseires", /\bRos+[ae]i?r[ei]s\b|\bRuse?ires\b/i, "Roseires (الروصيرص)"],
+  [/(?<=(?:كردفان|السودان|الدعم السريع)[\s\S]*)النهود(?![\u0600-\u06FF])|النهود(?![\u0600-\u06FF])(?=[\s\S]*(?:كردفان|السودان|الدعم السريع))/g, "En Nahud", /\bNah[ou]+d\b/i, "En Nahud (النهود)"],
+  // the same week: Sudan's army chief البرهان came out as "ElBaradei", the Egyptian politician (Radio Dabanga, 28 Dec); the word also
+  // means "the proof". Ethiopia's prime minister آبي أحمد (Abiy Ahmed) came out as "Abe" in 2 of 2 lines.
+  [/(?<=(?<![\u0600-\u06FF])[وفب]{0,2})(?:ال|لل)برهان(?![\u0600-\u06FF])/g, null, /Burhan|\bproof|\bproves?\b|\bproven\b|\bevidence|demonstrat/i, "Burhan (البرهان)"],
+  [/[آأا]بي\s+[أا]حمد(?![\u0600-\u06FF])/g, "Abiy Ahmed", /\bAbiy\b/i, "Abiy Ahmed, Ethiopia's prime minister"],
+  // مسيّرات انقضاضية (one-way attack drones, which dive on the target) came out as "exterminatory drones"
+  [/(?<![\u0600-\u06FF])(?:ال)?انقضاضي(?:ة|ات)?(?![\u0600-\u06FF])/g, "one-way attack", /one[- ]way|kamikaze|suicide|loiter|\battack|\bdiv(?:e|ing)\b|swoop|pounc/i, "one-way attack drone (انقضاضية)"],
+  // «تأسيس» (Tasis, the RSF-led alliance) and «صمود» (Somoud, the civilian coalition), in quotation marks or brackets, or after a word
+  // for forces or an alliance: both are also ordinary words ("founding", "steadfastness"), and were dropped or written as "rebel forces".
+  [/(?<=[«"“(]|(?:قوات|تحالف|حكومة|ائتلاف)\s+)تأسيس(?=[»"”)]|\s+(?:تسيطر|تعلن|تتهم|تقول|تنفي|بقيادة|السودان))/g, "Tasis", /\bTa['’`]?a?s+[ie]+s\b/i, "Tasis, the RSF-led alliance (تأسيس)"],
+  [/(?<=(?:تحالف|ائتلاف|التحالف المدني)\s+[«"“(]?)صمود(?![\u0600-\u06FF])/g, "Somoud", /\bS[ou]m[ou]+d\b/i, "Somoud (صمود)"],
 ];
 // Iraq and Syria named in the English when the original names neither (Newtalk's 伊, Iran, read as "Iraqi forces" and
 // "Syria"; Korean 이란 as "Iraq"; a Croatian "Russians fired on a school" as "a Syrian attack"). Measured on the stored
@@ -167,6 +191,14 @@ const SORTIE = /출격/;
 // (coast guard ships "harassing" Kinmen as "attacked the Golden Gate Bridge", a drone 侵入 as "drone attack").
 const INTRUDE = /侵擾|侵扰|擾台|扰台|擾日|擾我|機擾|机扰|闖入|闯入|逼近|侵犯|進入|进入|穿越|飛越|飞越|繞台|绕台|侵入/;
 const ZH_ATTACK = /攻|襲|袭|轟炸|轰炸|打擊|打击|擊落|击落|開火|开火|交火|炮擊|炮击|射擊|射击|發射|发射|入侵|侵略|戰爭|战争|爆炸|空爆|砲撃|撃墜/;
+// 2026-12-28, Taiwan: China's coast guard harassing (侵擾) Kinmen, the Pratas or waters east of Taiwan came out as "invaded", and
+// Japan's 領海侵入 (entering territorial waters off the Senkakus) as "invaded the territorial waters". In the stored index (30 days)
+// 33 Chinese and Japanese lines say invade or invasion in English, 12 of them wrongly. An intrusion is not an invasion; the English may say so only
+// when the original does (入侵, 侵略, 侵攻, 侵台, an attack or a landing, or a war: 認知戰, "cognitive warfare", is not one). A home
+// invasion (住居侵入) and an invasive species or pest are left alone.
+const HARASS = /騷擾|骚扰|滋擾|滋扰|襲擾|袭扰|越界/;
+const ZH_INVADE = /入侵|侵略|侵攻|侵[占佔吞]|侵(?=[台臺華华烏乌])|進攻|进攻|攻打|攻[占佔台臺]|攻擊|攻击|攻撃|犯[台臺]|奪島|夺岛|登陸|登陆|上陸|[戰战戦][爭争火]|[開开][戰战戦]|[俄烏乌][戰战]|武[統统]|[併并]吞/;
+const INVADE_OTHER = /住居|住宅|民宅|家宅|外[来來][種种]|病害|害[虫蟲]/;
 const KO_ATTACK = /공격|습격|공습|타격|피격|테러|폭격|침공|기습|격추|포격|사격|발사|교전|공세|피습|침략|역습|반격/;
 
 // 2026-12-20, Sudan SITREP: Sudan War Monitor's قصف مسيرات الجيش على سوقين في نيالا (army drone strikes on two markets in
@@ -211,6 +243,7 @@ export function termMissing(orig, en) {
   if (/\bal[- ]?Qa[ei]da/i.test(en) && AR_FA.test(orig) && !/قاعد/.test(orig)) return "al-Qaeda (the original does not name it)";
   if (/\bIranian soldiers?\b/i.test(en) && /ایرانی/.test(orig) && !FA_MILITARY.test(orig)) return "Iranians (the original does not say soldiers)";
   if (INTRUDE.test(orig) && /\battack/i.test(en) && !ZH_ATTACK.test(orig) && !/\battack/i.test(orig)) return "attack (the original says an intrusion)";
+  if ((INTRUDE.test(orig) || HARASS.test(orig)) && /\binva(?:d|sion)/i.test(en) && !ZH_INVADE.test(orig) && !INVADE_OTHER.test(orig) && !/\binva(?:d|sion)/i.test(orig)) return "invasion (the original says an intrusion or harassment)";
   if (/ស្ទាក់/.test(orig) && /\brescu/i.test(en) && !/សង្គ្រោះ/.test(orig)) return "rescue (ស្ទាក់ is an intercept)";
   if (SORTIE.test(orig) && /\battack/i.test(en) && !KO_ATTACK.test(orig) && !/\battack/i.test(orig)) return "attack (출격 is a scramble)";
   return "";

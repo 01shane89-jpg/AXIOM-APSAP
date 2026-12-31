@@ -185,6 +185,8 @@ tests/spikes_smoke.mjs
 tests/maploading_smoke.mjs
 tests/streets_english_smoke.mjs
 tests/sw_data_smoke.mjs
+# the host answers with a server error (an outage at Netlify): the saved copy opens, sign-in and plan answers are never replaced
+tests/sw_host_error_smoke.mjs
 tests/sw_offline_shell_smoke.mjs
 tests/offline_smoke.mjs
 tests/workspaces_smoke.mjs
@@ -197,6 +199,8 @@ tests/protect_offer_smoke.mjs
 tests/safety_smoke.mjs
 # the "Leaving OSAP" card before a flagged site opens (assets/osap-leave.js)
 tests/leave_smoke.mjs
+# map controls for geolocation: the view stays put when the base map changes, number keys, hold space, Open in (assets/osap-mapkeys.js)
+tests/mapkeys_smoke.mjs
 tests/wipe_smoke.mjs
 tests/signout_smoke.mjs
 tests/sync_smoke.mjs
@@ -273,6 +277,8 @@ tests/archive_section_smoke.mjs
 tests/news_filter_smoke.mjs
 tests/news_readable_smoke.mjs
 tests/news_speed_smoke.mjs
+# reports are grouped into events again only when one of them changed (opening on Today grouped everything twice, 30 Dec 2026)
+tests/event_regroup_smoke.mjs
 tests/neighbour_redraw_smoke.mjs
 tests/grid_smoke.mjs
 # Map picture: the camera on the readout strip saves the map with grid, Zulu/local time and credits; owner-only layers only for those allowed (assets/osap-mapshot.js)
@@ -379,6 +385,8 @@ tests/pdf_export_smoke.mjs  group=pdf needs=poppler
 tests/pdf_print_open_smoke.mjs  group=pdf
 # an iPhone Home Screen app has no print sheet: the report is made into a PDF on the device (A4 pages, links kept, share sheet)
 tests/pdf_make_smoke.mjs  group=pdf
+# the country report on a phone: nothing wider than the screen, and Export PDF in a Home Screen app is never a blank page (owner 2026-12-30)
+tests/report_phone_smoke.mjs  group=pdf
 # the medical plan as one landscape briefing slide: facilities, PACE, satellite maps, table, contacts; PDF and PowerPoint (assets/osap-medslide.js)
 tests/medslide_smoke.mjs  group=pdf needs=poppler
 # Drop zone edited on the map (move, resize, turn the run-in, phone touch), aircraft drop-down, hazards after a Refresh,
@@ -421,6 +429,8 @@ tests/today_hold_smoke.mjs
 tests/today_refresh_smoke.mjs
 # a Today story opens as a full-page report; on World it lists the outlets behind the count (owner and QA note 2026-12-21)
 tests/today_report_page_smoke.mjs
+# every Today story says where it is, or that it names no place (onboarding note 2026-12-29)
+tests/today_where_smoke.mjs
 # a tap shows the report or the list first, then the related reports and the ranking fill in
 tests/report_first_smoke.mjs
 tests/press_smoke.mjs
@@ -535,6 +545,10 @@ tests/empty_kinds_data_smoke.mjs
 tests/watch_crowd_smoke.mjs
 # "Fires now" is grouped into see-through squares when zoomed out, so it never paints the map red (owner 2026-12-26)
 tests/fires_grouped_smoke.mjs
+# street pictures as dots on the map, from KartaView, Panoramax and (with a token) Mapillary (assets/osap-streetpics.js)
+tests/streetpics_smoke.mjs
+# heat detections by date: day picker, exact time and satellite per dot, missing days named (assets/osap-heatdates.js)
+tests/heatdates_smoke.mjs
 # My alerts on Today: what arrived, the saved alerts and setting a new one, in front of Today on a phone and a computer (owner 2026-12-27)
 tests/my_alerts_smoke.mjs
 # the owner's passkey step with real passkeys on a virtual authenticator: set-up, on, stolen password, lost devices, off
@@ -545,3 +559,10 @@ tests/renew_first_smoke.mjs
 tests/today_breaking_smoke.mjs
 # a Top story's headline, picture and reports are of one event, and breaking stories lead for Free and Mid accounts (owner 2026-12-28)
 tests/today_headline_smoke.mjs
+# a map item's info box stays open, a report never opens behind a folded panel, See on map leaves a marker that opens the story,
+# and Clear map clears the list as well (QA notes, 28 Dec 2026)
+tests/map_report_open_smoke.mjs
+# counts of sources give way to the list of outlets, and come back (owner 2026-12-29, docs/SOURCE_COUNT_CHECK.md)
+tests/source_count_smoke.mjs
+# the cyber attack trail: one attack followed document by document, and what it shares with others (owner 2026-12-29)
+tests/cyber_smoke.mjs

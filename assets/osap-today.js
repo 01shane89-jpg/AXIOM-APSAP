@@ -283,7 +283,7 @@
         '<span class="tdtag ' + st[1] + '">' + st[0] + "</span></div>" + '<span class="tdsub tdalsrc">' + esc(g.src) + "</span>" +
         top.map(function (i) {
           var t = esc(i.title) + (isFinite(i.ms) ? ' <span class="tdt">' + esc(when(i.ms)) + "</span>" : "") + (MY() ? MY().newTag(CC, i.ms, 0) : "");
-          return i.id ? '<button type="button" class="tdrow" data-rec="' + esc(i.id) + '">' + t + "</button>"
+          return i.id ? '<button type="button" class="tdrow" data-rec="' + esc(i.id) + '" data-recu="' + esc(i.url || "") + '">' + t + "</button>"
             : i.url ? '<a class="tdrow" href="' + esc(i.url) + '" target="_blank" rel="noopener noreferrer">' + t + " ↗</a>" : '<span class="tdrow">' + t + "</span>";
         }).join("") + (g.n > 2 ? '<span class="tdmore">and ' + (g.n - 2) + " more</span>" : "") + "</div>";
     });
@@ -302,6 +302,12 @@
     if (!u) return null; var R = recs();
     if (BYU.R !== R || BYU.n !== R.length) { var m = new Map(); for (var i = 0; i < R.length; i++) if (R[i].url && !m.has(R[i].url)) m.set(R[i].url, R[i]); BYU = { R: R, n: R.length, m: m }; }
     var r = BYU.m.get(u); return r && r.url === u ? r : null;
+  }
+  /* A record gets a new id when a late file replaces the records it came with, and Today is not drawn again under a finger, so a
+     pressed story can hold an old id: its report page then opened empty (29 Dec 2026). The same report is found by its link. */
+  function liveId(id, u) {
+    if (recs().some(function (r) { return r.id === id; })) return id;
+    var r = recByUrl(u); return r ? r.id : id;
   }
   /* Top stories keep to the selected country. National outlets also carry world news (Bangkok Post's /world/ section, for
      example), so a headline is left out when it comes from a world section or names another country, unless the headline or
@@ -361,6 +367,9 @@
   }
   var EV_FRESH = 48 * 36e5;
   function outlet(n) { return String(n || "").replace(/\s*\(via [^)]*\)\s*$/i, "").replace(/\s+on MSN$/i, "").trim(); }
+  /* the count of sources, or the outlets by name while the count is withheld (assets/osap-srcs.js) */
+  function said(a, text, more) { var S = typeof window !== "undefined" && window.OSAP_SRCS; return S ? S.say(a, text, more) : text; }
+  function named() { var S = typeof window !== "undefined" && window.OSAP_SRCS; return !!(S && S.list()); }
   function stories() {
     var now = Date.now(), out = [], used = {};
     events().forEach(function (ev) {
@@ -482,12 +491,13 @@
     var k = c.k || {}, n = c.n, parts = [], h = '<span class="tdcov"><span class="tdcovb" aria-hidden="true">';
     ["state", "public", "other"].forEach(function (x) { if (k[x]) h += '<i class="tdcv-' + x + '" style="width:' + (100 * k[x] / n).toFixed(1) + '%"></i>'; });
     h += "</span>";
-    if (k.state) parts.push(k.state + " state media");
-    if (k.public) parts.push(k.public + " public");
-    if (k.other) parts.push(k.other + " private or independent");
+    var nk = function (x) { return named() ? "" : x + " "; };
+    if (k.state) parts.push(nk(k.state) + "state media");
+    if (k.public) parts.push(nk(k.public) + "public");
+    if (k.other) parts.push(nk(k.other) + "private or independent");
     /* a feed that gives only a date reads as 00:00: that is a day, not a time */
     var d0s = String(c.d0 || ""), d0 = Date.parse(d0s.slice(0, 16) + ":00Z"), dayOnly = /T00:00/.test(d0s);
-    h += '<span class="tdcovt"><b>' + n + " outlets</b>" + (c.v > 0 ? (midLocked() ? ' · <button type="button" class="tdvlock" data-tdplans>How many separate voices <span class="tdmid">Mid</span></button>' : " · at most <b>" + c.v + " separate " + (c.v === 1 ? "voice" : "voices") + "</b>") : "") +
+    h += '<span class="tdcovt"><b>' + esc(said((c.src || []).map(function (r) { return r[0]; }), n + " outlets", (c.src || []).length < n)) + "</b>" + (c.v > 0 && !named() ? (midLocked() ? ' · <button type="button" class="tdvlock" data-tdplans>How many separate voices <span class="tdmid">Mid</span></button>' : " · at most <b>" + c.v + " separate " + (c.v === 1 ? "voice" : "voices") + "</b>") : "") +
       " · " + esc(parts.join(", ")) + (isFinite(d0) ? " · earliest report OSAP holds " + esc(dayOnly ? new Date(d0).toUTCString().slice(5, 16).replace(/^0/, "") + " (date only)" : when(d0)) : "") + "</span>";
     if (c.b === "state-only") h += '<span class="tdtag claim">Only state media carried it</span>';
     return h + "</span>";
@@ -549,6 +559,7 @@
   var WM = { W: 2000, H: 980, YN: miller(83), K: 2000 / (2 * Math.PI) };
   function locHtml(s, lead) {
     var r = s.at || s.rec || {}, lat = +r.lat, lon = +r.lon, place = r.place || "";
+    if (s.cov && s.cov.pl && !(r.lat != null && isFinite(lat))) { lat = s.cov.pl.la; lon = s.cov.pl.lo; place = s.cov.pl.n; r = { lat: lat }; }
     if (r.lat === null || !(isFinite(lat) && isFinite(lon) && (lat || lon))) {
       /* else the capital of the story's country: the open country's, or on World the country Story coverage files it under */
       var cc = CC === "ww" && s.cov && s.cov.cc ? s.cov.cc : CC, c = CAPS[cc];
@@ -602,8 +613,8 @@
     return '<span class="tdacts" role="group" aria-label="Tools for this story">' +
       b("deep", "Go deeper", "The story in layers: what happened, why, what officials say, who is affected, what happens next, Check it, and every outlet's headline.") +
       (window.OSAP_TRAILMAP ? b("map", "Claim trail", "Play this story's reporting trail on the map: each outlet lights up when it published, where it is based. Claims, never a verdict.") : "") +
-      (window.OSAP_TRAIL ? b("share", "Share this trail", "A phone-sized picture of the reporting trail: the earliest report OSAP holds, who repeated it, headlines that deny or dispute it, and the sources.") : "") +
-      (ld ? b("ledger", "Claim ledger", "This story followed for up to 30 days: who repeated it, the official line, denials and figures that changed. Claims, never a verdict.") : "") + fl +
+      (window.OSAP_TRAIL ? b("share", "Share this trail", "A phone-sized picture of the reporting trail: the earliest report OSAP holds, who else carried it, headlines that deny or dispute it, and the sources.") : "") +
+      (ld ? b("ledger", "Claim ledger", "This story followed for up to 30 days: who else carried it, the official line, denials and figures that changed. Claims, never a verdict.") : "") + fl +
       "</span>";
   }
   /* why a story has no tools: one outlet so far, or (several outlets) it is not among the most-carried stories Go deeper follows
@@ -652,10 +663,11 @@
   }
   function carriedHtml(c) {
     var Q = window.OSAP_COVERAGEQ, n = c && c.src ? c.src.length : 0; if (!Q || !Q.rows || !n) return "";
-    return '<details class="cvsrc tdpgsrc"><summary>Who carried it: ' + (c.n > n ? n + " of " + c.n : n) + " outlets</summary><ul>" + Q.rows(c) + "</ul></details>";
+    return '<details class="cvsrc tdpgsrc"><summary>Who carried it' + (named() ? "" : ": " + (c.n > n ? n + " of " + c.n : n) + " outlets") + "</summary><ul>" + Q.rows(c) + "</ul></details>";
   }
-  function pageOpen(id, s) {
+  function pageOpen(id, s, u) {
     var T = window.TSAP; if (!T || !T.select) return;
+    id = liveId(id, u);
     if (!page) {
       page = document.createElement("div"); page.id = "td-page"; page.setAttribute("role", "dialog"); page.setAttribute("aria-modal", "true"); page.setAttribute("aria-label", "Report");
       page.innerHTML = '<div class="tdpg"><div class="tdpgbar"><button type="button" class="tdpgback" data-pgback>‹ Back to Today</button></div><div class="tdpgtop"></div><div class="sec" id="td-rp" data-page></div></div>';
@@ -671,14 +683,14 @@
            panel's See on map shows it, exactly as from the map */
         if (t.closest("#td-rp [data-seemap]")) {
           e.preventDefault(); e.stopPropagation();
-          var rid = page.getAttribute("data-rec"), T2 = window.TSAP;
+          var rid = liveId(page.getAttribute("data-rec"), page.getAttribute("data-recu")), T2 = window.TSAP;
           pageClose(true); hide();
           if (T2 && rid) { T2.setView("timeline"); T2.select(rid, undefined); var sb = document.querySelector("#tl-pkg .pkghead [data-seemap]"); if (sb) sb.click(); }
         }
       }, true);
       document.body.appendChild(page);
     }
-    pageBack = document.activeElement; page.setAttribute("data-rec", id);
+    pageBack = document.activeElement; page.setAttribute("data-rec", id); page.setAttribute("data-recu", u || "");
     var top = page.querySelector(".tdpgtop");
     /* a grouped story's headline is the story's; the report below is its first outlet's, under that outlet's own words */
     var rec = (T.records || []).filter(function (r) { return r.id === id; })[0], own = s && rec && String(rec.title || "").trim() !== String(s.title || "").trim();
@@ -691,6 +703,12 @@
     rp.hidden = false;
     var h = page.querySelector(".tdpgback"); if (h) h.focus();
   }
+  /* where the story is, beside its outlet and time (onboarding note 29 Dec 2026: "just about all of them didn't have a where"): the
+     same answer the report's Where row gives (index.html whereOf). A story that names no place shows none here */
+  function whereTxt(s) {
+    var W = window.TSAP && window.TSAP.whereOf, r = s.at || s.rec; if (!W || !r) return "";
+    var w = W(r); return w.none ? "" : w.main;
+  }
   function storyHtml(s, lead) {
       lead = lead === true;
       /* the outlet's own picture, loaded through OSAP's server (assets/osap-pic.js) so the outlet never sees the reader, small and lazy: a fixed 96 x 72 box, so the list does not
@@ -698,11 +716,11 @@
       var h = "", pic = window.OSAP_PIC ? window.OSAP_PIC(s.pic || (s.rec && s.rec.thumb) || "") : "", st = STATUS[s.status] || STATUS.event, url = safeUrl(s.url);
       h += '<article class="tdst' + (pic ? " haspic" : " nopic") + (lead ? " tdlead" : "") + '"' + (isFinite(s.nms) ? ' data-new="' + s.nms + '"' : "") + (isFinite(s.ms) ? ' data-ms="' + s.ms + '"' : "") + '>' +
         '<span class="tdpic">' + locHtml(s, lead) + (pic ? '<img src="' + esc(pic) + '" alt="" width="' + (lead ? 640 : 96) + '" height="' + (lead ? 360 : 72) + '" loading="' + (lead ? "eager" : "lazy") + '" decoding="async" fetchpriority="' + (lead ? "high" : "low") + '" referrerpolicy="no-referrer" onerror="this.style.visibility=\'hidden\'">' : "") + "</span>" +
-        '<div class="tdstb">' + (s.rec ? '<button type="button" class="tdsth" data-rec="' + esc(s.rec.id) + '"' + (isFinite(s.ti) ? ' data-tdi="' + s.ti + '"' : "") + '>' + esc(s.title) + "</button>"
+        '<div class="tdstb">' + (s.rec ? '<button type="button" class="tdsth" data-rec="' + esc(s.rec.id) + '" data-recu="' + esc(s.rec.url || "") + '"' + (isFinite(s.ti) ? ' data-tdi="' + s.ti + '"' : "") + '>' + esc(s.title) + "</button>"
           : url ? '<a class="tdsth" href="' + esc(url) + '" target="_blank" rel="noopener noreferrer">' + esc(s.title) + "</a>" : '<span class="tdsth">' + esc(s.title) + "</span>") +
         (s.cov ? covHtml(s.cov) : "") +
-        '<span class="tdsub">' + (s.ev && !s.cov ? "<b>" + s.n + " sources</b>: " : "") + esc(s.src) + (isFinite(s.ms) ? " · " + esc(ago(s.ms) || when(s.ms)) : "") + "</span>" +
-        '<span class="tdtags">' + (MY() ? MY().newTag(CC, s.nms) : "") + (s.brk ? '<span class="tdtag brk" title="Many outlets have only just started to report this. It says how fast the story is spreading, not that it is confirmed.">Breaking · ' + s.brk.n + " outlets in 3 hours</span>" : "") + '<span class="tdtag ' + st[1] + '">' + st[0] + "</span>" + (s.state ? '<span class="tdtag claim">State media</span>' : "") +
+        '<span class="tdsub">' + (s.ev && !s.cov && !named() ? "<b>" + s.n + " sources</b>: " : "") + esc(s.src) + (isFinite(s.ms) ? " · " + esc(ago(s.ms) || when(s.ms)) : "") + (whereTxt(s) ? '<span class="tdwhere">Where: ' + esc(whereTxt(s)) + "</span>" : "") + "</span>" +
+        '<span class="tdtags">' + (MY() ? MY().newTag(CC, s.nms) : "") + (s.brk ? '<span class="tdtag brk" title="Many outlets have only just started to report this. It says how fast the story is spreading, not that it is confirmed.">Breaking' + (named() ? "" : " · " + s.brk.n + " outlets in 3 hours") + "</span>" : "") + '<span class="tdtag ' + st[1] + '">' + st[0] + "</span>" + (s.state ? '<span class="tdtag claim">State media</span>' : "") +
         (s.mt ? '<span class="tdtag mt">Machine translated</span>' : "") + (s.xb ? '<span class="tdtag xb">Across the border</span>' : "") +
         (url && s.rec ? '<a class="tdsrcl" href="' + esc(url) + '" target="_blank" rel="noopener noreferrer">Source ↗</a>' : "") + "</span>" + subHtml(s) +
         (isFinite(s.ti) ? toolsHtml(s, s.ti) : "") + "</div></article>";
@@ -724,7 +742,7 @@
     N.slice(0, 4).forEach(function (x) {
       /* the same headline run by other outlets is one row that names them (assets/osap-work.js alsoOf) */
       var A = W.alsoOf ? W.alsoOf(x.r) : [], also = A.length ? " · also " + A.slice(0, 2).join(", ") + (A.length > 2 ? " +" + (A.length - 2) : "") : "";
-      h += '<button type="button" class="tdrow" data-rec="' + esc(x.r.id) + '">' + esc(x.r.title) + ' <span class="tdt">' + esc(x.r.src ? x.r.src.name : "") + esc(also) + (isFinite(x.ms) ? " · " + esc(ago(x.ms) || when(x.ms)) : "") + "</span></button>";
+      h += '<button type="button" class="tdrow" data-rec="' + esc(x.r.id) + '" data-recu="' + esc(x.r.url || "") + '">' + esc(x.r.title) + ' <span class="tdt">' + esc(x.r.src ? x.r.src.name : "") + esc(also) + (isFinite(x.ms) ? " · " + esc(ago(x.ms) || when(x.ms)) : "") + "</span></button>";
     });
     h += '<div class="tdlinks">' + (N.length ? '<button type="button" class="tdlink" data-go="@new">See all ' + N.length + "</button>" : "") + '<button type="button" class="tdlink" data-go="@mine">My work</button></div></section>';
     return h;
@@ -788,7 +806,7 @@
     if (!box.querySelector("#td-body")) {
       /* News first, the way news front pages are laid out (owner 2026-12-19, option A of the Today layout study): the search,
          then Top stories with Warnings beside them (#td-body), then the daily summary, then OSAP's own finds, and the tools last (two a row on a wide screen) */
-      box.innerHTML = '<div class="tdwrap"><div id="td-head"></div><section id="td-news" class="tdcard tdq" aria-label="Search the news"></section>' +
+      box.innerHTML = '<div class="tdwrap"><div id="td-head"></div><section id="td-trial" class="tdtrial" aria-label="Free trial" hidden></section><section id="td-news" class="tdcard tdq" aria-label="Search the news"></section>' +
         '<div id="td-body"></div>' +
         '<section id="td-daily" class="tdcard" aria-label="Daily summary" hidden></section><section id="td-asia" class="tdcard" aria-label="Asia security" hidden></section>' +
         '<h2 class="tdband">OSAP finds</h2><div class="tdfinds"><section id="td-quiet" class="tdcard" aria-label="Nobody\'s reporting this" hidden></section><section id="td-spike" class="tdcard" aria-label="Reporting level" hidden></section><section id="td-since" class="tdcard" aria-label="Since when?" hidden></section><section id="td-attn" class="tdcard" aria-label="What the news is missing" hidden></section><section id="td-cover" class="tdcard" aria-label="Story coverage" hidden></section></div>' +
@@ -832,6 +850,7 @@
     /* nor between a press on the header and its release: the button pressed would be gone, and the tap lost with it */
     var pressing = Date.now() - headPress < 2000;
     if (head.getAttribute("data-h") !== hh) { if (cpOpen || pressing) setTimeout(renderSoon, cpOpen ? 1000 : 300); else { head.innerHTML = hh; head.setAttribute("data-h", hh); } }
+    trialRow();
     /* type to find a country, like the map's header (assets/osap-cpick.js; owner 2026-12-18): the drop-down stays the source of
        truth and its "change" below still opens the pick */
     if (window.OSAP_CPICK && window.OSAP_CPICK.today) window.OSAP_CPICK.today();
@@ -851,6 +870,14 @@
       '<a href="privacy.html" target="_blank" rel="noopener noreferrer">Privacy</a> · <a href="refunds.html" target="_blank" rel="noopener noreferrer">Refunds</a> · ' +
       '<a href="mailto:support@axiom-intelligence-systems.com">support@axiom-intelligence-systems.com</a></p></footer>';
     box.scrollTop = y;
+  }
+  /* the 14-day free trial (assets/osap-tier.js trialNote): one line under the header, the offer or that it ends soon. Closed, it stays
+     closed; nothing shows for anyone else. Drawn only when its words change, so a tap on it is never lost to a redraw. */
+  function trialRow() {
+    var el = box.querySelector("#td-trial"), T = window.OSAP_TIER, n = T && T.trialNote ? T.trialNote() : null;
+    var h = n ? "<p><b>" + esc(n.title) + "</b> <span>" + esc(n.text) + '</span></p><button type="button" class="tdtrgo" data-acct>' + esc(n.button) + '</button><button type="button" class="tdtrx" data-tdtrx aria-label="Close this note">&times;</button>' : "";
+    if (el.getAttribute("data-h") !== h) { el.innerHTML = h; el.setAttribute("data-h", h); }
+    el.hidden = !n;
   }
   var rs = 0;
   /* when a press on Today's header began, 0 once it is released (a release never seen counts for two seconds at most) */
@@ -941,6 +968,9 @@
     ".tdgomap{font:inherit;font-size:17px;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:8px 20px;border:2px solid #0b57d0;border-radius:24px;background:#0b57d0;color:#fff;box-shadow:0 2px 10px rgba(11,87,208,.35);white-space:nowrap}" +
     ".tdmine{font:inherit;font-size:15px;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:44px;padding:6px 14px;border:2px solid #0b57d0;border-radius:24px;background:var(--surface,#fff);color:var(--ink);white-space:nowrap}.tdmine svg{flex:none}" +
     ".tdminen{min-width:22px;box-sizing:border-box;padding:0 6px;border-radius:11px;background:#b3141a;color:#fff;font-size:12.5px;line-height:22px;text-align:center}" +
+    ".tdtrial{display:flex;align-items:center;gap:8px 12px;margin:0 0 12px;padding:6px 6px 6px 14px;border:1px solid var(--line);border-left:4px solid #2b8a3e;border-radius:6px;background:var(--surface);color:var(--ink);font-size:14.5px}.tdtrial[hidden]{display:none}.tdtrial p{margin:0;flex:1;min-width:0;line-height:1.4}" +
+    ".tdtrgo{font:inherit;font-weight:700;cursor:pointer;min-height:44px;padding:6px 16px;border-radius:6px;border:1px solid #2b8a3e;background:#2b8a3e;color:#fff;flex:none}.tdtrx{font:inherit;font-size:24px;line-height:1;cursor:pointer;min-width:44px;min-height:44px;border:0;background:none;color:var(--ink);flex:none}" +
+    "@media (max-width:600px){.tdtrial{flex-wrap:wrap;position:relative;padding:10px 12px}.tdtrial p{flex:1 1 100%;padding-right:36px}.tdtrial p b{display:block}.tdtrgo{flex:1}.tdtrx{position:absolute;right:0;top:0}}" +
     ".tdwrap{padding-bottom:calc(84px + env(safe-area-inset-bottom))}" +
     "#td-gofloat{position:fixed;z-index:5001;left:50%;transform:translateX(-50%);bottom:calc(16px + env(safe-area-inset-bottom));box-shadow:0 4px 18px rgba(0,0,0,.35)}#td-gofloat[hidden]{display:none}" +
     ".tdgomap:hover{background:#0842a0;border-color:#0842a0}.tdgomap:focus-visible{outline:3px solid #0b57d0;outline-offset:3px}.tdgomap svg{flex:none}.tdgoar{font-size:19px;line-height:1}" +
@@ -966,7 +996,7 @@
     "@media (min-width:768px){.tdtools{grid-template-columns:repeat(2,minmax(0,1fr))}}" +
     ".tdcard{background:color-mix(in srgb,var(--surface) 80%,transparent);border:1px solid var(--line);border-radius:10px;padding:12px 14px;min-width:0}" +
     ".tdcard h2{font-size:16px;margin:0}.tdh{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;margin-bottom:8px}.tdh h2{flex:1}" +
-    ".tdcount,.tdsub,.tdt,.tdsrc,.tdobs,.tdplace{font-size:12px;color:var(--muted)}.tdsub{display:block}.tdsrc{margin:8px 0 0}.tdobs{margin:4px 0}" +
+    ".tdcount,.tdsub,.tdt,.tdsrc,.tdobs,.tdplace{font-size:12px;color:var(--muted)}.tdsub,.tdwhere{display:block}.tdsrc{margin:8px 0 0}.tdobs{margin:4px 0}" +
     ".tdreg{min-height:32px;max-width:100%;font-size:12px;padding:3px 6px}.tdplaces{display:flex;gap:4px;flex-wrap:wrap}.tdplaces button{min-height:32px;padding:3px 9px;font-size:12px}.tdplaces button[aria-pressed=true],.tdhome button[aria-pressed=true]{background:var(--ink);color:var(--surface);border-color:var(--ink)}" +
     ".tdnow{display:flex;align-items:center;gap:12px}.tdbig{font-size:44px;line-height:1}.tdtemp{font-size:40px;font-weight:600;line-height:1;font-variant-numeric:tabular-nums}.tdtemp .tdf{font-size:.5em;font-weight:500;color:var(--muted,#667)}.tddf{font-size:11px;color:var(--muted,#667)}.tdnowd{font-size:13px}" +
     ".tddays{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px;margin-top:10px}@media (max-width:420px){.tddays{grid-template-columns:repeat(3,minmax(0,1fr))}}" +
@@ -1028,10 +1058,11 @@
     box.addEventListener("click", function (e) {
       var t = e.target.closest ? e.target : null; if (!t) return;
       var b = t.closest("[data-rec]");
-      if (b) { pageOpen(b.getAttribute("data-rec"), b.hasAttribute("data-tdi") ? TOOLS.S[+b.getAttribute("data-tdi")] : null); return; }
+      if (b) { pageOpen(b.getAttribute("data-rec"), b.hasAttribute("data-tdi") ? TOOLS.S[+b.getAttribute("data-tdi")] : null, b.getAttribute("data-recu")); return; }
       b = t.closest("[data-kdall]"); if (b) { if (window.OSAP_KEYDATES) window.OSAP_KEYDATES.openAll(); return; }
       b = t.closest("[data-loc]"); if (b) { if (window.OSAP_LOC) window.OSAP_LOC.use(); return; }
       b = t.closest("[data-acct]"); if (b) { if (window.OSAP_TIER) window.OSAP_TIER.open(); return; }
+      b = t.closest("[data-tdtrx]"); if (b) { window.OSAP_TIER.trialNoteClose(); trialRow(); return; }
       b = t.closest("[data-tdalerts]"); if (b) { if (window.OSAP_WATCH && (!window.OSAP_TIER || !window.OSAP_TIER.tool || window.OSAP_TIER.tool("watch"))) window.OSAP_WATCH.open(); return; }
       b = t.closest("[data-tdset]"); if (b) { e.stopPropagation(); if (window.OSAP_TIDY) window.OSAP_TIDY.settings(b); return; }
       b = t.closest("[data-tdrefresh]"); if (b) { b.disabled = true; b.textContent = "Refreshing…"; window.OSAP_REFRESH(); return; }
@@ -1054,6 +1085,7 @@
     document.addEventListener("keydown", function (e) { if (page && !page.hidden && e.key === "Escape" && !e.defaultPrevented && !document.querySelector("#thv,#ldv,#tierdlg:not([hidden])")) { e.preventDefault(); pageClose(); return; } if (open && e.key === "Escape" && !e.defaultPrevented && !(e.target && e.target.id === "nq-q") && !(window.OSAP_TIDY && window.OSAP_TIDY.isOpen()) && !document.querySelector("#wk:not([hidden]),#watchdlg:not([hidden]),#tierdlg:not([hidden])")) go("map"); });
     /* the plan is known a moment after Today opens, and changes after an upgrade: the chip follows it */
     window.addEventListener("osap-plan", function () { if (open) renderSoon(); });
+    window.addEventListener("osap-srcs", function () { if (open) renderSoon(); });
     window.addEventListener("osap-alerts", function () { if (open) renderSoon(); });
     var map = window.__asapMap;
     if (map && window.L) {

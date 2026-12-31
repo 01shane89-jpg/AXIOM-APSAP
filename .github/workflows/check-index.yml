@@ -62,10 +62,15 @@ jobs:
       # Stripe: webhook signature and events, checkout bodies, and plan changes that never open a second subscription
       - run: node tests/stripe.test.mjs
       - run: node tests/mail.test.mjs
+      # the 14-day free trial of Full (docs/FREE_TRIAL.md): one per account, back to Free by itself, one reminder, the count. Here and not in
+      # tests/unit.txt, which runs before the Netlify packages are installed
+      - run: node tests/trial.test.mjs
       # the OSAP course (tools/course.mjs, netlify/edge-functions/osap-course.js): which plan watches which lesson
       - run: node tests/course.test.mjs
       # CEO analytics snapshots (tools/ceo_metrics.mjs, netlify/functions/ceo-snapshot.mjs, ceo-metrics.mjs): server token, read-only Stripe
       - run: node tests/ceo_metrics.test.mjs
+      # the nightly check on source counts (tools/event_check.mjs, netlify/functions/osap-source-count.mjs): a failing week lists the outlets
+      - run: node tests/event_check.test.mjs
       # the buyers line (tools/buyers.mjs): real outside buyers only, and Stripe against OSAP's own accounts
       - run: node tests/buyers.test.mjs
       # anonymous feature use counts (tools/usage.mjs, netlify/functions/osap-usage.mjs): no ids, locked tools one bucket
@@ -134,6 +139,8 @@ jobs:
       - run: node tests/ledger.test.mjs
       # How many voices, really: at most N separate voices behind a ledger's outlets, an upper bound, never a rating (tools/voices_lib.mjs, rules voices-v1)
       - run: node tests/voices.test.mjs
+      # Who reported it, who repeated it: which reports give another outlet as their source or share its wording, never "original", never a rating (tools/lineage_lib.mjs, rules lineage-v1; assets/osap-lineage.js)
+      - run: node tests/lineage.test.mjs
       # How first numbers move: base rates of how stories' first figures compared with the latest, OSAP's own record, never a forecast (tools/figmove_lib.mjs, rules figmove-v1)
       - run: node tests/figmove.test.mjs
       # The paper behind the headline: official records and research proposed beside a ledger, machine proposals, never findings (tools/papers_lib.mjs, rules paper-v1)
@@ -285,6 +292,10 @@ jobs:
       - run: node tests/picrelay.test.mjs
       # the "Leaving OSAP" card (assets/osap-leave.js): which links are flagged, look-alikes left alone
       - run: node tests/leave.test.mjs
+      # heat detections by date: NASA's vector squares, days and satellites (assets/osap-heatdates.js)
+      - run: node tests/heatdates.test.mjs
+      # addresses of the outside maps and the number keys (assets/osap-mapkeys.js)
+      - run: node tests/mapkeys.test.mjs
       # each aircraft's current flight and where it left from, kept by the air traffic sweep (tools/air_tracks.mjs)
       - run: node tests/air_tracks.test.mjs
       # aircraft gone quiet mid-flight near hot spots (tools/airdark_lib.mjs, rules airdark-v3)
@@ -337,6 +348,8 @@ jobs:
       - run: node tests/view_reports.test.mjs
       # automatic layer reports and the self-updating issue data sets (tools/refresh_layerfeed.mjs, tools/issue_sets.json)
       - run: node tests/layerfeed.test.mjs
+      # OpenStreetMap answers that arrive cut short are refused, not stored (tools/postpass_lib.mjs, used by tools/build_infra.mjs)
+      - run: node tests/postpass_lib.test.mjs
       - run: node tests/issue_sets.test.mjs
       - run: node tests/sat.test.mjs
       # Sentinel-2 band views: band files, view pixels on fixed scales, color ramps, view from a report's words, passes round a report's day
@@ -370,6 +383,7 @@ jobs:
       - run: node tests/wire_elsewhere.test.mjs
       - run: node tests/feedparse_image.test.mjs
       - run: node tests/news_pics.test.mjs
+      - run: node tests/pic_link.test.mjs
       # news item dates: outlets that write local time as UTC, and no item dated in the future (tools/news_date.mjs)
       - run: node tests/news_date.test.mjs
       # SITREP gap fixes 16 Dec 2026: Chinese page encodings, plain user agent for The Guardian, Beijing and CENTCOM feeds
@@ -420,6 +434,8 @@ jobs:
       - run: node tests/keydates.test.mjs
       # World view (tools/world_lib.mjs): the world list is a projection of every country's stories
       - run: node tests/world.test.mjs
+      # where a story is, from the headlines on it: agreement needed, never the capital (tools/story_place.mjs)
+      - run: node tests/story_place.test.mjs
       - run: node tests/an_auto.test.mjs
       - run: node tests/rb_core.test.mjs
       - run: node tests/osirdraft.test.mjs
@@ -462,6 +478,7 @@ jobs:
       - run: node tests/econ.test.mjs
       # risk rating equivalents: the formula, the job on the repo's feeds, official advisories never an input (tools/risk_lib.mjs)
       - run: node tests/risk.test.mjs
+      - run: node tests/strikes.test.mjs
       - run: node tests/milref.test.mjs
       - run: node tests/medplan_decide.test.mjs
       - run: node tests/medplan_air.test.mjs
@@ -645,6 +662,8 @@ jobs:
       - run: BROWSER=webkit node tests/today_cpick_smoke.mjs
       # Export PDF in an iPhone Home Screen app makes the PDF on the device, in Safari's engine (assets/osap-pdf.js)
       - run: BROWSER=webkit node tests/pdf_make_smoke.mjs
+      # the country report on an iPhone: fits the screen, and its exported PDF is not blank (owner 2026-12-30)
+      - run: BROWSER=webkit node tests/report_phone_smoke.mjs
       # a finger tap on a live aircraft or ship opens its details, also on a US state page where the state outline lies under it
       - run: BROWSER=webkit node tests/traffic_tap_smoke.mjs
       # opened with no signal (airplane mode), the app is this release's page, scripts and fonts, not an older saved one, and old

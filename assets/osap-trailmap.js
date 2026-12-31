@@ -227,8 +227,8 @@
     var sl = el.querySelector('[data-trm="slide"]'); if (sl && D.activeElement !== sl) sl.value = String(Math.round(f * 1000));
     var nw = el.querySelector("[data-trm-now]"); if (nw) nw.textContent = zulu(S.at) + " · " + spanTxt(Math.max(0, S.at - m.t0)) + " after the first report";
     var ct = el.querySelector("[data-trm-cnt]");
-    if (ct) ct.innerHTML = "<span><b>" + fr.outlets + "</b> outlets</span><span><b>" + fr.countries + "</b> countries</span><span><b>" + fr.reports + "</b> reports</span>" +
-      "<span>" + fr.kinds.state + " state media · " + fr.kinds.public + " public · " + fr.kinds.other + " private or independent</span>" + (fr.disputes ? '<span style="color:#b71c1c"><b>' + fr.disputes + "</b> deny or dispute</span>" : "");
+    if (ct) ct.innerHTML = (W.OSAP_SRCS && W.OSAP_SRCS.list() ? "<span><b>" + fr.countries + "</b> countries</span>" : "<span><b>" + fr.outlets + "</b> outlets</span><span><b>" + fr.countries + "</b> countries</span><span><b>" + fr.reports + "</b> reports</span>" +
+      "<span>" + fr.kinds.state + " state media · " + fr.kinds.public + " public · " + fr.kinds.other + " private or independent</span>") + (fr.disputes ? '<span style="color:#b71c1c"><b>' + fr.disputes + "</b> deny or dispute</span>" : "");
     var ol = el.querySelector("[data-trm-list]");
     if (ol) ol.innerHTML = fr.shown.slice(-3).reverse().map(function (r) {
       return "<li><b>" + esc(r.outlet) + '</b> <span class="mut">' + esc(cName(r.cc)) + " · " + esc(zulu(r.t)) + "</span> " + (r.link ? '<a href="' + esc(r.link) + '" target="_blank" rel="noopener noreferrer">' + esc(r.head) + "</a>" : esc(r.head)) +

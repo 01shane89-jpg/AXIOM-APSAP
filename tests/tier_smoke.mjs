@@ -166,7 +166,8 @@ gate = true;
   ok(!!(await wall(p)), "signed out: clicking outside or Escape does not close it");
   ok(await p.evaluate(() => { const d = document.getElementById("tierdlg"), b = d.querySelector(".cbox").getBoundingClientRect(); return !!d.querySelector(".trbrand img") && b.top > 16 && getComputedStyle(d).backgroundColor !== "rgb(11, 18, 32)"; }), "the sign-in screen shows the logo, in the middle, on the theme's page colour");
   ok(refused.some((u) => /^401 data\//.test(u)) && (await get(p, "data/live/news.js")) === 401 && (await get(p, "data/basemap/world-countries.js")) === 401, "signed out: free data (news, base map) refused with 401");
-  ok((await p.evaluate(() => Array.prototype.map.call(document.querySelectorAll("#tierdlg .trlegal a"), (a) => a.getAttribute("href")).join())) === "terms.html,privacy.html,refunds.html", "the sign-in screen links the terms, privacy and refund pages");
+  ok((await p.evaluate(() => Array.prototype.map.call(document.querySelectorAll("#tierdlg .trlegal:not(.trgov) a"), (a) => a.getAttribute("href")).join())) === "terms.html,privacy.html,refunds.html", "the sign-in screen links the terms, privacy and refund pages");
+  ok(await p.evaluate(() => { const g = document.querySelector("#tierdlg .trgov"); return !!g && /not a government app/.test(g.textContent) && !!g.querySelector('a[href="sources.html"]'); }), "the sign-in screen says it is not a government app and links the Government sources page (Google Play policy)");
   ok(errors.length === 0, "signed out: no page errors " + errors.join(" | "));
   errors.length = 0;
   await p.screenshot({ path: process.env.SHOT_DIR ? process.env.SHOT_DIR + "/tier-signin.png" : "/dev/null" }).catch(() => {});
@@ -483,7 +484,8 @@ const auth = (p) => p.evaluate(() => localStorage.getItem("osap-auth"));
   await ctx.route(/^https?:\/\/(?!127\.0\.0\.1)/, (r) => r.abort());
   await ctx.addInitScript({ content: "if(!sessionStorage.getItem('t-seeded')){sessionStorage.setItem('t-seeded','1');localStorage.setItem('osap-auth',JSON.stringify({access_token:'tok-full',refresh_token:'tok-full',until:Date.now()-7200e3}))}" });
   const p = await ctx.newPage(), loads = [], health = [];
-  p.on("load", () => loads.push(Date.now()));
+  /* counted as the page is asked for, not on "load": a renewal quicker than the cover's load event moves on before it fires (28 Dec 2026) */
+  p.on("request", (r) => { if (r.isNavigationRequest() && r.frame() === p.mainFrame()) loads.push(Date.now()); });
   p.on("response", (r) => { if (/\/data\/live\/health\.json/.test(r.url())) health.push(r.status()); });
   await p.goto(base); await p.waitForTimeout(9000);
   ok(loads.length === 2, "sign-in ran out while closed: the page loads once more after renewing (" + loads.length + " loads)");
@@ -768,6 +770,27 @@ users["tok-qa"] = { id: uid(7), email: "qa@test", roles: ["qa"] }; meta[uid(7)] 
     ok(!h.fab && h.ss === "1" && h.msg, "QA: the note form can hide the bubble until the app is opened again " + JSON.stringify(h));
   }
   ok(errors.length === 0, "QA: no page errors " + errors.join(" | "));
+  await ctx.close();
+}
+{
+  /* over an open report on a phone too (owner 2026-12-30: "My QA button was not visible when I viewed the report"): the button, the
+     note form and the "sent" line all show in front of it, and the note says which report it is about */
+  const { ctx, p, errors } = await open("tok-qa", "#cu/map", 3600e3, undefined, { width: 390, height: 844 });
+  await p.evaluate(() => { if (window.OSAP_TODAY && window.OSAP_TODAY.isOpen()) window.OSAP_TODAY.hide(); document.getElementById("report-btn").click(); });
+  await p.waitForSelector("#brief #report", { timeout: 20000 }).catch(() => {}); await p.waitForTimeout(500);
+  const front = (sel) => p.evaluate((sel) => { const b = document.querySelector(sel), r = b && b.getBoundingClientRect(), e = r && r.width && document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return !!e && (e === b || b.contains(e)); }, sel);
+  ok(await p.evaluate(() => !!document.querySelector("#brief #report")) && await front("#osap-qa-fab"), "QA: the QA button shows on top of the open country report");
+  if (process.env.SHOT_DIR) await p.screenshot({ path: process.env.SHOT_DIR + "/tier-qa-report.png" }).catch(() => {});
+  await p.click("#osap-qa-fab", { timeout: 5000 }).catch(() => {});
+  await p.waitForFunction(() => { const d = document.getElementById("tierdlg"); return d && !d.hidden && !/Taking the screenshot/.test(d.textContent); }, null, { timeout: 15000 }).catch(() => {});
+  await p.waitForTimeout(500);
+  ok(await front('#tierdlg textarea[name="text"]') && /Where: Country report/.test(await p.evaluate(() => document.getElementById("tierdlg").textContent)), "QA: the note form opens over the report and names it");
+  ok(await p.evaluate(() => !!document.querySelector("#tierdlg .trshot img")), "QA: the note has a picture of the report");
+  if (process.env.SHOT_DIR) await p.screenshot({ path: process.env.SHOT_DIR + "/tier-qa-report-form.png" }).catch(() => {});
+  await p.fill('#tierdlg textarea[name="text"]', "Table runs off the side", { timeout: 5000 }).catch(() => {});
+  await p.click('#tierdlg form[data-tr-form="qanote"] button[type="submit"]', { timeout: 5000 }).catch(() => {}); await p.waitForTimeout(1200);
+  ok(await front("#osap-qa-toast"), "QA: the sent line shows over the report");
+  ok(errors.length === 0, "QA over a report: no page errors " + errors.join(" | "));
   await ctx.close();
 }
 delete users["tok-qa"];

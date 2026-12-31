@@ -70,14 +70,15 @@ tests/signin_first_smoke.mjs */(function () {
       return;
     }
     /* the sign-in screen did not come up (no connection, or its files did not load): say so, with a way to try again */
-    setTimeout(function () {
-      var b = D.getElementById("tierdlg"); if (b && !b.hidden && b.firstChild) return;
+    W.OSAP_SIGNIN_FAIL = function (what, next) {
+      var b = D.getElementById("tierdlg"); if ((b && !b.hidden && b.firstChild) || D.getElementById("osap-signin-fail")) return;
       var m = D.createElement("div"); m.id = "osap-signin-fail"; m.setAttribute("role", "alert");
       m.style.cssText = "position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:24px;text-align:center;font:15px/1.4 system-ui,sans-serif;background:#DEE3E9;color:#141B23";
-      m.innerHTML = '<b>OSAP could not reach its sign-in.</b><span>Check the connection, then try again.</span><button type="button" style="font:inherit;min-height:44px;padding:8px 18px;border-radius:6px;border:0;background:#1D5A86;color:#fff">Try again</button>';
+      m.innerHTML = '<b>' + (what || "OSAP could not reach its sign-in.") + '</b><span>' + (next || "Check the connection, then try again.") + '</span><button type="button" style="font:inherit;min-height:44px;padding:8px 18px;border-radius:6px;border:0;background:#1D5A86;color:#fff">Try again</button>';
       m.querySelector("button").onclick = function () { location.reload(); };
       D.body.appendChild(m);
-    }, 15000);
+    };
+    setTimeout(function () { W.OSAP_SIGNIN_FAIL(); }, 15000);
   });
 })();</script>
 <title>AXIOM OSAP</title>
@@ -472,6 +473,8 @@ header h1{font-size:19px;font-weight:700;letter-spacing:-.01em}
 .bpage .bm{color:#555}.bpage .mg{font-family:ui-monospace,Menlo,Consolas,monospace;white-space:nowrap}.bpage .bwarn{background:#eef3f7;padding:4px 6px;margin:4px 0}
 .bcols{display:grid;grid-template-columns:1fr 1fr;gap:14px}.bcols>div{min-width:0}.bpage td{overflow-wrap:anywhere}.bpage td:first-child{white-space:nowrap}.bpage td.w{white-space:normal}.bpage footer{margin-top:8px;border-top:1px solid #ccc;padding-top:4px;color:#555;font-size:9.5px}
 @media (max-width:640px){.bcols{grid-template-columns:1fr}.bpage{padding:10px;font-size:10.5px}#brief{padding:8px}.bpage table{table-layout:auto}.bpage table td{width:auto!important}.bpage td,.bpage th{padding:2px 2px}.bpage td:first-child{white-space:normal}.bpage .mg{white-space:normal}}
+/* light table on a phone: eight columns do not fit, so it is turned on its side, one row per time and one column per day (owner 2026-12-30) */
+@media screen and (max-width:640px){.bpage :is(p,li,footer){overflow-wrap:anywhere}.bpage.becon table.btwo{table-layout:fixed}.bpage table.rkcity,.bpage table.rkcity tbody{display:block}.bpage table.rkcity tr{display:grid;grid-template-columns:minmax(0,1.3fr) repeat(3,minmax(0,1fr));align-items:center;border-bottom:1px solid #d5dbe2}.bpage table.rkcity :is(td,th){border-bottom:0}.bpage table.rkcity td:first-child{width:auto}.bpage table.rkcity td:last-child{grid-column:1/-1}.bpage table.rkcity th:last-child{display:none}.bpage.becon table.btwo :is(td,th,.bm){white-space:normal;overflow-wrap:break-word}.bpage.becon table.btwo td:first-child{width:auto}.bpage table.blight{display:block}.bpage table.blight tbody{display:grid;grid-auto-flow:column;grid-template-rows:repeat(8,auto);grid-template-columns:auto repeat(3,minmax(0,1fr))}.bpage table.blight tr{display:contents}.bpage table.blight :is(td,th):first-child{font-weight:600}.bpage table.blight :is(td,th){overflow-wrap:normal}}
 /* the report prints as long as it is: the app pins html and body to one screen (and a phone-width print page matches the phone layout), which cut a print to its first page */
 @media print{html.briefing,html.briefing body{height:auto!important;max-height:none!important;min-height:0!important;overflow:visible!important;position:static!important}html.briefing body>*:not(#brief){display:none!important}html.briefing #brief{position:static;inset:auto;min-height:0;padding:0;background:#fff;overflow:visible}
 html.briefing .noprint{display:none!important}html.briefing .bpage{box-shadow:none;max-width:none;padding:0;font-size:9.5px}html.briefing .bpage h3{margin:5px 0 2px}
@@ -479,7 +482,9 @@ html.briefing .noprint{display:none!important}html.briefing .bpage{box-shadow:no
    military reference in one column (two grid columns left the pages after the short column half empty) */
 html.briefing,html.briefing body{background:#fff!important}html.briefing .bpage.bmilref .bcols{display:block}}
 /* on touch screens an open brief or report is the page itself: the map and panels behind it are taken out of rendering and the report scrolls as the document, so pinch-zooming it stays cheap (zooming a fixed overlay over the live map ran iPhone Safari out of memory, which reloads the page back to the map) */
-@media screen and (hover:none) and (max-width:767px),screen and (max-width:700px){html.briefing body>*:not(#brief):not(.bmeasure){display:none!important}html.briefing:root,html.briefing:root body{height:auto!important;overflow:visible!important}html.briefing #brief{position:relative;inset:auto;min-height:100vh;overflow:visible}}
+/* kept while a report is open on a phone: the QA button, its note form and "sent" line, the PDF card, the paper-width copy the PDF is
+   drawn from, and html2canvas's own frame and font-measuring box (inline visibility: hidden). With those hidden the PDF came out blank (owner 2026-12-30) */
+@media screen and (hover:none) and (max-width:767px),screen and (max-width:700px){html.briefing body>*:not(#brief):not(.bmeasure):not(#osap-qa-fab):not(#osap-qa-toast):not(#tierdlg):not(#pdfx-noprint):not(.pdfx-make):not([style*="visibility: hidden"]){display:none!important}html.briefing:root,html.briefing:root body{height:auto!important;overflow:visible!important}html.briefing #brief{position:relative;inset:auto;min-height:100vh;overflow:visible}}
 .bpage.breport{margin-top:14px}.breport .radv{border:1px solid #999;border-left-width:5px;padding:4px 8px;margin:8px 0}.breport .radv h3{margin:0 0 2px}.breport .radvl{font-size:1.15em}.breport .radvt{display:flex;flex-wrap:wrap;gap:4px;margin:4px 0}.breport .radvi{border:1px solid #bbb;border-radius:3px;padding:0 5px;font-size:.92em}.breport .rdraft{margin:4px 0}
 .breport .rgrid{display:grid;grid-template-columns:1fr 1fr;gap:4px 14px}.breport .rgrid p{margin:0 0 3px}.breport .rgrid h4{margin:4px 0 1px;font-size:1em;color:#12324a}.breport .rnew{border-left:3px solid #2f6f9f;padding-left:6px}
 .breport .rt{display:inline-block;min-width:62px;text-align:center;padding:0 4px;border-radius:3px;font-weight:600;font-size:.92em;color:#111}
@@ -939,6 +944,7 @@ html.phone .rvlist{overflow:visible;padding:8px 0 12px}
 @media (max-width:1279px){.shell{--rvw:330px;--railw:330px}}
 @media (max-width:767px){.shell:not(.rv-split):not(.rv-list),.shell.rv-split,.shell.rv-list{grid-template-columns:1fr}.pcol{display:none!important}.shell.rv-col .rv>:not(.pcol),.shell.rail-col .rail>:not(.pcol){display:revert!important}}
 html.phone .pcol{display:none!important}
+.osap-unseen{opacity:0!important}
 .fsctl a{font-size:17px;line-height:30px;text-decoration:none;color:var(--ink);background:var(--surface)}
 html.mapfull header,html.mapfull .rail,html.mapfull #rv,html.mapfull #rail-handle{display:none!important}
 html.mapfull #map,html.phone.mapfull #map{position:fixed!important;left:0!important;top:0!important;width:100vw!important;height:100svh!important;z-index:1500}
@@ -1446,6 +1452,8 @@ if (window.OSAP_SYM) Array.prototype.forEach.call(document.querySelectorAll("[da
 });</script>
 <!-- Which kind of empty (looked, couldn't look, not in your plan): one wording for every screen (assets/osap-empty.js), before the first list is drawn -->
 <script src="assets/osap-empty.js"></script>
+<!-- the count of sources, or the outlets by name while the nightly check finds too many false groups (assets/osap-srcs.js) -->
+<script src="assets/osap-srcs.js"></script>
 <script>/* Thailand's flood files, only when Thailand opens (OSAP_WRITE, near the top) */ window.OSAP_WRITE("th");</script>
 <script>
 (function () {
@@ -1855,13 +1863,13 @@ if (window.OSAP_SYM) Array.prototype.forEach.call(document.querySelectorAll("[da
   function esriTiles(svc, q) { var u = window.OSAP_ESRI ? window.OSAP_ESRI(svc) : ""; return u && q ? u + (u.indexOf("?") < 0 ? "?" : "&") + q : u; }
   var ESRI_IMG = esriTiles("World_Imagery", "blankTile=false");
   var BASES = {
-    grey: { name: "Gray", note: "Plain OpenStreetMap map with no labels, follows the light or dark theme" },
+    grey: { name: "Gray", note: "Plain OpenStreetMap map with no labels, follows the light or dark theme", zmax: 19, fit: 13 },
     /* drawn on the device from OpenFreeMap's OpenStreetMap vector tiles so every name can be shown in English (see VectorBase);
        if the drawing engine cannot start, the plain OpenStreetMap tiles (names in local script) stand in */
     streets: { name: "Streets", note: "OpenStreetMap: roads, towns and names, labeled in English, over light shading of the hills",
-      vector: "https://tiles.openfreemap.org/styles/liberty", url: "https://tile.openstreetmap.org/{z}/{x}/{y}.png", max: 19, hill: 0.25,
+      vector: "https://tiles.openfreemap.org/styles/liberty", url: "https://tile.openstreetmap.org/{z}/{x}/{y}.png", max: 19, zmax: 19, fit: 13, hill: 0.25,
       attr: STREETS_ATTR + ', hill shading: <a href="https://registry.opendata.aws/terrain-tiles/" target="_blank" rel="noopener noreferrer">Terrain Tiles on AWS</a>' },
-    topo: { name: "Topographic", note: "OpenTopoMap: relief, rivers and roads", url: window.OSAP_HOST("topo"), max: 17,
+    topo: { name: "Topographic", note: "OpenTopoMap: relief, rivers and roads", url: window.OSAP_HOST("topo"), max: 17, zmax: 19, fit: 13,
       attr: 'Map style &copy; <a href="https://opentopomap.org" target="_blank" rel="noopener noreferrer">OpenTopoMap</a> (CC-BY-SA)' },
     /* satellite imagery. Licences are tagged so restricted ones can be dropped before any commercial use. EOX Sentinel-2
        cloudless 2016 is CC BY 4.0 (commercial use allowed with credit); Esri World Imagery, Hybrid and Clarity are under
@@ -1918,7 +1926,7 @@ if (window.OSAP_SYM) Array.prototype.forEach.call(document.querySelectorAll("[da
   if (!BASES.sat.url) delete BASES.sat;
   if (!BASES.offline.url) delete BASES.offline;
   if (!BASES.topo.url) BASES.topo = { name: "Topographic", note: "OpenStreetMap roads, rivers and names in English over hill shading of the terrain",
-    vector: "https://tiles.openfreemap.org/styles/liberty", hill: true, url: "", max: 19,
+    vector: "https://tiles.openfreemap.org/styles/liberty", hill: true, url: "", max: 19, zmax: 19, fit: 13,
     attr: STREETS_ATTR + ', hill shading: <a href="https://registry.opendata.aws/terrain-tiles/" target="_blank" rel="noopener noreferrer">Terrain Tiles on AWS</a> (Mapzen, SRTM and others)' };
 
   /* ---------- Esri maps: every full map the site's ArcGIS Location Platform key can use ----------
@@ -2209,33 +2217,100 @@ if (window.OSAP_SYM) Array.prototype.forEach.call(document.querySelectorAll("[da
   map.on("moveend", aerialSync);
   window.OSAP_AERIAL = { sources: function () { return AERIAL.map(function (s) { return s.id; }); },
     shown: function () { return Object.keys(aerialLayers).filter(function (k) { return map.hasLayer(aerialLayers[k]); }); } };
+  /* one base map's layers, made but not added: the map itself, then its place names when it has them. top = the closest zoom they draw at */
+  function baseParts(k, top) {
+    var b = BASES[k], main, labels = null;
+    if (!b.url && !b.vector) return [baseLayer];
+    /* an Esri map's stand-in is Esri's own plain tiles of it (licensed by the key, so the sold version keeps it too) */
+    if (b.vector) return [new VectorBase(b.vector, { attribution: b.attr, fallback: window.OSAP_SOLD && !b.esri ? "" : b.url, max: b.max, hill: b.hill,
+      esri: b.esri, tileSize: b.esri ? ESRI_TILE : 256, twinAttr: b.esri ? b.attr : "" })];
+    var url = b.url.replace("{date}", new Date(Date.now() - 864e5).toISOString().slice(0, 10));
+    /* a map published only as a WMS (Sea floor, GEBCO) is asked for one 256 px Web Mercator square at a time */
+    main = b.wms ? L.tileLayer.wms(url, Object.assign({ maxZoom: top, attribution: b.attr }, b.wms)) :
+      new (b.deep ? DeepTiles : L.TileLayer)(url, { maxNativeZoom: b.max, maxZoom: top, subdomains: "abc", attribution: b.attr, crossOrigin: false });
+    var big = b.labelSize === 512;
+    if (b.labels) labels = L.layerGroup(b.labels.filter(Boolean).map(function (u) { return L.tileLayer(u, { pane: "hybpane", maxNativeZoom: Math.min(b.max, 19), maxZoom: top,
+      tileSize: big ? 512 : 256, zoomOffset: big ? -1 : 0, minNativeZoom: big ? 1 : 0 }); }));
+    return labels ? [main, labels] : [main];
+  }
+  function baseAdd(parts) { parts.forEach(function (l) { if (!map.hasLayer(l)) l.addTo(map); if (l instanceof L.TileLayer && l.options.pane === "tilePane") l.bringToBack(); }); }
+  function baseSaid() { document.dispatchEvent(new CustomEvent("osap:base", { detail: { base: ML.base, shown: baseShown() } })); }
+  /* the view stays where it is when the base map changes (George, a geolocator, 29 Dec 2026). A map that stops short (Daily
+     satellite, Sea floor, Offline map) can only show the view farther out; the zoom it cost is given back by the next map that reaches it,
+     unless the reader has zoomed since */
+  var zLost = null;
+  function baseZoom(zmax) {
+    map._stop();   /* a wheel zoom still gliding lands first */
+    var z = map.getZoom(), want = zLost && z === zLost.cap ? zLost.z : z, to = Math.min(want, zmax), c = map.getCenter();
+    zLost = want > zmax ? { z: want, cap: zmax } : null;
+    if (to < z) map.setView(c, to, { animate: false });
+    map.setMaxZoom(zmax);
+    if (to > z) map.setView(c, to, { animate: false });
+  }
+  map.on("zoomend", function () { if (zLost && map.getZoom() !== zLost.cap) zLost = null; });
+  /* the street maps go to street level, but a jump to fit something (one report, a small area) still stops at zoom 13 on them, as
+     it always has, so a single point is shown with the ground round it. A caller that names its own maxZoom is left alone */
+  (function (f) {
+    map._getBoundsCenterZoom = function (b, o) {
+      var fit = BASES[ML.base] && BASES[ML.base].fit;
+      return f.call(this, b, fit && !(o && o.maxZoom != null) ? Object.assign({}, o, { maxZoom: fit }) : o);
+    };
+  })(map._getBoundsCenterZoom);
   function setBase(k) {
+    peekDrop();
+    if (k !== ML.base) ML.prev = ML.base;
     ML.base = k; mlSet();
     if (altBase) { map.removeLayer(altBase); altBase = null; }
     if (hybLabels) { map.removeLayer(hybLabels); hybLabels = null; }
-    var b = BASES[k];
+    var b = BASES[k], zmax = b.zmax || 13;
     aerialOn = !!b.aerial; aerialSync();
-    /* imagery can be zoomed closer than the other maps */
-    var zmax = b.zmax || 13; map.setMaxZoom(zmax); if (map.getZoom() > zmax) map.setZoom(zmax);
-    if (!b.url && !b.vector) { if (!map.hasLayer(baseLayer)) baseLayer.addTo(map); }
-    else if (b.vector) {
-      if (map.hasLayer(baseLayer)) map.removeLayer(baseLayer);
-      /* an Esri map's stand-in is Esri's own plain tiles of it (licensed by the key, so the sold version keeps it too) */
-      altBase = new VectorBase(b.vector, { attribution: b.attr, fallback: window.OSAP_SOLD && !b.esri ? "" : b.url, max: b.max, hill: b.hill,
-        esri: b.esri, tileSize: b.esri ? ESRI_TILE : 256, twinAttr: b.esri ? b.attr : "" }).addTo(map);
-    }
-    else {
-      if (map.hasLayer(baseLayer)) map.removeLayer(baseLayer);
-      var url = b.url.replace("{date}", new Date(Date.now() - 864e5).toISOString().slice(0, 10));
-      /* a map published only as a WMS (Sea floor, GEBCO) is asked for one 256 px Web Mercator square at a time */
-      altBase = (b.wms ? L.tileLayer.wms(url, Object.assign({ maxZoom: zmax, attribution: b.attr }, b.wms)) :
-        new (b.deep ? DeepTiles : L.TileLayer)(url, { maxNativeZoom: b.max, maxZoom: zmax, subdomains: "abc", attribution: b.attr, crossOrigin: false })).addTo(map);
-      altBase.bringToBack();
-      var big = b.labelSize === 512;
-      if (b.labels) hybLabels = L.layerGroup(b.labels.filter(Boolean).map(function (u) { return L.tileLayer(u, { pane: "hybpane", maxNativeZoom: Math.min(b.max, 19), maxZoom: zmax,
-        tileSize: big ? 512 : 256, zoomOffset: big ? -1 : 0, minNativeZoom: big ? 1 : 0 }); })).addTo(map);
-    }
+    baseZoom(zmax);
+    var parts = baseParts(k, zmax);
+    if (parts[0] !== baseLayer) { if (map.hasLayer(baseLayer)) map.removeLayer(baseLayer); altBase = parts[0]; hybLabels = parts[1] || null; }
+    baseAdd(parts);
+    baseSaid();
   }
+  /* ---------- a look at the previous base map (hold the space bar, assets/osap-mapkeys.js) ----------
+     The previous map is drawn at the very same view while the current one stays loaded, only unseen, so letting go is instant
+     and nothing about the map's state changes: not the choice, the zoom, nor anything drawn on it. It is kept a few seconds for the next press, and
+     taken off as soon as the map moves or is touched, so it never costs tiles nobody sees or turns up in a map picture. */
+  var peek = null;   /* { k, parts, on, t } */
+  function basePrev() {
+    if (BASES[ML.prev] && ML.prev !== ML.base) return ML.prev;
+    var d = ["sat", "streets", "grey"].filter(function (x) { return BASES[x] && x !== ML.base; }); return d[0];
+  }
+  function baseShown() { return peek && peek.on ? peek.k : ML.base; }
+  function baseVeil(parts, off) {
+    parts.forEach(function (l) {
+      if (!l) return;
+      if (l instanceof L.LayerGroup) { baseVeil(l.getLayers(), off); return; }
+      [l._box, l._container, l._fb && l._fb._container].forEach(function (e) { if (e) e.classList.toggle("osap-unseen", off); });
+    });
+  }
+  function peekShow(on) {
+    var cur = altBase ? [altBase, hybLabels] : [baseLayer];
+    if (!on) {
+      if (!peek || !peek.on) return;
+      peek.on = false; baseVeil(cur, false); baseVeil(peek.parts, true);
+      peek.t = setTimeout(peekDrop, 15000);
+    } else {
+      var k = basePrev(); if (peek && peek.on) return;
+      if (peek && peek.k !== k) peekDrop();
+      if (!peek) { peek = { k: k, parts: baseParts(k, map.getMaxZoom()) }; baseAdd(peek.parts); }
+      clearTimeout(peek.t); peek.on = true;
+      baseVeil(peek.parts, false); baseVeil(cur, true);
+    }
+    aerialOn = !!BASES[baseShown()].aerial; aerialSync();
+    baseSaid();
+  }
+  function peekDrop() {
+    if (!peek) return;
+    if (peek.on) peekShow(false);
+    clearTimeout(peek.t); baseVeil(peek.parts, false);
+    peek.parts.forEach(function (l) { map.removeLayer(l); }); peek = null;
+  }
+  map.on("movestart", function () { if (peek && !peek.on) peekDrop(); });
+  document.addEventListener("pointerdown", function () { if (peek && !peek.on) peekDrop(); }, true);
   map.createPane("fldpane"); map.getPane("fldpane").style.zIndex = 430; map.getPane("fldpane").style.pointerEvents = "none";
   /* flood history sits under flooding now, so today's flooding is never painted over by 40 years of history */
   map.createPane("fldhpane"); map.getPane("fldhpane").style.zIndex = 425; map.getPane("fldhpane").style.pointerEvents = "none";
@@ -2336,6 +2411,19 @@ if (window.OSAP_SYM) Array.prototype.forEach.call(document.querySelectorAll("[da
       '<p class="mlkey" style="margin:2px 0">Grouped into squares at this zoom so the map stays readable. Zoom in to see each detection.</p>'), null);
   }
   map.on("zoomend", fireKey);
+  /* heat detections by date: assets/osap-heatdates.js, loaded the first time it is switched on, draws the dots and its own card */
+  var HeatDates = L.Layer.extend({
+    onAdd: function (m) {
+      var self = this, off = function () { window.OSAP_DISASTERX.set("heat", false); };
+      function go() { if (self._map === m && window.OSAP_HEATDATES) { window.OSAP_HEATDATES.setOpacity(ML.op); window.OSAP_HEATDATES.start(m, off); } }
+      if (window.OSAP_HEATDATES) { go(); return; }
+      var sc = document.createElement("script"); sc.src = "assets/osap-heatdates.js"; sc.onload = go;
+      sc.onerror = function () { sc.remove(); off(); if (window.OSAP_ATAK) window.OSAP_ATAK.toast("Heat detections could not load. Check the connection."); };
+      document.head.appendChild(sc);
+    },
+    onRemove: function () { if (window.OSAP_HEATDATES) window.OSAP_HEATDATES.stop(); },
+    setOpacity: function (v) { if (window.OSAP_HEATDATES) window.OSAP_HEATDATES.setOpacity(v); }
+  });
   var FLOODX = {
     now: { name: "Flooding now", short: "Satellite flood map, last 3 days", note: "NASA VIIRS flood map, 3 days to yesterday, worldwide. Red = flood water, amber = seasonal flood. Satellite-derived and approximate (about 250 m); faint gray = cloud hid the ground all 3 days, so flooding there is not seen.",
       layer: function () { return new KeyedTiles(floodUrl(new Date(Date.now() - 864e5).toISOString().slice(0, 10)),
@@ -2345,14 +2433,16 @@ if (window.OSAP_SYM) Array.prototype.forEach.call(document.querySelectorAll("[da
         { pane: "fldhpane", rekey: FLD_KEY.hist, maxNativeZoom: 13, maxZoom: 13, opacity: ML.op, attribution: "&copy; EC JRC / Google, Global Surface Water (CC BY 4.0)" }); } },
     fire: { name: "Fires now", short: "Satellite heat detections, yesterday", note: "NASA VIIRS satellite heat detections (375 m), yesterday, worldwide. Zoomed out, detections are grouped into squares, darker where there are more; zoom in for each one. Includes field and forest burning; a detection does not say what caused it.",
       layer: function () { return new FireTiles("https://gibs.earthdata.nasa.gov/wms/epsg3857/best/wms.cgi", { layers: "VIIRS_NOAA20_Thermal_Anomalies_375m_All", format: "image/png", transparent: true,
-        version: "1.3.0", TIME: new Date(Date.now() - 864e5).toISOString().slice(0, 10), pane: "fldpane", maxZoom: 13, opacity: ML.op, attribution: "NASA FIRMS / GIBS" }); } }
+        version: "1.3.0", TIME: new Date(Date.now() - 864e5).toISOString().slice(0, 10), pane: "fldpane", maxZoom: 13, opacity: ML.op, attribution: "NASA FIRMS / GIBS" }); } },
+    heat: { name: "Heat detections by date", short: "Any day since Nov 2000, with exact time and satellite", note: "Every heat detection NASA FIRMS published, for any day since 1 November 2000. Pick the day; tap a dot for its exact time, satellite, confidence and heat output. A detection does not say what caused it.",
+      layer: function () { return new HeatDates(); } }
   };
   var fldOn = {}, fldWhy = {};
   /* a satellite layer that is on but draws nothing says which kind of empty it is (assets/osap-empty.js), under its row in Data
      sets and in the map legend: the tiles did not come, cloud hid the ground, the view is too wide to tell, or it was read and is clear */
   function floodState(k) {
     var ly = fldOn[k], y = Date.now() - 864e5, day = new Date(y).toISOString().slice(0, 10), h = "", E = window.OSAP_EMPTY;
-    if (ly && E && k !== "hist") {
+    if (ly && E && k !== "hist" && k !== "heat") {
       var fire = k === "fire", name = fire ? "NASA satellite heat map" : "NASA flood map", n = 0, bad = 0, wet = 0, cloud = 0, blind = 0;
       Object.keys(ly._tiles).forEach(function (id) {
         var t = ly._tiles[id]; if (!t.current || !t.loaded) return;
@@ -2544,6 +2634,8 @@ if (window.OSAP_SYM) Array.prototype.forEach.call(document.querySelectorAll("[da
     /* group: the Esri maps' heading (Roads and places, Terrain and sea, ...); the other maps have none */
     list: function () { return Object.keys(BASES).map(function (k) { return { id: k, name: BASES[k].name, note: BASES[k].note, group: BASES[k].group || "" }; }); },
     get: function () { return ML.base; },
+    /* the map on screen now (the previous one while the space bar is held), and that previous one */
+    shown: baseShown, prev: basePrev, peek: peekShow,
     set: function (k) {
       if (!BASES[k]) return;
       setBase(k);
@@ -4941,9 +5033,61 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
       '<svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5" fill="none" stroke="currentColor" stroke-width="2"/></svg>' +
       "<span>See on map</span></button>";
   }
+  /* WHERE, for a news report (onboarding note 29 Dec 2026: "just about all of them didn't have a where"). In order: the place it was
+     put at; the town the other outlets on the same story name (Story coverage's pl, tools/story_place.mjs); the countries its headline
+     names; else plainly that it names none. Never a guess from the page it is filed under. { main, sub, none } */
+  var WCN = null, WCN_MANY = /^(Georgia|Jordan|Chad|Guinea|Palestine|World)$/;
+  function countriesIn(t) {
+    if (!WCN) WCN = PLACES.filter(function (c) { return c.name.length > 3 && !WCN_MANY.test(c.name) && c.id !== "ww"; })
+      .map(function (c) { return [c.name, c.name]; }).concat([["U.S.", "United States"], ["US", "United States"], ["UK", "United Kingdom"], ["Britain", "United Kingdom"]])
+      .sort(function (a, b) { return b[0].length - a[0].length; });
+    var s = " " + String(t || "") + " ", hits = [], out = [];
+    /* the longest name first, blanked once found, so "South Sudan" is not also Sudan */
+    WCN.forEach(function (c) {
+      var at = s.indexOf(c[0]);
+      while (at > 0) {
+        if (!/[\p{L}\p{N}]/u.test(s.charAt(at - 1)) && !/[\p{L}\p{N}]/u.test(s.charAt(at + c[0].length))) { hits.push([at, c[1]]); s = s.slice(0, at) + new Array(c[0].length + 1).join("_") + s.slice(at + c[0].length); }
+        at = s.indexOf(c[0], at + 1);
+      }
+    });
+    hits.sort(function (a, b) { return a[0] - b[0]; }).forEach(function (h) { if (out.indexOf(h[1]) < 0) out.push(h[1]); });
+    return out;
+  }
+  function storyPl(r) {
+    var S = window.OSAP_STORIES; if (!S || S.cc !== CC || !r.url) return null;
+    var s = (S.stories || []).filter(function (x) { return x && x.pl && (x.u === r.url || (x.src || []).some(function (q) { return q && q[5] === r.url; })); })[0];
+    return s ? s.pl : null;
+  }
+  function whereOf(r) {
+    var p = [r.place, r.prov].filter(Boolean).join(", ");
+    if (p || !r.news) return { main: p || "Not stated", sub: (PREC[r.prec] || r.prec) + (p && r.news ? ". The story may be about somewhere else" : ""), none: !p };
+    var pl = storyPl(r);
+    if (pl) return { main: pl.n, sub: "Named by other outlets' headlines on the same story, not by this one" };
+    var c = countriesIn(r.title);
+    if (c.length) return { main: c.slice(0, 3).join(", "), sub: (c.length > 1 ? "Countries" : "Country") + " named in the headline; no town given" };
+    return { main: "No place named", sub: "The headline names no town or country. The original article may", none: true };
+  }
   if (!map.getPane("seepane")) { map.createPane("seepane"); map.getPane("seepane").style.zIndex = 655; map.getPane("seepane").style.pointerEvents = "none"; }
   var seeRing = null, seeTimer = 0;
   function seeClear() { clearTimeout(seeTimer); if (seeRing) { map.removeLayer(seeRing); seeRing = null; } }
+  /* the story's marker stays after the ring fades, and opens the story again (QA note 28 Dec 2026: "the marker doesn't stay on the
+     map, nor can I open the story"). One at a time: the next See on map replaces it, and Clear map takes it off. */
+  var seePin = null;
+  function seePinClear() { if (seePin) { map.removeLayer(seePin); seePin = null; } }
+  function seePinSet(r, ll, boxId) {
+    seePinClear();
+    seePin = L.circleMarker(ll, { pane: "tlpane", radius: 8, color: tok("--surface"), weight: 2, fillColor: tok("--accent"), fillOpacity: 1 })
+      .bindTooltip(esc(r.title.length > 90 ? r.title.slice(0, 87) + "\u2026" : r.title), { direction: "top", offset: [0, -8] });
+    seePin.on("click", function (e) {
+      L.DomEvent.stopPropagation(e);
+      if (window.ASAP_PHONE && window.ASAP_PHONE.on()) { quickCard(r, seePin, boxId); return; }
+      select(r.id, false, boxId);
+      /* the tab the report belongs to is no longer the open one: All reports holds every report */
+      var b = document.getElementById(boxId || "tl-pkg");
+      if (!document.querySelector('#rv:not([hidden]) #rv-pkg:not([hidden]) code[data-fp="' + r.id + '"]') && !(b && b.getClientRects().length)) { setView("timeline"); select(r.id, false); }
+    });
+    seePin.addTo(map); dsUi();
+  }
   function seeOnMap(r, boxId) {
     var phone = window.ASAP_PHONE && window.ASAP_PHONE.on();
     if (phone) { window.ASAP_PHONE.close(); window.ASAP_PHONE.setSheet("bar"); }
@@ -4951,6 +5095,7 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
     var has = r.lat != null && isFinite(r.lat) && isFinite(r.lon), ll;
     if (has) {
       ll = L.latLng(r.lat, r.lon);
+      seePinSet(r, ll, boxId);
       var mk = (boxId === "cl-pkg" ? CM : markers)[r.id];
       if (mk && mk.setStyle && map.hasLayer(mk)) { mk.setStyle({ weight: 3, color: tok("--ink") }); setTimeout(function () { if (mk.setStyle) mk.setStyle(mk.__evStyle || (boxId === "cl-pkg" ? cStyle(r) : markerStyle(r))); }, 8000); }
       seeRing = L.layerGroup([
@@ -5156,6 +5301,21 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
   var storyLast = "";
   function isStory(r) { return !!(r.news || r.lf || r.layer === "news" || r.layer === "social"); }
   function storyUse(id) { if (id === storyLast) return; storyLast = id; if (window.OSAP_USE) window.OSAP_USE("use.story"); }
+  /* a report never opens behind a folded panel (QA note 28 Dec 2026: "clicked on the story ... nor can I open the story to read"):
+     with Details folded to its strip, it opens in the Reports list if that is open, else Details unfolds. The same for a Reports list the
+     analyst folded; the list the desk layout folded opens itself (assets/osap-desk.js). Phones use their sheet; a conflict tab hides both. */
+  function boxOpenIn(boxId) {
+    var el = document.getElementById(boxId || "tl-pkg");
+    if (!el || !window.OSAP_COL || rvPhone() || document.documentElement.hasAttribute("data-cf")) return boxId;
+    if (el.closest(".rail") && shell.classList.contains("rail-col")) {
+      if (!rvBox.hidden && !shell.classList.contains("rv-col")) return "rv-pkg";
+      window.OSAP_COL("rail", false, true);
+    } else if (el.closest("#rv") && shell.classList.contains("rv-col")) {
+      var mine = null; try { mine = localStorage.getItem("asap-col-rv"); } catch (e) {}
+      if (mine === "1") window.OSAP_COL("rv", false, true);
+    }
+    return boxId;
+  }
   function select(id, fly, boxId) {
     var r = byId[id]; if (!r) { if (/^x:/.test(String(id))) xaOpen(id, boxId); return; }
     if (fly === false && !fullNext && window.ASAP_PHONE && window.ASAP_PHONE.on()) {
@@ -5164,6 +5324,7 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
     }
     fullNext = false;
     if (isStory(r)) storyUse(r.id);
+    var askedBox = boxId; boxId = boxOpenIn(boxId);
     var st = STATE[r.type] || [r.type, ""], s = r.src, ru = webUrl(r.url), su = webUrl(s.url);
     /* a feed source's address can be the first article it was seen with: the source row then links the outlet's home page */
     if (su && su === ru) su = su.replace(/^(https?:\/\/[^\/?#]+).*$/i, "$1/");
@@ -5195,8 +5356,8 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
         (r.killed != null || r.injured != null ? "<dt>Casualties</dt><dd>" + (r.killed != null ? r.killed + " killed" : "Deaths not stated") +
           ", " + (r.injured != null ? r.injured + " injured" : "injuries not stated") +
           (r.victims ? '<span class="sub">' + esc(r.victims) + "</span>" : "") + '<span class="sub">As reported by the source</span></dd>' : "") +
-        "<dt>Where</dt><dd>" + esc([r.place, r.prov].filter(Boolean).join(", ") || "Not stated") +
-          '<span class="sub">' + esc(PREC[r.prec] || r.prec) + "</span>" +
+        "<dt>Where</dt><dd>" + esc(whereOf(r).main) +
+          '<span class="sub">' + esc(whereOf(r).sub) + "</span>" +
           (r.lat != null && isFinite(r.lat) ? '<span class="sub">' + esc(r.lat.toFixed(4) + ", " + r.lon.toFixed(4)) + ' · MGRS <b class="mgrs">' + esc(mgrsFor(r)) + "</b></span>" : "") +
           /* band views at the report's place and day (assets/osap-sat.js): a picture to check the report against, not a finding */
           (r.lat != null && isFinite(r.lat) && isFinite(r.lon) && r.prec !== "province" && r.prec !== "none" && window.OSAP_SAT && window.OSAP_SAT.openAt ?
@@ -5246,7 +5407,7 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
     }
     box.osapRelated = function () { if (!relDone && relPane.isConnected) relFill(relatedStories(r)); };
     setTimeout(function () { relatedLater(r, function () { return !relDone && relPane.isConnected; }, relFill); }, 30);
-    box.querySelector(".pkghead .x").addEventListener("click", function () { box.hidden = true; });
+    box.querySelector(".pkghead .x").addEventListener("click", function () { box.hidden = true; if (box.id === "rv-pkg") rvRingAt(null); });
     Array.prototype.forEach.call(box.querySelectorAll("[data-pkgtab]"), function (t) {
       t.addEventListener("click", function () {
         var k = t.getAttribute("data-pkgtab");
@@ -5280,7 +5441,7 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
       var rb = box.getBoundingClientRect();
       if (rb.top > window.innerHeight - 60 || rb.bottom < 0) box.scrollIntoView({ behavior: "smooth", block: "start" });
     }
-    var inCur = boxId === "cl-pkg", m = inCur ? CM[id] : markers[id];
+    var inCur = askedBox === "cl-pkg", m = inCur ? CM[id] : markers[id];
     if (m) {
       /* the chosen report goes to the middle of the map that can be seen (owner 2026-11-08: clicking an item did not center it) */
       mapCenterOn(m.getLatLng(), fly ? Math.max(map.getZoom(), 9) : null);
@@ -6330,7 +6491,7 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
       "<h3>PMESII summary</h3>" + (B.researched ? '<p class="bm">Background as researched on ' + esc(fmtD(B.researched)) + "; dated updates from the reports OSAP collected in the week before each refresh.</p>" : "") +
       "<div class=\"rgrid\">" + names.map(function (n) { var p = P[n[0]] || {}; return p.text || p.recent ? "<div><h4>" + n[1] + "</h4>" + (p.text ? "<p>" + esc(p.text) + cite(p.src) + "</p>" : "") + recentHtml(p) + "</div>" : ""; }).join("") + "</div>" +
       advOfficialHtml() +
-      "<h3>Threat assessment: " + rt(ov.rating) + ' <span class="aitag" title="Draft, AI-generated, not analyst-approved." tabindex="0">AI generated</span></h3>' + (ov.reason ? '<p class="bm">' + esc(ov.reason) + (B.researched ? " (overall rating as researched " + esc(fmtD(B.researched)) + ")" : "") + "</p>" : "") +
+      "<h3>Threat assessment: " + rt(ov.rating) + ' <span class="aitag" title="Draft, AI-generated, not analyst-approved." tabindex="0">AI generated</span></h3>' + (ov.reason ? '<p class="bm">' + esc(ov.reason) + (B.researched ? " (overall rating as researched " + esc(fmtD(B.researched)) + (ov.as_of ? ", reason updated " + esc(fmtD(ov.as_of)) : "") + ")" : "") + "</p>" : "") +
       '<table class="btwo"><tr><th style="width:34%">Category</th><th style="width:14%">Rating</th><th>Why</th></tr>' + (T.categories || []).map(function (c) {
         var moved = c.prev && fresh(c.as_of) ? ' <span class="bm">(changed ' + esc(fmtD(c.as_of)) + ", was " + esc(c.prev.rating) + ")</span>" : "";
         return "<tr><td>" + esc(c.name) + "</td><td>" + rt(c.rating) + '</td><td class="w">' + esc(c.reason || "") + cite(c.src) + moved + "</td></tr>";
@@ -6401,6 +6562,7 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
       ['Videos: titles, dates and thumbnails come from each YouTube channel&rsquo;s public feed; every video belongs to its channel and plays on YouTube. YouTube is a trademark of Google LLC.'],
       ['Machine translation: MADLAD-400 (Google, Apache-2.0), run in OSAP&rsquo;s refresh job. Every translation is marked and keeps the original.'],
       ['Airports: <a href="https://ourairports.com/">OurAirports</a> (public domain). Seaports: UN/LOCODE (UNECE). Some facts and coordinates cite Wikipedia (CC BY-SA 4.0).'],
+      ['Map icons: <a href="https://fontawesome.com/license/free">Font Awesome Free</a> by Fonticons, Inc. (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>; recolored and resized), Phosphor Icons (MIT), Maki and Temaki (CC0). NATO unit symbols: milsymbol (MIT).'],
       ['Fonts: IBM Plex (SIL Open Font License).']]]];
   var METSERVICE = 'This information is made freely available by MetService. Despite this, MetService is not associated with, and does not endorse, AXIOM OSAP.';
   var creditsEl = document.getElementById("credits");
@@ -6408,7 +6570,7 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
     if (e) e.preventDefault();
     creditsEl.innerHTML = '<div class="cbox"><div class="chead"><h2 id="credits-h">Credits and data sources</h2><button type="button" class="x" aria-label="Close">&times;</button></div>' +
       '<p class="obs">AXIOM OSAP gathers public information. Each item keeps a link to where it came from. The sources below are credited as their terms ask.</p>' +
-      '<p class="obs"><strong>Not a government app.</strong> AXIOM OSAP is an independent app from Axiom Intelligence Systems LLC. It does not represent, and is not endorsed by, any government entity. Information from government agencies (for example USGS, NOAA, NASA, the U.S. Department of State and CDC) links to the agency&rsquo;s own page.</p>' +
+      '<p class="obs"><strong>Not a government app.</strong> AXIOM OSAP is an independent app from Axiom Intelligence Systems LLC. It does not represent, and is not endorsed by, any government entity. Information from government agencies (for example USGS, NOAA, NASA, the U.S. Department of State and CDC) links to the agency&rsquo;s own page. <a class="govsrc" href="sources.html" target="_blank" rel="noopener">See every government source OSAP uses, with official links</a>.</p>' +
       CREDITS.map(function (g) {
         return "<h3>" + g[0] + "</h3><ul>" + g[1].map(function (x) {
           return x[0] === "metservice" ? '<li>New Zealand weather warnings: MetService, under its <a href="https://about.metservice.com/our-data-access-policy">Open Access data policy</a>:<blockquote>' + esc(METSERVICE) + "</blockquote></li>" : "<li>" + x[0] + "</li>";
@@ -7088,7 +7250,7 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
       if (layer === "social" && i.notext) ep = notextParts(i, ep);
       var rec = { layer: layer, type: layer === "social" || i.state ? "claim" : "event", cat: layer === "news" ? "News report" : "Social media post", kind: "other", live: true,
         title: ep.t, detail: ep.s, untr: ep.untr || undefined, notext: layer === "social" && i.notext ? true : undefined, orig: ep.orig, origLang: ep.lang, held: ep.held || undefined,
-        derived: [ep.note, ep.untr ? "" : mtNote(i), pl ? "Placed at " + pl.name + (pl.prec === "province" ? " (the rough center of that region)" : pl.gn ? " (the town center, from GeoNames)" : "") + " because the headline names it; the story may be about somewhere else there." : ""].filter(Boolean).join(" ") || undefined,
+        derived: [ep.note, ep.untr ? "" : mtNote(i), pl ? "Placed at " + pl.name + (pl.prec === "province" ? " (the rough center of that region)" : pl.gn ? " (the town center, from GeoNames)" : "") + (g && i.geo.o ? " because " + (window.OSAP_SRCS && window.OSAP_SRCS.list() ? "other" : i.geo.o) + " outlets' headlines on the same story name it" : namesPlace([i.title_en, i.title].filter(Boolean).join(" \n "), pl.name) ? " because the headline names it" : layer === "news" ? " because the outlet's own summary names it" : " because the post names it") + "; the story may be about somewhere else there." : ""].filter(Boolean).join(" ") || undefined,
         ts: i.date || w.asof.slice(0, 10), tsLabel: i.date ? i.date.replace("T", " ") + "Z" : "", place: pl ? pl.name : "", prov: "",
         lat: pl ? pl.lat : null, lon: pl ? pl.lon : null, prec: pl ? pl.prec || "approx" : "none", sev: 1, src: s, url: i.link, issued: i.date, recorded: w.asof,
         thumb: /^https:\/\/i\.ytimg\.com\/vi\/[\w-]{11}\/[a-z]+\.jpg$/.test(i.thumb || "") ? i.thumb : undefined, st: i.st || undefined,
@@ -7201,8 +7363,10 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
      about different things into one event with several sources (26 Dec 2026: 7,557 of 55,608 event summaries). own: a
      neighbouring country's report, which comes with its words already worked out (xbExport) */
   function ownText(r) { return r.own != null ? r.own : r.notext ? "" : r.untr ? String(r.orig || "").split(" — ")[0] : String(r.title || ""); }
+  /* every run of four or more letters or digits, small letters */
+  function headWords(t) { return String(t || "").toLowerCase().match(/[a-z0-9À-ɏ]{4,}/g) || []; }
   function nWords(t) {
-    var o = {}; String(t || "").toLowerCase().replace(/[^a-z0-9À-ɏ ]+/g, " ").split(/\s+/).forEach(function (w) { if (w.length >= 4 && !NSTOP[w]) o[w] = 1; });
+    var o = {}, m = headWords(t); for (var i = 0; i < m.length; i++) if (!NSTOP[m[i]]) o[m[i]] = 1;
     return o;
   }
   function nSame(a, b) {
@@ -7708,7 +7872,9 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
         return "<tr><td>" + esc(x.start.replace("T", " ")) + '</td><td class="n">' + (x.minutes != null ? x.minutes + " min" : "–") + "</td><td>" + esc([x.source, x.region].filter(Boolean).join(" · ")) + "</td></tr>"; }).join("") + "</table>" : "")
       : whyEmpty(I, { what: "internet outage signal for " + C.name + (I && I.from ? " since " + fmtD(I.from) : ""), topic: "Internet outages", by: "IODA", file: "data/live/outages.js" })) +
       '<p class="note" style="margin-top:6px">Automated detection from routing, active probing and traffic telescopes. A drop can be a power cut, a cable fault or a shutdown; IODA does not say which. <a href="https://ioda.inetintel.cc.gatech.edu/country/' + esc((CC === "oki" ? "JP" : CC.toUpperCase())) + '" target="_blank" rel="noopener noreferrer">IODA dashboard</a>.</p></div>';
-    railO.innerHTML = SEC_BANNER + ih;
+    /* the attacks themselves, each with its documents and what it shares with others (assets/osap-cyber.js) */
+    railO.innerHTML = SEC_BANNER + (window.OSAP_CYBERQ ? '<div id="cyb"></div>' : "") + ih;
+    if (window.OSAP_CYBERQ) window.OSAP_CYBERQ.fill(document.getElementById("cyb"), CC, C.name);
   }
   function showMaritime() {
     sofLayer.clearLayers(); sofM = {};
@@ -8187,7 +8353,7 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
     if (!dsBox.parentNode) pan.insertBefore(dsBox, pan.firstChild);
     infraUi();
     var DX = window.OSAP_DISASTERX, dx = DX ? DX.list() : [], xs = dsExtra();
-    var n = list.filter(function (x) { return DS[x.id]; }).length + dsCfOn().length + dx.filter(function (x) { return x.on; }).length + xs.filter(function (x) { return x.on(); }).length;
+    var n = (seePin ? 1 : 0) + list.filter(function (x) { return DS[x.id]; }).length + dsCfOn().length + dx.filter(function (x) { return x.on; }).length + xs.filter(function (x) { return x.on(); }).length;
     /* one list: Timeline on top as "All reports", then each group's rows. A data set's row has its map tick and its name,
        which opens its own list and details; a view that is not a map data set (a conflict tab, Route) has only the name */
     var tabs = Array.prototype.filter.call(seg.querySelectorAll("button[data-view]"), function (b) {
@@ -8306,9 +8472,18 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
     }
     var b = e.target.closest && e.target.closest("[data-dsall]"); if (!b) return;
     var on = b.getAttribute("data-dsall") === "1";
-    if (!on) { dsHintGone = current; dsCfClear(); var DX = window.OSAP_DISASTERX; if (DX) DX.list().forEach(function (x) { if (x.on) DX.set(x.id, false); }); dsExtra().forEach(function (x) { if (x.on()) x.set(false); }); }
+    if (!on) { dsHintGone = current; seePinClear(); seeClear(); dsCfClear(); var DX = window.OSAP_DISASTERX; if (DX) DX.list().forEach(function (x) { if (x.on) DX.set(x.id, false); }); dsExtra().forEach(function (x) { if (x.on()) x.set(false); }); }
     dsList().forEach(function (x) { if (on) DS[x.id] = 1; else delete DS[x.id]; });
     dsSet(current, !!DS[current]);
+    /* the list is cleared too: a data set's own list goes back to All reports, or the map is empty while the list still shows only
+       earthquakes (QA note 28 Dec 2026). Tools (Route, Weather, Comms, Open data) and conflict tabs stay open. */
+    if (!on && current !== "timeline" && !document.documentElement.getAttribute("data-cf") && dsList().some(function (x) { return x.id === current && x.id !== "weather" && x.id !== "opendata"; })) {
+      var all = seg.querySelector('[data-view="timeline"]'); if (all) {
+        /* the switch happens after the next paint (the tab bar's own click) */
+        document.addEventListener("osap:view", function () { if (current === "timeline") { dsHintGone = current; dsUi(); } }, { once: true });
+        all.click();
+      }
+    }
   });
   dsHint.addEventListener("click", function (e) {
     var b = e.target.closest && e.target.closest("button"); if (!b) return;
@@ -8341,7 +8516,7 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
     });
     h1.textContent = l.title || l.name;
     srcline.textContent = (l.sof && { presence: "Public reporting · AidData · U.S. Consolidated Screening List · Wikidata · DoD 1260H list (Federal Register); reported, not verified",
-      rupresence: "Public reporting · U.S. Consolidated Screening List · Wikidata · GeoNames; reported, not verified", irpresence: "Public reporting · U.S. Consolidated Screening List · Wikidata · GeoNames; reported, not verified", crisis: "U.S. Department of State · OurAirports · UN/LOCODE · public sources", partners: "Organizers' announcements and public reporting", hazards: "JMA · JTWC · GDACS · USGS · Open-Meteo · national weather agencies", news: "National outlets' RSS feeds", social: "Bluesky · Telegram · Mastodon · YouTube (official and established accounts)", security: "UCDP candidate events", maritime: "NGA · NAVAREA coordinators · ASAM · UKMTO · IMB · ReCAAP · MARAD", cyber: "IODA (Georgia Tech)", sanctions: "U.S. Treasury OFAC SDN list", opendata: "NASA · NOAA · EMSC · WHO · World Bank · IMF · UN · UK · Canada · Germany · Australia · OONI · abuse.ch · Wikidata and more", et: "News outlets · U.S. War Department · AARO · The Black Vault · notable past cases; reported claims, not verified", route: "OpenStreetMap routing (FOSSGIS) · Open-Meteo elevation and forecast · worked out in this browser; a planning aid", comms: "OpenStreetMap masts and towers · Speedtest by Ookla open data · AWS Terrain Tiles · IODA; coverage and link figures are estimates, not a promise of signal; your plans stay on this device" }[v]) ||
+      rupresence: "Public reporting · U.S. Consolidated Screening List · Wikidata · GeoNames; reported, not verified", irpresence: "Public reporting · U.S. Consolidated Screening List · Wikidata · GeoNames; reported, not verified", crisis: "U.S. Department of State · OurAirports · UN/LOCODE · public sources", partners: "Organizers' announcements and public reporting", hazards: "JMA · JTWC · GDACS · USGS · Open-Meteo · national weather agencies", news: "National outlets' RSS feeds", social: "Bluesky · Telegram · Mastodon · YouTube (official and established accounts)", security: "UCDP candidate events", maritime: "NGA · NAVAREA coordinators · ASAM · UKMTO · IMB · ReCAAP · MARAD", cyber: "IODA (Georgia Tech) · company notices, breach registers, official advisories, security researchers and press; grouped by rules, not verified", sanctions: "U.S. Treasury OFAC SDN list", opendata: "NASA · NOAA · EMSC · WHO · World Bank · IMF · UN · UK · Canada · Germany · Australia · OONI · abuse.ch · Wikidata and more", et: "News outlets · U.S. War Department · AARO · The Black Vault · notable past cases; reported claims, not verified", route: "OpenStreetMap routing (FOSSGIS) · Open-Meteo elevation and forecast · worked out in this browser; a planning aid", comms: "OpenStreetMap masts and towers · Speedtest by Ookla open data · AWS Terrain Tiles · IODA; coverage and link figures are estimates, not a promise of signal; your plans stay on this device" }[v]) ||
       ((TH || v === "timeline" || v === "alerts") && SRCLINE[v]) || (TD[v] && TD[v].srcline) || "Not collected yet";
     railF.hidden = !(v === "flood" && TH);
     railB.hidden = !(v === "border" && TH);
@@ -8660,6 +8835,14 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
   }
   var popAdjust = L.Popup.prototype._adjustPan;
   L.Popup.prototype._adjustPan = function () { if (this.__dock || popDockable(this)) return; return popAdjust.apply(this, arguments); };
+  /* the Reports list folded to its strip: a box the user tapped open stays, at the bottom of the map. It used to close at once (QA note
+     28 Dec 2026: "the info box open and closes. then once i click it again it opens"). A box a tool opened still goes to the list, which
+     the desk layout then opens (assets/osap-desk.js), unless the analyst folded the list by hand. */
+  function rvFolded(pp) {
+    if (rvPhone() || !shell.classList.contains("rv-col")) return false;
+    var mine = null; try { mine = localStorage.getItem("asap-col-rv"); } catch (e) {}
+    return mine === "1" || popDockable(pp);
+  }
   function popDockClear() {
     if (popDockRing) { map.removeLayer(popDockRing); popDockRing = null; }
     if (!popDockEl.querySelector(".leaflet-popup")) popDockEl.hidden = true;
@@ -8705,6 +8888,7 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
   window.OSAP_POPDOCK = { dockable: popDockable, el: popDockEl, ring: function () { return !!popDockRing; }, leave: popDockLeave };
   if (!/[?&]watchscan=1(&|$)/.test(location.search)) map.on("popupopen", function (e) {
     var el = e.popup.getElement && e.popup.getElement(), body = el && el.querySelector(".leaflet-popup-content");
+    if (el) el.style.visibility = "";   /* hidden the last time it moved to the panel (below) */
     if (!body || !body.textContent.trim()) return;
     /* a small question box (data-keep-pop), such as "Open Laos" after a double tap, stays a pop-up with its working button */
     /* an item opened from the map (a layer was clicked, not a tool's own note) goes to the middle of the map. The user's own
@@ -8718,9 +8902,11 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
     if (body.querySelector("[data-keep-pop]")) { popDock(e.popup, lockedSrc); return; }
     /* a pin drawn for one of this page's own reports (road disruptions) opens that report itself */
     var orec = body.querySelector("[data-openrec]"), rid = orec && orec.getAttribute("data-openrec");
-    if (rid && byId[rid]) { if (rvPhone() || !rvBox.hidden) { fullNext = true; select(rid, undefined, "rv-pkg"); setTimeout(function () { map.closePopup(e.popup); }, 0); } else popDock(e.popup, lockedSrc); return; }
+    /* its details move to the panel: a box the user tapped open is hidden at once, so it does not flash open and shut on the way out */
+    var tapped = popDockable(e.popup), moved = function () { if (tapped) el.style.visibility = "hidden"; setTimeout(function () { map.closePopup(e.popup); }, 0); };
+    if (rid && byId[rid]) { if (rvPhone() || (!rvBox.hidden && !rvFolded(e.popup))) { fullNext = true; select(rid, undefined, "rv-pkg"); moved(); } else popDock(e.popup, lockedSrc); return; }
     /* a pop-up from an owner-only layer is marked, so a QA screenshot leaves the Report panel out (assets/osap-tier.js) */
-    if (popPkg(body, e.popup.getLatLng(), lockedSrc)) setTimeout(function () { map.closePopup(e.popup); }, 0);
+    if (!rvFolded(e.popup) && popPkg(body, e.popup.getLatLng(), lockedSrc)) moved();
     else popDock(e.popup, lockedSrc);
   });
   /* marker hover lights its card; hooks are added once per marker */
@@ -8739,6 +8925,7 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
     c.classList.toggle("hot", on);
     if (on && rvMode !== "map") c.scrollIntoView({ block: "nearest", behavior: "smooth" });
   }
+  var rvOpenId = null;   /* the report last opened from the list */
   function rvRingAt(r, lockedRing) {
     if (rvRing) { map.removeLayer(rvRing); rvRing = null; }
     if (!r || r.lat == null || !isFinite(r.lat)) return;
@@ -8752,7 +8939,8 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
     return null;
   }
   rvList.addEventListener("mouseover", function (e) { var c = e.target.closest && e.target.closest(".rvcard"); if (c) rvRingAt(rvById(c.getAttribute("data-rv"))); });
-  rvList.addEventListener("mouseleave", function () { rvRingAt(null); });
+  /* leaving the list keeps the ring on the report that is open in it (QA note 28 Dec 2026: the marker went as soon as the pointer did) */
+  rvList.addEventListener("mouseleave", function () { var pk = document.getElementById("rv-pkg"); rvRingAt(rvOpenId && pk && !pk.hidden && pk.querySelector('code[data-fp="' + rvOpenId + '"]') ? byId[rvOpenId] : null); });
   rvList.addEventListener("focusin", function (e) { var c = e.target.closest && e.target.closest(".rvcard"); if (c) rvRingAt(rvById(c.getAttribute("data-rv"))); });
   rvBox.addEventListener("click", function (e) {
     if (e.target.closest && e.target.closest("[data-rv-list]")) { rvSet("list"); return; }
@@ -8764,6 +8952,7 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
     var c = e.target.closest && e.target.closest(".rvcard");
     if (!c) return;
     var id = c.getAttribute("data-rv"), r = rvById(id);
+    rvOpenId = id;
     /* the report opens above the list, without leaving the tab or moving the map; the ring shows where it is */
     rvRingAt(r);
     Array.prototype.forEach.call(rvList.querySelectorAll(".rvcard.on"), function (x) { x.classList.remove("on"); });
@@ -9530,11 +9719,24 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
   var EV_GENERIC = /^(\d+|dead|death|deaths|died|dies|kill|kills|killed|killing|killings|injure|injured|injures|injuring|injury|injuries|wound|wounds|wounded|hurt|people|person|persons|police|policeman|policemen|officer|officers|official|officials|soldier|soldiers|ranger|rangers|army|military|troops|security|forces|attack|attacks|attacked|attackers|shooting|shootings|shot|shoots|gunmen|gunman|clash|clashes|fight|fighting|fighters|incident|incidents|province|provinces|provincial|district|districts|village|villages|town|city|area|areas|today|yesterday|tonight|update|updates|latest|breaking|live|video|watch|midday|morning|evening|night|week|weekend|report|reports|reported|reporting|man|men|woman|women|local|residents|three|four|five|seven|eight|nine|more|least|after|near|over|during|before|amid|says|said|told|following|january|february|march|april|june|july|august|september|october|november|december|monday|tuesday|wednesday|thursday|friday|saturday|sunday)$/;
   /* a headline's word numbers never change (EVW_ID only grows), so each title is split once per page, not on every rebuild: the
      neighbours' reports come back as fresh copies each time a hidden scan returns, and their titles repeat */
-  var EVW_T = new Map();
+  var EVW_T = new Map(), EVW_RAW = new Map(), EVW_SEEN = [], EVW_TURN = 0;
+  /* a headline word's number, worked out once per word; 0 for a word that is never counted (NSTOP). Plurals as their singular, so
+     "fence wires" and "border wire" share a word */
+  function evWordId(k0) {
+    if (NSTOP[k0]) return 0;
+    var k = k0.length > 4 && /[^s]s$/.test(k0) ? k0.slice(0, -1) : k0;
+    if (!EVW_ID[k]) { EVW_ID[k] = ++EVW_N; if (EV_GENERIC.test(k)) EVW_GEN[EVW_N] = 1; }
+    return EVW_ID[k];
+  }
   function evWords(r) {
     var t = ownText(r), ids = EVW_T.get(t); if (ids) return ids;
-    /* plurals as their singular, so "fence wires" and "border wire" share a word */
-    ids = []; for (var k0 in nWords(t)) { var k = k0.length > 4 && /[^s]s$/.test(k0) ? k0.slice(0, -1) : k0; if (ids.indexOf(EVW_ID[k]) >= 0 && EVW_ID[k]) continue; if (!EVW_ID[k]) { EVW_ID[k] = ++EVW_N; if (EV_GENERIC.test(k)) EVW_GEN[EVW_N] = 1; } ids.push(EVW_ID[k]); }
+    ids = []; EVW_TURN++;
+    /* a title with a bare number in it goes through nWords, whose list gives numbers first; the rest are read straight through */
+    var m = /\d{4}/.test(t) ? Object.keys(nWords(t)) : headWords(t);
+    for (var i = 0; i < m.length; i++) {
+      var id = EVW_RAW.get(m[i]); if (id === undefined) EVW_RAW.set(m[i], id = evWordId(m[i]));
+      if (id && EVW_SEEN[id] !== EVW_TURN) { EVW_SEEN[id] = EVW_TURN; ids.push(id); }
+    }
     EVW_T.set(t, ids); return ids;
   }
   function evMark(r) { EVW_STAMP++; EVW_CUR = r; for (var i = 0; i < r.__wi.length; i++) EVW_MARK[r.__wi[i]] = EVW_STAMP; }
@@ -9646,7 +9848,7 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
     });
   }
   xbLoad();
-  var EVC = { sig: "", byRec: {}, list: [] };
+  var EVC = { sig: "", byRec: {}, list: [] }, EV_BUILDS = 0;
   /* sport, entertainment and programme headlines, decided once per title */
   var EVR_T = new Map();
   function evRoutine(t) { var v = EVR_T.get(t); if (v === undefined) { v = NROUTINE.test(t) || EV_SHOW.test(t); EVR_T.set(t, v); } return v; }
@@ -9658,25 +9860,33 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
      placed reports of both name the same town or district (not only a province), as long as the joined event spans no more
      than three days. Only events sharing a distinctive headline word are compared. */
   function evMerge(all) {
-    var n = all.length, par = new Array(n), lo = new Array(n), hi = new Array(n), plc = new Array(n), WI = Object.create(null), D = 864e5, i, w;
+    var n = all.length, par = new Array(n), lo = new Array(n), hi = new Array(n), plc = new Array(n), wl = new Array(n), WI = [], D = 864e5, i;
     function town(r) { return r.place && r.prec !== "province" && !/\b(province|state|region|country)\b/i.test(r.place) ? r.place : ""; }
     for (i = 0; i < n; i++) {
       par[i] = i; lo[i] = all[i].m[0].__t.ms; hi[i] = all[i].m[all[i].m.length - 1].__t.ms;
       var pc = {}, pn = 0, top = "";
       all[i].m.forEach(function (r) { if (!r.place) return; pn++; var t = town(r); if (t && (pc[t] = (pc[t] || 0) + 1) > (pc[top] || 0)) top = t; });
       plc[i] = top && pc[top] * 2 > pn ? top : "";
-      for (w in all[i].w) if (!evGen(w)) (WI[w] || (WI[w] = [])).push(i);
+      /* the event's words as a plain list of numbers (in number order, as for-in gave them): walking the word object itself for
+         every pair of events was most of the time spent here */
+      wl[i] = Object.keys(all[i].w).map(Number);
+      wl[i].forEach(function (x) { if (!evGen(x)) (WI[x] || (WI[x] = [])).push(i); });
     }
     function root(x) { while (par[x] !== x) x = par[x] = par[par[x]]; return x; }
+    var seen = new Int32Array(n), at0 = new Int32Array(EVW_N + 1), has = new Int32Array(EVW_N + 1);
     for (i = 0; i < n; i++) {
-      var e = all[i], seen = Object.create(null);
-      for (w in e.w) {
-        if (evGen(w)) continue;
-        var l = WI[w];
-        for (var q = 0; q < l.length; q++) {
-          var j = l[q]; if (j <= i || seen[j]) continue;
+      var e = all[i], ew = wl[i], wi;
+      for (wi = 0; wi < ew.length; wi++) has[ew[wi]] = i + 1;
+      for (wi = 0; wi < ew.length; wi++) {
+        var w = ew[wi]; if (evGen(w)) continue;
+        /* the list is in opening order and i only goes up, so the events before i are passed once per word, not once per event */
+        var l = WI[w], q = at0[w]; while (q < l.length && l[q] <= i) q++; at0[w] = q;
+        for (; q < l.length; q++) {
+          var j = l[q]; if (seen[j] === i + 1) continue;
           var f = all[j]; if (f.m[0].__t.ms > hi[i] + D) break;
-          seen[j] = 1;
+          seen[j] = i + 1;
+          /* two reports pair on two shared words or more, or on a magnitude each: without either, no pair of theirs can match */
+          if (!(e.mag && f.mag)) { var fw = wl[j], sw = 0; for (var fi = 0; fi < fw.length && sw < 2; fi++) if (has[fw[fi]] === i + 1) sw++; if (sw < 2) continue; }
           var ri = root(i), rj = root(j); if (ri === rj) continue;
           if (Math.max(hi[ri], hi[rj]) - Math.min(lo[ri], lo[rj]) > 3 * D) continue;
           var need = plc[i] && plc[i] === plc[j] ? 1 : e.m.length <= 2 || f.m.length <= 2 ? 1 : 2, got = 0;
@@ -9695,11 +9905,32 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
     out.forEach(function (e) { e.m.sort(function (a, b) { return a.__t.ms - b.__t.ms; }); });
     return out;
   }
+  /* everything the grouping below reads: the reports themselves, in order, with each field it uses, and the reports split out.
+     A field evBuild, evMerge or evPair starts to read must be added here (tests/event_regroup_smoke.mjs) */
+  function evSnap() {
+    var s = [Object.keys(EV_SPLIT).sort().join("|"), R.length];
+    [R, XR].forEach(function (l) {
+      for (var i = 0; i < l.length; i++) {
+        var r = l[i];
+        s.push(r, r.id, r.ts, r.tsLabel, r.issued, r.title, r.orig, r.own, r.notext, r.untr, r.type, r.ongoing, r.news, r.social, r.quake, r.magnitude,
+          r.lat, r.lon, r.place, r.prec, r.xcc, r.src, r.src && r.src.name);
+      }
+    });
+    return s;
+  }
+  function evSnapSame(a, b) {
+    if (!b || a.length !== b.length) return false;
+    for (var i = 0; i < a.length; i++) if (!Object.is(a[i], b[i])) return false;
+    return true;
+  }
   /* clusters: records in time order, each joins the open event it matches best (an event stays open for 48 h after its first
      report and holds at most 40 reports), or starts its own */
   function evBuild() {
     var sig = evSig(); if (sig === EVC.sig) return EVC;
-    EVW_CUR = null;
+    /* asked to look again (evRefresh), but every report is as it was: the same grouping stands. Opening on Today grouped
+       everything once for Top stories and again, moments later, for the list behind it (30 Dec 2026) */
+    var snap = evSnap(); if (evSnapSame(snap, EVC.snap)) { EVC.sig = sig; return EVC; }
+    EVW_CUR = null; EV_BUILDS++;
     var recs = R.concat(XR).filter(function (r) {
       if (EV_SPLIT[rk(r)] || r.ongoing) return false;
       if (r.type === "observation" && r.magnitude == null) return false;
@@ -9759,7 +9990,7 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
       e.m.forEach(function (r) { r.__cen = 0; });
       if (e.m.length <= 300) e.m.forEach(function (r, i) { for (var j = i + 1; j < e.m.length; j++) if (evSame(r, e.m[j])) { r.__cen++; e.m[j].__cen++; } });
     });
-    EVC = { sig: sig, byRec: byRec, list: list };
+    EVC = { sig: sig, snap: snap, byRec: byRec, list: list };
     return EVC;
   }
   /* the view of one event for the records a tab shows: at least two of its reports must be showing */
@@ -9801,7 +10032,7 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
     if (a.day || b.day) return fmtTs(v.m[v.m.length - 1]) + (v.m[0] !== v.m[v.m.length - 1] ? " to " + fmtTs(v.m[0]) : "");
     return window.OSAP_TIME.dualT(a.ms, tz) + (b.ms - a.ms >= 6e4 ? " to " + window.OSAP_TIME.dualT(b.ms, tz) : "");
   }
-  function evSrcTxt(v) { return v.srcs.slice(0, 2).join(", ") + (v.srcs.length > 2 ? " +" + (v.srcs.length - 2) + " more" : ""); }
+  function evSrcTxt(v) { return window.OSAP_SRCS && window.OSAP_SRCS.list() ? window.OSAP_SRCS.names(v.srcs) : v.srcs.slice(0, 2).join(", ") + (v.srcs.length > 2 ? " +" + (v.srcs.length - 2) + " more" : ""); }
   function evChips(v) {
     var ln = LBY[v.layer] ? LBY[v.layer].name : v.layer;
     return chip("evc", v.m.length + " reports") + (v.xcc.length ? chip("evxb", "Cross-border " + [CC].concat(v.xcc).map(flagOf).join(" ")) : "") +
@@ -9843,6 +10074,7 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
   }
   var EVOPEN = null;
   function evOpen(v, boxId) {
+    boxId = boxOpenIn(boxId);
     EVOPEN = { id: v.id, box: boxId || "tl-pkg" };
     var box = document.getElementById(boxId || "tl-pkg"); if (!box) return;
     box.hidden = false; if (v.m.some(isStory)) storyUse(v.id);
@@ -9851,7 +10083,7 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
     box.innerHTML = '<div class="pkghead"><h2>Event</h2><button type="button" class="x" aria-label="Close">×</button></div>' +
       '<h3 class="pkgt">' + esc(v.head.title) + "</h3>" +
       '<div class="pkgchips">' + evChips(v) + chip("sev" + v.sev, ["", "Low", "Medium", "High"][v.sev] + " severity (highest report)") + "</div>" +
-      '<p class="banner evnote"><b>Grouped automatically.</b> These ' + v.m.length + " reports from " + v.srcs.length + " source" + (v.srcs.length === 1 ? "" : "s") +
+      '<p class="banner evnote"><b>Grouped automatically.</b> These ' + v.m.length + " reports from " + esc((window.OSAP_SRCS ? window.OSAP_SRCS.say(v.srcs, v.srcs.length + " source" + (v.srcs.length === 1 ? "" : "s"), false) : v.srcs.length + " source" + (v.srcs.length === 1 ? "" : "s"))) +
         " are close in time and place and share wording, so OSAP shows them as one event. That is a guess by fixed rules, not a finding: every report below is unchanged and keeps its own source, time and status. Split out any that does not belong." +
         (v.xcc.length ? " <b>Cross-border:</b> it includes reports from " + v.xcc.map(function (c) { return flagOf(c) + " " + esc(cName(c)); }).join(", ") + ", read from " + (v.xcc.length === 1 ? "that country's" : "those countries'") + " page." : "") + "</p>" +
       '<dl class="pkgdl"><dt>When</dt><dd>' + esc(evWhen(v)) + '<span class="sub">First to latest report</span></dd>' +
@@ -10169,8 +10401,10 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
   /* how many of this map's reports from the last week a watch matches; when none do, the one setting that shuts them out: which
      single setting, taken off, would let the most reports through. A watch that can match nothing used to be saved without a
      word and then stayed silent for good (2026-12-22). */
+  /* the same story in several topics is one story here, as on the Timeline (storyDedup) and in the alert it sends */
+  function wStories(w) { return storyDedup(R.filter(function (r) { return wMatch(w, r); })).length; }
   function wCount(w) {
-    function n(o) { return wMatches(L.extend({ area: w.area || null, layers: w.layers || [], kw: w.kw || [], q: w.q || null, minSev: w.minSev || 1, conf: w.conf || null }, o)).length; }
+    function n(o) { return wStories(L.extend({ area: w.area || null, layers: w.layers || [], kw: w.kw || [], q: w.q || null, minSev: w.minSev || 1, conf: w.conf || null }, o)); }
     var out = { n: n({}), all: n({ area: null, layers: [], kw: [], q: null, minSev: 1, conf: null }), why: "", without: 0 };
     if (out.n || !out.all) return out;
     [["severity", (w.minSev || 1) > 1, { minSev: 1 }], ["area", !!w.area, { area: null }], ["categories", !!(w.layers && w.layers.length), { layers: [] }], ["words", !!(w.q || (w.kw && w.kw.length)), { kw: [], q: null }]].forEach(function (t) {
@@ -10390,7 +10624,7 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
         "<li>OSAP checks every alert when it opens and every 15 minutes while it stays open, including in a background browser tab on a computer.</li>" +
         "<li>Android and computers: notifications appear while OSAP is open, even in the background. Once it is closed, nothing checks until you open it again.</li>" +
         "<li>iPhone and iPad: only from the Home Screen app, and only while it is open on screen. iOS stops web apps in the background, so a locked phone gets nothing.</li>" +
-        "<li>The data itself refreshes about every 3 hours now, so a hit can only be as new as the last refresh.</li>" +
+        "<li>News is gathered several times an hour and other data less often, so a hit can only be as new as the last refresh.</li>" +
         "<li>For alerts to a closed app or a locked phone, use Push to phone on a saved alert: OSAP then checks it within about a minute of new data arriving and sends new matches to this device as OSAP notifications (or through the free ntfy app).</li></ul></details>" +
       '<p class="obs">An alert is a notice about a report, not a finding. Saved alerts and what arrived are kept in this browser only.</p></div>' +
       '<div id="w-new">' +
@@ -10426,7 +10660,7 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
             "<li>Draft Boolean builds a search from your description with OSAP's word rules, not an AI model. Check it before saving.</li></ul></details></fieldset>" +
         '<label>Severity <select id="w-sev" class="mini"><option value="1">Any severity</option><option value="2">Medium or high</option><option value="3">High only</option></select></label>' +
         '<p id="w-count" class="obs" role="status"></p>' +
-        '<p class="obs">Counts reports dated in the last ' + W_RECENT_DAYS + " days. What is already there when you save is noted, not announced; only later arrivals are hits.</p>" +
+        '<p class="obs">Counts reports dated in the last ' + W_RECENT_DAYS + " days, each story once. What is already there when you save is noted, not announced; only later arrivals are hits.</p>" +
         (window.OSAP_PUSH ? '<label class="wpushnext"><input type="checkbox" id="w-pushnext"' + (lsGet("osap-w-pushnext", true) === false ? "" : " checked") + '> <span>Then send it to this phone <span class="obs">(push alerts reach a closed app or a locked phone; Full plan)</span></span></label>' : "") +
         '<button type="submit" class="refresh primary">Save alert</button></form>' +
       "</div></div>";
@@ -10490,7 +10724,7 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
     function wPradio() { return wEl.querySelector('[name="w-area"][value="place"]'); }
     function wPshow() {
       if (!WPLACE) { wPmsg.textContent = "Type a city, town or grid and press Find, or use My location."; return; }
-      var n = 0; try { n = wMatches({ area: wPlaceArea(), layers: [], kw: [], minSev: 1 }).length; } catch (e) {}
+      var n = 0; try { n = wStories({ area: wPlaceArea(), layers: [], kw: [], minSev: 1 }); } catch (e) {}
       var gr = wGrid(WPLACE.lat, WPLACE.lon);
       wPmsg.textContent = "Chosen: " + wPlaceLabel() + " (" + (WPLACE.name.indexOf(gr) < 0 ? gr + ", " : "") + WPLACE.src + "). " + n + " report" + (n === 1 ? "" : "s") + " on this map from the last " + W_RECENT_DAYS +
         " days fall inside it now; those are noted, not announced. Only " + C.name + " reports are checked: near a border, add the neighbor to this map first.";
@@ -10562,7 +10796,7 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
       wCountShow(words);
       if (!v) { wQmsg.innerHTML = ""; return; }
       if (words.err) { wQmsg.innerHTML = '<span class="wqerr">Check the search: ' + esc(words.err) + ".</span>"; return; }
-      var n = 0; try { n = wMatches(wFormWatch(words)).length; } catch (e) {}
+      var n = 0; try { n = wStories(wFormWatch(words)); } catch (e) {}
       wQmsg.innerHTML = (wDrafted && v === wDrafted ? '<span class="chip wqauto" title="Drafted by OSAP\u2019s word rules from your description, not by an AI model and not reviewed by an analyst. Check and edit it before saving.">Auto-drafted</span> ' : "") +
         esc(words.q ? "Boolean search." : "Any one of these words.") + " Matches " + n + " report" + (n === 1 ? "" : "s") + " on this map from the last " + W_RECENT_DAYS + " days.";
     }
@@ -11083,7 +11317,7 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
     }
     return (ev.lines = out);
   }
-  window.OSAP_EVENTS = { country: CC, neighbours: NB, lines: function () {
+  window.OSAP_EVENTS = { country: CC, neighbours: NB, builds: function () { return EV_BUILDS; }, lines: function () {
     var out = []; evBuild().list.forEach(function (ev) {
       /* all: every report of the whole event, so one that matches no line's headline is not listed again as a story of its own */
       evLines(ev).forEach(function (l, i) { var o = evOut(evMake(ev, l.m), l.head); if (!i) o.all = ev.m.map(function (r) { return r.url; }); out.push(o); });
@@ -11108,7 +11342,7 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
   })(0);
   /* the open country's map and lists are built: take the loading screen away once the map has drawn its first frame */
   requestAnimationFrame(function () { setTimeout(function () { if (window.OSAP_BOOT) window.OSAP_BOOT.done(); }, 80); });
-  window.TSAP = { country: CC, records: R, sources: SOURCES, setView: setView, select: select, fingerprint: fingerprint, canon: canon, fingerprints: FP, storyDedup: storyDedup,
+  window.TSAP = { country: CC, records: R, sources: SOURCES, setView: setView, select: select, whereOf: whereOf, fingerprint: fingerprint, canon: canon, fingerprints: FP, storyDedup: storyDedup,
     /* the Master timeline as the reader sees it: its topic scope (null for the whole country), the view open now, the records it lists and
        the filters in force; read by the Timeline report */
     timeline: function () {
@@ -11456,11 +11690,14 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
 <script src="assets/osap-readable.js"></script>
 <script src="assets/osap-news.js"></script>
 <script src="assets/osap-daily.js"></script>
+<script src="assets/osap-lineage.js"></script>
 <script src="assets/osap-threads.js"></script>
 <script src="assets/osap-trail.js"></script>
 <script src="assets/osap-trailmap.js"></script>
 <script src="assets/osap-gap.js"></script>
 <script src="assets/osap-ledger.js"></script>
+<!-- Cyber attack trail: attack records, their documents and what they share (assets/osap-cyber.js) -->
+<script src="assets/osap-cyber.js"></script>
 <!-- Follow the trail on every report, and every source document in one place (assets/osap-followtrail.js) -->
 <script src="assets/osap-followtrail.js"></script>
 <script src="assets/osap-outletfacts.js"></script>
@@ -11560,6 +11797,7 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
 <script src="assets/osap-atak.js"></script>
 <!-- how current the base map's imagery is, in the readout strip (owner 2026-12-13) -->
 <script src="assets/osap-imgdate.js"></script>
+<script src="assets/osap-mapkeys.js"></script>
 <script src="assets/osap-tidy.js"></script>
 <!-- type to find a country in the header's country picker (assets/osap-cpick.js) -->
 <script src="assets/osap-cpick.js"></script>

@@ -1,6 +1,6 @@
 {
  "schema": "osap-keydates-state/1",
- "checked": "2026-12-27 02:31Z",
+ "checked": "2026-12-30 02:31Z",
  "years": [
   2026,
   2027
@@ -8,7 +8,7 @@
  "status": {
   "nager": {
    "ok": true,
-   "countries": 164,
+   "countries": 165,
    "failed": 0
   },
   "wikipedia": {

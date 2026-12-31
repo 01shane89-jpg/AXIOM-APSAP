@@ -9,7 +9,8 @@ export const NAMES = { free: "Free", mid: "Mid", full: "Full" };
 // owner 2026-10-18: "start at 100$/year for full access and tier the rest off that with a 14 day free trial". The prices
 // charged are set in Stripe (docs/STRIPE.md); these are the US-dollar prices shown.
 export const PRICES = { free: "US$0, free account", mid: "US$50 a year or US$5 a month", full: "US$100 a year or US$10 a month" };
-// owner 2026-12-04: "remove the free trial". 0 = no trial: buy buttons say "Choose Mid/Full" and no trial line is shown.
+// Days free inside a Stripe checkout: 0, none (owner 2026-12-04: "remove the free trial"). The 14-day trial of Full since 2026-12-29
+// needs no card and never touches checkout (tools/trial.mjs). Keep this 0: a page kept on a device from before would say it on its buy buttons.
 export const TRIAL_DAYS = 0;
 export const DATA_DEFAULT = "mid";
 
@@ -17,7 +18,7 @@ export const DATA_DEFAULT = "mid";
 export const DATA = [
   // Full: the analyst's material and the AI-written summaries
   [/^data\/(claims|captures|decisions|sof)\//, "full"],
-  [/^data\/live\/(evsum|evsum_ai|aiwatch)\.js$/, "full"],
+  [/^data\/live\/(evsum|evsum_ai|aiwatch)\.js$|^data\/live\/evsum\//, "full"],
   // the bundle AXIOM Analyst Work Station imports (tools/axiom_bundle.mjs)
   [/^data\/axiom\//, "full"],
   // Chinese, Russian and Iranian presence for every country (tools/refresh_cnpresence.mjs, refresh_ruirpresence.mjs;
@@ -55,6 +56,8 @@ export const TIER_SEALED = [
   // the daily country summaries (owner 23 Dec 2026, CEO brief: finish sealing, these first). Their index, data/live/daily.js,
   // holds only counts and methods and stays plain: jobs, health and the team pages read it
   /^data\/live\/daily\//,
+  // the cyber attack records (tools/refresh_cyber.mjs, 29 Dec 2026). Their index, data/live/cyber.js, holds only counts
+  /^data\/live\/cyber\//,
 ];
 
 // Paid folders published sealed on a branch of their own (tools/paid_branch.mjs), because they change too often to be kept sealed on

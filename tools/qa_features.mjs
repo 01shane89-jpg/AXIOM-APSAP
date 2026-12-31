@@ -31,7 +31,7 @@ export const QA_FEATURES = {
    "name": "Plans sheet (Free, Mid, Full) and prices",
    "tier": "free",
    "where": "Settings > Plan and sign-in, or tap any lock",
-   "check": "Prices match the website; no trial wording; a locked tool opens this sheet naming the plan it needs."
+   "check": "Prices match the website; a Free account that has not had it sees the 14-day free trial of Full at the top (no card), an account on the trial sees its end date and can still buy; a locked tool opens this sheet naming the plan it needs."
   },
   {
    "id": "acct-buy",
@@ -215,7 +215,7 @@ export const QA_FEATURES = {
    "name": "Claim ledger and source traceability",
    "tier": "full",
    "where": "Report details > Source traceability",
-   "check": "Disputed stories show who said what first, who repeated it, and follow-ups; no true/false ruling."
+   "check": "Disputed stories show who said what first, who else carried it, and follow-ups; no true/false ruling."
   },
   {
    "id": "news-trail",
@@ -250,12 +250,20 @@ export const QA_FEATURES = {
    "check": "Layers open (what happened, why, officials, who is affected, next); outlets and links match; a connection opens its story with a trail back."
   },
   {
+   "id": "news-lineage",
+   "area": "News and reports",
+   "name": "Who reported it, who repeated it",
+   "tier": "mid",
+   "where": "Go deeper > All reports (or See who repeats whom at the top); a claim ledger; Follow the trail on a report",
+   "check": "Each marked report's headline really gives that outlet as its source or runs the same wording; the link goes to the other report; no report is called original; no true/false ruling."
+  },
+  {
    "id": "news-sharetrail",
    "area": "News and reports",
    "name": "Share this trail (story trail picture)",
    "tier": "mid",
    "where": "Go deeper > Share this trail",
-   "check": "Phone-sized picture shows the earliest report OSAP holds, repeats, denials and sources; it saves and shares."
+   "check": "Phone-sized picture shows the earliest report OSAP holds, who else carried it, denials and sources; it saves and shares."
   },
   {
    "id": "news-replevel",
@@ -410,12 +418,44 @@ export const QA_FEATURES = {
    "check": "Off by default; asks permission; target button follows you until you move the map."
   },
   {
+   "id": "map-imgdate",
+   "area": "Map screen",
+   "name": "Date and source of the satellite picture on screen, in the corner of the map",
+   "tier": "free",
+   "where": "Toolbar > Base map > Satellite, zoomed in to street level: top left corner of the map",
+   "check": "The date changes as the map moves between pictures; tapping it opens Esri's older pictures at the same spot; no line on Streets, Gray or Topographic."
+  },
+  {
+   "id": "map-streetpics",
+   "area": "Map screen",
+   "name": "Street pictures on the map, with the day taken and the direction",
+   "tier": "free",
+   "where": "Overlays > Map display > Street pictures, on a satellite map at street level",
+   "check": "Dots appear where pictures exist (central Bangkok, Paris); tapping one shows the picture, date, direction and source; in a busy city (Shibuya) every street Mapillary covers has dots; a source that did not answer is named."
+  },
+  {
    "id": "map-basemap",
    "area": "Map screen",
    "name": "Base maps (gray, streets in English, topo, satellite, Esri)",
    "tier": "free",
    "where": "Toolbar > Base map",
    "check": "Each base map loads; labels in English; satellite is sharp; no blank tiles."
+  },
+  {
+   "id": "map-openin",
+   "area": "Map screen",
+   "name": "Open the same spot in Google, Yandex, Bing and other maps",
+   "tier": "free",
+   "where": "Right-click or long-press the map > Open in, or Toolbar > Base map > Google, Yandex, Bing and more",
+   "check": "Each service opens in a new tab at the same spot, and the same zoom where it takes one; Yandex and 2GIS show the Leaving OSAP card first."
+  },
+  {
+   "id": "map-keys",
+   "area": "Map screen",
+   "name": "Map keys: 1 to 9 switch maps, hold space for the previous map, H hides the panels",
+   "tier": "free",
+   "where": "Toolbar > View > Map keys, or press ? (on a computer)",
+   "check": "Keys switch maps with the view unchanged; holding space shows the previous map and letting go returns; changed keys are kept; typing in a box is not affected."
   },
   {
    "id": "map-view",
@@ -512,6 +552,14 @@ export const QA_FEATURES = {
    "tier": "mid",
    "where": "Plans > Weather brief (or Area > Weather brief), Observed now",
    "check": "The nearest airfield's METAR is decoded with its time and age; a TAF in force is named; none within range says so."
+  },
+  {
+   "id": "wx-heatdates",
+   "area": "Weather and hazards",
+   "name": "Heat detections by date: any day since November 2000, with exact time and satellite",
+   "tier": "free",
+   "where": "Data sets > Natural disasters > Heat detections by date",
+   "check": "Pick an old day and today: dots change; tapping one gives UTC and local time, satellite, confidence and position; a satellite or day that did not load is named."
   },
   {
    "id": "wx-flood",

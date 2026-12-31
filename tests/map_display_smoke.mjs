@@ -65,7 +65,7 @@ const sec = await p.evaluate(() => {
     kindsHidden: d.querySelector("[data-poikinds]").hidden, traffic: /traffic/i.test(d.textContent) };
 });
 ok(sec.head === "Map display" && sec.prev === "ml-heat", "Map display sits right after Dense points (" + sec.prev + ")");
-ok(sec.on === "scale=true ptlab=true group=true poi=false", "defaults: scale, names and grouping on, points of interest off (" + sec.on + ")");
+ok(sec.on === "scale=true ptlab=true group=true poi=false street=false", "defaults: scale, names and grouping on, points of interest and street pictures off (" + sec.on + ")");
 ok(sec.kindsHidden && sec.traffic, "kinds of place stay folded while points of interest is off; the traffic note is there");
 
 /* Map scale */
@@ -112,14 +112,15 @@ await p.reload({ waitUntil: "domcontentloaded" });
 await boot();
 const kept = await p.evaluate(() => ({ s: getComputedStyle(document.querySelector(".o3s")).display, cls: document.documentElement.className, st: localStorage.getItem("osap-display"),
   boxes: Array.prototype.map.call(document.querySelectorAll("#ml-disp > label input[data-disp]"), (i) => i.checked).join(",") }));
-ok(kept.s === "none" && /osap-noptlab/.test(kept.cls) && kept.boxes === "false,false,false,false", "after a reload the three choices are kept (" + kept.boxes + ")");
+ok(kept.s === "none" && /osap-noptlab/.test(kept.cls) && kept.boxes === "false,false,false,false,false", "after a reload the three choices are kept (" + kept.boxes + ")");
 await at([15.5, 101], 6);
 ok(await vis(".atk-pt.atk-dc-grp") === 0, "after a reload grouping stays off");
 await tick("scale", true); await tick("ptlab", true); await tick("group", true);
 
-/* Points of interest: a street map stops at zoom 13 and the panel says to pick a satellite map */
-await tick("poi", true); await at(C, 16);
-ok(pp === 0 && /pick Satellite or Hybrid/.test(await p.evaluate(() => document.querySelector("#ml-disp [data-poimsg]").textContent)), "on a street map (max zoom 13) the panel says to pick a satellite map; nothing asked");
+/* Points of interest: a map that stops short of street level (Daily satellite, zoom 13) says to pick one that does not */
+const pick = (id) => p.evaluate((id) => window.OSAP_BASEMAP.set(id), id);
+await pick("daily"); await tick("poi", true); await at(C, 16);
+ok(pp === 0 && /pick Streets, Satellite or Hybrid/.test(await p.evaluate(() => document.querySelector("#ml-disp [data-poimsg]").textContent)), "on a map that stops at zoom 13 the panel says to pick one that zooms closer; nothing asked");
 await tick("poi", false);
 /* on the Satellite map (zooms to street level); nothing asked while off */
 await p.evaluate(() => { const r = document.querySelector('input[name="ml-base"][value="sat"]'); r.checked = true; r.dispatchEvent(new Event("change", { bubbles: true })); });

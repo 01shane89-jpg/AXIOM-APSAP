@@ -29,6 +29,8 @@ tests/who_outbreaks.test.mjs
 tests/since.test.mjs
 # Find the place in a photo: a made-up town is found, another town and a blank picture give no match (docs/PHOTO_PLACE.md)
 tests/photoplace.test.mjs
+# pins on a capital: the city must be in the headline, or an on-the-spot event (tools/capital_pin.mjs)
+tests/capital_pin.test.mjs
 # count jumps: an official daily count well above its own recent normal (tools/count_jump_lib.mjs), replayed on 87 real days
 tests/count_jump.test.mjs
 # reporting regions and security ties: one region a country, a reason and a source a tie, and one list for an alert over several countries
@@ -37,3 +39,13 @@ tests/regions.test.mjs
 tests/breaking.test.mjs
 # the news lane commits as soon as the stories are built; Deep South and social have a lane of their own (owner 2026-12-28)
 tests/refresh_lanes.test.mjs
+# the cyber attack trail: who a headline names as hit, traits with their document, planted attacks (owner 2026-12-29, docs/CYBER_TRAIL.md)
+tests/cyber.test.mjs
+# the Government sources page the Play listing links to (Google Play Misleading Claims policy, 30 Dec 2026)
+tests/gov_sources.test.mjs
+# the daily private backup: sealed before it leaves, off by default, restores to an empty test site only (docs/BACKUP.md)
+tests/backup.test.mjs
+# the read-only standby: the same locks as the live site or stricter, for every plan (docs/STANDBY.md)
+tests/standby.test.mjs
+# the event summaries' files, one per country with a small index: nothing lost in the move, small enough for GitHub (tools/evsum_store.mjs)
+tests/evsum_store.test.mjs

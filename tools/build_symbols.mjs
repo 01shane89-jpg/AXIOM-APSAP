@@ -1,12 +1,15 @@
 // Builds assets/osap-symbols.js: every map icon OSAP draws, as plain SVG strings, so the page loads no icon library.
 // Each icon is a picture an ordinary reader knows (a plane, a dam, a police car) in the color of its family. These replaced the
-// NATO APP-6 / MIL-STD-2525D symbols (owner 2026-12-28: "lets replace all nato symbols"). The keys are unchanged, so every
+// NATO APP-6 / MIL-STD-2525D symbols (owner 2026-12-28: "lets replace all nato symbols"), except for military units, which are drawn
+// NATO style (owner 2026-12-29: "Only the military specific symbols stay nato style"): NATO below for the link chart, and
+// assets/osap-milsym.js for the user's own points. The keys are unchanged, so every
 // layer, legend and saved item that names a key draws the new picture.
 //
 //   npm pack @phosphor-icons/core@2.1.1 @mapbox/maki@8.2.0 @rapideditor/temaki@5.13.0   (unpack each)
 //   PHOSPHOR=dir MAKI=dir TEMAKI=dir node tools/build_symbols.mjs
 //
 // Pictures: Phosphor Icons, fill weight (MIT, (c) 2023 Phosphor Icons), Maki (Mapbox, CC0) and Temaki (CC0); a few are OSAP's own.
+// Most are the drawings the owner sent on 29 Dec 2026 (tools/icon_art.json, Font Awesome Free outlines, CC BY 4.0), in OSAP's button.
 // Shape rule: a round icon is a place or a thing that is there; a rounded square is something that was reported to have happened.
 // Color says what kind of thing it is, never whose side it is on. The one exception is the user's own choice: Country sides
 // (assets/osap-sides.js), the link chart and the user's own map points let a user mark something friend, hostile and so on, on their
@@ -14,6 +17,7 @@
 // Hospitals are not drawn here: they keep the red cross.
 import fs from "fs";
 import path from "path";
+import { createRequire } from "module";
 
 const HERE = path.dirname(new URL(import.meta.url).pathname);
 const PH = process.env.PHOSPHOR, MK = process.env.MAKI, TK = process.env.TEMAKI;
@@ -27,6 +31,10 @@ const FAM = {
   earth: ["#7c4a21"], weather: ["#0369a1"], health: ["#15803d"], talk: ["#475569"], presence: ["#9d174d"], plan: ["#1f2937"], medical: ["#dc2626"],
   fpA: ["#c62828"], fpE: ["#d9480f"], fpL: ["#a16207"], place: ["#6d4c41"]
 };
+
+// the owner's icon library (sent 29 Dec 2026): name -> [path, x, y, scale] in a 100-unit box that holds the whole button.
+// Its pictures are Font Awesome Free Solid outlines (CC BY 4.0, credited in NOTICE.md and in the generated file).
+const ART = JSON.parse(fs.readFileSync(path.join(HERE, "icon_art.json"), "utf8"));
 
 // OSAP's own pictures, for what the three sets lack: drawn in a 24-unit box, "c" = the picture color
 const OWN = {
@@ -54,156 +62,156 @@ const OWN = {
 };
 
 // key: [family, picture, plain-words label, legend group, "e" for something reported to have happened]
-// pictures: ph: Phosphor fill, mk: Maki, tk: Temaki, own: above
+// pictures: art: the owner's drawings (tools/icon_art.json), ph: Phosphor fill, mk: Maki, tk: Temaki, own: above
 const DEFS = {
   clash: ["violence", "own:gun", "Armed clash (shooting)", "Incidents", "e"],
-  strike: ["violence", "own:burst", "Air or artillery strike (explosion)", "Incidents", "e"],
+  strike: ["violence", "art:burst", "Air or artillery strike (explosion)", "Incidents", "e"],
   landmine: ["violence", "own:mine", "Landmine explosion", "Incidents", "e"],
   standoff: ["violence", "tk:bunker", "Standoff or fortified position (outpost)", "Incidents", "e"],
-  occupation: ["violence", "ph:flag-banner", "Territorial control (troops holding ground)", "Incidents", "e"],
-  civilian: ["violence", "ph:users-three", "Civilian harm or displacement", "Incidents", "e"],
-  maritime: ["sea", "ph:boat", "Maritime incident", "Incidents", "e"],
-  diplomatic: ["talk", "ph:handshake", "Diplomatic meeting", "Incidents", "e"],
-  milbase: ["mil", "ph:shield-star", "Military base or area", "Places"],
-  school: ["school", "ph:graduation-cap", "School", "Places"],
-  power: ["power", "own:bolt", "Power site", "Places"],
-  govt: ["gov", "ph:bank", "Embassy or government site", "Places"],
-  airport: ["air", "ph:airplane-tilt", "Airport or air base", "Places"],
-  seaport: ["sea", "ph:anchor", "Seaport or naval base", "Places"],
-  ms_air: ["mil", "ph:airplane-tilt", "Military airfield or air base", "Military sites"],
-  ms_naval: ["mil", "ph:anchor", "Naval base", "Military sites"],
-  ms_depot: ["mil", "ph:warehouse", "Depot, arsenal or ammunition store", "Military sites"],
-  crossing: ["border", "tk:passport_checkpoint", "Border crossing (checkpoint)", "Map graphics"],
-  keyterrain: ["earth", "ph:mountains", "Key terrain (hill, pass, river, reef); a number is the hill's name", "Map graphics"],
-  fp_active: ["fpA", "ph:warning", "Flashpoint: armed incident in the last 90 days", "Map graphics"],
-  fp_elevated: ["fpE", "ph:warning", "Flashpoint: incident in 18 months, or troops face to face", "Map graphics"],
+  occupation: ["violence", "art:flag", "Territorial control (troops holding ground)", "Incidents", "e"],
+  civilian: ["violence", "art:peoplegroup", "Civilian harm or displacement", "Incidents", "e"],
+  maritime: ["sea", "art:ship", "Maritime incident", "Incidents", "e"],
+  diplomatic: ["talk", "art:handshake", "Diplomatic meeting", "Incidents", "e"],
+  milbase: ["mil", "art:shieldhalved", "Military base or area", "Places"],
+  school: ["school", "art:graduationcap", "School", "Places"],
+  power: ["power", "art:bolt", "Power site", "Places"],
+  govt: ["gov", "art:landmark", "Embassy or government site", "Places"],
+  airport: ["air", "art:plane", "Airport or air base", "Places"],
+  seaport: ["sea", "art:anchor", "Seaport or naval base", "Places"],
+  ms_air: ["mil", "art:jetfighter", "Military airfield or air base", "Military sites"],
+  ms_naval: ["mil", "art:anchor", "Naval base", "Military sites"],
+  ms_depot: ["mil", "art:warehouse", "Depot, arsenal or ammunition store", "Military sites"],
+  crossing: ["border", "art:roadbarrier", "Border crossing (checkpoint)", "Map graphics"],
+  keyterrain: ["earth", "art:mountain", "Key terrain (hill, pass, river, reef); a number is the hill's name", "Map graphics"],
+  fp_active: ["fpA", "art:triangleexclamation", "Flashpoint: armed incident in the last 90 days", "Map graphics"],
+  fp_elevated: ["fpE", "art:triangleexclamation", "Flashpoint: incident in 18 months, or troops face to face", "Map graphics"],
   fp_latent: ["fpL", "ph:warning", "Flashpoint: dispute with little recent violence", "Map graphics"],
-  pr_site: ["presence", "ph:flag", "Reported occupied or controlled feature", "Reported presence"],
+  pr_site: ["presence", "art:flag", "Reported occupied or controlled feature", "Reported presence"],
   pr_commerce: ["presence", "ph:briefcase", "Reported foreign-linked business, loan or investment", "Reported presence"],
-  pr_telecom: ["presence", "ph:cell-tower", "Reported foreign-linked telecoms site", "Reported presence"],
-  pr_spy: ["presence", "ph:detective", "Reported espionage case", "Reported presence", "e"],
+  pr_telecom: ["presence", "art:towerbroadcast", "Reported foreign-linked telecoms site", "Reported presence"],
+  pr_spy: ["presence", "art:usersecret", "Reported espionage case", "Reported presence", "e"],
   pr_patrol: ["presence", "ph:boat", "Reported patrol vessel", "Reported presence"],
   pr_fishing: ["presence", "ph:fish", "Reported militia or fishing fleet", "Reported presence"],
   pr_research: ["presence", "ph:microscope", "Reported research ship", "Reported presence"],
   pr_drone: ["presence", "ph:drone", "Drone recovered at sea", "Reported presence"],
-  pr_port: ["presence", "ph:anchor", "Reported Chinese-run or Chinese-funded port or terminal", "Reported presence"],
-  pr_power: ["presence", "own:bolt", "Reported Chinese-funded power or energy project", "Reported presence"],
+  pr_port: ["presence", "art:anchor", "Reported Chinese-run or Chinese-funded port or terminal", "Reported presence"],
+  pr_power: ["presence", "art:bolt", "Reported Chinese-funded power or energy project", "Reported presence"],
   pr_transport: ["presence", "ph:train-simple", "Reported Chinese-funded road, rail, bridge or airport project", "Reported presence"],
-  pr_listed: ["presence", "ph:buildings", "Company on a U.S. restricted list with a Chinese address", "Reported presence"],
+  pr_listed: ["presence", "art:buildingcirclexmark", "Company on a U.S. restricted list with a Chinese address", "Reported presence"],
   air_uav: ["mil", "ph:drone", "Drone (unmanned aircraft), live ADS-B position", "Live aircraft"],
-  air_fw: ["mil", "tk:fighter_jet", "Military aircraft (fixed wing), live ADS-B position", "Live aircraft"],
-  air_rw: ["mil", "mk:heliport", "Military helicopter, live ADS-B position", "Live aircraft"],
-  i_air: ["air", "ph:airplane-tilt", "Airport or airstrip", "Infrastructure"],
-  i_heli: ["air", "mk:heliport", "Heliport (helicopter landing site)", "Infrastructure"],
-  i_port: ["sea", "ph:anchor", "Seaport or harbor", "Infrastructure"],
-  i_ferry: ["sea", "mk:ferry", "Ferry terminal", "Infrastructure"],
+  air_fw: ["mil", "art:jetfighter", "Military aircraft (fixed wing), live ADS-B position", "Live aircraft"],
+  air_rw: ["mil", "art:helicopter", "Military helicopter, live ADS-B position", "Live aircraft"],
+  i_air: ["air", "art:plane", "Airport or airstrip", "Infrastructure"],
+  i_heli: ["air", "art:helicopter", "Heliport (helicopter landing site)", "Infrastructure"],
+  i_port: ["sea", "art:anchor", "Seaport or harbor", "Infrastructure"],
+  i_ferry: ["sea", "art:ship", "Ferry terminal", "Infrastructure"],
   i_dam: ["water", "mk:dam", "Dam", "Infrastructure"],
-  i_rail: ["land", "ph:train-simple", "Railway station", "Infrastructure"],
-  i_bridge: ["land", "ph:bridge", "Bridge", "Infrastructure"],
-  i_tunnel: ["land", "mk:tunnel", "Tunnel", "Infrastructure"],
-  i_watert: ["water", "ph:drop", "Water treatment works", "Infrastructure"],
-  i_water: ["water", "ph:waves", "Desalination plant (water supply)", "Infrastructure"],
+  i_rail: ["land", "art:train", "Railway station", "Infrastructure"],
+  i_bridge: ["land", "art:bridge", "Bridge", "Infrastructure"],
+  i_tunnel: ["land", "art:archway", "Tunnel", "Infrastructure"],
+  i_watert: ["water", "art:droplet", "Water treatment works", "Infrastructure"],
+  i_water: ["water", "art:faucetdrip", "Desalination plant (water supply)", "Infrastructure"],
   i_sewage: ["earth", "ph:pipe", "Sewage works (wastewater treatment)", "Infrastructure"],
-  i_telecom: ["tele", "ph:cell-tower", "Telecommunications site", "Infrastructure"],
-  i_phone: ["tele", "ph:phone", "Telephone exchange (civilian telephone)", "Infrastructure"],
-  i_data: ["tele", "ph:hard-drives", "Data center (telecoms, cyberspace)", "Infrastructure"],
-  i_gov: ["gov", "ph:bank", "Government site", "Infrastructure"],
-  i_govlead: ["gov", "ph:crown-simple", "Government leadership", "Infrastructure"],
-  i_prison: ["prison", "mk:prison", "Prison", "Infrastructure"],
-  i_customs: ["border", "tk:passport_checkpoint", "Border crossing (customs)", "Infrastructure"],
+  i_telecom: ["tele", "art:towerbroadcast", "Telecommunications site", "Infrastructure"],
+  i_phone: ["tele", "art:phone", "Telephone exchange (civilian telephone)", "Infrastructure"],
+  i_data: ["tele", "art:server", "Data center (telecoms, cyberspace)", "Infrastructure"],
+  i_gov: ["gov", "art:landmark", "Government site", "Infrastructure"],
+  i_govlead: ["gov", "art:landmarkflag", "Government leadership", "Infrastructure"],
+  i_prison: ["prison", "art:dungeon", "Prison", "Infrastructure"],
+  i_customs: ["border", "art:roadbarrier", "Border crossing (customs)", "Infrastructure"],
   i_police: ["police", "ph:police-car", "Police station", "Infrastructure"],
   i_fire: ["fire", "ph:fire-truck", "Fire station", "Infrastructure"],
-  i_petrol: ["fuel", "ph:factory", "Oil refinery (petroleum facility)", "Infrastructure"],
-  i_natgas: ["fuel", "ph:flame", "LNG or gas terminal (natural gas facility)", "Infrastructure"],
-  i_pol: ["fuel", "ph:gas-pump", "Fuel depot or oil and gas site", "Infrastructure"],
-  i_power: ["power", "own:bolt", "Electric power site (substation)", "Infrastructure"],
-  i_gen: ["power", "ph:plug", "Power plant (generation station)", "Infrastructure"],
+  i_petrol: ["fuel", "art:industry", "Oil refinery (petroleum facility)", "Infrastructure"],
+  i_natgas: ["fuel", "art:fireflamesimple", "LNG or gas terminal (natural gas facility)", "Infrastructure"],
+  i_pol: ["fuel", "art:gaspump", "Fuel depot or oil and gas site", "Infrastructure"],
+  i_power: ["power", "art:bolt", "Electric power site (substation)", "Infrastructure"],
+  i_gen: ["power", "art:industry", "Power plant (generation station)", "Infrastructure"],
   i_coal: ["power", "tk:chimney", "Coal power plant", "Infrastructure"],
   i_geo: ["power", "tk:geyser_from_ground", "Geothermal power plant", "Infrastructure"],
   i_hydro: ["power", "ph:drop-half-bottom", "Hydroelectric power plant", "Infrastructure"],
-  i_gas: ["power", "ph:flame", "Gas power plant", "Infrastructure"],
-  i_oil: ["power", "ph:drop", "Oil power plant", "Infrastructure"],
-  i_nuclear: ["power", "ph:radioactive", "Nuclear power plant (atomic energy reactor)", "Infrastructure"],
-  i_solar: ["power", "ph:solar-panel", "Solar power plant", "Infrastructure"],
+  i_gas: ["power", "art:fireflamesimple", "Gas power plant", "Infrastructure"],
+  i_oil: ["power", "art:oilwell", "Oil power plant", "Infrastructure"],
+  i_nuclear: ["power", "art:radiation", "Nuclear power plant (atomic energy reactor)", "Infrastructure"],
+  i_solar: ["power", "art:solarpanel", "Solar power plant", "Infrastructure"],
   i_wind: ["power", "tk:wind_turbine", "Wind farm", "Infrastructure"],
-  i_bio: ["power", "ph:leaf", "Biomass or waste power plant", "Infrastructure"],
-  i_battery: ["power", "ph:battery-charging", "Battery storage", "Infrastructure"],
+  i_bio: ["power", "art:leaf", "Biomass or waste power plant", "Infrastructure"],
+  i_battery: ["power", "art:batteryfull", "Battery storage", "Infrastructure"],
   i_cable: ["tele", "ph:plugs", "Submarine cable landing point", "Infrastructure"],
-  i_tower: ["tele", "mk:communications-tower", "Telecommunications tower (mast)", "Infrastructure"],
-  a_incident: ["talk", "ph:warning-circle", "Incident (report)", "Reports and events", "e"],
+  i_tower: ["tele", "art:towercell", "Telecommunications tower (mast)", "Infrastructure"],
+  a_incident: ["talk", "art:triangleexclamation", "Incident (report)", "Reports and events", "e"],
   a_crime: ["crime", "ph:fingerprint-simple", "Crime", "Reports and events", "e"],
-  a_arrest: ["police", "own:cuffs", "Arrest", "Reports and events", "e"],
+  a_arrest: ["police", "art:handcuffs", "Arrest", "Reports and events", "e"],
   a_arson: ["burn", "ph:flame", "Arson", "Reports and events", "e"],
-  a_killing: ["violence", "ph:skull", "Killing", "Reports and events", "e"],
+  a_killing: ["violence", "art:skull", "Killing", "Reports and events", "e"],
   a_riot: ["unrest", "ph:hand-fist", "Riot", "Reports and events", "e"],
-  a_robbery: ["crime", "ph:mask-sad", "Robbery or piracy", "Reports and events", "e"],
+  a_robbery: ["crime", "art:mask", "Robbery or piracy", "Reports and events", "e"],
   a_theft: ["crime", "ph:hand-coins", "Theft", "Reports and events", "e"],
-  a_smuggling: ["crime", "ph:package", "Smuggling", "Reports and events", "e"],
+  a_smuggling: ["crime", "art:box", "Smuggling", "Reports and events", "e"],
   a_drug: ["crime", "ph:pill", "Drug-related crime", "Reports and events", "e"],
-  a_traffick: ["crime", "ph:users", "Trafficking", "Reports and events", "e"],
-  a_sabotage: ["crime", "ph:wrench", "Sabotage", "Reports and events", "e"],
-  a_suspicious: ["hazard", "ph:eye", "Suspicious activity", "Reports and events", "e"],
-  a_bomb: ["violence", "ph:bomb", "Bombing", "Reports and events", "e"],
-  a_bombthreat: ["hazard", "ph:bomb", "Bomb threat", "Reports and events", "e"],
-  a_ied: ["violence", "ph:bomb", "IED explosion", "Reports and events", "e"],
+  a_traffick: ["crime", "art:peoplearrowsleftright", "Trafficking", "Reports and events", "e"],
+  a_sabotage: ["crime", "art:screwdriverwrench", "Sabotage", "Reports and events", "e"],
+  a_suspicious: ["hazard", "art:eye", "Suspicious activity", "Reports and events", "e"],
+  a_bomb: ["violence", "art:bomb", "Bombing", "Reports and events", "e"],
+  a_bombthreat: ["hazard", "art:bomb", "Bomb threat", "Reports and events", "e"],
+  a_ied: ["violence", "art:bomb", "IED explosion", "Reports and events", "e"],
   a_suicide: ["violence", "own:burst", "Suicide bombing", "Reports and events", "e"],
   a_shooting: ["violence", "own:gun", "Shooting or armed clash", "Reports and events", "e"],
   a_sniping: ["violence", "ph:crosshair-simple", "Sniping", "Reports and events", "e"],
-  a_explosion: ["violence", "own:burst", "Explosion or strike", "Reports and events", "e"],
-  a_grenade: ["violence", "ph:bomb", "Grenade attack", "Reports and events", "e"],
+  a_explosion: ["violence", "art:burst", "Explosion or strike", "Reports and events", "e"],
+  a_grenade: ["violence", "art:bomb", "Grenade attack", "Reports and events", "e"],
   a_mine: ["violence", "own:mine", "Mine explosion", "Reports and events", "e"],
   a_mortar: ["violence", "ph:meteor", "Mortar or shelling", "Reports and events", "e"],
-  a_rocket: ["violence", "ph:rocket", "Rocket or missile", "Reports and events", "e"],
+  a_rocket: ["violence", "art:rocket", "Rocket or missile", "Reports and events", "e"],
   a_disturb: ["unrest", "ph:users-four", "Civil disturbance or unrest", "Reports and events", "e"],
-  a_demo: ["unrest", "ph:megaphone", "Protest or demonstration", "Reports and events", "e"],
-  a_patrol: ["mil", "ph:footprints", "Patrol", "Reports and events", "e"],
-  a_spy: ["crime", "ph:detective", "Espionage", "Reports and events", "e"],
-  a_meeting: ["talk", "ph:handshake", "Meeting or talks", "Reports and events", "e"],
-  a_election: ["talk", "own:ballot", "Election", "Reports and events", "e"],
+  a_demo: ["unrest", "art:bullhorn", "Protest or demonstration", "Reports and events", "e"],
+  a_patrol: ["mil", "art:personwalking", "Patrol", "Reports and events", "e"],
+  a_spy: ["crime", "art:usersecret", "Espionage", "Reports and events", "e"],
+  a_meeting: ["talk", "art:handshake", "Meeting or talks", "Reports and events", "e"],
+  a_election: ["talk", "art:checktoslot", "Election", "Reports and events", "e"],
   a_raid: ["police", "ph:door-open", "Raid", "Reports and events", "e"],
   a_emerg: ["fire", "ph:siren", "Emergency operation", "Reports and events", "e"],
-  a_evac: ["burn", "ph:person-simple-run", "Evacuation", "Reports and events", "e"],
-  a_shelter: ["health", "ph:tent", "Shelter or relief", "Reports and events", "e"],
-  a_lawenf: ["police", "ph:shield-star", "Law enforcement operation", "Reports and events", "e"],
-  a_operation: ["mil", "ph:strategy", "Military operation or exercise", "Reports and events", "e"],
-  a_fire: ["burn", "ph:fire", "Fire", "Reports and events", "e"],
+  a_evac: ["burn", "art:personwalkingarrowright", "Evacuation", "Reports and events", "e"],
+  a_shelter: ["health", "art:house", "Shelter or relief", "Reports and events", "e"],
+  a_lawenf: ["police", "art:shieldhalved", "Law enforcement operation", "Reports and events", "e"],
+  a_operation: ["mil", "art:personmilitaryrifle", "Military operation or exercise", "Reports and events", "e"],
+  a_fire: ["burn", "art:fire", "Fire", "Reports and events", "e"],
   a_wildfire: ["burn", "ph:tree-evergreen", "Wildfire", "Reports and events", "e"],
   a_hotspot: ["burn", "ph:thermometer-hot", "Fire hotspot (satellite)", "Reports and events", "e"],
-  a_hazmat: ["hazard", "ph:biohazard", "Hazardous materials", "Reports and events", "e"],
-  a_radio: ["hazard", "ph:radioactive", "Radioactive material", "Reports and events", "e"],
-  a_uxo: ["hazard", "ph:bomb", "Unexploded ordnance", "Reports and events", "e"],
-  a_toxic: ["hazard", "ph:face-mask", "Toxic gas or air quality", "Reports and events", "e"],
+  a_hazmat: ["hazard", "art:biohazard", "Hazardous materials", "Reports and events", "e"],
+  a_radio: ["hazard", "art:radiation", "Radioactive material", "Reports and events", "e"],
+  a_uxo: ["hazard", "art:bomb", "Unexploded ordnance", "Reports and events", "e"],
+  a_toxic: ["hazard", "art:smog", "Toxic gas or air quality", "Reports and events", "e"],
   a_air: ["air", "ph:airplane-tilt", "Air incident", "Reports and events", "e"],
-  a_marine: ["sea", "ph:boat", "Maritime incident or warning", "Reports and events", "e"],
+  a_marine: ["sea", "art:ship", "Maritime incident or warning", "Reports and events", "e"],
   a_rail: ["land", "ph:train-simple", "Rail incident", "Reports and events", "e"],
   a_vehicle: ["land", "ph:car-profile", "Road incident", "Reports and events", "e"],
-  a_geo: ["earth", "ph:mountains", "Geological event", "Reports and events", "e"],
-  a_quake: ["earth", "own:quake", "Earthquake", "Reports and events", "e"],
+  a_geo: ["earth", "art:mountain", "Geological event", "Reports and events", "e"],
+  a_quake: ["earth", "art:housecrack", "Earthquake", "Reports and events", "e"],
   a_landslide: ["earth", "own:landslide", "Landslide", "Reports and events", "e"],
   a_avalanche: ["weather", "own:avalanche", "Avalanche", "Reports and events", "e"],
-  a_volcano: ["earth", "mk:volcano", "Volcanic eruption", "Reports and events", "e"],
-  a_volcthreat: ["hazard", "mk:volcano", "Volcano (threat)", "Reports and events", "e"],
-  a_hydromet: ["weather", "ph:cloud-lightning", "Storm or severe weather", "Reports and events", "e"],
-  a_drought: ["hazard", "ph:sun", "Drought", "Reports and events", "e"],
-  a_flood: ["weather", "own:flood", "Flood", "Reports and events", "e"],
+  a_volcano: ["earth", "art:volcano", "Volcanic eruption", "Reports and events", "e"],
+  a_volcthreat: ["hazard", "art:volcano", "Volcano (threat)", "Reports and events", "e"],
+  a_hydromet: ["weather", "art:cloudbolt", "Storm or severe weather", "Reports and events", "e"],
+  a_drought: ["hazard", "art:sunplantwilt", "Drought", "Reports and events", "e"],
+  a_flood: ["weather", "art:housefloodwater", "Flood", "Reports and events", "e"],
   a_tsunami: ["weather", "own:tsunami", "Tsunami", "Reports and events", "e"],
-  a_infest: ["health", "ph:bug-beetle", "Infestation", "Reports and events", "e"],
-  a_bird: ["health", "ph:bird", "Bird flu", "Reports and events", "e"],
+  a_infest: ["health", "art:bugs", "Infestation", "Reports and events", "e"],
+  a_bird: ["health", "art:dove", "Bird flu", "Reports and events", "e"],
   a_microbe: ["health", "ph:virus", "Disease outbreak", "Reports and events", "e"],
-  g_sensor: ["plan", "ph:security-camera", "Camera or sensor", "Map graphics"],
-  g_poi: ["plan", "ph:map-pin-simple", "Point of interest (town or place)", "Map graphics"],
-  ms_nuclear: ["mil", "ph:radioactive", "Nuclear site", "Military sites"],
-  g_start: ["plan", "ph:play", "Start point (plan or route origin)", "Map graphics"],
+  g_sensor: ["plan", "art:video", "Camera or sensor", "Map graphics"],
+  g_poi: ["plan", "art:locationdot", "Point of interest (town or place)", "Map graphics"],
+  ms_nuclear: ["mil", "art:radiation", "Nuclear site", "Military sites"],
+  g_start: ["plan", "art:play", "Start point (plan or route origin)", "Map graphics"],
   g_waypoint: ["plan", "ph:navigation-arrow", "Waypoint", "Map graphics"],
-  g_release: ["plan", "ph:flag-checkered", "Release point (route end)", "Map graphics"],
+  g_release: ["plan", "art:flagcheckered", "Release point (route end)", "Map graphics"],
   g_check: ["plan", "ph:check-fat", "Checkpoint", "Map graphics"],
-  g_op: ["plan", "ph:binoculars", "Observation post (line-of-sight observer)", "Map graphics"],
-  g_medevac: ["medical", "mk:heliport", "MEDEVAC pick-up point (landing zone)", "Map graphics"],
-  g_ccp: ["medical", "ph:first-aid", "Casualty collection point", "Map graphics"],
-  g_amb: ["medical", "ph:ambulance", "Ambulance point (station)", "Map graphics"],
+  g_op: ["plan", "art:binoculars", "Observation post (line-of-sight observer)", "Map graphics"],
+  g_medevac: ["medical", "art:helicoptersymbol", "MEDEVAC pick-up point (landing zone)", "Map graphics"],
+  g_ccp: ["medical", "art:kitmedical", "Casualty collection point", "Map graphics"],
+  g_amb: ["medical", "art:truckmedical", "Ambulance point (station)", "Map graphics"],
   g_axp: ["medical", "ph:arrows-left-right", "Ambulance exchange point", "Map graphics"],
-  g_fuel: ["plan", "ph:gas-pump", "Fuel point (class III supply)", "Map graphics"],
-  g_supply: ["plan", "ph:package", "Supply point", "Map graphics"],
+  g_fuel: ["plan", "art:gaspump", "Fuel point (class III supply)", "Map graphics"],
+  g_supply: ["plan", "art:boxesstacked", "Supply point", "Map graphics"],
   g_comcheck: ["plan", "ph:radio", "Communications checkpoint", "Map graphics"],
   la_armed: ["mil", "ph:sword", "Armed group or armed unit (infantry)", "Link analysis"],
   la_amphib: ["mil", "ph:waves", "Marine or amphibious unit", "Link analysis"],
@@ -211,15 +219,15 @@ const DEFS = {
   la_security: ["mil", "ph:shield-chevron", "Security or defense volunteer force", "Link analysis"],
   la_police: ["police", "ph:police-car", "Police", "Link analysis"],
   la_border: ["border", "tk:passport_checkpoint", "Border patrol or border agency", "Link analysis"],
-  la_customs: ["border", "ph:suitcase-rolling", "Customs service", "Link analysis"],
-  la_group: ["talk", "ph:users-three", "Organization or group, role not settled", "Link analysis"],
-  la_person: ["talk", "ph:user", "Individual (sanctioned or charged only)", "Link analysis"],
-  la_gov: ["gov", "ph:bank", "Government body or civilian agency", "Link analysis"],
+  la_customs: ["border", "art:passport", "Customs service", "Link analysis"],
+  la_group: ["talk", "art:peoplegroup", "Organization or group, role not settled", "Link analysis"],
+  la_person: ["talk", "art:user", "Individual (sanctioned or charged only)", "Link analysis"],
+  la_gov: ["gov", "art:landmark", "Government body or civilian agency", "Link analysis"],
   la_org: ["school", "ph:buildings", "Civilian organization (monitor, researcher)", "Link analysis"],
   la_bomb: ["violence", "ph:bomb", "Incident: bombing or IED", "Link analysis", "e"],
   la_shoot: ["violence", "own:gun", "Incident: shooting or armed attack", "Link analysis", "e"],
   la_seize: ["police", "own:cuffs", "Incident: seizure, arrest or raid (law enforcement operation)", "Link analysis", "e"],
-  la_place: ["place", "ph:map-pin", "District named in the same reports (point of interest)", "Link analysis"],
+  la_place: ["place", "art:locationdot", "District named in the same reports (point of interest)", "Link analysis"],
   // the user's own map points (assets/osap-milsym.js picks one of these, or a key above, for each saved point)
   u_unit: ["mil", "ph:users-three", "Unit", "Your map points"],
   u_hq: ["mil", "ph:star", "Headquarters or command post", "Your map points"],
@@ -239,63 +247,63 @@ const DEFS = {
   u_log: ["mil", "ph:truck", "Truck, supply or transport", "Your map points"],
   u_maint: ["mil", "ph:wrench", "Repair and maintenance", "Your map points"],
   u_med: ["medical", "ph:stethoscope", "Medical unit", "Your map points"],
-  u_weapon: ["mil", "own:gun", "Weapon", "Your map points"],
-  u_jeep: ["mil", "ph:jeep", "Military vehicle", "Your map points"],
-  u_base: ["mil", "tk:army_tent", "Camp or tents", "Your map points"],
+  u_weapon: ["mil", "art:gun", "Weapon", "Your map points"],
+  u_jeep: ["mil", "art:truckmonster", "Military vehicle", "Your map points"],
+  u_base: ["mil", "art:campground", "Camp or tents", "Your map points"],
   u_bunker: ["mil", "tk:bunker", "Bunker, shelter or fort", "Your map points"],
-  u_heli: ["mil", "mk:heliport", "Helicopter", "Your map points"],
-  u_plane: ["mil", "ph:airplane-tilt", "Aircraft", "Your map points"],
-  u_jet: ["mil", "tk:fighter_jet", "Fighter or attack jet", "Your map points"],
+  u_heli: ["mil", "art:helicopter", "Helicopter", "Your map points"],
+  u_plane: ["mil", "art:plane", "Aircraft", "Your map points"],
+  u_jet: ["mil", "art:jetfighter", "Fighter or attack jet", "Your map points"],
   u_drone: ["mil", "ph:drone", "Drone", "Your map points"],
   u_balloon: ["mil", "tk:balloon", "Balloon or airship", "Your map points"],
-  u_civair: ["air", "ph:airplane-tilt", "Civilian aircraft", "Your map points"],
-  u_sat: ["tele", "own:satellite", "Satellite", "Your map points"],
-  u_space: ["tele", "ph:planet", "Space object", "Your map points"],
+  u_civair: ["air", "art:plane", "Civilian aircraft", "Your map points"],
+  u_sat: ["tele", "art:satellite", "Satellite", "Your map points"],
+  u_space: ["tele", "art:meteor", "Space object", "Your map points"],
   u_ship: ["sea", "own:warship", "Warship", "Your map points"],
   u_carrier: ["sea", "own:carrier", "Aircraft carrier or landing ship", "Your map points"],
-  u_boat: ["sea", "ph:boat", "Boat or vessel", "Your map points"],
+  u_boat: ["sea", "art:ship", "Boat or vessel", "Your map points"],
   u_merch: ["sea", "ph:shipping-container", "Cargo or merchant ship", "Your map points"],
-  u_fish: ["sea", "ph:fish", "Fishing vessel", "Your map points"],
-  u_sail: ["sea", "ph:sailboat", "Sailing boat", "Your map points"],
+  u_fish: ["sea", "art:fishfins", "Fishing vessel", "Your map points"],
+  u_sail: ["sea", "art:sailboat", "Sailing boat", "Your map points"],
   u_sub: ["sea", "own:submarine", "Submarine or underwater vehicle", "Your map points"],
   u_torp: ["violence", "own:torpedo", "Torpedo", "Your map points"],
-  u_diver: ["sea", "tk:diving", "Diver", "Your map points"],
-  u_radar: ["tele", "own:radar", "Radar or sensor", "Your map points"],
-  u_sig: ["tele", "tk:antenna", "Radio or signals", "Your map points"],
-  u_ew: ["tele", "ph:waveform", "Electronic warfare or signal intercept", "Your map points"],
+  u_diver: ["sea", "art:personswimming", "Diver", "Your map points"],
+  u_radar: ["tele", "art:satellitedish", "Radar or sensor", "Your map points"],
+  u_sig: ["tele", "art:radio", "Radio or signals", "Your map points"],
+  u_ew: ["tele", "art:wavesquare", "Electronic warfare or signal intercept", "Your map points"],
   u_jam: ["tele", "ph:wifi-slash", "Jamming or outage", "Your map points"],
   u_cyber: ["tele", "ph:desktop", "Computer or network", "Your map points"],
-  u_malware: ["crime", "ph:bug-droid", "Malware or network attack", "Your map points"],
+  u_malware: ["crime", "art:bug", "Malware or network attack", "Your map points"],
   u_mine: ["hazard", "own:seamine", "Mine or minefield", "Your map points"],
-  u_bomb: ["hazard", "ph:bomb", "Bomb, ordnance or bomb disposal", "Your map points"],
-  u_cbrn: ["hazard", "ph:biohazard", "Chemical, biological or nuclear hazard", "Your map points"],
+  u_bomb: ["hazard", "art:bomb", "Bomb, ordnance or bomb disposal", "Your map points"],
+  u_cbrn: ["hazard", "art:biohazard", "Chemical, biological or nuclear hazard", "Your map points"],
   u_mp: ["police", "tk:police_officer", "Police or law enforcement", "Your map points"],
-  u_people: ["talk", "ph:users", "Civilians or people", "Your map points"],
-  u_dog: ["land", "ph:dog", "Dog team", "Your map points"],
-  u_horse: ["land", "ph:horse", "Pack animals", "Your map points"],
-  u_car: ["land", "ph:car-profile", "Car", "Your map points"],
-  u_bus: ["land", "ph:bus", "Bus", "Your map points"],
+  u_people: ["talk", "art:peoplegroup", "Civilians or people", "Your map points"],
+  u_dog: ["land", "art:dog", "Dog team", "Your map points"],
+  u_horse: ["land", "art:horse", "Pack animals", "Your map points"],
+  u_car: ["land", "art:car", "Car", "Your map points"],
+  u_bus: ["land", "art:bus", "Bus", "Your map points"],
   u_dozer: ["land", "tk:bulldozer", "Bulldozer or construction vehicle", "Your map points"],
-  u_factory: ["land", "ph:factory", "Factory or industrial site", "Your map points"],
-  u_ware: ["land", "ph:warehouse", "Warehouse or storage", "Your map points"],
+  u_factory: ["land", "art:industry", "Factory or industrial site", "Your map points"],
+  u_ware: ["land", "art:warehouse", "Warehouse or storage", "Your map points"],
   u_farm: ["land", "ph:barn", "Farm or food site", "Your map points"],
-  u_shop: ["land", "ph:storefront", "Shop or public venue", "Your map points"],
-  u_mail: ["land", "ph:envelope", "Post office", "Your map points"],
-  u_money: ["gov", "ph:bank", "Bank or finance", "Your map points"],
-  u_law: ["gov", "ph:scales", "Legal or court", "Your map points"],
-  u_church: ["talk", "ph:church", "Religious site or leader", "Your map points"],
-  u_grave: ["land", "ph:cross", "Mortuary or grave site", "Your map points"],
-  u_wx: ["weather", "ph:cloud-sun", "Weather", "Your map points"],
-  u_map: ["plan", "ph:map-trifold", "Mapping or survey", "Your map points"],
+  u_shop: ["land", "art:shop", "Shop or public venue", "Your map points"],
+  u_mail: ["land", "art:envelope", "Post office", "Your map points"],
+  u_money: ["gov", "art:buildingcolumns", "Bank or finance", "Your map points"],
+  u_law: ["gov", "art:scalebalanced", "Legal or court", "Your map points"],
+  u_church: ["talk", "art:placeofworship", "Religious site or leader", "Your map points"],
+  u_grave: ["land", "art:cross", "Mortuary or grave site", "Your map points"],
+  u_wx: ["weather", "art:cloudsun", "Weather", "Your map points"],
+  u_map: ["plan", "art:map", "Mapping or survey", "Your map points"],
   u_point: ["plan", "ph:map-pin-area", "Point", "Your map points"],
   u_rally: ["plan", "ph:flag-pennant", "Rally or meeting point", "Your map points"],
-  u_target: ["plan", "ph:target", "Target or aim point", "Your map points"],
+  u_target: ["plan", "art:bullseye", "Target or aim point", "Your map points"],
   u_airpt: ["plan", "tk:windsock", "Air control point", "Your map points"],
   u_orbit: ["plan", "ph:arrows-clockwise", "Orbit, patrol or holding pattern", "Your map points"],
-  u_route: ["plan", "ph:path", "Route", "Your map points"],
-  u_barrier: ["plan", "ph:barricade", "Obstacle or barrier", "Your map points"],
-  u_rescue: ["medical", "ph:lifebuoy", "Rescue or distress", "Your map points"],
-  u_rig: ["fuel", "tk:oil_well", "Oil rig", "Your map points"]
+  u_route: ["plan", "art:route", "Route", "Your map points"],
+  u_barrier: ["plan", "art:roadbarrier", "Obstacle or barrier", "Your map points"],
+  u_rescue: ["medical", "art:lifering", "Rescue or distress", "Your map points"],
+  u_rig: ["fuel", "art:oilwell", "Oil rig", "Your map points"]
 };
 
 // the picture as an SVG fragment in its own box: [markup, box size]
@@ -314,14 +322,33 @@ function draw(d) {
   const [bg, fg] = FAM[d[0]];
   const shape = d[4] === "e" ? '<rect x="2" y="2" width="32" height="32" rx="8.5" fill="#ffffff"/><rect x="4" y="4" width="28" height="28" rx="6.5" fill="' + bg + '"/>'
     : '<circle cx="18" cy="18" r="17" fill="#ffffff"/><circle cx="18" cy="18" r="15" fill="' + bg + '"/>';
+  const end = "</g></svg>", open = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + BOX + " " + BOX + '">' + shape;
+  if (d[1].startsWith("art:")) {
+    const p = ART[d[1].slice(4)]; if (!p) throw new Error("no drawing " + d[1]);
+    const q = BOX / 100, r = (v) => +(v * q).toFixed(4);
+    return open + '<g transform="translate(' + r(p[1]) + " " + r(p[2]) + ") scale(" + +(p[3] * q).toFixed(6) + ')"><path fill="' + (fg || "#ffffff") + '" d="' + p[0] + '"/>' + end;
+  }
   const [g, vb] = glyph(d[1], fg || "#ffffff"), o = (BOX - PIC) / 2;
-  return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + BOX + " " + BOX + '">' + shape + '<g transform="translate(' + o + " " + o + ") scale(" + +(PIC / vb).toFixed(4) + ')">' + g + "</g></svg>";
+  return open + '<g transform="translate(' + o + " " + o + ") scale(" + +(PIC / vb).toFixed(4) + ')">' + g + end;
 }
 const out = {}, meta = {};
 for (const [k, d] of Object.entries(DEFS)) {
   // [svg, width, height, anchor x, anchor y, family color]
   out[k] = [draw(d), BOX, BOX, BOX / 2, BOX / 2, FAM[d[0]][0]];
   meta[k] = [d[2], "", d[3]];
+}
+
+// military units on the link chart, NATO style, drawn by milsymbol: key -> 2525D function (land unit), headquarters or not. The frame is
+// the unknown one (yellow, four lobes): OSAP never says whose side a unit is on. "<key>_<side>" is the frame of the side the user marked.
+const ms = createRequire(import.meta.url)("../assets/vendor/milsymbol-3.0.4.js");
+const NATO = { la_armed: ["121100", 0], la_amphib: ["121101", 0], la_c2: ["000000", 1], la_security: ["141700", 0] };
+const FRAME = { "": ["1", "#ffff80"], f: ["3", "#80e0ff"], a: ["2", "#80e0ff"], n: ["4", "#aaffaa"], s: ["5", "#ff8080"], h: ["6", "#ff8080"] };
+for (const [k, u] of Object.entries(NATO)) for (const [c, f] of Object.entries(FRAME)) {
+  const code = "100" + f[0] + "100" + (u[1] ? "2" : "0") + "00" + u[0] + "0000";
+  const y = new ms.Symbol(code, { size: 24, outlineWidth: 3, outlineColor: "#ffffff" });
+  if (!y.isValid()) throw new Error("not a NATO symbol: " + k + " " + code);
+  const z = y.getSize(), a = y.getAnchor();
+  out[k + (c && "_" + c)] = [y.asSVG().replace(/\s+/g, " ").replace(/ width="[\d.]+" height="[\d.]+"/, ""), +z.width.toFixed(1), +z.height.toFixed(1), +a.x.toFixed(1), +a.y.toFixed(1), f[1]];
 }
 
 const RUNTIME = `
@@ -337,9 +364,9 @@ const RUNTIME = `
   };
   /* "<key>_<side>": military sites in a country the user marked, and the link chart's bodies the user marked */
   Object.keys(S.d).forEach(function (k) {
-    var la = /^la_/.test(k) && k !== "la_place"; if (!la && !/^(ms_air|ms_naval|ms_depot|milbase)$/.test(k)) return;
+    var la = /^la_/.test(k) && k !== "la_place" && !/_[fanhs]$/.test(k); if (!la && !/^(ms_air|ms_naval|ms_depot|milbase)$/.test(k)) return;
     for (var c in SIDES) {
-      S.d[k + "_" + c] = [S.side(k, c)].concat(S.d[k].slice(1));
+      if (!S.d[k + "_" + c]) S.d[k + "_" + c] = [S.side(k, c)].concat(S.d[k].slice(1));
       S.m[k + "_" + c] = [S.m[k][0] + (la ? ", marked " + SIDES[c][1] + " by you" : ", in a country you marked " + SIDES[c][1]), "", la ? "Link analysis (your designation)" : "Military sites (your country sides)"];
     }
   });
@@ -533,11 +560,12 @@ const RUNTIME = `
   /* how to read the icons, for the legend and the link chart */
   S.frames = '<p class="msyfr"><b>Round icon</b>: a place or thing that is there. <b>Square icon</b>: something that was reported. The color is the kind of thing, not a side: ' +
     'OSAP shows what sources report and never marks anyone as hostile or friendly. Where icons would overlap, some shrink to a <b>small dot</b> in the same color; zoom in to open them. ' +
-    'A blue, green or red edge appears only where you marked a side yourself, on this device.</p>';
+    '<b>Military units</b> use NATO symbols; a yellow, four-lobed frame means no side is marked. ' +
+    'A blue, green or red edge or frame appears only where you marked a side yourself, on this device.</p>';
 `;
 
-const body = "/* generated by tools/build_symbols.mjs from Phosphor Icons 2.1.1 (MIT, (c) 2023 Phosphor Icons), Maki 8.2.0 and Temaki 5.13.0 (CC0); do not edit by hand */\n" +
+const body = "/* generated by tools/build_symbols.mjs from Phosphor Icons 2.1.1 (MIT, (c) 2023 Phosphor Icons), Maki 8.2.0 and Temaki 5.13.0 (CC0), Font Awesome Free (CC BY 4.0, https://fontawesome.com/license/free, https://creativecommons.org/licenses/by/4.0/; recolored and resized), and milsymbol 3.0.4 for military units (MIT, (c) 2017 Mans Beckman); do not edit by hand */\n" +
   "window.OSAP_SYM = { d: " + JSON.stringify(out) + ",\n m: " + JSON.stringify(meta) + " };\n(function () {" + RUNTIME + "})();\n";
 const dest = process.env.OUT || path.join(HERE, "..", "assets", "osap-symbols.js");
 fs.writeFileSync(dest, body);
-console.log("wrote", dest, body.length, "bytes,", Object.keys(out).length, "icons");
+console.log("wrote", dest, body.length, "bytes,", Object.keys(out).length, "icons and side frames");
