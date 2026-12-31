@@ -298,6 +298,7 @@ jobs:
       - run: node tests/heatdates.test.mjs
       # addresses of the outside maps and the number keys (assets/osap-mapkeys.js)
       - run: node tests/mapkeys.test.mjs
+      - run: node tests/pano.test.mjs
       # each aircraft's current flight and where it left from, kept by the air traffic sweep (tools/air_tracks.mjs)
       - run: node tests/air_tracks.test.mjs
       # aircraft gone quiet mid-flight near hot spots (tools/airdark_lib.mjs, rules airdark-v3)

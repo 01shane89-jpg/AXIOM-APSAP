@@ -5,6 +5,8 @@
 // - Mapillary is asked only when the site has its token, and the token never reaches the page's text or links
 // - Mapillary's own coverage squares are read (every picture, however many), the newest is drawn where several share a spot, and the
 //   picture is asked for by its exact 64-bit id when its dot is tapped; without an answer the box still gives the day and the link
+// - a 360° picture opens in a view that turns (assets/osap-pano.js), with its direction as a wedge on the map; turning it never presses
+//   a dot under it; a picture that does not come is said, with a link to the flat one
 // - a source that reaches the most it lists at once is said to hold more
 // - a source that does not answer is named, never shown as "no pictures"; off clears the map
 // Run from the repo root: node tests/streetpics_smoke.mjs   (needs playwright + Chromium)
@@ -26,6 +28,8 @@ const ok = (c, m, x) => { console.log((c ? "ok   " : "FAIL ") + m + (c || x === 
 
 
 const PNG = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==", "base64");
+/* a stand-in 360° picture, twice as wide as high: its middle red, a quarter turn right green, left blue, behind white */
+const BALL = '<svg xmlns="http://www.w3.org/2000/svg" width="800" height="400"><path fill="#fff" d="M0 0h800v400H0z"/><path fill="#00f" d="M100 0h200v400H100z"/><path fill="#f00" d="M300 0h200v400H300z"/><path fill="#0f0" d="M500 0h200v400H500z"/></svg>';
 const C = [13.7455, 100.534], TOK = "MLY|123456|abcdef0123456789";
 const SOLD_JS = (await readFile("assets/osap-sold.js", "utf8")).replace("window.OSAP_SOLD_HOSTS = {};", "window.OSAP_SOLD_HOSTS = " + JSON.stringify({ mapillary: TOK }) + ";");
 /* a small Mapbox Vector Tile writer for the stand-in coverage square */
@@ -61,7 +65,8 @@ for (const phone of [false, true]) {
         { id: "2", sequenceId: "77", sequenceIndex: "4", visibility: "public", lat: String(C[0] + 0.0004), lng: String(C[1]), heading: "10", headers: "0", shotDate: "2024-05-03 09:00:05.000", projection: "PLANE", imageLthUrl: "javascript:alert(1)", imageProcUrl: "http://evil.example/x.jpg" }] : [] } });
     }
     if (u.hostname === "api.panoramax.xyz") {
-      calls.px++; const one = { id: "aaaaaaaa-1111", collection: "c1", geometry: { type: "Point", coordinates: [C[1] + 0.0008, C[0] + 0.0004] }, properties: { datetime: "2025-01-02T03:04:05Z", "pers:interior_orientation": { field_of_view: 360 } }, assets: { sd: { href: "https://px.example/sd.jpg" } }, links: [] };
+      calls.px++; const one = { id: "aaaaaaaa-1111", collection: "c1", geometry: { type: "Point", coordinates: [C[1] + 0.0008, C[0] + 0.0004] }, properties: { datetime: "2025-01-02T03:04:05Z", "view:azimuth": 90, "pers:interior_orientation": { field_of_view: 360 } }, assets: { sd: { href: "https://px.example/sd.jpg" } }, links: [] };
+      const west = +u.searchParams.get("bbox").split(",")[0]; if (!pxFull && west > 100.9 && west < 101.05) return J(r, { type: "FeatureCollection", features: [{ ...one, id: "cccccccc-1111", geometry: { type: "Point", coordinates: [101, 14] }, assets: { sd: { href: "https://px.example/gone.jpg" } } }] });
       return J(r, { type: "FeatureCollection", features: pxFull ? Array.from({ length: 300 }, (_, i) => ({ ...one, id: "bbbbbbbb-" + (1000 + i), geometry: { type: "Point", coordinates: [101.6 + i * 1e-6, 14.6] } })) : [one] });
     }
     if (u.hostname === "tiles.mapillary.com") {
@@ -72,6 +77,7 @@ for (const phone of [false, true]) {
     if (u.hostname === "graph.mapillary.com") {
       const id = u.pathname.slice(1); asked.push(id); if (u.searchParams.get("access_token") !== TOK || id === GONE) return r.fulfill({ status: 500, headers: { "Access-Control-Allow-Origin": "*" }, body: "{}" });
       return J(r, { id, computed_geometry: { type: "Point", coordinates: [C[1], C[0] - 0.0006] }, captured_at: Date.UTC(2023, 6, 8), computed_compass_angle: 181, is_pano: false, sequence: "s1", thumb_1024_url: "https://ml.example/t.jpg", creator: { username: "<b>someone</b>" } }); }
+    if (u.hostname === "px.example") return u.pathname === "/gone.jpg" ? r.abort() : r.fulfill({ status: 200, contentType: "image/svg+xml", headers: { "Access-Control-Allow-Origin": "*" }, body: BALL });
     if (/cdn\.kartaview|\.jpg$/.test(u.href)) return r.fulfill({ status: 200, contentType: "image/png", body: PNG });
     return r.abort();
   });
@@ -108,6 +114,28 @@ for (const phone of [false, true]) {
     ok(b && !b.img && /Mapillary did not send this picture/.test(b.t) && /3 Feb 2022/.test(b.t) && b.html.includes("pKey=" + GONE) && !b.html.includes("abcdef0123456789"), at + "a picture Mapillary does not send: the box says so, with the day and the link", b && b.t);
     await p.evaluate(() => window.__asapMap.closePopup());
   }
+  /* the 360° picture: opened, turned by a drag and by the keys, closed; then one that does not come */
+  const shut = () => p.evaluate(() => { window.__asapMap.closePopup(); [...document.querySelectorAll("button")].filter((x) => x.getClientRects().length && /^(✕|×|✖)?$/.test(x.textContent.trim()) && /close/i.test((x.getAttribute("aria-label") || "") + x.title)).forEach((x) => x.click()); });
+  const pano = async (la, lo) => { await shut(); await p.evaluate((c) => { window.__asapMap.setView(c, 17, { animate: false }); }, [la, lo]); await p.waitForTimeout(1500); await tap(la, lo); await p.locator(".stp360:visible").first().click({ timeout: 8000 }); };
+  /* the color in the middle of the view, read in the frame it was drawn; and the wedge on the map */
+  const mid = () => p.evaluate(() => new Promise((done) => { const c = document.querySelector("#osap-pano canvas"); window.dispatchEvent(new Event("resize")); c.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowUp", bubbles: true })); c.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowDown", bubbles: true }));
+    requestAnimationFrame(() => { const k = document.createElement("canvas"); k.width = k.height = 1; const x = k.getContext("2d"); x.drawImage(c, c.width / 2, c.height / 2, 1, 1, 0, 0, 1, 1); const d = x.getImageData(0, 0, 1, 1).data; let w = 0; window.__asapMap.eachLayer((l) => { if (l.options && l.options.pane === "streetpane" && l.options.color === "#ffd43b") w++; }); done({ rgb: [...d].slice(0, 3).map((v) => (v > 128 ? 1 : 0)).join(""), hd: document.querySelector("#osap-pano .pn-hd").textContent, w }); }); }));
+  await pano(C[0] + 0.0004, C[1] + 0.0008); await p.waitForFunction(() => window.OSAP_PANO && window.OSAP_PANO.state() && !window.OSAP_PANO.state().busy, null, { timeout: 15000 });
+  let v = await mid(); ok(v.rgb === "100" && v.hd === "Looking E 90°" && v.w === 1, at + "a 360° picture opens turned the way the camera faced, with the direction on the map", v);
+  if (process.env.SHOT) await p.screenshot({ path: process.env.SHOT + (phone ? "-phone" : "-desk") + "-360.png" });
+  await p.waitForTimeout(500);   /* the box the picture was opened from fades out first */
+  const cv = await p.locator("#osap-pano canvas").boundingBox(), boxes = () => p.evaluate(() => [...document.querySelectorAll(".osap-stp")].map((e) => e.textContent).join("|") + window.__asapMap.getCenter()), was = await boxes(), y = cv.y + cv.height / 2;
+  for (let i = 0; i < 2; i++) { await p.mouse.move(cv.x + cv.width * 0.8, y); await p.mouse.down(); await p.mouse.move(cv.x + cv.width * 0.8 - cv.width * 45 / 80, y, { steps: 5 }); await p.mouse.up(); }
+  v = await mid(); ok(v.rgb === "010" && /^Looking (E|S) (89|90|179|180|181)°$/.test(v.hd) && /S/.test(v.hd), at + "dragged a quarter turn, it shows what is to the right, and says south", v);
+  await p.locator("#osap-pano canvas").focus(); for (let i = 0; i < 18; i++) await p.keyboard.press("ArrowLeft");
+  v = await mid(); ok(v.rgb === "001" && v.hd === "Looking N 0°", at + "the arrow keys turn it as well", v);
+  await p.locator('#osap-pano [data-pn="in"]').click(); ok(await p.evaluate(() => window.OSAP_PANO.state().fov) === 64, at + "the zoom button zooms");
+  await p.waitForTimeout(500); const now = await boxes(); ok(now === was, at + "turning and zooming never presses a dot under the picture or moves the map", [was, now]);
+  await p.keyboard.press("Escape"); if (await p.locator("#osap-pano").count()) { await p.locator("#osap-pano canvas").focus(); await p.keyboard.press("Escape"); }
+  ok(await p.evaluate(() => { let w = 0; window.__asapMap.eachLayer((l) => { if (l.options && l.options.color === "#ffd43b" && l.options.pane === "streetpane") w++; }); return !document.getElementById("osap-pano") && w === 0; }), at + "Esc closes it and takes the direction off the map");
+  await pano(14, 101); await p.waitForTimeout(1200);
+  ok(await p.evaluate(() => { const m = document.querySelector("#osap-pano .pn-msg"); return !!m && !m.hidden && /did not load/.test(m.textContent) && m.querySelector("a").href === "https://px.example/gone.jpg"; }), at + "a 360° picture that does not come is said, with the flat one as a link");
+  await p.locator('#osap-pano [data-pn="x"]').click(); await shut();
   pxFull = true; await p.evaluate(() => { window.__asapMap.setView([14.6, 101.6], 17, { animate: false }); });
   ok(await says("Panoramax holds more here than can be listed at once"), at + "a source at the most it lists says it holds more", await note());
   pxFull = false; kvDown = true; await p.evaluate(() => { window.__asapMap.setView([14.2, 101.1], 17, { animate: false }); });
