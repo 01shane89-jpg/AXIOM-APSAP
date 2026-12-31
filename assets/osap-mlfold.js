@@ -154,7 +154,7 @@
     if (i.type !== "checkbox" || i.disabled || i.closest("[hidden]")) return false;
     var sec = null, el;
     for (el = i; el && el !== pan; el = el.parentElement) if (el.parentElement === pan) sec = el;
-    if (!sec || sec.classList.contains("mlnav") || (NOT_LAYERS[sec.id] && !(off && sec.id === "ml-extra"))) return false;
+    if (!sec || sec.classList.contains("mlnav") || (NOT_LAYERS[sec.id] && !i.closest("[data-mlin]") && !(off && sec.id === "ml-extra"))) return false;
     try { if (i.closest(lockedSel())) return false; } catch (e) { if (i.closest(LOCKED_ROWS)) return false; }
     if (q && sec.classList.contains("mlfx-none")) return false;
     for (el = i.parentElement; el && el !== sec; el = el.parentElement) {

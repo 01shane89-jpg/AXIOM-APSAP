@@ -126,7 +126,7 @@
        planning graphics kept on the map (assets/osap-draw.js) */
     ["draw", "Draw", I.pen, "Draw on the map for planning: lines, phase lines, boundaries, arrows, objectives, areas, range rings, sectors of fire, labels and control measure points"],
     /* every planning tool in one drop-down (owner 2026-11-01): medical, evacuation, flight, landing and drop zones, comms, terrain, weather */
-    ["plans", "Plans", I.plans, "Plans: medical plan, hospital assessment, " + (NOROADS ? "" : "evacuation, ") + "landing zones, comms, terrain analysis, weather brief"],
+    ["plans", "Plans", I.plans, "Plans: medical plan, hospital assessment, " + (NOROADS ? "" : "evacuation, ") + "landing zones, comms, terrain analysis"],
     /* its own button (owner 2026-10-02): the plan for the drawn area, or from the map centre when nothing is drawn */
     ["medplan", "Med plan", I.medic, "Medical plan: receiving hospitals, evacuation times and routes for the drawn area or the map center"],
     /* its own button next to Med plan (owner 2026-10-03, EPE decision 1): ways out from one point, with the analyst's P/A/C/E roles */
@@ -196,6 +196,8 @@
         var on = ex.filter(function (x) { return x.id === cur; })[0];
         it.push(null, ["_esri", (on ? "Esri: " + on.name : "Esri maps (" + ex.length + ")") + " \u203a", !!on]);
       }
+      /* country borders over any base map (assets/osap-borders.js), where the plan has them */
+      var bd = q("#ml-bounds [data-bd]"); if (bd && !bd.disabled && !(W.OSAP_TIER && W.OSAP_TIER.on && W.OSAP_TIER.on() && !W.OSAP_TIER.allows("full"))) it.push(null, ["_borders", "Country borders", bd.checked]);
       /* maps OSAP may not show inside itself, opened at the map center in a new tab (assets/osap-mapkeys.js) */
       if (W.OSAP_MAPKEYS) it.push(null, ["_out", "Google, Yandex, Bing and more \u203a"]);
     }
@@ -331,8 +333,6 @@
       [null, "Comms and ground"],
       ["comms", "Comms planning", !!(cb && !cb.hidden), onView("comms")],
       ["terrain", "Terrain analysis (viewshed, line of sight)", !!W.OSAP_TERRAIN_ANALYSIS],
-      [null, "Weather"],
-      ["wxbrief", "Weather brief", !!(W.OSAP_WX && W.OSAP_WX.brief)],
       [null, "Map drawing"],
       ["draw", "Draw planning graphics (callout boxes, lines, areas, range rings, labels)", !!W.OSAP_DRAW, !!(W.OSAP_DRAW && W.OSAP_DRAW.isOpen())]
     ].filter(function (x) { return x[0] === null || (x[2] && !menuHid(x[0])); });
@@ -382,6 +382,7 @@
     else if (f === "outmap") { if (pll && W.OSAP_MAPKEYS) W.OSAP_MAPKEYS.openIn(k, pll.lat, pll.lng); }
     else if (f === "view") viewRun(k);
     else if (f === "basemap") {
+      if (k === "_borders") { press("#ml-bounds [data-bd]"); return; }
       if (k === "_out") { popOpen(bar.querySelector('[data-atk="basemap"]'), [["_back", "\u2039 Base maps"]].concat(outItems())); }
       else if (W.OSAP_MAPKEYS && W.OSAP_MAPKEYS.items.some(function (x) { return x[0] === k; })) W.OSAP_MAPKEYS.openIn(k);
       else if (k === "_esri" || k === "_back") basemapPop(bar.querySelector('[data-atk="basemap"]'), k === "_esri");

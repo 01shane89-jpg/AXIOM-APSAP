@@ -43,7 +43,7 @@ export const KB = {
    "tools": [
     "Watch"
    ],
-   "text": "Today opens each time you start the app. Today shows the weather, warnings and alerts, top stories, a daily summary and what is new since your last visit. Economy shows the currency against the U.S. dollar (30 days and a year), staple food and fuel prices where WFP reports markets, and inflation, each with a small trend line and a link to its source. Inflation is the government's own figure, marked Official claim. A Watch flag means a figure moved fast (currency down more than 10% in 30 days or 30% in a year, a staple food or fuel price up more than 20% in a month); such moves often come before unrest, but a flag is a computed signal, not an assessment. Full detail in the country brief opens the brief with a page of all the figures. Search the news from the box at the top. Use quotes to keep a phrase together and a minus sign to leave a word out. Tap the blue Go to map button at the top to go to the map. To start on the map every time, pick Map at the foot of Today. Key dates lists the next three dates that matter in the country: public holidays, elections and referendums, religious periods (Ramadan, Eid, Christmas, Easter, Diwali, Lunar New Year, Songkran and others) and anniversaries of its deadliest days of violence in UCDP's record. Each says why it matters, links its source and is marked Official (a government holiday list), Claimed (a reported election schedule) or Computed (worked out from a calendar or a record). Dates are the local day, with the time that day starts in Zulu. Show all opens the full list for the past 7 and next 60 days in the country brief. When a country has no news in the last 24 hours, Top stories says so and gives the time of the newest item. Tap Newest older items to see them, or News from nearby countries for the latest from its neighbors and the same region. A card showing old data gives its age in gray, for example (17 days old). The OSAP logo at the top left brings you back to Today."
+   "text": "Today opens each time you start the app. Today shows the weather, warnings and alerts, top stories, a daily summary and what is new since your last visit. Economy shows the currency against the U.S. dollar (30 days and a year), staple food and fuel prices where WFP reports markets, and inflation, each with a small trend line and a link to its source. World prices opens oil, gas, fertilizer and food. Inflation is the government's own figure, marked Official claim. A Watch flag means a figure moved fast (currency down more than 10% in 30 days or 30% in a year, a staple food or fuel price up more than 20% in a month); such moves often come before unrest, but a flag is a computed signal, not an assessment. Full detail in the country brief opens the brief with a page of all the figures. Search the news from the box at the top. Use quotes to keep a phrase together and a minus sign to leave a word out. Tap the blue Go to map button at the top to go to the map. To start on the map every time, pick Map at the foot of Today. Key dates lists the next three dates that matter in the country: public holidays, elections and referendums, religious periods (Ramadan, Eid, Christmas, Easter, Diwali, Lunar New Year, Songkran and others) and anniversaries of its deadliest days of violence in UCDP's record. Each says why it matters, links its source and is marked Official (a government holiday list), Claimed (a reported election schedule) or Computed (worked out from a calendar or a record). Dates are the local day, with the time that day starts in Zulu. Show all opens the full list for the past 7 and next 60 days in the country brief. When a country has no news in the last 24 hours, Top stories says so and gives the time of the newest item. Tap Newest older items to see them, or News from nearby countries for the latest from its neighbors and the same region. A card showing old data gives its age in gray, for example (17 days old). The OSAP logo at the top left brings you back to Today."
   },
   {
    "id": "g:start:4",
@@ -83,7 +83,7 @@ export const KB = {
    "title": "News and stories on Today",
    "tier": "free",
    "tools": [],
-   "text": "Under the daily summary, Today has cards that help you see what is being reported and by whom. Each line is an outlet's own headline and link; OSAP does not judge whether a story is true. Daily summary : the key events of the last 24 hours, with every source. Pick World in the country list for the most reported stories of every country. Reporting level : the country's headline count for the last 24 hours against its normal level and typical range, with the last 15 days, and every country and data set that is spiking now. A spike is a count of headlines, not of events: a prompt to look, not a finding. Story coverage : the stories of the last 72 hours that two or more outlets carried, how many carried each, who owns them (state media, public broadcasters, private or independent outlets) and where they are based. Most covered lists the biggest stories; Go deeper opens every headline about one event, however it was worded. Since when? (Full plan): headlines that say something is the first, worst or highest in so many years, with the outlets that say it and the year each points back to. Claims where outlets point to different years come first. Look for one in between opens the Archive on the years the claim says were empty. Every line is the outlet's claim, and OSAP does not say which year is right. Follow the trail is on every report. Open a report, or press the button where it is listed: the original is one tap away, then who else carried it ( Go deeper and the claim ledger, Full plan) and the document behind it. When there is no trail it says so and why. Reports > Source documents lists every document you read, with its passage and your note, and the official documents OSAP found beside the country's stories. Who reported it, who repeated it , under All reports in Go deeper and in the claim ledger (Full plan), shows which reports give another outlet as their source, which run the same wording as another report, and which outlets they lead to. OSAP reads the headlines only, by fixed rules. A report with no sign of repeating is not marked as original, because the article can still rest on a news agency or one official: open it to see what it cites. Follow it to the source , in Go deeper and in a claim ledger, takes you from headlines to the document they talk about. Search company filings, U.S. rules and notices, the U.S. Congress and its committees' own sites, House meeting papers, hearing transcripts, U.S. Justice Department releases, the White House, the president's remarks and orders, the U.S. Code, Treasury and sanctions notices, the U.S. Geological Survey and the UK Parliament, or paste any address. Search this site does the same on one site you name, such as a company or a ministry. No report to start from? Open Reports > Source documents and type your own question. OSAP shows the passages with your words and the page in a PDF, and can count the same words in a company's other reports. Then you record what the document says next to the headline. That is your own reading: a document shows what it says and does not settle the claim by itself. Search inside a document (Full plan): Open the whole document in Follow it to the source shows the real pages with your words marked, a list of every match with its page, and Next and Previous. Whole documents open from U.S. government, UK government and Parliament, and European Union sites, which let anyone reuse what they publish. For any other document, save the file, then press Open a file in Reports > Source documents : PDF, Word, text or a saved web page. The file is read on your device and never sent. Pages that are pictures of text can't be searched, and OSAP says which they are. Find in report is on every report OSAP opens, on every plan. Type one or more words and each place they stand is marked in the report. Put quotes round a phrase to find only the phrase. Blindspots (in Story coverage): stories only state media carried, stories this country's state media did not carry, and stories only outlets elsewhere carried. A blindspot means no matching headline was found in the outlets OSAP reads, not that the story went unreported. Risk equivalent : OSAP's own rating for the country and its major cities, levels 1 Minimal to 5 Extreme, in five categories (security and conflict, crime, health and medical, natural hazards now, infrastructure and services). It is worked out every 6 hours from open indicators, each with its points and source. It is not an official rating: the U.S. State Department advisory is never an input and stays in its own box in the country report. Top stories and New since your last visit list the newest reports for the country. Open a report and press Read the full article to read it at the outlet; OSAP shows the headline only, because the article's text belongs to the outlet. Publishers whose open licence allows it (such as The Conversation and GOV.UK) show Read it here : the whole article, unedited and credited, with its licence and a link to the original. When the news search finds little, Search older days looks further back than the last few days."
+   "text": "Under the daily summary, Today has cards that help you see what is being reported and by whom. Each line is an outlet's own headline and link; OSAP does not judge whether a story is true. Daily summary : the key events of the last 24 hours, with every source. Pick World in the country list for the most reported stories of every country. Reporting level : the country's headline count for the last 24 hours against its normal level and typical range, with the last 15 days, and every country and data set that is spiking now. A spike is a count of headlines, not of events: a prompt to look, not a finding. Story coverage : the stories of the last 72 hours that two or more outlets carried, how many carried each, who owns them (state media, public broadcasters, private or independent outlets) and where they are based. Most covered lists the biggest stories; Follow the trail opens every headline about one event, however it was worded. Since when? , a view of Story coverage (Full plan): headlines that say something is the first, worst or highest in so many years, with the outlets that say it and the year each points back to. Claims where outlets point to different years come first. Look for one in between opens the Archive on the years the claim says were empty. Every line is the outlet's claim, and OSAP does not say which year is right. Follow the trail is on every report. Open a report, or press the button where it is listed: the original is one tap away, then who else carried it and the document behind it. A story OSAP groups opens its whole trail: the story in layers, a timeline, published checks, connections, every report, the trail on the map, a picture to share, and the claim ledger (Full plan), which follows a disputed story for up to 30 days. When there is no trail it says so and why. Reports > Source documents lists every document you read, with its passage and your note, and the official documents OSAP found beside the country's stories. Who reported it, who repeated it , under All reports in Follow the trail and in the claim ledger (Full plan), shows which reports give another outlet as their source, which run the same wording as another report, and which outlets they lead to. OSAP reads the headlines only, by fixed rules. A report with no sign of repeating is not marked as original, because the article can still rest on a news agency or one official: open it to see what it cites. Follow it to the source , in Follow the trail and in a claim ledger, takes you from headlines to the document they talk about. Search company filings, U.S. rules and notices, the U.S. Congress and its committees' own sites, House meeting papers, hearing transcripts, U.S. Justice Department releases, the White House, the president's remarks and orders, the U.S. Code, Treasury and sanctions notices, the U.S. Geological Survey and the UK Parliament, or paste any address. Search this site does the same on one site you name, such as a company or a ministry. No report to start from? Open Reports > Source documents and type your own question. OSAP shows the passages with your words and the page in a PDF, and can count the same words in a company's other reports. Then you record what the document says next to the headline. That is your own reading: a document shows what it says and does not settle the claim by itself. Search inside a document (Full plan): Open the whole document in Follow it to the source shows the real pages with your words marked, a list of every match with its page, and Next and Previous. Whole documents open from U.S. government, UK government and Parliament, and European Union sites, which let anyone reuse what they publish. For any other document, save the file, then press Open a file in Reports > Source documents : PDF, Word, text or a saved web page. The file is read on your device and never sent. Pages that are pictures of text can't be searched, and OSAP says which they are. Find in report is on every report OSAP opens, on every plan. Type one or more words and each place they stand is marked in the report. Put quotes round a phrase to find only the phrase. Blindspots (in Story coverage): stories only state media carried, stories this country's state media did not carry, and stories only outlets elsewhere carried. A blindspot means no matching headline was found in the outlets OSAP reads, not that the story went unreported. Risk equivalent : OSAP's own rating for the country and its major cities, levels 1 Minimal to 5 Extreme, in five categories (security and conflict, crime, health and medical, natural hazards now, infrastructure and services). It is worked out every 6 hours from open indicators, each with its points and source. It is not an official rating: the U.S. State Department advisory is never an input and stays in its own box in the country report. Top stories and New since your last visit list the newest reports for the country. Open a report and press Read the full article to read it at the outlet; OSAP shows the headline only, because the article's text belongs to the outlet. Publishers whose open licence allows it (such as The Conversation and GOV.UK) show Read it here : the whole article, unedited and credited, with its licence and a link to the original. When the news search finds little, Search older days looks further back than the last few days."
   },
   {
    "id": "g:tabs:0",
@@ -680,7 +680,7 @@ export const KB = {
    "tools": [
     "Settings"
    ],
-   "text": "Team claim watch (follow a claim with my team). Where: Claim ledger > Follow this claim with my team; Settings > Plan and sign-in > Team and organization > Team claim watch."
+   "text": "Team claim watch (follow a claim with my team). Where: Follow the trail > Claim ledger > Follow this claim with my team; Settings > Plan and sign-in > Team and organization > Team claim watch."
   },
   {
    "id": "f:acct-reviews",
@@ -861,8 +861,10 @@ export const KB = {
    "title": "Claim ledger and source traceability",
    "area": "News and reports",
    "tier": "full",
-   "tools": [],
-   "text": "Claim ledger and source traceability. Where: Report details > Source traceability."
+   "tools": [
+    "Today"
+   ],
+   "text": "Claim ledger and source traceability. Where: Follow the trail > Claim ledger; or Today > Story coverage > Claim ledgers."
   },
   {
    "id": "f:news-trail",
@@ -896,7 +898,7 @@ export const KB = {
    "tools": [
     "Reports"
    ],
-   "text": "Follow it to the source (read the document behind a headline). Where: Claim ledger > Follow it to the source; or Go deeper on a story > Follow it to the source; or Reports > Source documents > Start from your own question."
+   "text": "Follow it to the source (read the document behind a headline). Where: Follow the trail > Follow it to the source; or inside a claim ledger; or Reports > Source documents > Start from your own question."
   },
   {
    "id": "f:news-docview",
@@ -916,18 +918,18 @@ export const KB = {
    "area": "News and reports",
    "tier": "free",
    "tools": [],
-   "text": "Find in report (search words inside any report). Where: Any open report: Find in report beside Export PDF, or the magnifier at the top of a report panel, claim ledger or Go deeper."
+   "text": "Find in report (search words inside any report). Where: Any open report: Find in report beside Export PDF, or the magnifier at the top of a report panel, claim ledger or Follow the trail."
   },
   {
    "id": "f:news-godeeper",
    "src": "feature",
-   "title": "Go deeper (a story in layers, connections)",
+   "title": "The whole trail (a story in layers, connections)",
    "area": "News and reports",
    "tier": "free",
    "tools": [
     "Today"
    ],
-   "text": "Go deeper (a story in layers, connections). Where: Today > Story coverage > a story; or Report details > Part of a story."
+   "text": "The whole trail (a story in layers, connections). Where: Follow the trail on a story in Today or Story coverage; or a report > Follow the trail > See the whole trail."
   },
   {
    "id": "f:news-lineage",
@@ -936,7 +938,7 @@ export const KB = {
    "area": "News and reports",
    "tier": "free",
    "tools": [],
-   "text": "Who reported it, who repeated it. Where: Go deeper > All reports (or See who repeats whom at the top); a claim ledger; Follow the trail on a report."
+   "text": "Who reported it, who repeated it. Where: Follow the trail > All reports (or See who repeats whom at the top); a claim ledger; Follow the trail on a report."
   },
   {
    "id": "f:news-sharetrail",
@@ -945,7 +947,7 @@ export const KB = {
    "area": "News and reports",
    "tier": "free",
    "tools": [],
-   "text": "Share this trail (story trail picture). Where: Go deeper > Share this trail."
+   "text": "Share this trail (story trail picture). Where: Follow the trail > Share this trail."
   },
   {
    "id": "f:news-replevel",
@@ -967,7 +969,7 @@ export const KB = {
    "tools": [
     "Today"
    ],
-   "text": "Since when? (first or worst in so many years, and the years outlets give). Where: Today > OSAP finds > Since when?."
+   "text": "Since when? (first or worst in so many years, and the years outlets give). Where: Today > Story coverage > Since when?; a story's own claims also show in Follow the trail > Check it."
   },
   {
    "id": "f:news-daily",
@@ -1301,9 +1303,9 @@ export const KB = {
    "tools": [
     "Weather",
     "Area",
-    "Plans"
+    "Reports"
    ],
-   "text": "Airport weather (METAR/TAF). Where: Plans > Weather brief (or Area > Weather brief), Observed now."
+   "text": "Airport weather (METAR/TAF). Where: Reports > Weather > One page (or Area > Weather brief), Observed now."
   },
   {
    "id": "f:wx-heatdates",
@@ -1938,9 +1940,10 @@ export const KB = {
    "tier": "free",
    "tools": [
     "Weather",
-    "Plans"
+    "Plans",
+    "Reports"
    ],
-   "text": "Weather brief. Where: Plans > Weather brief."
+   "text": "Weather brief. Where: Weather > Weather reports and night light > One-page weather brief; or Reports > Weather > One page; or long-press > Plans > Weather brief here."
   },
   {
    "id": "f:rep-menu",

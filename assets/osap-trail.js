@@ -221,7 +221,7 @@
       ctx.fillStyle = C.ink; ctx.font = "700 34px " + FONT; ctx.fillText("Every link, in order, in OSAP:", X + 12, fy + 56);
       ctx.fillStyle = C.rep; ctx.font = "700 34px " + FONT; ctx.fillText("osap.axiom-intelligence-systems.com", X + 12, fy + 102);
       ctx.fillStyle = C.muted; ctx.font = "400 24px " + FONT;
-      wrap(ctx, "Today > Story coverage > Go deeper. Built from " + plural(m.listed, "report") + " OSAP holds" + (m.r > m.listed ? " (the first and the newest of " + m.r + ")" : "") +
+      wrap(ctx, "Today > Story coverage > Follow the trail. Built from " + plural(m.listed, "report") + " OSAP holds" + (m.r > m.listed ? " (the first and the newest of " + m.r + ")" : "") +
         ". Situational awareness only: who reported what, and when. Record SHA-256 " + m.fp.slice(0, 16) + "…", R - X - 24, 3).forEach(function (l, i) { ctx.fillText(l, X + 12, fy + 146 + i * 32); });
       return contentEnd;
     }

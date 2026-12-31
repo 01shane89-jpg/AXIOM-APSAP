@@ -230,7 +230,19 @@ const popWhere = (p, grp, test) => p.evaluate(([g, t]) => {
   await p.waitForFunction(() => window.__asapMap && document.getElementById("ml-sea"), null, { timeout: 30000 }); await p.waitForTimeout(1500); await om(p);
   const box = await p.evaluate(() => { const s = document.getElementById("ml-sea"); return { t: s.innerText, sw: !!s.querySelector('[data-trf="sea"]'), prices: !!s.querySelector("#ml-choke"), leg: !!document.querySelector(".trs-why") }; });
   ok(!box.sw && !/AIS/.test(box.t) && !box.leg && sea.length === 0 && !(mode.relayed || []).length, "no plan: no ships switch, nothing asked for, though it was saved as on");
-  ok(box.prices && /World prices/.test(box.t) && !/chokepoints|PortWatch/.test(await p.evaluate(() => document.getElementById("ml-choke").innerText)), "no plan: the world price table stays, with no ship counts promised");
+  ok(!box.prices && /Sea warnings/.test(box.t), "no plan: the section keeps the sea warnings; no price or ship count row");
+  // the world price table is on Today, in the Economy card, read when it is opened
+  await p.evaluate(() => window.OSAP_TODAY.show()); await p.waitForSelector("[data-ecw] summary", { timeout: 30000 }); 
+  // pressed, and the card redrawn before the browser reports the fold as open: it stays open
+  const kept = await p.evaluate(() => {
+    const was = document.querySelector("[data-ecw]"), cc = new URLSearchParams(location.search).get("country") || window.OSAP_CC || "TH";
+    was.querySelector("summary").click(); const t = document.createElement("div"); t.innerHTML = window.OSAP_ECON.cardHtml(cc); was.closest(".eccard").replaceWith(t.firstElementChild);
+    return document.querySelector("[data-ecw]") !== was && document.querySelector("[data-ecw]").open;
+  });
+  ok(kept, "no plan: World prices stays open when Today redraws at the moment it is pressed");
+  await p.waitForFunction(() => /Crude oil/.test((document.querySelector("[data-ecw]") || {}).innerText || ""), null, { timeout: 20000 }).catch(() => {});
+  const wp = await p.evaluate(() => document.querySelector("[data-ecw]").innerText);
+  ok(/Crude oil/.test(wp) && !/chokepoint|PortWatch/.test(wp), "no plan: world prices open in Today's Economy card, with no ship counts promised");
   ok(errors.length === 0, "no plan: no page errors " + errors.join(" | "));
   await ctx.close();
 }

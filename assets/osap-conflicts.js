@@ -515,7 +515,7 @@
       h.push('<details class="cfmt"><summary title="Open radiation sensors near a nuclear site within 100 km of these reports (rules rad-v1), as read when the check ran. It may relate. A single high reading is often a sensor fault.">' +
         "Radiation sensors near " + esc(rad.name) + ", may relate</summary>" +
         '<div class="mt">' + esc(rad.name) + " is " + num(rad.km) + " km from the report's pin. Of its nearby open sensors, " + st + " (read " + esc(String(rad.read).replace("T", " ")) + "Z)</div>" +
-        '<p class="cfm">Safecast volunteer sensors (CC0). Map overlays &gt; Infrastructure &gt; Radiation near nuclear sites.</p></details>');
+        '<p class="cfm">Safecast volunteer sensors (CC0).</p></details>');
     }
     if (net.length) h.push('<details class="cfmt"><summary title="An internet outage signal for this country close to the report time (IODA). It may relate. Outages have many causes: power, cables, shutdowns, maintenance.">' +
       "Internet outage signal in the country, may relate (" + net.length + ")</summary>" + net.map(function (e) {

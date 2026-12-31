@@ -531,12 +531,11 @@
     if (storiesLater()) return '<section class="tdcard tdnews" aria-busy="true"><div class="tdh"><h2>Top stories</h2><span class="tdcount"></span></div><p class="tdmore">Gathering top stories…</p></section>';
     var S = sortStories(stories()), w = window.ASAP_NEWS, E = window.OSAP_EMPTY, now = Date.now();
     TOOLS.S = S; S.forEach(function (x, i) { x.ti = i; });
-    /* Go deeper's and the claim ledgers' files for the open country, so each story shows its tools (World loads per story, on a press) */
+    /* The open country's grouped stories, so each story's button opens its whole trail (World loads per story, on a press) */
     /* asked once per country: load() answers at once when the file is already in (or failed), and a redraw from that answer
        came straight back here, so Today redrew itself every 60 ms for as long as it was open on a country, which left a phone
        no time to answer a tap (owner 2026-12-21: "No buttons work at all"; tests/today_render_loop_smoke.mjs) */
     if (CC !== "ww" && window.OSAP_THREADSQ && !toolsAsked["t" + CC]) { toolsAsked["t" + CC] = 1; window.OSAP_THREADSQ.load(CC, function () { if (open) renderSoon(); }); }
-    if (CC !== "ww" && window.OSAP_LEDGERQ && !toolsAsked["l" + CC]) { toolsAsked["l" + CC] = 1; window.OSAP_LEDGERQ.load(CC, function () { if (open) renderSoon(); }); }
     var h = '<section class="tdcard tdnews"><div class="tdh"><h2>Top stories</h2><span class="tdcount">' + (w && w.asof && S.some(function (x) { return x.rec && x.rec.news; }) ? "news read " + esc(when(w.asof)) + (E ? E.ageNote(w.asof, 120) : "") : "") + "</span>" + (S.length > 1 ? sortHtml() : "") + (window.OSAP_REFRESH ? '<button type="button" class="tdlink tdrefresh" data-tdrefresh title="Get the newest news, alerts and weather">' + (window.OSAP_UPDATE && window.OSAP_UPDATE.label() || "Refresh") + "</button>" : "") + "</div>";
     /* no headline for this country in the last 24 hours: say so, and offer its older items and nearby countries' news
        (assets/osap-empty.js) instead of a blank card or an old list presented as today's */
@@ -575,12 +574,9 @@
       '<span class="tdlocn">' + (place ? esc(place) : isFinite(lat) ? "" : "Place not stated") + "</span>";
   }
   /* Story tools on every Top story (owner 2026-12-21: "I want every story to have the options that OSAP claims to have- and i
-     dont want to have to look for the feature"): Go deeper (assets/osap-threads.js), Claim trail (the trail played on the map,
-     assets/osap-trailmap.js), Share this trail (assets/osap-trail.js) and the Claim ledger where one follows the story
-     (assets/osap-ledger.js), right under the story instead of only inside Story coverage. A story is found in Go deeper's file
-     by any of its outlets' links (OSAP_THREADSQ.ofLinks); on World each story's own country file loads when a tool is pressed.
-     A story no thread holds yet (one outlet so far) says so in place of the buttons. The trail
-     is on every plan (owner 2026-12-30); the claim ledger is Full, and its button shows only where its file could be read. */
+     dont want to have to look for the feature"): Follow the trail, right under the story instead of only inside Story coverage,
+     holds them all. A story is found in its country's grouped stories by any of its outlets' links (OSAP_THREADSQ.ofLinks); on
+     World each story's own country file loads when the button is pressed. The trail is on every plan (owner 2026-12-30). */
   var TOOLS = { S: [] };
   function fullLocked() { var T = window.OSAP_TIER; return !!(T && T.on && T.on() && T.allows && !T.allows("full")); }
   /* on World, a story's own country: from Story coverage where the plan has it, else from the headline's own record in World news
@@ -604,44 +600,31 @@
   function followHtml(s) {
     return window.OSAP_FOLLOW ? window.OSAP_FOLLOW.btn({ u: s.url, t: s.title, s: s.src, d: isFinite(s.ms) ? new Date(s.ms).toISOString() : "", c: storyCc(s) || CC, l: storyLinks(s) }, "tdtool") : "";
   }
+  /* One button a story (31 Dec 2026, the trail's five buttons became one): a story OSAP groups opens its whole trail
+     (assets/osap-threads.js), with the map, sharing, the claim ledger and the source inside; any other story opens the report's own
+     trail, which says why there is no chain of outlets yet. The full page report carries that section itself. */
   function toolsHtml(s, i, page) {
-    var Q = window.OSAP_THREADSQ, fl = page ? "" : followHtml(s); if (!Q) return "";
-    var cc = storyCc(s), th = threadOf(s), later = !th && CC === "ww" && cc && !Q.get(cc);
-    if (!th && !later) return '<span class="tdacts"><span class="tdactsno">' + (!Q.get(cc) && CC !== "ww" ? "Loading Go deeper and Claim trail…" : noToolsWhy(s)) + "</span>" + fl + "</span>";
-    var L = window.OSAP_LEDGERQ, ld = th && L && L.forThread ? L.forThread(cc, th.id) : null;
-    var b = function (k, label, tip) { return '<button type="button" class="tdtool" data-tdtool="' + k + '" data-tdi="' + i + '" title="' + esc(tip) + '">' + label + "</button>"; };
-    return '<span class="tdacts" role="group" aria-label="Tools for this story">' +
-      b("deep", "Go deeper", "The story in layers: what happened, why, what officials say, who is affected, what happens next, Check it, and every outlet's headline.") +
-      (window.OSAP_TRAILMAP ? b("map", "Claim trail", "Play this story's reporting trail on the map: each outlet lights up when it published, where it is based. Claims, never a verdict.") : "") +
-      (window.OSAP_TRAIL ? b("share", "Share this trail", "A phone-sized picture of the reporting trail: the earliest report OSAP holds, who else carried it, headlines that deny or dispute it, and the sources.") : "") +
-      (ld ? b("ledger", "Claim ledger", "This story followed for up to 30 days: who else carried it, the official line, denials and figures that changed. Claims, never a verdict.") : "") + fl +
-      "</span>";
-  }
-  /* why a story has no tools: one outlet so far, or (several outlets) it is not among the most-carried stories Go deeper follows
-     (tools/threads_lib.mjs MAX_THREADS a country) */
-  function noToolsWhy(s) {
-    var n = s.cov ? s.cov.n : s.n || 1;
-    return n >= 2 ? "Go deeper and Claim trail follow the most-carried stories in each country; this one is not among them yet."
-      : "Go deeper and Claim trail open once a second outlet OSAP reads carries this story.";
+    var Q = window.OSAP_THREADSQ; if (!Q) return page ? "" : followHtml(s);
+    var cc = storyCc(s), b = threadOf(s) || (CC === "ww" && cc && !Q.get(cc))
+      ? '<button type="button" class="tdtool" data-tdtool="deep" data-tdi="' + i + '" title="The story in layers, who reported it and who repeated it, the timeline, published checks, the map, sharing and the document behind it">Follow the trail</button>'
+      : page ? "" : followHtml(s);
+    return b && '<span class="tdacts">' + b + "</span>";
   }
   function toolGo(btn) {
-    var s = TOOLS.S[+btn.getAttribute("data-tdi")], k = btn.getAttribute("data-tdtool"), Q = window.OSAP_THREADSQ;
+    var s = TOOLS.S[+btn.getAttribute("data-tdi")], Q = window.OSAP_THREADSQ;
     if (!s || !Q) return;
     var cc = storyCc(s);
     Q.load(cc, function () {
-      var th = threadOf(s);
-      if (!th) { var p = btn.parentNode; if (p) p.innerHTML = '<span class="tdactsno">' + esc(noToolsWhy(s)) + "</span>" + followHtml(s); return; }
-      if (k === "deep") Q.open(cc, th.id);
-      else if (k === "map" && window.OSAP_TRAILMAP) { pageClose(true); hide(); window.OSAP_TRAILMAP.open(cc, th.id); }
-      else if (k === "share" && window.OSAP_TRAIL) window.OSAP_TRAIL.share(cc, th.id, btn);
-      else if (k === "ledger" && window.OSAP_LEDGERQ) { var ld = window.OSAP_LEDGERQ.forThread(cc, th.id); if (ld) window.OSAP_LEDGERQ.open(cc, ld.id); }
+      var th = threadOf(s), p = btn.parentNode;
+      if (th) { Q.open(cc, th.id); return; }
+      // World, once the country's file is in: no grouped story after all, so the report's own trail opens instead
+      if (p && window.OSAP_FOLLOW) { p.innerHTML = followHtml(s); var f = p.querySelector("[data-follow]"); if (f) f.click(); }
     });
   }
   /* A report opened from Today shows as a full page (owner 2026-12-21: "when i click on a report from the today page, I want it to
      take me to a full page report with all the options available on that page. currently it brings me to the map"): the same
      report the map's side panel draws (index.html select(), into #td-rp: picture and where it ran, Where, When, sources, the
-     original language, Related reports, See on map, Share), with the story's coverage bar and its tools (Go deeper, Claim trail,
-     Share this trail, Claim ledger) above it. Back returns to Today where it was; See on map leaves for the map. Read-only. */
+     original language, Related reports, See on map, Share), with the story's coverage bar and Follow the trail above it. Back returns to Today where it was; See on map leaves for the map. Read-only. */
   var page = null, pageBack = null;
   function pageClose(keepToday) {
     if (!page || page.hidden) return;
@@ -816,8 +799,8 @@
       box.innerHTML = '<div class="tdwrap"><div id="td-head"></div><section id="td-trial" class="tdtrial" aria-label="Free trial" hidden></section><section id="td-news" class="tdcard tdq" aria-label="Search the news"></section>' +
         '<div id="td-body"></div>' +
         '<section id="td-daily" class="tdcard" aria-label="Daily summary" hidden></section>' +
-        '<h2 class="tdband">OSAP finds</h2><div class="tdfinds"><section id="td-quiet" class="tdcard" aria-label="Nobody\'s reporting this" hidden></section><section id="td-spike" class="tdcard" aria-label="Reporting level" hidden></section><section id="td-since" class="tdcard" aria-label="Since when?" hidden></section><section id="td-attn" class="tdcard" aria-label="What the news is missing" hidden></section><section id="td-cover" class="tdcard" aria-label="Story coverage" hidden></section></div>' +
-        '<h2 class="tdband">Tools</h2><div class="tdtools"><section id="td-seen" class="tdcard" aria-label="Seen it before?" hidden></section><section id="td-ask" class="tdcard" aria-label="Ask about this country" hidden></section><section id="td-sky" class="tdcard" aria-label="Your sky" hidden></section><section id="td-hva" class="tdcard" aria-label="Home vs abroad" hidden></section></div>' +
+        '<h2 class="tdband">OSAP finds</h2><div class="tdfinds"><section id="td-quiet" class="tdcard" aria-label="Nobody\'s reporting this" hidden></section><section id="td-spike" class="tdcard" aria-label="Reporting level" hidden></section><section id="td-cover" class="tdcard" aria-label="Story coverage" hidden></section></div>' +
+        '<h2 class="tdband">Tools</h2><div class="tdtools"><section id="td-seen" class="tdcard" aria-label="Seen it before?" hidden></section><section id="td-ask" class="tdcard" aria-label="Ask about this country" hidden></section><section id="td-sky" class="tdcard" aria-label="Your sky" hidden></section></div>' +
         '<div id="td-foot"></div></div>';
       if (window.OSAP_NEWSQ) window.OSAP_NEWSQ.mount(box.querySelector("#td-news"), CC, countryName()); else box.querySelector("#td-news").hidden = true;
       /* Seen it before? (assets/osap-seenit.js): check a photo from your feed against every news picture OSAP has read */
@@ -830,11 +813,6 @@
       if (window.OSAP_SPIKESQ) window.OSAP_SPIKESQ.mount(box.querySelector("#td-spike"), CC, countryName());
       /* Story coverage (assets/osap-coverage.js): which outlets carried each story, and the blindspots; its own box, like the summary */
       if (window.OSAP_COVERAGEQ) window.OSAP_COVERAGEQ.mount(box.querySelector("#td-cover"), CC, countryName());
-      /* What the news is missing (assets/osap-attention.js): people in need of aid against their country's headlines */
-      if (window.OSAP_ATTNQ) window.OSAP_ATTNQ.mount(box.querySelector("#td-attn"), CC, countryName());
-      /* Since when? (assets/osap-since.js): "first in 65 years" claims, who makes them and where the years differ */
-      if (window.OSAP_SINCEQ) window.OSAP_SINCEQ.mount(box.querySelector("#td-since"), CC, countryName());
-      if (window.OSAP_HVAQ) window.OSAP_HVAQ.mount(box.querySelector("#td-hva"), CC, countryName());
       /* Your sky (assets/osap-yoursky.js): the newest Sentinel-2 picture around you and the next passes; asks nothing until tapped */
       if (window.OSAP_SKYQ) window.OSAP_SKYQ.mount(box.querySelector("#td-sky"), CC, countryName());
       /* Nobody's reporting this (assets/osap-quiet.js): places two different instruments flagged while no headline names them */
@@ -954,7 +932,7 @@
     "@media (max-width:560px){#td-page .tdpg{padding:0 12px 32px}#td-page #td-rp .pkgt{font-size:20px}}" +
     ".tdacts{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.tdtool{min-height:32px;padding:4px 10px;font:inherit;font-size:12.5px;font-weight:600;border:1px solid var(--accent,#1f5f99);border-radius:16px;background:var(--surface,#fff);color:var(--accent,#1f5f99);cursor:pointer}" +
     ".tdvlock{font:inherit;font-size:inherit;color:var(--accent,#1f5f99);background:none;border:0;padding:0;cursor:pointer;text-decoration:underline}" +
-    ".tdtool:hover{background:var(--accent-soft,#e8f0f8)}.tdmid{display:inline-block;margin-left:4px;padding:0 5px;border-radius:8px;background:#c2410c;color:#fff;font-size:10.5px;font-weight:700;vertical-align:1px}.tdactsno{font-size:12px;color:var(--muted)}" +
+    ".tdtool:hover{background:var(--accent-soft,#e8f0f8)}.tdmid{display:inline-block;margin-left:4px;padding:0 5px;border-radius:8px;background:#c2410c;color:#fff;font-size:10.5px;font-weight:700;vertical-align:1px}" +
     "@media (pointer:coarse){.tdtool{min-height:40px;font-size:13.5px}}" +
     ".tdsort select{min-height:32px;font-size:12px;padding:3px 6px;max-width:100%}@media (pointer:coarse){.tdsort select{min-height:40px;font-size:14px}}" +
     ".tdvh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}" +
@@ -1087,7 +1065,7 @@
       location.reload();
     });
     /* Escape leaves Today, unless it is closing something open over Today (the Settings panel, Plan and sign-in) */
-    document.addEventListener("keydown", function (e) { if (page && !page.hidden && e.key === "Escape" && !e.defaultPrevented && !document.querySelector("#thv,#ldv,#tierdlg:not([hidden])")) { e.preventDefault(); pageClose(); return; } if (open && e.key === "Escape" && !e.defaultPrevented && !(e.target && e.target.id === "nq-q") && !(window.OSAP_TIDY && window.OSAP_TIDY.isOpen()) && !document.querySelector("#wk:not([hidden]),#watchdlg:not([hidden]),#tierdlg:not([hidden])")) go("map"); });
+    document.addEventListener("keydown", function (e) { if (page && !page.hidden && e.key === "Escape" && !e.defaultPrevented && !document.querySelector("#thv,#ldv,#tierdlg:not([hidden])")) { e.preventDefault(); pageClose(); return; } if (open && e.key === "Escape" && !e.defaultPrevented && !(e.target && e.target.id === "nq-q") && !(window.OSAP_TIDY && window.OSAP_TIDY.isOpen()) && !document.querySelector("#thv,#ldv,#flwv,#wk:not([hidden]),#watchdlg:not([hidden]),#tierdlg:not([hidden])")) go("map"); });
     /* the plan is known a moment after Today opens, and changes after an upgrade: the chip follows it */
     window.addEventListener("osap-plan", function () { if (open) renderSoon(); });
     window.addEventListener("osap-srcs", function () { if (open) renderSoon(); });
