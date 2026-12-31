@@ -567,5 +567,7 @@ tests/map_report_open_smoke.mjs
 tests/source_count_smoke.mjs
 # the cyber attack trail: one attack followed document by document, and what it shares with others (owner 2026-12-29)
 tests/cyber_smoke.mjs
+# the betting-market watch: marked bets beside the reports held before and after them (owner 2026-12-31)
+tests/bets_smoke.mjs
 # the toolbar's panels (Data sets, Weather, Overlays) scroll with a real mouse wheel, along onboarding Day 2 (QA note, 31 Dec 2026)
 tests/toolbar_panel_scroll_smoke.mjs
