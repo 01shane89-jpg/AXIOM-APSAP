@@ -132,7 +132,7 @@ export const KB = {
     "My work",
     "Reports"
    ],
-   "text": "Top to bottom, the toolbar holds:. Today : weather, alerts and top stories for the country. Search : find a place, or type an MGRS, UTM or lat/long grid. Grids work with no signal. Tap a result for Save as point , Route to here or Copy grid. Search finds more than places: a country by name or code ( Estonia or ee opens it), a tool ( Med plan , Evac , LZ finder , Flight plan , Terrain analysis ), a report ( OSIR , PowerPoint ), a data set (it goes on the map) or a setting ( Dark map , miles , Offline maps ). Everyday words work too: hospital finds Med plan, night finds Dark map. The last row searches the news. On a computer press / or Ctrl+K ( Cmd+K on a Mac) to start typing, the arrow keys and Enter to pick, Esc to close. Data sets : the reporting topics, such as conflict, crime, natural disasters, public safety and news. Tick a set to show it on the map; tap its name to open its list. Clear map takes everything off. Heat detections by date (under Natural disasters) shows every fire and heat detection NASA published for any day since 1 November 2000: pick the day, step back and forward, and tap a dot for the exact time in UTC and local, the satellite, the confidence and the heat output. It shows that something was hot, not what caused it. Weather : radar, satellite rain, cloud, wind, temperature, air quality, cyclones and warnings. Model time looks ahead up to 72 hours. Open forecasts and warnings opens the full weather view, with the one-page brief, the detailed report and the 5-day chart (a military-style chart: night and day halves, winds, crosswind on a runway you pick, density and pressure altitude, sun, moon, illumination and mission impacts hour by hour). Overlays : map layers that are not reports: infrastructure (communications, power plants of every fuel, the grid, data centers, airfields, ports, dams, submarine cables, railways, bridges and tunnels, water and sewage works, telephone exchanges, government sites, prisons, border crossings, police and fire stations, refineries and pipelines, roads), embassies and evacuation points, elevation and terrain analysis, key terrain, aircraft and ships, borders, and your own marks. Airspace and sea warnings (in Overlays, after Ships): Sea warnings draws the navigational warnings in force worldwide (NGA broadcast warnings) as hatched areas, circles, tracks and points, colored by what they warn of; Airspace draws US temporary flight restrictions (FAA) and EASA conflict zone bulletins (as country outlines). Tap a shape for the warning's id, issuer, times (UTC and local), the original text and a link to the source. Airspace coverage is partial (no other country's NOTAMs), shapes are read from text and may be wrong, and none of it is for navigation. Earthquakes (in Overlays, after Land, sea and night lights): How hard the ground shook colors the area round each earthquake of magnitude 5 and up in the last 30 days by shaking intensity, from USGS ShakeMap; tap it for the strongest shaking on land, what each color means and the USGS impact alert. It is a model estimate that USGS revises for days, not a damage report. Plate boundaries and trenches and Fault lines show the geology underneath: purple where the ground is pushed together, red where it pulls apart, green where it slides past. Teeth on a trench point to the plate on top. No fault line does not mean no fault. At the top of Overlays, Find a layer narrows the panel to what you type (ships, power, borders), and a chip for each section jumps straight to it, with how many of its switches are on. Tap a section's heading to fold it away; Fold all and Open all do every section. What you fold stays folded on this device. Base map : Gray, Streets, Topographic, Satellite, Hybrid, Sentinel-2 cloudless, Daily satellite and Offline map. Streets are labeled in English. Changing the map keeps the spot, the zoom and everything drawn on it. Google, Yandex, Bing and more opens the map center in Google Maps, Street View, Google Earth, Yandex Maps, Yandex Panoramas, Bing, 2GIS, OpenStreetMap, Mapillary or Panoramax, in a new tab. For any other spot, right-click it (long-press on a phone) and choose Open in. That site sees the spot you open. Map keys (on a computer; in View, or press ? ): keys 1 to 9 each switch to a map, and you choose which. Hold the space bar to see the previous map at the same view, and let go to come back. H hides every panel round the map and brings them back. O opens the map center in another map service. One switch turns the keys off. Street pictures (in Overlays, Map display): zoomed in to street level, a dot for every photo that KartaView, Panoramax or Mapillary holds there, with a line showing which way the camera faced. Tap a dot for the picture, the day it was taken and its direction. Where Mapillary has several in one spot, the dot is the newest: zoom in for the rest. The note under the switch says when a source holds more than it can list. View : a drop-down for how the map looks: Grid lines, Crosshair , 3D terrain, the Compass , Layout (on a computer: Map only, Map and list, or List) and Full screen. Grid and Crosshair (in View): MGRS grid lines that get finer as you zoom in, and a cross on the map center with its grid. 3D (in View): tilt and turn the map over real ground. Tap the compass for north-up and flat, 2D to go back. Compass (in View, or tap the north arrow (top left of the map). On a phone it shows the way you face, true and magnetic, and a cone on your location dot; Heading up turns the map to the way you face and North up turns it back. On any device it gives the bearing and distance from you (or the map center) to the map center or the mouse pointer, in degrees or mils. Plans : every planning tool in one drop-down. Medical: Medical plan ( Med plan ), Hospital assessment. Movement: Evacuation plan (Evac) , Landing zones (HLZ finder). Comms and ground: Comms planning ( Comms ), Terrain analysis. And the Weather brief. The button lights while the medical plan, Evac or Comms planning is open. Measure , Route , Area , Point and Watch : each has its own section below. Point also offers Check a photo or video. Draw : your own marks on the map. Callout box : tap a spot or an object, then type in the box that opens; a line joins it to the spot. Drag the box to move it, pull an edge or corner to resize it, click its words to change them, and press ⋯ for color, text size and Delete. Also lines, areas, range rings and text labels. My work : opens on the left of the map with My places (your saved map items in folders) and your saved reports and notes; What's new, Trends and Export are on its top row. Reports (phone) or the Reports button in the header: every printable report OSAP makes. Full (in View): full-screen map. Press Esc on a keyboard to leave."
+   "text": "Top to bottom, the toolbar holds:. Today : weather, alerts and top stories for the country. Search : find a place, or type an MGRS, UTM or lat/long grid. Grids work with no signal. Tap a result for Save as point , Route to here or Copy grid. Search finds more than places: a country by name or code ( Estonia or ee opens it), a tool ( Med plan , LZ finder , Flight plan , Terrain analysis ), a report ( OSIR , PowerPoint ), a data set (it goes on the map) or a setting ( Dark map , miles , Offline maps ). Everyday words work too: hospital finds Med plan, night finds Dark map. The last row searches the news. On a computer press / or Ctrl+K ( Cmd+K on a Mac) to start typing, the arrow keys and Enter to pick, Esc to close. Data sets : the reporting topics, such as conflict, crime, natural disasters, public safety and news. Tick a set to show it on the map; tap its name to open its list. Clear map takes everything off. Heat detections by date (under Natural disasters) shows every fire and heat detection NASA published for any day since 1 November 2000: pick the day, step back and forward, and tap a dot for the exact time in UTC and local, the satellite, the confidence and the heat output. It shows that something was hot, not what caused it. Weather : radar, satellite rain, cloud, wind, temperature, air quality, cyclones and warnings. Model time looks ahead up to 72 hours. Open forecasts and warnings opens the full weather view, with the one-page brief, the detailed report and the 5-day chart (a military-style chart: night and day halves, winds, crosswind on a runway you pick, density and pressure altitude, sun, moon, illumination and mission impacts hour by hour). Overlays : map layers that are not reports: infrastructure (communications, power plants of every fuel, the grid, data centers, airfields, ports, dams, submarine cables, railways, bridges and tunnels, water and sewage works, telephone exchanges, government sites, prisons, border crossings, police and fire stations, refineries and pipelines, roads), embassies and evacuation points, elevation and terrain analysis, key terrain, aircraft and ships, borders, and your own marks. Airspace and sea warnings (in Overlays, after Ships): Sea warnings draws the navigational warnings in force worldwide (NGA broadcast warnings) as hatched areas, circles, tracks and points, colored by what they warn of; Airspace draws US temporary flight restrictions (FAA) and EASA conflict zone bulletins (as country outlines). Tap a shape for the warning's id, issuer, times (UTC and local), the original text and a link to the source. Airspace coverage is partial (no other country's NOTAMs), shapes are read from text and may be wrong, and none of it is for navigation. Earthquakes (in Overlays, after Land, sea and night lights): How hard the ground shook colors the area round each earthquake of magnitude 5 and up in the last 30 days by shaking intensity, from USGS ShakeMap; tap it for the strongest shaking on land, what each color means and the USGS impact alert. It is a model estimate that USGS revises for days, not a damage report. Plate boundaries and trenches and Fault lines show the geology underneath: purple where the ground is pushed together, red where it pulls apart, green where it slides past. Teeth on a trench point to the plate on top. No fault line does not mean no fault. At the top of Overlays, Find a layer narrows the panel to what you type (ships, power, borders), and a chip for each section jumps straight to it, with how many of its switches are on. Tap a section's heading to fold it away; Fold all and Open all do every section. What you fold stays folded on this device. Base map : Gray, Streets, Topographic, Satellite, Hybrid, Sentinel-2 cloudless, Daily satellite and Offline map. Streets are labeled in English. Changing the map keeps the spot, the zoom and everything drawn on it. Google, Yandex, Bing and more opens the map center in Google Maps, Street View, Google Earth, Yandex Maps, Yandex Panoramas, Bing, 2GIS, OpenStreetMap, Mapillary or Panoramax, in a new tab. For any other spot, right-click it (long-press on a phone) and choose Open in. That site sees the spot you open. Map keys (on a computer; in View, or press ? ): keys 1 to 9 each switch to a map, and you choose which. Hold the space bar to see the previous map at the same view, and let go to come back. H hides every panel round the map and brings them back. O opens the map center in another map service. One switch turns the keys off. Street pictures (in Overlays, Map display): zoomed in to street level, a dot for every photo that KartaView, Panoramax or Mapillary holds there, with a line showing which way the camera faced. Tap a dot for the picture, the day it was taken and its direction. Where Mapillary has several in one spot, the dot is the newest: zoom in for the rest. The note under the switch says when a source holds more than it can list. View : a drop-down for how the map looks: Grid lines, Crosshair , 3D terrain, the Compass , Layout (on a computer: Map only, Map and list, or List) and Full screen. Grid and Crosshair (in View): MGRS grid lines that get finer as you zoom in, and a cross on the map center with its grid. 3D (in View): tilt and turn the map over real ground. Tap the compass for north-up and flat, 2D to go back. Compass (in View, or tap the north arrow (top left of the map). On a phone it shows the way you face, true and magnetic, and a cone on your location dot; Heading up turns the map to the way you face and North up turns it back. On any device it gives the bearing and distance from you (or the map center) to the map center or the mouse pointer, in degrees or mils. Plans : every planning tool in one drop-down. Medical: Medical plan ( Med plan ), Hospital assessment. Movement: Landing zones (HLZ finder). Comms and ground: Comms planning ( Comms ), Terrain analysis. And the Weather brief. The button lights while one of its panels is open. Measure , Route , Area , Point and Watch : each has its own section below. Point also offers Check a photo or video. Draw : your own marks on the map. Callout box : tap a spot or an object, then type in the box that opens; a line joins it to the spot. Drag the box to move it, pull an edge or corner to resize it, click its words to change them, and press ⋯ for color, text size and Delete. Also lines, areas, range rings and text labels. My work : opens on the left of the map with My places (your saved map items in folders) and your saved reports and notes; What's new, Trends and Export are on its top row. Reports (phone) or the Reports button in the header: every printable report OSAP makes. Full (in View): full-screen map. Press Esc on a keyboard to leave."
   },
   {
    "id": "g:ring:0",
@@ -148,7 +148,7 @@ export const KB = {
     "Watch",
     "Plans"
    ],
-   "text": "Press and hold anywhere on the map (right-click with a mouse) for a ring of actions at that point. Measure and Route start from the point. Point drops a mark there. NAI/TAI and Watch draw a circle of the chosen Radius and open the save form or the watch form. They replace any area already drawn. Plans offers Med plan from here , Hospital assessment here and Evacuate from here. Find LZ searches for landing zones round the point. Terrain opens viewshed, line of sight, elevation and radio coverage. Copy copies the grid. Tap the grid chip to copy it too. The ring does not open while the Measure card is open or while you are drawing an area."
+   "text": "Press and hold anywhere on the map (right-click with a mouse) for a ring of actions at that point. Measure and Route start from the point. Point drops a mark there. NAI/TAI and Watch draw a circle of the chosen Radius and open the save form or the watch form. They replace any area already drawn. Plans offers Med plan from here and Hospital assessment here. Find LZ searches for landing zones round the point. Terrain opens viewshed, line of sight, elevation and radio coverage. Copy copies the grid. Tap the grid chip to copy it too. The ring does not open while the Measure card is open or while you are drawing an area."
   },
   {
    "id": "g:measure:0",
@@ -166,13 +166,13 @@ export const KB = {
    "id": "g:route:0",
    "src": "guide",
    "sec": "route",
-   "st": "Route and Drive",
-   "title": "Route and Drive",
+   "st": "Route",
+   "title": "Route",
    "tier": "full",
    "tools": [
     "Route"
    ],
-   "text": "Tap Route. Add waypoints by typing a place or grid and pressing Add , by tapping the map, or with My location. Up to 25 waypoints. Travel by : Drive, Truck, Walk, Cycle or Straight line. Straight line asks for a speed: on foot, vehicle off-road, boat, helicopter, aircraft or your own. Set Depart (Zulu) and a stop time at each waypoint to get arrival times. The result gives distance, time, arrival and up to 3 alternatives, then elevation, light, weather along the route, hazards near the route and turn-by-turn directions. Navigate (or Go on the phone's route bar) starts turn-by-turn navigation: the map follows you, turned to your direction of travel, with the next turn, its distance and lanes, spoken turns, time left and arrival in Zulu and local time. Leave the route and it finds a new one from where you are. Hazards OSAP holds near the route are called out ahead. Simulate drive rehearses it without GPS. Search this route finds reports within 1 to 25 km of the route. Comms along route checks phone coverage along it. Preview route steps through pictures along the route: street pictures where they exist, otherwise satellite, terrain and map. Filter to critical points, hazards, bridges or support. ▶ Drive the route from here plays the preview like a drive, at 1× to 8× speed. Save as GPX, KML or GeoJSON, print it, copy a link or name it and press Save. Routes stay on this device. Route and Navigate are planning and awareness aids: the road, its signs and local law come first. If road routing does not answer, OSAP shows straight lines and says so; navigation then gives the bearing to the next waypoint."
+   "text": "Tap Route. Add waypoints by typing a place or grid and pressing Add , by tapping the map, or with My location. Up to 25 waypoints. Travel by : Straight line. Straight line asks for a speed: on foot, vehicle off-road, boat, helicopter, aircraft or your own. Set Depart (Zulu) and a stop time at each waypoint to get arrival times. The result gives distance, time and arrival, then elevation, light, weather along the route and hazards near the route. Search this route finds reports within 1 to 25 km of the route. Comms along route checks phone coverage along it. Preview route steps through pictures along the route: street pictures where they exist, otherwise satellite, terrain and map. Filter to critical points, hazards, bridges or support. ▶ Drive the route from here plays the preview like a drive, at 1× to 8× speed. Save as GPX, KML or GeoJSON, print it, copy a link or name it and press Save. Routes stay on this device. Routes are straight lines on the ground: a planning aid. They know nothing of roads, terrain or obstacles."
   },
   {
    "id": "g:area:0",
@@ -393,18 +393,6 @@ export const KB = {
     "Reports"
    ],
    "text": "Tap Plans , Medical plan. It plans for the drawn area, or the map center when nothing is drawn. Or long-press, Plans , Med plan from here. Set the point of injury: type a grid and press Set , or press Pick on map. The plan opens folded to a bar showing its status, so the whole map stays in view. Press Half or Full on the bar to pull it up, and Map to fold it again. On a phone you can also drag the bar. Watch, NAI/TAI, Terrain and the evacuation plan have the same bar. The plan lists receiving hospitals, most capable first, with drive times against the golden hour, routes, emergency contacts, landing sites, ways out of the country, health threats, weather and ground. The table of Primary, Secondary and Tertiary hospitals covers major trauma, severe head injury, major burn and complex limb trauma. It says when to bypass a hospital and go straight to the next. Only capabilities from a credible source count: an official register or your own check. OpenStreetMap and Wikipedia are shown but never qualify. Record your own check on a hospital under Assessment. It replaces older checks and expires after the hours you set. One hospital on its own, with no plan: press Hospital assessment in a hospital's map popup, or long-press, Plans , Hospital assessment here , or Reports , Hospital assessment. It prints with Export PDF. The status at the top is GREEN (complete), AMBER (needs medical checks) or RED (a blocking error). The checklist under it says what is missing. Print view (map and details) shows every page with maps, then Export PDF. The plan is an automatic draft from open data, not AI and not approved. Acceptance is never assumed: call the receiving hospital. Drive times assume no traffic."
-  },
-  {
-   "id": "g:evac:0",
-   "src": "guide",
-   "sec": "evac",
-   "st": "Evacuation plan",
-   "title": "Evacuation plan",
-   "tier": "full",
-   "tools": [
-    "Plans"
-   ],
-   "text": "Tap Plans , Evacuation plan (Evac) , or long-press, Plans , Evacuate from here. Set where the people are: Pick on map , My location , one of your points, or type a grid or place and press Find. Choose Travel by and how many days of incidents to weigh, then press Work out the options. OSAP finds routes to the nearest U.S. embassy or consulate, major airport, airfield and seaport, plus an alternate road. Its first choice has the fewest incidents near the route, unless it is much slower. Give each option a role: P Primary, A Alternate, C Contingency, E Emergency, or press Use suggested roles. Set its status: Available, Degraded, Blocked or Unknown. Legs: pick a kind of node (assembly area, pickup point, transfer, vehicle change, air or sea departure, border crossing, safe haven), press Place on map and tap where it is. The option splits into numbered legs; name and reorder the nodes as you need. Mark unusable on a leg works out a different line for that leg only, from the node before it. The other legs stay as they are. If there is no other line the leg stays unusable and the option is proposed Blocked. Corridor: pick a width (0.5 to 25 km or your own) and wider circles at chosen nodes. Find air and sea nodes in the corridor lists airports, heliports, airfields, helipads, seaports and ferry terminals in it, in route order. Landing zones: Find candidate LZs near it searches round a node. A candidate stays a candidate until you press Verify LZ. Fly out from here or Sail from here makes a ground-to-air or ground-to-sea option ending where you tap. Flown and sailed legs are straight lines timed at the speeds you set (helicopter 220 kt, fixed wing 400 kt, vessel 12 kt by default). Find bridges and crossings lists what the road legs depend on, in route order, with the detour if a bridge, tunnel or ferry is lost. Each border crossing gets a card: country entered, hours, the U.S. advisory and the nearest other crossing. Nothing is ever shown as open without a source. Add a cross-border option routes to the nearest official border crossings. Evacuation map: add a Checkpoint , Ground extraction point or Air extraction point (HLZ) with one tap, or a Phase line , Evacuation corridor or Area to avoid with a tap per corner and Finish. Drag points to move them; rename any of them. Each option lists them by km (phase lines by where it crosses them). Areas to avoid are kept off every time OSAP routes a leg; adding one routes the options that ran through it round it, and a line that still runs through one is proposed Blocked. Corridor from the selected route keeps that route's corridor as your evacuation corridor. Directions: tick a direction as blocked (for example South) and options heading that way are proposed Blocked. Find a way out in each open direction adds the nearest destination OSAP holds, or your own extraction point, in each open direction without one. Route to it on an extraction point makes it an option; On selected route routes the selected option through it. Check along the route groups hazards in the corridor by km and shows phone coverage by stretch, fuel (the longest stretch without it), U.S. posts and hospitals near the line. The card then shows data freshness and how complete OSAP's checks are. Tick the map layers you want; Sustainment and Medical start off. Open in Route (checkpoints, print) takes an option to Route to print it. Where this route can be seen from shows the ground that overlooks it. Make a route package of this plan freezes it with everything found, and its printed page ( Export PDF ) carries the evacuation map with every route and control measure. Each finding keeps its source, when it was fetched, its basis and a SHA-256 fingerprint. Packages open with no connection; Export PDF , KML and KMZ for ATAK-style viewers. Active mode shows only the P route and one large card: next node, route status, next hazard, the A route, next fuel, next air option and the distance left. Tick each node as you pass it, or tick Count from My location. Plans are kept on this device, up to 20; route packages, up to 5. OSAP never proposes Available: only you do. An embassy is shown as a place to go, not a confirmed evacuation point. Call the post first."
   },
   {
    "id": "g:lz:0",
@@ -1083,17 +1071,6 @@ export const KB = {
    "text": "Deep South IED records, search, patterns and weekly brief. Where: Thailand > Deep South tab."
   },
   {
-   "id": "f:tabs-et",
-   "src": "feature",
-   "title": "UFO and UAP reports",
-   "area": "Data sets and tabs",
-   "tier": "full",
-   "tools": [
-    "Data sets"
-   ],
-   "text": "UFO and UAP reports. Where: Data sets > UFO and UAP reports."
-  },
-  {
    "id": "f:tabs-bills",
    "src": "feature",
    "title": "Bill tracker and beneficiaries trail (US)",
@@ -1273,17 +1250,6 @@ export const KB = {
    "text": "Long-press ring (What's here, Drop a point, Plans, Find LZ, Copy). Where: Long-press the map."
   },
   {
-   "id": "f:map-sides",
-   "src": "feature",
-   "title": "Country sides (friend, neutral, hostile tint)",
-   "area": "Map screen",
-   "tier": "full",
-   "tools": [
-    "Overlays"
-   ],
-   "text": "Country sides (friend, neutral, hostile tint). Where: Overlays > Country sides."
-  },
-  {
    "id": "f:map-health",
    "src": "feature",
    "title": "Data freshness badge",
@@ -1374,13 +1340,13 @@ export const KB = {
   {
    "id": "f:wx-radiation",
    "src": "feature",
-   "title": "Radiation and air quality monitors",
+   "title": "Air quality",
    "area": "Weather and hazards",
    "tier": "full",
    "tools": [
-    "Overlays"
+    "Weather"
    ],
-   "text": "Radiation and air quality monitors. Where: Overlays."
+   "text": "Air quality. Where: Weather > Air quality."
   },
   {
    "id": "f:ov-quake",
@@ -1425,17 +1391,6 @@ export const KB = {
     "Overlays"
    ],
    "text": "All air traffic (ADS-B). Where: Overlays > Aircraft."
-  },
-  {
-   "id": "f:ov-ships",
-   "src": "feature",
-   "title": "Ships (AIS) with credit line",
-   "area": "Overlays",
-   "tier": "full",
-   "tools": [
-    "Overlays"
-   ],
-   "text": "Ships (AIS) with credit line. Where: Overlays > Ships."
   },
   {
    "id": "f:ov-drones",
@@ -1623,17 +1578,6 @@ export const KB = {
     "Route"
    ],
    "text": "Route preview, Drive and Drive 3D. Where: Route > Preview / Drive."
-  },
-  {
-   "id": "f:tool-nav",
-   "src": "feature",
-   "title": "Navigate / Go (turn by turn)",
-   "area": "Map tools",
-   "tier": "full",
-   "tools": [
-    "Route"
-   ],
-   "text": "Navigate / Go (turn by turn). Where: Route > Navigate."
   },
   {
    "id": "f:tool-area",
@@ -1908,17 +1852,6 @@ export const KB = {
     "Plans"
    ],
    "text": "Dive plan and dive medical plan (Navy tables). Where: Plans > Dive plan."
-  },
-  {
-   "id": "f:plan-evac",
-   "src": "feature",
-   "title": "Evacuation plan (P/A/C/E routes, checkpoints, phase lines)",
-   "area": "Plans",
-   "tier": "full",
-   "tools": [
-    "Plans"
-   ],
-   "text": "Evacuation plan (P/A/C/E routes, checkpoints, phase lines). Where: Plans > Evacuation plan."
   },
   {
    "id": "f:plan-flight",

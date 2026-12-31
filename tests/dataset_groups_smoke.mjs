@@ -53,7 +53,6 @@ ok(["Conflict events", "Maritime security", "Cyber and internet outages"].every(
 ok((G["Politics and society"] || []).join("|") === "Protests and unrest|Politics and elections|Migration and displacement", "Politics and society holds the three feed topics");
 ok((G["Foreign influence"] || []).join("|") === "Chinese presence|Russian presence|Iranian presence", "Foreign influence holds the presence sets");
 ok((G["Crime and illicit finance"] || []).includes("Sanctions"), "Sanctions sit with crime and illicit finance");
-ok((G["More topics"] || []).includes("UFO and UAP reports") && !(G["More topics"] || []).includes("ET"), "ET is named UFO and UAP reports");
 for (const [id, h] of [["security", "Conflict events (UCDP"], ["maritime", "Navigational warnings in force"], ["cyber", "Internet outages (IODA)"], ["sanctions", "U.S. sanctions (OFAC SDN list)"]]) {
   await p.evaluate((v) => document.querySelector(`#ml-ds [data-dsopen="${v}"]`).click(), id); await p.waitForTimeout(700);
   const hs = await p.evaluate(() => [...document.querySelectorAll("#rail-sof h2")].map((x) => x.textContent).join(" | "));

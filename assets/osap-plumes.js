@@ -95,7 +95,9 @@
     panel();
     return true;
   }
+  /* left out for customers (owner 2026-12-31); the owner's account reads OSAP_SOLD false (assets/osap-ownerfree.js) and keeps it */
   function start(n) {
+    if (W.OSAP_SOLD) { st.on = false; return; }
     map = W.__asapMap;
     if (!map || !W.L || !mount()) { if (n < 160) setTimeout(function () { start(n + 1); }, 250); return; }
     var css = D.createElement("style");

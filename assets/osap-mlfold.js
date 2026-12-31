@@ -1,5 +1,5 @@
 /* AXIOM OSAP: a shorter Map overlays panel (owner 2026-11-01, thread "Make hidden features easier to find": the panel had 19
-   sections and more than 100 controls, about eight screens of scrolling, so Ships or Country sides were a long way down).
+   sections and more than 100 controls, about eight screens of scrolling, so Ships was a long way down).
    On the toolbar's Overlays panel (#atk-om[data-mode=overlays], the page's #ml-panel moved into it by assets/osap-atak.js):
    - a bar at the top: a "Find a layer" box that narrows the panel to the sections and rows whose words match, and one chip per
      section (with how many of its switches are on) that scrolls straight to it;

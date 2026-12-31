@@ -13,7 +13,6 @@
     { "id": "warnareas-jp", "file": "data/live/warn-areas/jp.js", "name": "Areas of Japan weather warnings", "maxMin": 90 },
     { "id": "warnareas-tw", "file": "data/live/warn-areas/tw.js", "name": "Areas of Taiwan weather warnings", "maxMin": 90 },
     { "id": "news", "file": "data/live/news.js", "name": "Local news", "maxMin": 90, "key": true, "count": "items", "fresh": { "hours": 2, "min": 150 } },
-    { "id": "et", "file": "data/live/et.js", "name": "ET: UFO and UAP reports", "maxMin": 150 },
     { "id": "social", "file": "data/live/social.js", "name": "Official social accounts", "maxMin": 150, "key": true, "count": "items" },
     { "id": "advisories", "file": "data/live/advisories.js", "name": "Travel advisories", "maxMin": 90, "key": true },
     { "id": "storms", "file": "data/live/storms.js", "name": "Tropical cyclones", "maxMin": 90, "key": true },
