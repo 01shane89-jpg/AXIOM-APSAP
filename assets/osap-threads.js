@@ -134,7 +134,7 @@
     "#thv .thck{border:1px solid var(--line,#ccc);border-radius:6px;margin:0 0 10px;padding:8px 12px}#thv .thck h3{margin:0 0 4px;font-size:14.5px}" +
     "#thv .thck ul{margin:4px 0 0;padding:0 0 0 18px}#thv .thck li{margin:3px 0;overflow-wrap:anywhere}#thv .thck ul.ths{padding:0;list-style:none}" +
     "#thv .thoff{display:block;font-size:12px;font-weight:600;color:#9a3412;margin-top:2px}#thv .thsig-warn{font-weight:600;color:#9a3412}#thv .thtabs .thsh{display:none}#thv .thfig{font-size:15px;font-weight:700;margin:2px 0}" +
-    ":root[data-theme=dark] #thv .thsig-warn,:root[data-theme=dark] #thv .thoff{color:#fdba74}@media (prefers-color-scheme:dark){:root:not([data-theme=light]) #thv .thsig-warn,:root:not([data-theme=light]) #thv .thoff{color:#fdba74}}" +
+    ":root[data-map=grey] #thv .thsig-warn,:root[data-map=grey] #thv .thoff,:root[data-map=dark] #thv .thsig-warn,:root[data-map=dark] #thv .thoff{color:#fdba74}" +
     "@media (max-width:560px){#thv .thtop{padding:8px 12px 6px}#thv .thbody{padding:8px 12px 24px}#thv h2{font-size:16px}#thv .thtabs button{font-size:12.5px;padding:4px 3px}#thv .thtabs .thl{display:none}#thv .thtabs .thsh{display:inline}}";
 
   /* A strand whose first headline shares fewer than two words with the story (its lead headline and its event words) was most
