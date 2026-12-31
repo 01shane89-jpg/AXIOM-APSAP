@@ -1,4 +1,4 @@
-window.OSAP_BILLS_IX={"asof":"2026-12-31 09:11Z","congress":119,"rows":[
+window.OSAP_BILLS_IX={"asof":"2026-12-31 11:21Z","congress":119,"rows":[
 ["hr1","H.R. 1","An act to provide for reconciliation pursuant to title II of H. Con. Res. 14.","One Big Beautiful Bill Act","law","2025-07-04","Became Public Law No: 119-21."],
 ["hr2","H.R. 2","Reserved for the Speaker.","","intro","2025-01-03",""],
 ["hr3","H.R. 3","Reserved for the Speaker.","","intro","2025-01-03",""],
@@ -14549,7 +14549,7 @@ window.OSAP_BILLS_IX={"asof":"2026-12-31 09:11Z","congress":119,"rows":[
 ["s2930","S. 2930","Smarter Approaches to Nuclear Expenditures Act","","intro","2025-09-29","Read twice and referred to the Committee on Armed Services."],
 ["s2931","S. 2931","NFIP Extension Act","","intro","2025-09-29","Read twice and referred to the Committee on Banking, Housing, and Urban Affairs."],
 ["s2932","S. 2932","Student Athlete Fairness and Enforcement Act","","intro","2025-09-29","Read twice and referred to the Committee on Commerce, Science, and Transportation."],
-["s2933","S. 2933","A bill to redesignate a playground in the New River Gorge National Park and Preserve in the State of West Virginia as the \"Hearts of Gold Playground: In Honor of West Virginia Children and Families I…","","president","2026-12-18","Presented to President."],
+["s2933","S. 2933","A bill to redesignate a playground in the New River Gorge National Park and Preserve in the State of West Virginia as the \"Hearts of Gold Playground: In Honor of West Virginia Children and Families I…","","law","2026-12-30","Signed by President."],
 ["s2934","S. 2934","Protecting Americans from Russian Litigation Act of 2025","","law","2026-12-30","Signed by President."],
 ["s2935","S. 2935","Sovereign Enforcement Integrity Act of 2025","","intro","2025-09-29","Read twice and referred to the Committee on the Judiciary."],
 ["s2936","S. 2936","Stop ANTIFA Act of 2025","","intro","2025-09-29","Read twice and referred to the Committee on the Judiciary."],
@@ -17601,7 +17601,7 @@ window.OSAP_BILLS_IX={"asof":"2026-12-31 09:11Z","congress":119,"rows":[
 ["s5982","S. 5982","A bill to amend the Clean Air Act to reduce compliance requirements under the Renewable Fuel Program for refineries for which the average aggregate daily crude oil throughput for a year does not exce…","","intro","2026-12-16","Read twice and referred to the Committee on Environment and Public Works."],
 ["s5983","S. 5983","A bill to amend the Securities Exchange Act of 1934 to provide an exemption from the definition of a broker for a certain registered representative-owned personal services entity, and for other purpo…","","intro","2026-12-16","Read twice and referred to the Committee on Banking, Housing, and Urban Affairs."],
 ["s5984","S. 5984","A bill to address foreign threats to higher education in the United States.","","intro","2026-12-16","Read twice and referred to the Committee on the Judiciary."],
-["s5985","S. 5985","A bill to extend the authority of the Export-Import Bank of the United States, and for other purposes.","","president","2026-12-18","Presented to President."],
+["s5985","S. 5985","A bill to extend the authority of the Export-Import Bank of the United States, and for other purposes.","","law","2026-12-30","Signed by President."],
 ["s5986","S. 5986","First Brought Act","","intro","2026-12-16","Read twice and referred to the Committee on the Judiciary."],
 ["s5987","S. 5987","A bill to amend the Public Works and Economic Development Act of 1965 to establish a pilot program for capacity building for business districts, and for other purposes.","","intro","2026-12-16","Read twice and referred to the Committee on Environment and Public Works."],
 ["s5988","S. 5988","Connecting Community Behavioral Health Act","","intro","2026-12-16","Read twice and referred to the Committee on Finance."],
