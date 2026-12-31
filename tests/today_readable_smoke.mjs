@@ -30,7 +30,14 @@ await p.goto(base + "#us/timeline", { waitUntil: "domcontentloaded" });
 await p.waitForFunction(() => window.OSAP_TODAY && window.TSAP && window.TSAP.records.some((r) => r.news), null, { timeout: 90000 });
 await p.evaluate(() => { if (!window.OSAP_TODAY.isOpen()) window.OSAP_TODAY.show(); });
 await p.waitForFunction(() => document.querySelectorAll(".tdnews .tdst").length >= 5, null, { timeout: 30000 });
-await p.waitForTimeout(1500);
+// a headline's id is its place in the record list, so a news file that lands late gives every story a new one: on a busy runner
+// that came after the stories were picked below, and the picked id was no longer on the page. Wait until the files are in and
+// the list has stood still for two seconds.
+await p.waitForLoadState("networkidle", { timeout: 30000 }).catch(() => {});
+for (let was = "", same = 0, i = 0; same < 4 && i < 60; i++) {
+  const now = await p.evaluate(() => window.TSAP.records.length + "|" + [...document.querySelectorAll(".tdnews .tdst [data-rec]")].map((x) => x.dataset.rec).join());
+  same = now === was ? same + 1 : 0; was = now; await p.waitForTimeout(500);
+}
 
 // a story on screen is given a Washington Post link, and Story coverage's file says who else carried it
 const WP = "https://www.washingtonpost.com/a";
