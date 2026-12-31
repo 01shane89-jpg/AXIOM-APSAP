@@ -167,7 +167,7 @@ data-ev-tlr="1"
 <script src="assets/osap-medplan-decide.js"></script>
 <script src="assets/osap-medplan-air.js"></script>
 <script src="assets/osap-sea.js"></script>
-<script src="assets/osap-seatransit.js"></script>
+assets/osap-seatransit.js
 <script src="assets/osap-medplan-model.js"></script>
 <script src="assets/osap-medplan.js"></script>
 <script src="assets/osap-medslide.js"></script>
