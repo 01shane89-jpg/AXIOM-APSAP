@@ -1,4 +1,4 @@
-window.OSAP_BILLS_IX={"asof":"2026-12-31 16:03Z","congress":119,"rows":[
+window.OSAP_BILLS_IX={"asof":"2026-12-31 18:13Z","congress":119,"rows":[
 ["hr1","H.R. 1","An act to provide for reconciliation pursuant to title II of H. Con. Res. 14.","One Big Beautiful Bill Act","law","2025-07-04","Became Public Law No: 119-21."],
 ["hr2","H.R. 2","Reserved for the Speaker.","","intro","2025-01-03",""],
 ["hr3","H.R. 3","Reserved for the Speaker.","","intro","2025-01-03",""],
@@ -12969,7 +12969,7 @@ window.OSAP_BILLS_IX={"asof":"2026-12-31 16:03Z","congress":119,"rows":[
 ["s1350","S. 1350","A bill to modify the boundaries of the Talladega National Forest, and for other purposes.","","passed-s","2026-12-15","Held at the desk."],
 ["s1351","S. 1351","Sister City Transparency Act","","intro","2025-04-08","Read twice and referred to the Committee on Foreign Relations."],
 ["s1352","S. 1352","Public Service Freedom to Negotiate Act of 2025","","intro","2025-04-08","Read twice and referred to the Committee on Health, Education, Labor, and Pensions."],
-["s1353","S. 1353","A bill to extend the authority for modifications to the Second Division Memorial in the District of Columbia.","","president","2026-12-21","Presented to President."],
+["s1353","S. 1353","A bill to extend the authority for modifications to the Second Division Memorial in the District of Columbia.","","law","2026-12-30","Signed by President."],
 ["s1354","S. 1354","Tennessee Valley Authority Salary Transparency Act","","intro","2025-04-08","Read twice and referred to the Committee on Environment and Public Works."],
 ["s1355","S. 1355","REPAIR Act of 2025","","intro","2025-04-08","Read twice and referred to the Committee on Environment and Public Works."],
 ["s1356","S. 1356","TICKER Act","","intro","2025-04-08","Read twice and referred to the Committee on Banking, Housing, and Urban Affairs."],
@@ -17667,7 +17667,7 @@ window.OSAP_BILLS_IX={"asof":"2026-12-31 16:03Z","congress":119,"rows":[
 ["s6048","S. 6048","Ghost Guns and Untraceable Firearms Act of 2026","","intro","2026-12-17","Read twice and referred to the Committee on the Judiciary."],
 ["s6049","S. 6049","A bill to direct the Secretary of Health and Human Services to conduct a study to assess the unintended impacts on the health and safety of people engaged in transactional sex, in connection with the…","","intro","2026-12-17","Read twice and referred to the Committee on the Judiciary."],
 ["s6050","S. 6050","A bill to expand the authority of the Secretary of Energy to counter threatening unmanned aircraft systems for the protection of critical facilities and assets, and for other purposes.","","intro","2026-12-17","Read twice and referred to the Committee on Energy and Natural Resources."],
-["s6051","S. 6051","A bill to amend title 38, United States Code, to provide presumptive benefits to nuclear weapons technicians who served in the Armed Forces during the Cold War period, and for other purposes.","","intro","2026-12-17","Read twice and referred to the Committee on Veterans' Affairs."],
+["s6051","S. 6051","Cold War Nuclear Weapons Technician Veteran Act of 2026","","intro","2026-12-17","Read twice and referred to the Committee on Veterans' Affairs."],
 ["s6052","S. 6052","A bill to amend the Public Health Service Act to ensure that pediatric cancer experts are represented in State comprehensive cancer control coalitions, to direct the Secretary of Health and Human Ser…","","intro","2026-12-17","Read twice and referred to the Committee on Health, Education, Labor, and Pensions."],
 ["s6053","S. 6053","A bill to require the Comptroller General of the United States to conduct a study on deaths in substance use disorder treatment facilities and sober living homes.","","intro","2026-12-17","Read twice and referred to the Committee on Health, Education, Labor, and Pensions."],
 ["s6054","S. 6054","Prescription Drug Affordability and Access Act","","intro","2026-12-17","Read twice and referred to the Committee on Health, Education, Labor, and Pensions."],
@@ -17688,7 +17688,7 @@ window.OSAP_BILLS_IX={"asof":"2026-12-31 16:03Z","congress":119,"rows":[
 ["s6069","S. 6069","STOP Stock Trading Act","","intro","2026-12-18","Read twice and referred to the Committee on Finance. (Sponsor introductory remarks on measure: CR S6747-6748)"],
 ["s6070","S. 6070","A bill to amend title 28, United States Code, to limit terms of justices of the Supreme Court.","","intro","2026-12-18","Read twice and referred to the Committee on the Judiciary."],
 ["s6071","S. 6071","A bill to amend the Consumer Product Safety Act to direct the Consumer Product Safety Commission to establish consumer product safety standards for firearm locks, safes, and other similar secure stor…","","intro","2026-12-18","Read twice and referred to the Committee on Commerce, Science, and Transportation."],
-["s6072","S. 6072","A bill to establish a competitive grant program to support out-of-school-time youth workforce readiness programs, providing employability skills development, career exploration, employment readiness …","","intro","2026-12-18","Read twice and referred to the Committee on Health, Education, Labor, and Pensions."],
+["s6072","S. 6072","Youth Workforce Readiness Act of 2026","","intro","2026-12-18","Read twice and referred to the Committee on Health, Education, Labor, and Pensions."],
 ["s6073","S. 6073","21st Century Workforce Partnerships Act","","intro","2026-12-18","Read twice and referred to the Committee on Health, Education, Labor, and Pensions."],
 ["s6074","S. 6074","Childcare Supply Improvement Act of 2026","","intro","2026-12-18","Read twice and referred to the Committee on Health, Education, Labor, and Pensions."],
 ["s6075","S. 6075","A bill to reauthorize the Cybersecurity Act of 2015.","","intro","2026-12-18","Read twice and referred to the Committee on Homeland Security and Governmental Affairs."],
