@@ -204,5 +204,29 @@ const MAC = 2082844800;
 }
 ok(C.iso6709("+40.7128-074.0060/").lon === -74.006 && C.iso6709("nonsense") === null, "ISO 6709 parser");
 
+/* text in a photo: letters by country, reading order, what is kept and how it is joined */
+ok(C.scriptFor("UA") === "cyrillic" && C.scriptFor("ir") === "arabic" && C.scriptFor("jp") === "cjk" && C.scriptFor("th") === "thai" && C.scriptFor("fr") === "latin" && C.scriptFor("") === "latin", "the letters start from the open country");
+ok(C.readingOrder("قيرط") === "طريق", "Arabic read from the left edge is turned round");
+ok(C.readingOrder("km 25 دادغب") === "بغداد 25 km", "numbers and Latin words inside Arabic keep their order", C.readingOrder("km 25 دادغب"));
+ok(C.readingOrder("2026/12/01 :خيرات") === "تاريخ: 2026/12/01", "a date inside Arabic keeps its order", C.readingOrder("2026/12/01 :خيرات"));
+ok(C.readingOrder("Exit 7 (A)") === "Exit 7 (A)" && C.readingOrder("Київ 25") === "Київ 25" && C.readingOrder("") === "", "other letters are left alone");
+{
+  const at = (text, conf, x, y, width = 100, height = 40) => ({ text, conf, box: { x, y, width, height } });
+  let t = C.textLines([at("LVIV", 0.99, 10, 200), at("25", 0.7, 330, 104), at("KYIV", 0.95, 10, 100), at("%&", 0.99, 10, 300), at("x", 0.8, 10, 400), at("blur", 0.4, 10, 500)]);
+  ok(t.lines.map((l) => l.text).join("|") === "KYIV|25|LVIV", "top row first, then from the left; marks and guesses dropped", t.lines.map((l) => l.text));
+  ok(!t.lines[0].unsure && t.lines[1].unsure && t.dropped === 2, "an unsure line is marked, dropped spots are counted", t);
+  t = C.textLines([at("ةرصبلا", 0.95, 10, 100), at("دادغب", 0.95, 325, 100)]);
+  ok(t.lines.map((l) => l.text).join("|") === "بغداد|البصرة", "a right-to-left row is listed from the right", t.lines.map((l) => l.text));
+  t = C.textLines([at("K\u0418I\u0412", 0.95, 10, 100), at("KIEV", 0.95, 10, 200)]);
+  ok(t.lines[0].text === "\u041a\u0418\u0406\u0412" && t.lines[1].text === "KIEV", "Latin look-alikes in a Cyrillic word become Cyrillic; a Latin word stays");
+  const J = createRequire(import.meta.url)("../assets/osap-phototext-worker.js").joinRow, bx = (x, y, width = 100, height = 40) => ({ x, y, width, height });
+  let j = J([bx(125, 104), bx(10, 100), bx(10, 200)]);
+  j.sort((a, b) => a.y - b.y);
+  ok(j.length === 2 && j[0].x === 10 && j[0].width === 215 && j[0].height === 44, "close pieces of a row are read as one line", j);
+  ok(J([bx(10, 100), bx(600, 100)]).length === 2 && J([bx(10, 100), bx(115, 100, 100, 90)]).length === 2, "far pieces and pieces of another size stay apart");
+  ok(J([bx(10, 100, 200, 60), bx(60, 135, 200, 60)]).length === 2, "two rows whose boxes overlap are not run together");
+  ok(C.textLines(null).lines.length === 0, "no result gives no lines");
+}
+
 if (fails) { console.log(fails + " failed"); process.exit(1); }
 console.log("all passed");
