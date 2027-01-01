@@ -32,6 +32,7 @@ function ok(c, m, x) { console.log((c ? "PASS " : "FAIL ") + m + (x === undefine
 const ready = async (p) => { await p.waitForFunction(() => window.__asapMap && window.OSAP_ATAK && window.OSAP_MLFOLD && window.OSAP_LOADBOX, null, { timeout: 60000 }); await p.waitForTimeout(1500); };
 async function open(opts) {
   const ctx = await browser.newContext({ ...opts, serviceWorkers: "block" });
+  await ctx.addInitScript(() => { try { sessionStorage.setItem("osap-mlfold-open", '{"*":1}'); } catch (e) {} }); // Map overlays starts folded: this test works inside its sections
   await ctx.route(/^https?:\/\/(?!127\.0\.0\.1)/, (r) => r.abort());
   await ctx.addInitScript(() => { if (!sessionStorage.getItem("seeded")) { sessionStorage.setItem("seeded", "1"); localStorage.setItem("osap-home", "map"); sessionStorage.setItem("osap-today", "0"); } });
   const p = await ctx.newPage(), errs = []; p.on("pageerror", (e) => errs.push(e.message));
