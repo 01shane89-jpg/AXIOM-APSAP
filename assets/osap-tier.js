@@ -1771,6 +1771,8 @@
     store: function () { return STORE ? "play" : ""; },
     tier: tier,
     owner: function () { return !!(CFG && CFG.owner); },
+    /* may this account see the Easter egg hunt before its opening day (the owner and the testers; the server checks again) */
+    hunt: function () { return !!(CFG && CFG.hunt); },
     signedIn: function () { return !!(CFG && CFG.signedIn); },
     /* the account's access token, renewed when near its end, or null signed out (assets/osap-reviews.js) */
     token: function () { return session().then(function (a) { return a ? a.access_token : null; }); },
