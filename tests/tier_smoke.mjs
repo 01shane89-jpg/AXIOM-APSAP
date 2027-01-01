@@ -805,6 +805,15 @@ for (const [w, h] of [[1440, 760], [820, 600], [390, 844]]) {
   await p.evaluate(() => { if (!window.OSAP_TODAY.isOpen()) window.OSAP_TODAY.show(); }); await p.waitForTimeout(400);
   const hit = await p.evaluate(() => { const q = document.getElementById("osap-qa-fab").getBoundingClientRect(); return [".hc-fab", "#td-gofloat"].filter((s) => { const e = document.querySelector(s), r = e && e.getBoundingClientRect(); return r && r.width && r.left < q.right && r.right > q.left && r.top < q.bottom && r.bottom > q.top; }); });
   ok(!hit.length, "QA " + at + ": the button is clear of Help and Go to map " + JSON.stringify(hit));
+  /* on Today's search results it never covers the words of a button under a headline, wherever the page is scrolled (owner 2027-01-01) */
+  await p.fill("#td-news input", "trump"); await p.keyboard.press("Enter");
+  await p.waitForFunction(() => document.querySelectorAll("#td-news .flwb").length > 3, null, { timeout: 15000 }).catch(() => {});
+  const over = await p.evaluate(() => { const t = document.getElementById("today"), q = document.getElementById("osap-qa-fab").getBoundingClientRect(), bad = new Set(); let seen = 0;
+    for (let y = 0; y < 2400; y += 20) { t.scrollTop = y; for (const b of document.querySelectorAll("#td-news .flwb")) { const r = b.getBoundingClientRect(); if (!r.width) continue; if (r.top < q.bottom && r.bottom > q.top) { seen++;
+      const g = document.createRange(); g.selectNodeContents(b); const x = g.getBoundingClientRect(); if (x.left < q.right && x.right > q.left) bad.add(b.textContent + " " + Math.round(x.left)); } } }
+    t.scrollTop = 500; return { seen, bad: [...bad] }; });
+  ok(over.seen > 0 && !over.bad.length, "QA " + at + ": on search results the button never covers the words Follow the trail " + JSON.stringify(over));
+  if (process.env.SHOT_DIR) await p.screenshot({ path: process.env.SHOT_DIR + "/tier-qa-results-" + w + ".png" }).catch(() => {});
   await p.evaluate(() => window.OSAP_FOLLOW.open({ u: "https://news.example.com/1", t: "A report with no trail yet", s: "Outlet", d: new Date().toISOString().slice(0, 10), c: "us" }));
   await p.waitForSelector("#flwv", { timeout: 8000 }).catch(() => {});
   ok(await front("#osap-qa-fab"), "QA " + at + ": the whole button is in front of Follow the trail");
