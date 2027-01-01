@@ -11,7 +11,7 @@ photo was taken, not what happened there.
 
 1. Reads the file. If it carries a GPS position, the panel says so and offers to move the map there. A file's GPS can be edited or old.
 2. The analyst says how the photo was taken: straight down, from the air at a slant (see below), or from the ground. Ground photos go to
-   Skyline match, which uses hills; this matcher cannot place a street photo.
+   Skyline match, which uses hills, or to marking building corners; this matcher cannot place a street photo.
 3. The analyst drags over labels, arrows and logos to leave them out, and gives a rough width of ground in the photo ("Not sure" tries
    900, 600, 400, 270, 180 and 120 m, so no width in between is skipped). More tries give luck more chances, so with "Not sure"
    the bars below stand 0.3 higher.
@@ -158,6 +158,68 @@ work and give the same place, not how often a new photo will be found. In 20,000
 When the search says "no match" it now also offers up to three spots to compare by eye, called "not matches"; they are not drawn on the map
 or saved as proposals.
 
+## A photo taken from the ground (photoplace-stand-v1, owner, 1 January 2027)
+
+Satellite pictures show roofs, not walls, so OSAP does not search for a street photo. If the town or street is known, the analyst presses
+"Mark building corners", clicks an upright edge on the photo (a building corner, a pole, a tower) and then the foot of it on the satellite
+picture. OSAP works out where the camera stood and which way it looked.
+
+- With the camera held about level, an upright edge's place across the photo gives its direction from the camera, whatever its height. The
+  spot, the direction and the lens are set so all directions fit. The lens starts from the file's own value when it is there.
+- Each edge is tested against the spot the OTHER edges give, so an edge cannot vouch for itself. The limit is 3 m to the side, or 6 percent
+  of the average distance if that is more.
+- Five edges are at most "possible", seven or more can be a "good lead". No answer when the marks do not fit, span under a fifth of the photo,
+  fit two different spots, or do not pin the spot down.
+- "Within about" is one and a half times the farthest the spot moves when one edge is left out, and at least 3 m. It assumes the marks are right.
+- A fit is not proof of the street. Along a straight street the corners line up, and another street's corners often fit too. So OSAP moves the
+  marks along the look direction by up to 30 percent of their distance, 24 times, as if the houses had other widths. When more than 10 percent
+  of those fit, the answer is "possible" at most and says so.
+- When an edge leans in the photo, mark it where it crosses eye level.
+- Limits: a camera tilted well up or down, a cropped photo and a very wide lens bend the directions. Satellite roofs lean away from the
+  camera above, so mark the foot of an edge, not the roof. Streets with the same layout fit the same.
+
+### Tested on real street photos
+
+Panoramax street photos from Amiens, Nantes and Nancy with positions good to about 2 m, 95 degree lens. Claude marked corners by eye on open
+aerial pictures from IGN France, without seeing the position. The area shown was 220 m across, so this tests the measuring and not the finding of a town.
+
+| Set | Photos looked at | Enough corners to mark | Placed | Error | Refused |
+|---|---|---|---|---|---|
+| Practice | 3 | 2 | 2 | 1.0 and 5.5 m | 1 (five marks, right spot) |
+| Set aside, scored once | 16 | 5 | 3 | 1.0, 1.1 and 2.7 m | 2 (one or two bad marks each) |
+
+- The other 11 had too few corners: trees, a bare road, or rows of equal houses. Most street photos will not work.
+- The "other streets fit too" test was added after this score, because of what the next test showed. It changes none of the spots. Of the three
+  placed set-aside photos one stays a "good lead" and two, on straight streets, are now "possible". In practice one of each.
+- Made-up streets, eight marks. Wrong street, corners paired side by side and in order (the hardest case): before, 88 of 150 passed as a good
+  lead; now 6 of 110 do, 69 are "possible" and 35 are refused. Right street: 7 good leads, 98 "possible", 5 refused.
+- Made-up places with corners well spread: right place, 97 of 110 a good lead; wrong place, 7 of 110 a good lead and 103 refused.
+  So a good lead still needs a look at the house fronts.
+- Marks of one real photo put on another photo's place: 168 tries, 2 "possible", no good lead.
+- Few photos, all French towns, one camera type. A phone photo may do worse.
+
+## Suggestions from Claude or Sam (photoplace-suggest-v1, owner, 1 January 2027)
+
+The analyst pastes in text written by Claude or Sam about the photo: up to five places, each with a reason, how near it should be, and
+up to 20 marks (where on the photo, and latitude and longitude). It is data, never an answer.
+
+- There is no automatic link. OSAP sends nothing to Claude or Sam, and neither gets a way into this tool.
+- The text must carry the SHA-256 hash of the same file. A wrong hash, a number out of range or another form is refused. Names and reasons
+  are shown as text. What the text says about its own confidence is shown, and changes no grade.
+- A place opens the satellite picture there. OSAP measures the marks with the same tests as the analyst's own (ground photos as above,
+  straight-down photos as in Match by eye). Marks on a slanted photo are not used yet. A place wider than 2 km is only looked at. No search starts by itself.
+- The analyst accepts or rejects. Only a place whose marks fit can be accepted, and changing a mark takes the decision back. The record says who
+  made each mark, who suggested the place, what was decided, and "proposal, not verified".
+
+```
+{"format":"photoplace-suggest-v1","by":"Claude, through Sam","made":"2027-01-01T03:00:00Z","photo_sha256":"<64 hex digits>",
+ "view":"above | slant | ground","clues":["..."],
+ "places":[{"name":"...","why":"...","lat":0.1,"lon":0.1,"within_m":200,"sure":"low | medium | high",
+            "marks":[{"what":"corner","x":0.2,"y":0.5,"lat":0.1,"lon":0.1}]}]}
+```
+
+x and y run from 0 to 1 from the top left of the photo shown upright.
+
 ## When it says no, or stays off
 
 - Close-ups, slanted views over hills or among tall buildings, fog, forest, water, sand, rows of identical houses, and places rebuilt since the satellite picture.
@@ -168,7 +230,7 @@ only the owner's account can open. The other placing tools keep theirs. If this 
 
 ## Privacy
 
-The photo is read on the device and never sent. A name typed in Match by eye goes to the place search (Photon, or Open-Meteo when it does not
+OSAP reads the photo on the device and never sends it. A copy the analyst gives to Claude or Sam outside this tool goes where that program sends it: with Claude, to Anthropic. A name typed in Match by eye goes to the place search (Photon, or Open-Meteo when it does not
 answer), and OpenStreetMap's servers see which area is asked about. The map host sees which area's tiles were asked for. A photo of a private person's home
 can be placed with this too, which is one reason it is locked.
 
@@ -177,4 +239,5 @@ can be placed with this too, which is one reason it is locked.
 - `tests/photoplace.test.mjs`: a made-up town is found within a few meters; another town and a blank picture give no match.
 - `tests/photoplace_smoke.mjs`: the panel in a browser, including no photo upload, a search inside a war zone and an account that is refused it.
 - `tests/photoplace_slant_smoke.mjs`: a slanted photo in the browser: the horizon, the flat ground, the answer, another town, a phone.
+- `tests/photoplace_ground_smoke.mjs`: building corners on a ground photo and pasted suggestions: refused, measured, accepted, rejected, a phone.
 - `tests/locked.test.mjs`: the three files are not served to anyone else.

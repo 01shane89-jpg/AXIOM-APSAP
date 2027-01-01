@@ -6,12 +6,13 @@ import { deleteAccount, DeleteError } from "../../tools/account_delete.mjs";
 import { mine, actorOf } from "../../tools/teams.mjs";
 import { listMine, actorOf as caseActor } from "../../tools/cases.mjs";
 import { forget } from "../../tools/entity_decisions.mjs";
+import { forget as forgetHunt } from "../../tools/hunt.mjs";
 import { stripeEnv, retireForDeletion } from "../../tools/stripe.mjs";
 
 const MAX_BODY = 1024;
 const json = (o, status = 200) => Response.json(o, { status, headers: { "cache-control": "no-store" } });
 let stores = () => ({ teams: getStore({ name: "osap-teams", consistency: "strong" }), cases: getStore({ name: "osap-cases", consistency: "strong" }),
-  deletions: getStore({ name: "osap-deletions", consistency: "strong" }), entities: getStore({ name: "osap-entities", consistency: "strong" }) });
+  deletions: getStore({ name: "osap-deletions", consistency: "strong" }), entities: getStore({ name: "osap-entities", consistency: "strong" }), hunt: getStore({ name: "osap-hunt", consistency: "strong" }) });
 let identity = () => admin, fetchFn = (...a) => fetch(...a), getEnv = (k) => Netlify.env.get(k), whoFn = null;
 /** tests only: stand-ins for Netlify Blobs, the Identity admin API, Stripe's API, the environment and the signed-in user */
 export function useStores(f) { stores = f; }
@@ -42,7 +43,7 @@ export default async (req) => {
     const c = await listMine(S.cases, caseActor(u)).catch(() => ({ cases: [] }));
     const env = stripeEnv(getEnv);
     const out = await deleteAccount({ identity: identity(), store: S.deletions, team: t.team, cases: c.cases, ownersCsv: getEnv("OSAP_OWNERS"),
-      forget: S.entities ? (uid) => forget(S.entities, uid) : null, retire: (x) => retireForDeletion(env, x, fetchFn) }, u, body);
+      forget: async (uid) => { if (S.entities) await forget(S.entities, uid); if (S.hunt) await forgetHunt(S.hunt, uid); }, retire: (x) => retireForDeletion(env, x, fetchFn) }, u, body);
     console.log("osap account deleted", String(u.id).slice(0, 8), out.canceled ? "plan canceled" : "no plan");
     return json(out);
   } catch (e) {
