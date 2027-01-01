@@ -39,6 +39,15 @@ window.OSAP_SOLD_HOSTS = {};
     if (u.indexOf(RELAY) === 0) return "Esri World routing (via OSAP)";
     return u.split("/")[2] || u;
   };
+  /* window.OSAP_ROADS(mode): can this app route by road? mode = car, truck, foot or bike (car when left out). The sold version's
+     relay answers only once the site has a routing key (OSAP_ESRI_ROUTE_KEY), and drives only; until the build says so (road:
+     true, tools/netlify_build.mjs) the road modes, turn-by-turn navigation and the evacuation planner are left out of the menus
+     instead of offering a route that cannot come (owner 2026-12-31). */
+  window.OSAP_ROADS = function (mode) {
+    if (!window.OSAP_SOLD) return true;
+    var h = window.OSAP_SOLD_HOSTS || {}, m = mode || "car", own = function (k) { return typeof h[k] === "string" && window.OSAP_HOST(k) === h[k]; };
+    return own("valhalla") || (own("osrm") && m !== "truck") || (h.road === true && m === "car");
+  };
   /* why there is no road route when no router is set: the true reason, not "this version" */
   window.OSAP_NOROAD = function () {
     return window.OSAP_SOLD ? "the free public road routers do not allow paid use, and this app has no road router of its own set up" : "no road router is set up";

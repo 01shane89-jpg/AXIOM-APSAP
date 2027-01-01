@@ -49,6 +49,9 @@ function main() {
   var MODES = [
     { id: "car", name: "Drive", road: "car", icon: "🚗" }, { id: "truck", name: "Truck", road: "truck" },
     { id: "foot", name: "Walk", road: "foot" }, { id: "bike", name: "Cycle", road: "bike" }, { id: "line", name: "Straight line" }];
+  /* the modes offered: a road mode only when this app has a router for it (assets/osap-sold.js OSAP_ROADS); Straight line always */
+  function roads(m) { return !W.OSAP_ROADS || W.OSAP_ROADS(m); }
+  function modeOk(id) { return MODES.some(function (m) { return m.id === id && (!m.road || roads(m.road)); }); }
   var SPEEDS = [["foot", "On foot, cross-country", 4], ["march", "Foot, loaded march", 3], ["veh", "Vehicle off-road", 15], ["boat", "Boat (20 kn)", 37],
     ["helo", "Helicopter (120 kn)", 222], ["air", "Light aircraft (180 kn)", 333]];
   var WMO = { 0: "Clear", 1: "Mostly clear", 2: "Partly cloudy", 3: "Overcast", 45: "Fog", 48: "Freezing fog", 51: "Light drizzle", 53: "Drizzle", 55: "Heavy drizzle",
@@ -65,7 +68,7 @@ function main() {
     tap: true, routes: [], sel: 0, err: "", busy: false, token: 0, elev: null, elevErr: "", wx: null, wxErr: "", haz: null, found: null, onlyCc: P0.onlyCc !== false,
     layer: null, hover: null, planT: 0, srch: null, stok: 0, evac: null, evTok: 0, evFoot: /^(both|paths|xc)$/.test(P0.evFoot) ? P0.evFoot : "both"
   };
-  if (MODES.some(function (m) { return m.id === P0.mode; })) S.mode = P0.mode;
+  if (modeOk(P0.mode)) S.mode = P0.mode; else if (!modeOk(S.mode)) S.mode = "line";
   if (P0.speedId) { S.speedId = P0.speedId; S.speed = +P0.speed || 4; S.acft = acId(P0.acft); }
   function prefs() { lsSet(PKEY, { unit: S.unit, buf: S.buf, mode: S.mode, speedId: S.speedId, speed: S.speed, acft: S.acft, onlyCc: S.onlyCc, evFoot: S.evFoot }); }
   function keepCur() { lsSet(CKEY, { wps: S.wps, mode: S.mode, speedId: S.speedId, speed: S.speed, acft: S.acft, stopMin: S.stopMin }); }
@@ -82,7 +85,7 @@ function main() {
     if (a) { S.speed = Math.round(a.kt * 1.852); S.speedId = "acft"; }
     else if (S.speedId === "acft") S.speedId = "custom";
   }
-  (function () { var c = lsGet(CKEY, null); if (c && Array.isArray(c.wps)) { S.wps = cleanWps(c.wps); if (c.mode) S.mode = c.mode; S.stopMin = +c.stopMin || 0; if (c.speedId) { S.speedId = c.speedId; S.speed = +c.speed || S.speed; S.acft = acId(c.acft); } } })();
+  (function () { var c = lsGet(CKEY, null); if (c && Array.isArray(c.wps)) { S.wps = cleanWps(c.wps); if (modeOk(c.mode)) S.mode = c.mode; S.stopMin = +c.stopMin || 0; if (c.speedId) { S.speedId = c.speedId; S.speed = +c.speed || S.speed; S.acft = acId(c.acft); } } })();
 
   function E(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
   function clean(s, n) { return String(s == null ? "" : s).replace(/[\u0000-\u001f\u007f]+/g, " ").replace(/\s+/g, " ").trim().slice(0, n || 80); }
@@ -288,9 +291,9 @@ function main() {
   function skeleton() {
     var ctx = S.ctx;
     ctx.rail.innerHTML =
-      '<div class="sec rtsec"><div class="banner" style="margin:0"><b>Planning aid, not navigation.</b> Routes come from OpenStreetMap routers and change with the map; ' +
+      '<div class="sec rtsec"><div class="banner" style="margin:0"><b>Planning aid, not navigation.</b> ' + (roads("car") ? "Routes come from road routers and change with the map; " : "Routes are straight lines between your points; ") +
       "closures, checkpoints and conditions must be checked on the ground. Everything here is worked out in this browser and kept on this device.</div></div>" +
-      '<div class="sec rtsec" id="rt-evac"><h2>Evacuation</h2>' +
+      '<div class="sec rtsec" id="rt-evac"' + (roads("car") ? "" : " hidden") + '><h2>Evacuation</h2>' +
       '<p><button type="button" class="linkish" data-rt="epe">Plan an evacuation (Evac)</button> <span class="obs">several ways out from one point, side by side, with your P/A/C/E roles.</span></p>' +
       '<details id="rt-evone"><summary>One route to the nearest point</summary>' +
       '<p class="obs">From waypoint A (tap the map, My location, or a grid typed under Waypoints) to the nearest evacuation point, weighing the quickest way against incidents reported near the road.</p>' +
@@ -344,7 +347,7 @@ function main() {
     var i = el("rt-dep"); if (i) i.value = d.getUTCFullYear() + "-" + p(d.getUTCMonth() + 1) + "-" + p(d.getUTCDate()) + "T" + p(d.getUTCHours()) + ":" + p(d.getUTCMinutes());
   }
   function modesUi() {
-    el("rt-modes").innerHTML = MODES.map(function (m) { return '<button type="button" data-mode="' + m.id + '" aria-pressed="' + (S.mode === m.id) + '">' + E(m.name) + "</button>"; }).join("");
+    el("rt-modes").innerHTML = MODES.filter(function (m) { return modeOk(m.id); }).map(function (m) { return '<button type="button" data-mode="' + m.id + '" aria-pressed="' + (S.mode === m.id) + '">' + E(m.name) + "</button>"; }).join("");
     el("rt-speed").innerHTML = S.mode !== "line" ? "" : acUi() +
       '<div class="rtrow"><label>Speed <select id="rt-spd">' + SPEEDS.map(function (s) { return '<option value="' + s[0] + '"' + (S.speedId === s[0] ? " selected" : "") + ">" + E(s[1]) + " · " + s[2] + " km/h</option>"; }).join("") +
       (S.speedId === "acft" && acType(S.acft) ? '<option value="acft" selected>' + E(acType(S.acft).name) + " cruise · " + S.speed + " km/h</option>" : "") +
@@ -552,7 +555,7 @@ function main() {
   /* on a phone the folded sheet's bar carries a Go button, so navigation starts with the map in full view (Google and Apple put Start there too) */
   function goBtn(on) {
     var h = el("rail-handle"), b = el("rt-hgo");
-    if (!on || !h) { if (b) b.remove(); return; }
+    if (!on || !h || !roads("car")) { if (b) b.remove(); return; }
     if (b) return;
     b = D.createElement("button"); b.type = "button"; b.id = "rt-hgo"; b.textContent = "Go"; b.title = "Start turn-by-turn navigation along this route";
     ["pointerdown", "touchstart", "mousedown"].forEach(function (t) { b.addEventListener(t, function (e) { e.stopPropagation(); }); });
@@ -573,7 +576,7 @@ function main() {
       '<div class="rtkpi"><div><b>' + E(dist(r.m)) + "</b><span>distance</span></div><div><b>" + E(dur(r.total)) + "</b><span>time" + (S.stopMin && S.wps.length > 2 ? " with stops" : "") + "</span></div>" +
       "<div><b>" + E(zOnly(arr)) + "</b><span>arrive</span></div></div>" +
       '<p class="obs">Depart ' + E(when(dep)) + " · arrive " + E(when(arr)) + ". " + (r.road ? "Times are the router's estimate for normal traffic." : r.xc ? "Cross-country estimate at off-path walking pace (about 3 km/h on the flat), slowed by slope and seasonal water, with no time for water crossings; averages " + r.kmh + " km/h without rests." : "At " + r.kmh + " km/h without stops for terrain.") + "</p>" +
-      '<div class="rtbtns"><button type="button" data-rt="nav" class="rtgo rtnavgo" title="Turn-by-turn navigation along this route from where you are: follows you, speaks the turns and re-routes if you leave the route">Navigate</button><button type="button" data-rt="search" class="rtgo">Search this route</button><button type="button" data-rt="fit" title="Fit the map to this route">Zoom to route</button><button type="button" data-rt="preview" title="Step through the route with street-level pictures where they exist, satellite, terrain or map where not">Preview route</button><button type="button" data-rt="comms" title="Phone and data coverage segment by segment along this route, in Comms planning">Comms along route</button></div>';
+      '<div class="rtbtns">' + (roads("car") ? '<button type="button" data-rt="nav" class="rtgo rtnavgo" title="Turn-by-turn navigation along this route from where you are: follows you, speaks the turns and re-routes if you leave the route">Navigate</button>' : "") + '<button type="button" data-rt="search" class="rtgo">Search this route</button><button type="button" data-rt="fit" title="Fit the map to this route">Zoom to route</button><button type="button" data-rt="preview" title="Step through the route with street-level pictures where they exist, satellite, terrain or map where not">Preview route</button><button type="button" data-rt="comms" title="Phone and data coverage segment by segment along this route, in Comms planning">Comms along route</button></div>';
     alt.innerHTML = S.routes.length > 1 ? '<div class="rtalts">' + S.routes.map(function (x, i) {
       return '<button type="button" data-alt="' + i + '" aria-pressed="' + (i === S.sel) + '"><b>' + E(x.label || (i ? "Alternative " + i : "Fastest")) + "</b> " + E(dist(x.m)) + " · " + E(dur(x.s)) + "</button>";
     }).join("") + "</div>" : "";
@@ -1753,7 +1756,7 @@ function main() {
     var parts = s.split("~"); if (parts.length !== 3) return false;
     var wps = parts[2].split("|").map(function (x) { var f = x.split(","); return { lat: +f[0], lon: +f[1], name: f.slice(2).join(" ") }; });
     wps = cleanWps(wps); if (wps.length < 1) return false;
-    if (MODES.some(function (x) { return x.id === parts[0]; })) S.mode = parts[0];
+    if (modeOk(parts[0])) S.mode = parts[0];
     var sp = parts[1].split("@");
     if (+sp[0] > 0 && +sp[0] <= 2000) { S.speed = +sp[0]; S.speedId = "custom"; S.acft = ""; if (acId(sp[1])) { S.acft = acId(sp[1]); S.speedId = "acft"; } }
     S.wps = wps; keepCur();
@@ -1871,7 +1874,7 @@ function main() {
   }
   function loadRoute(id) {
     var x = savedAll().filter(function (r) { return r.id === id; })[0]; if (!x) return;
-    S.wps = cleanWps(x.wps); S.mode = x.mode || S.mode; if (x.speed) { S.speed = +x.speed; S.speedId = "custom"; S.acft = ""; } if (acId(x.acft)) { S.acft = acId(x.acft); S.speedId = "acft"; } S.stopMin = +x.stopMin || 0; el("rt-stop").value = S.stopMin;
+    S.wps = cleanWps(x.wps); if (modeOk(x.mode)) S.mode = x.mode; if (x.speed) { S.speed = +x.speed; S.speedId = "custom"; S.acft = ""; } if (acId(x.acft)) { S.acft = acId(x.acft); S.speedId = "acft"; } S.stopMin = +x.stopMin || 0; el("rt-stop").value = S.stopMin;
     modesUi(); changed(); fit();
   }
   function savedUi() {

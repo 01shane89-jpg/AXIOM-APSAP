@@ -1,7 +1,7 @@
 // Cyber attack trail (rules cyber-v1, tools/cyber_lib.mjs): every 6 hours, reads what is published about attacks (press, public
 // breach registers and filings, official advisories, security researchers, and companies' own status pages), puts the documents that
 // name the same victim into one attack record, and marks the traits each document shows. Writes:
-//   data/live/cyber/attacks.js  window.OSAP_CYBER: the records and documents. Paid (Mid), sealed for the tier key before it is
+//   data/live/cyber/attacks.js  window.OSAP_CYBER: the records and documents. Paid (Full), sealed for the tier key before it is
 //                               committed (tools/tiers.mjs TIER_SEALED); the next run opens it to keep what the feeds have dropped.
 //   data/live/cyber.js          window.OSAP_CYBER_IX: time, counts and which sources answered. Plain, for health and empty screens.
 // It never states who did an attack, never says two attacks are linked, and keeps no outlet's text (headline and link only).

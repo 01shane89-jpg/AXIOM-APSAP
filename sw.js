@@ -12,7 +12,7 @@
    - Live feeds (ThaiWater, GISTDA) are never cached here; the page handles their failure itself.
    - Map tiles from other hosts: cached as they are viewed, capped at MAX_TILES entries. Tiles a person saved for offline use
      (assets/osap-offline.js) live in their own cache, OFFLINE, which is read first and never trimmed. */
-const VERSION = "f7d0ff0baefe";
+const VERSION = "6f839cd1d51d";
 const SHELL = "asap-shell-" + VERSION, TILES = "asap-tiles", MAX_TILES = 1500, OFFLINE = "osap-offline";
 // A phone on a slow connection opens from its saved copies rather than waiting: feed files wait at most DATA_WAIT ms and the
 // page itself PAGE_WAIT ms for the network; the network copy keeps downloading and is used on the next open.
@@ -27,6 +27,7 @@ const PRECACHE = [
 "index.html",
 "manifest.webmanifest",
 "assets/osap-cyber.js",
+"assets/osap-bets.js",
 "assets/osap-readable.js",
 "assets/osap-news.js",
 "assets/osap-daily.js",
@@ -37,11 +38,11 @@ const PRECACHE = [
 "assets/osap-gap.js",
 "assets/osap-ledger.js",
 "assets/osap-followtrail.js",
+"assets/osap-find.js",
 "data/basemap/capitals.js",
 "assets/osap-outletfacts.js","assets/osap-statevoice.js",
 "assets/osap-reader.js",
 "assets/osap-coverage.js",
-"assets/osap-asiasec.js",
 "assets/osap-ask.js",
 "assets/osap-mobility.js",
 "assets/osap-panels.js",
@@ -445,7 +446,6 @@ const PRECACHE = [
 "assets/logo-cover.webp",
 "assets/osap-cf-iran.js",
 "assets/osap-heat.js",
-"assets/osap-sides.js",
 "assets/osap-conflicts.js",
 "assets/osap-space.js",
 "assets/osap-cf-code.js",
@@ -453,6 +453,7 @@ const PRECACHE = [
 "assets/osap-incident-match.js",
 "assets/osap-incident-links.js",
 "assets/osap-source-docs.js",
+"assets/osap-docview.js",
 "assets/osap-cf-russia-ukraine.js",
 "assets/osap-cf-thailand.js",
 "assets/osap-cf-history.js",
@@ -494,7 +495,6 @@ const PRECACHE = [
 "assets/osap-medcountry.js",
 "assets/osap-aoi.js",
 "assets/osap-viewrep.js",
-"assets/osap-et.js",
 "assets/osap-socialstats.js",
 "assets/osap-geo.js",
 "assets/osap-measure.js",
@@ -609,6 +609,7 @@ const PRECACHE = [
 "assets/osap-vault.js",
 "assets/osap-safety.js",
 "assets/osap-wipe.js",
+"assets/osap-layersync.js",
 "assets/osap-sync.js",
 "assets/osap-team.js",
 "assets/osap-case-crypto.js",
@@ -856,10 +857,10 @@ self.addEventListener("install", (e) => {
 let warming = null;
 // plan: the signed-in plan's data rules, sent by the page on the Netlify site (assets/osap-datagate.js, tools/tiers.mjs). A file
 // the plan cannot open is left out rather than asked for (and refused) on every warm-up.
-const TIERS = ["free", "mid", "full"];
+const TIERS = ["free", "mid", "full"]; // mid: rules kept on a device from before 2026-12-30
 function locked(u, plan) {
   if (!plan || !plan.data || !/^(data|source)\//.test(u)) return false;
-  let need = plan.dataDefault || "mid";
+  let need = plan.dataDefault || "full";
   for (const [re, t] of plan.data) { try { if (new RegExp(re).test(u)) { need = t; break; } } catch (e) { /* skip that rule */ } }
   return TIERS.indexOf(plan.tier) < TIERS.indexOf(need);
 }

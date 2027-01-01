@@ -1,6 +1,6 @@
 // The OSAP course: short video lessons, each tied to the plan of the feature it teaches (owner 2026-12-07: "we can include
 // those with mid and full and team according to what features the plan includes"; card 2026-12-07 14:37Z: "Intro free,
-// rest by feature" = lesson 1 is free for everyone, every other lesson needs Mid at least, and Full when what it teaches needs Full).
+// rest by feature" = lesson 1 is free for everyone, every other lesson needs Full; there is no plan between them since 2026-12-30).
 // One list, read by the edge gate (netlify/edge-functions/osap-course.js), the account function (rules for the page) and the
 // user guide's Course section (assets/osap-guide.js). The guide only shows locks; the gate is what refuses a video.
 // Lessons are public material: no owner-only feature (tools/locked.mjs) may appear in one, and the planning tools waiting on
@@ -16,10 +16,10 @@ export const COURSE_ORIGIN = "https://github.com/01shane89-jpg/AXIOM-APSAP/relea
 // tier: the plan the lesson needs. team: true marks a lesson about the Team workspace (a Team seat gives Full).
 export const COURSE = [
   { id: "a1-today", n: 1, title: "Start with Today", tier: "free", mins: "1:46", about: "Country, data freshness, news search, the small tags, reporting level, key dates and Story coverage.", ready: false },
-  { id: "a2-map", n: 2, title: "Find your way on the map", tier: "mid", mins: "1:35", about: "The toolbar, the grid strip, search by place, grid or tool, data sets, the map and list together, and weather.", ready: false },
-  { id: "a3-reading", n: 3, title: "Read what you see", tier: "mid", mins: "1:34", about: "Reported and Observed, whose claim it is, approximate places, figures as given, the record fingerprint and Zulu time.", ready: false },
-  { id: "b1-trail", n: 4, title: "Follow a story back through the reporting", tier: "mid", mins: "1:58", about: "Go deeper, All reports, Check it, Play on the map and the claim ledger.", ready: false },
-  { id: "b4-area", n: 5, title: "Summarize and watch an area", tier: "mid", mins: "1:14", about: "Draw an area, Summarize this area, and a Watch that tells you when a new report lands there.", ready: false },
+  { id: "a2-map", n: 2, title: "Find your way on the map", tier: "full", mins: "1:35", about: "The toolbar, the grid strip, search by place, grid or tool, data sets, the map and list together, and weather.", ready: false },
+  { id: "a3-reading", n: 3, title: "Read what you see", tier: "full", mins: "1:34", about: "Reported and Observed, whose claim it is, approximate places, figures as given, the record fingerprint and Zulu time.", ready: false },
+  { id: "b1-trail", n: 4, title: "Follow a story back through the reporting", tier: "full", mins: "1:58", about: "Go deeper, All reports, Check it, Play on the map and the claim ledger.", ready: false },
+  { id: "b4-area", n: 5, title: "Summarize and watch an area", tier: "full", mins: "1:14", about: "Draw an area, Summarize this area, and a Watch that tells you when a new report lands there.", ready: false },
   { id: "c2-report", n: 6, title: "Build a SITREP", tier: "full", mins: "1:37", about: "Snip an area, write the product, pass the QC check and export a numbered PDF.", ready: false },
 ];
 

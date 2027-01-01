@@ -57,7 +57,7 @@
 ["w554082466",-31.22029,-71.07078,"cl",{"name":"Aeródromo Pedro Villarroel C.","aeroway":"aerodrome","icao":"SCCB","wikidata":"Q16890515"}],
 ["w584270892",-30.12383,-70.49249,"cl",{"name":"Consultorio Pisco Elqui","amenity":"clinic","healthcare":"clinic","addr:street":"Copihue","addr:city":"Pisco Elqui"}],
 ["w606155648",-31.63838,-71.17773,"cl",{"name":"CESFAM Urbano de Illapel","official_name":"Centro de Salud Familiar","amenity":"clinic","healthcare":"clinic"}],
-["w608706200",-30.63613,-71.11616,"cl",{"name":"Cesfam Sotaqui","amenity":"doctors","healthcare":"hospital"}],
+["w608706200",-30.63609,-71.1162,"cl",{"name":"Cesfam Sotaqui","amenity":"doctors","healthcare":"hospital"}],
 ["w658773655",-30.0556,-71.2511,"cl",{"name":"CESFAM Rural Pan de Azúcar","official_name":"Centro de Salud Familiar","amenity":"clinic","healthcare":"hospital","addr:street":"Callejón Ripamonte"}],
 ["w723559479",-30.18267,-71.44131,"cl",{"name":"Helipuerto Guanaqueros","aeroway":"helipad","surface":"concrete"}],
 ["w775234456",-30.03232,-70.74274,"cl",{"name":"Aeródromo Huancara","aeroway":"aerodrome","icao":"SCVN","wikidata":"Q12693043"}],

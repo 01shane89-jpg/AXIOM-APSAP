@@ -40,7 +40,7 @@ const US_EN = /\bU\.\s?S\.?|\bUS(?:A)?\b|\bAmerica|\bUnited States\b/;
 const US_CYR = /США|САЩ|ЗША|Соедин[её]нн\p{L}*\s+Штат|Злучан\p{L}*\s+Штат|Сполучен\p{L}*\s+Штат|америк|Америк|Вашингтон|Пентагон|Трамп|Рубио|Рубіо|Уиткофф|Віткофф|Хегсет|Вэнс|Венс/u;
 const EISENKOT_EN = /\b(?:Ei[sz]|A[ijy]z)enkot/i;
 // raised when words are added below, so a conflict tab asks once more for a headline whose translation had lost one of them
-export const GLOSSARY_V = 1;
+export const GLOSSARY_V = 2;
 const KEEP = [
   [/\branjau(?:\s+laut)?\b/gi, "mine", MINE_EN, "mine"],                   // Indonesian, Malay
   [/ทุ่นระเบิด/g, "mine", MINE_EN, "mine"],                                // Thai
@@ -149,6 +149,19 @@ const KEEP = [
   // for forces or an alliance: both are also ordinary words ("founding", "steadfastness"), and were dropped or written as "rebel forces".
   [/(?<=[«"“(]|(?:قوات|تحالف|حكومة|ائتلاف)\s+)تأسيس(?=[»"”)]|\s+(?:تسيطر|تعلن|تتهم|تقول|تنفي|بقيادة|السودان))/g, "Tasis", /\bTa['’`]?a?s+[ie]+s\b/i, "Tasis, the RSF-led alliance (تأسيس)"],
   [/(?<=(?:تحالف|ائتلاف|التحالف المدني)\s+[«"“(]?)صمود(?![\u0600-\u06FF])/g, "Somoud", /\bS[ou]m[ou]+d\b/i, "Somoud (صمود)"],
+  // 2026-12-31, Iran war SITREP, a week of stored Arabic and Persian lines. عراقجي (Araghchi, Iran's foreign minister) came out as "Iraqi:"
+  // in 9 of 9, so Iran's words read as Iraq's. بزشكيان (President Pezeshkian) was lost in 4 of 4 ("Beshkek", "Medicalian"), قاليباف
+  // (Ghalibaf, the speaker of parliament) in 4 of 4 ("Khalipov", "Khalilzad", another person), سنتكوم (CENTCOM) in 3 of 3 (once as "Iran's
+  // minesweeper"), and جرف الصخر (Jurf al-Sakhar, Iraq) in 18 of 18 ("the rocky ridge"). قالیبافی (carpet weaving) is another word.
+  [/(?<=(?<![\u0600-\u06FF])[وفبل]{0,2})عراق[جچ][يی](?![\u0600-\u06FF])/g, "Araghchi", /\bAra[gq]h?ch?[iy]\b|\bAraghtchi\b/i, "Araghchi, Iran's foreign minister (عراقجي)"],
+  [/(?<=(?<![\u0600-\u06FF])[وفبل]{0,2})[بپ][يی]?ز[شس][كک][يی]ان(?![\u0600-\u06FF])/g, "Pezeshkian", /\bPe[sz]e[sz]h?k[iy]an/i, "Pezeshkian, Iran's president (بزشكيان)"],
+  [/(?<=(?<![\u0600-\u06FF])[وفبل]{0,2})قال[يی]باف(?![\u0600-\u06FF])/g, "Ghalibaf", /\b(?:Gh?|Q|K)al[iy]baf/i, "Ghalibaf, Iran's speaker (قاليباف)"],
+  [/(?<=(?<![\u0600-\u06FF])[وفبل]{0,2})سنت[كک](?:وم|ام)(?![\u0600-\u06FF])/g, "CENTCOM", /\bCENTCOM\b|\bSENTCOM\b|Central Command/i, "CENTCOM (سنتكوم)"],
+  [/(?<=(?<![\u0600-\u06FF])[وفبل]{0,2})جرف الصخر(?![\u0600-\u06FF])/g, "Jurf al-Sakhar", /\bJ[ua]rf\b/i, "Jurf al-Sakhar (جرف الصخر)"],
+  [/(?<=(?<![\u0600-\u06FF])[وفبل]{0,2})جرف النصر(?![\u0600-\u06FF])/g, "Jurf al-Nasr", /\bJ[ua]rf\b/i, "Jurf al-Nasr (جرف النصر)"],
+  // النجباء (Nujaba, the Iraqi militia) came out as "Najaf", a city, and "Al-Najjab"; it also means "the noble ones", so only beside
+  // Iraq, a militia word or weapons
+  [/(?<=(?:حركة|فصائل|الفصائل|كتائب|سلاح|السلاح|لواء|العراق|عراقي|الحشد)[\s\S]*)النجباء(?![\u0600-\u06FF])|النجباء(?![\u0600-\u06FF])(?=[\s\S]*(?:فصائل|كتائب|سلاح|لواء|اللواء|العراق|عراقي|الحشد))/g, "Nujaba", /\bN[ou]jaba/i, "Nujaba (النجباء)"],
 ];
 // Iraq and Syria named in the English when the original names neither (Newtalk's 伊, Iran, read as "Iraqi forces" and
 // "Syria"; Korean 이란 as "Iraq"; a Croatian "Russians fired on a school" as "a Syrian attack"). Measured on the stored

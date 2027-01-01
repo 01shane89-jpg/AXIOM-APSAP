@@ -146,24 +146,20 @@
     /* saving maps and data on this device for use with no signal (assets/osap-offline.js) */
     if (W.OSAP_OFFLINE || W.OSAP_MOVE || W.OSAP_VAULT || W.OSAP_SYNC || W.OSAP_AI) h += hd("Data and devices");
     if (W.OSAP_OFFLINE) h += '<button type="button" role="menuitem" data-tp="@off">Offline maps and data</button>';
-    /* carrying saved data to another device in a passphrase-locked file, no account (assets/osap-move.js) */
-    if (W.OSAP_MOVE) h += '<button type="button" role="menuitem" data-tp="@move">Move to another device</button>';
+    /* carrying saved data in a passphrase-locked file (assets/osap-move.js) opens from Sync my devices */
+    if (W.OSAP_MOVE && !W.OSAP_SYNC) h += '<button type="button" role="menuitem" data-tp="@move">Move to another device</button>';
     /* saved work kept encrypted on this device while OSAP is locked (assets/osap-vault.js) */
     if (W.OSAP_VAULT) h += '<button type="button" role="menuitem" data-tp="@vault">Lock my saved work</button>';
     /* keeping saved data the same on the analyst's own devices, encrypted, no account (assets/osap-sync.js) */
-    if (W.OSAP_SYNC) h += '<button type="button" role="menuitem" data-tp="@sync">Sync my devices</button>';
+    if (W.OSAP_SYNC) h += '<button type="button" role="menuitem" data-tp="@sync">Sync my devices' + (W.OSAP_MOVE ? "<span>Or move and back up with a file</span>" : "") + "</button>";
     /* the AI model the AI summaries use where the browser has none of its own (assets/osap-ai.js) */
     if (W.OSAP_AI) h += '<button type="button" role="menuitem" data-tp="@ai">On-device AI</button>';
-    /* pinned countries, role and the first-run setup again (assets/osap-mycountries.js) */
+    /* My countries and setup is at the foot of the country picker (assets/osap-cpick.js) */
     h += hd("Setup, help and safety");
-    if (W.OSAP_MYCC) h += '<button type="button" role="menuitem" data-tp="@mycc">My countries and setup</button>';
     /* installing OSAP as an app on this device, hidden once it is (assets/osap-install.js) */
     if (W.OSAP_INSTALL && !W.OSAP_INSTALL.installed()) h += '<button type="button" role="menuitem" data-tp="@install">Install OSAP as an app</button>';
     /* the user guide, offline and printable (assets/osap-guide.js) */
-    if (W.OSAP_GUIDE) h += '<button type="button" role="menuitem" data-tp="@guide">User guide</button>';
-    /* tips that suggest a tool now and then, and the tour of the toolbar (assets/osap-tips.js) */
-    if (W.OSAP_TIPS) h += '<label class="tpchk"><input type="checkbox" data-tset="tips"' + (W.OSAP_TIPS.on() ? " checked" : "") + '> Show tips<span>Suggests a tool now and then</span></label>' +
-      tourItem();
+    if (W.OSAP_GUIDE) h += '<button type="button" role="menuitem" data-tp="@guide">User guide<span>With tips, the tour, staying hidden online and reviews</span></button>';
     /* areas hidden from everyone but the owner, unlocked with Face ID (assets/osap-lock.js); listed only while an area is hidden
        (none since 18 Oct 2026; owner 2026-12-23: "we dont need this do we?") */
     if (W.OSAP_LOCK && W.OSAP_LOCK.list().length) h += '<button type="button" role="menuitem" data-tp="@lock">Hidden areas</button>';
@@ -180,25 +176,16 @@
     if (W.OSAP_TIER && W.OSAP_TIER.staff && W.OSAP_TIER.staff()) h += '<button type="button" role="menuitem" data-tp="@support">Support</button>';
     /* a note to the private QA log, for staff testers (assets/osap-tier.js qaNote, netlify/functions/osap-qa.mjs) */
     if (W.OSAP_TIER && W.OSAP_TIER.qa && W.OSAP_TIER.qa()) h += '<button type="button" role="menuitem" data-tp="@qa">QA note</button>';
-    /* reviews of OSAP: read them, leave one (assets/osap-reviews.js, Netlify site only) */
-    if (W.OSAP_REVIEWS && W.OSAP_REVIEWS.on()) h += '<button type="button" role="menuitem" data-tp="@reviews">Reviews</button>';
     /* a commissioned Claim Trail Report: the buyer's questions, reviewed before any invoice (assets/osap-commission.js) */
     if (W.OSAP_COMMISSION && W.OSAP_COMMISSION.on()) h += '<button type="button" role="menuitem" data-tp="@commission">Commission a report</button>';
-    /* how to stay hidden while using OSAP, and where OSAP's server sees this device connecting from (assets/osap-safety.js) */
-    if (W.OSAP_SAFETY) h += '<button type="button" role="menuitem" data-tp="@safe">Staying hidden online</button>';
+    /* our newsletter on Substack, a plain link that opens in a new tab (owner 2026-12-31; also on Today, assets/osap-today.js) */
+    h += '<a role="menuitem" data-tp="@newsletter" href="https://claimtrail.substack.com/?utm_source=osap" target="_blank" rel="noopener noreferrer">Claim Trail newsletter<span>Free, on Substack. Opens in a new tab</span></a>';
     h += '<button type="button" role="menuitem" data-tp="#credits-btn">Credits and data sources</button>';
     /* panic wipe: erases everything OSAP keeps on this device, after one confirm (assets/osap-wipe.js) */
     if (W.OSAP_WIPE) h += '<button type="button" role="menuitem" data-tp="@wipe" class="tpwipe">Erase this device</button>';
     box.innerHTML = h;
     if (theme) box.querySelector(".tptheme").appendChild(theme);
     return box;
-  }
-  /* Take the tour, with how far the user got: it resumes at the first step not seen (the guide's "Your tour" lists them all) */
-  function tourItem() {
-    var P = W.OSAP_TIPS.progress ? W.OSAP_TIPS.progress() : null, sub = "";
-    if (P && P.seen && P.next) sub = "<span>Seen " + P.seen + " of " + P.total + ". Resumes at " + P.steps[P.next - 1].name.replace(/[&<>"]/g, "") + "</span>";
-    else if (P && P.seen) sub = "<span>All " + P.total + " steps seen. Starts again</span>";
-    return '<button type="button" role="menuitem" data-tp="@tour">Take the tour' + sub + "</button>";
   }
   var popFor = null;
   function popClose() {
@@ -261,28 +248,24 @@
     else if (sel === "@off") { if (W.OSAP_OFFLINE) W.OSAP_OFFLINE.open(); }
     else if (sel === "@move") { if (W.OSAP_MOVE) W.OSAP_MOVE.open(); }
     else if (sel === "@vault") { if (W.OSAP_VAULT) W.OSAP_VAULT.open(); }
-    else if (sel === "@safe") { if (W.OSAP_SAFETY) W.OSAP_SAFETY.open(); }
     else if (sel === "@identity") { if (W.OSAP_SAFETY) W.OSAP_SAFETY.identity(); }
     else if (sel === "@wipe") { if (W.OSAP_WIPE) W.OSAP_WIPE.open(); }
     else if (sel === "@sync") { if (W.OSAP_SYNC) W.OSAP_SYNC.open(); }
     else if (sel === "@ai") { if (W.OSAP_AI) W.OSAP_AI.open(); }
-    else if (sel === "@mycc") { if (W.OSAP_MYCC) W.OSAP_MYCC.openSetup(); }
     else if (sel === "@install") { if (W.OSAP_INSTALL) W.OSAP_INSTALL.open(); }
     else if (sel === "@guide") { if (W.OSAP_GUIDE) W.OSAP_GUIDE.open(); }
-    else if (sel === "@tour") { if (W.OSAP_TIPS) W.OSAP_TIPS.tour("resume"); }
     else if (sel === "@lock") { if (W.OSAP_LOCK) W.OSAP_LOCK.open(); }
     else if (sel === "@plan") { if (W.OSAP_TIER) W.OSAP_TIER.open(); }
-    else if (sel === "@reviews") { if (W.OSAP_REVIEWS) W.OSAP_REVIEWS.open(); }
     else if (sel === "@commission") { if (W.OSAP_COMMISSION) W.OSAP_COMMISSION.open(); }
     else if (sel === "@users") { if (W.OSAP_TIER && W.OSAP_TIER.users) W.OSAP_TIER.users(); }
     else if (sel === "@support") { if (W.OSAP_TIER && W.OSAP_TIER.support) W.OSAP_TIER.support(); }
     else if (sel === "@qa") { if (W.OSAP_TIER && W.OSAP_TIER.qaNote) W.OSAP_TIER.qaNote(); }
+    else if (sel === "@newsletter") return;   /* a link: the browser opens it */
     else press(sel);
   });
   pop.addEventListener("change", function (e) {
     var c = e.target;
     if (c.getAttribute("data-tset") === "protect" && W.OSAP_PROTECT) { W.OSAP_PROTECT.set(c.checked); return; }
-    if (c.getAttribute("data-tset") === "tips" && W.OSAP_TIPS) { W.OSAP_TIPS.set(c.checked); return; }
     if (c.getAttribute("data-tset") !== "loc" || !W.OSAP_LOC) return;
     if (c.checked) { popClose(); W.OSAP_LOC.use(); } else W.OSAP_LOC.off();
   });
@@ -398,11 +381,15 @@
     "html.td-on #tidy-pop{z-index:5100}" +
     /* the Settings panel keeps a readable width: its long notes (Protected mode) stretched it across most of a wide screen */
     "#tidy-pop .tpset{max-width:380px}" +
-    "#tidy-pop [data-tp]{display:flex;flex-direction:column;align-items:flex-start;gap:1px;text-align:left;font:inherit;font-size:14px;background:none;border:0;border-radius:6px;padding:8px 10px;color:var(--ink);cursor:pointer;min-height:40px}" +
+    "#tidy-pop [data-tp]{display:flex;flex-direction:column;align-items:flex-start;gap:1px;text-align:left;font:inherit;font-size:14px;background:none;border:0;border-radius:6px;padding:8px 10px;color:var(--ink);cursor:pointer;min-height:40px}#tidy-pop a[data-tp]{text-decoration:none}" +
     "#tidy-pop [data-tp]:hover,#tidy-pop [data-tp]:focus-visible{background:var(--accent-soft,rgba(0,0,0,.06))}#tidy-pop [data-tp] span{font-size:12px;color:var(--muted)}" +
     "#tidy-pop .tplbl{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);padding:4px 10px 4px}#tidy-pop .tpset{display:flex;flex-direction:column;gap:6px}#tidy-pop #theme-seg{display:flex!important;margin:0 10px 4px}#tidy-pop{min-width:250px}" +
     "#tidy-pop .tpplan{font:700 11px/1.5 inherit;font-style:normal;border:1px solid var(--line,#ccc);border-radius:8px;padding:0 6px;margin-left:4px;color:var(--muted)}#tidy-pop.tprep{box-sizing:border-box;max-height:calc(100vh - 16px);overflow:auto;display:block}#tidy-pop .tprg{break-inside:avoid;padding-bottom:4px}#tidy-pop .tprg [data-tp],#tidy-pop .tprg .tpoff{width:100%;box-sizing:border-box}" +
     "#tidy-pop .tpoff{display:flex;flex-direction:column;align-items:flex-start;gap:1px;text-align:left;font-size:14px;padding:8px 10px;min-height:40px;border-radius:6px;color:var(--muted)}#tidy-pop .tpoff b{font-weight:600}#tidy-pop .tpoff span{font-size:12px;font-style:italic}" +
+    /* a report with several versions: its name and line, then one small button per version */
+    "#tidy-pop .tprow{display:flex;flex-direction:column;align-items:flex-start;gap:1px;padding:8px 10px;font-size:14px}#tidy-pop .tprow>b{font-weight:600}#tidy-pop .tprow>span{font-size:12px;color:var(--muted)}#tidy-pop .tpvs{display:flex;flex-wrap:wrap;gap:6px;margin-top:5px}" +
+    "#tidy-pop .tprg .tpvs [data-tp]{width:auto;display:inline-flex;flex-direction:row;align-items:center;min-height:32px;padding:4px 10px;font-size:13px;border:1px solid var(--line,#ccc);border-radius:16px;background:var(--surface,#fff);color:inherit}#tidy-pop .tprg .tpvs .tpvoff{color:var(--muted);border-style:dashed}" +
+    "@media (pointer:coarse){#tidy-pop .tprg .tpvs [data-tp]{min-height:44px;border-radius:22px;padding:4px 14px}}" +
     /* the two columns sit on an inner block with no height limit: on the capped panel itself the browser laid the rest of the
        list out as more columns off its right edge, so it could not be scrolled down to (tester's note 2026-12-29) */
     "@media (min-width:760px) and (min-height:500px){#tidy-pop.tprep{width:min(620px,calc(100vw - 16px))}#tidy-pop .tpcols{column-count:2;column-gap:8px}}" +

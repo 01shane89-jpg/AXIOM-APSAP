@@ -11,6 +11,9 @@
    - Reverse image search: links to the upload pages of Google Lens, Bing Visual Search, Yandex Images and TinEye, opened in a new
      tab. Nothing is sent automatically; the analyst saves the picture and uploads it there.
    - Video frames: pick a video, step frame by frame, take a frame as a picture for the search and the shadow check.
+   - Read the text in the photo: signs, shop names and captions as text to copy, in seven letter sets, each line beside the piece of
+     the picture it came from. Runs in a worker on this device (assets/osap-phototext-worker.js); the reader and the letter files
+     come from this site (assets/vendor/ocr/, about 12 to 22 MB) and only on that press. A machine reading, so a lead to check.
    - Save to My work: the check's results and the analyst's own note as a My work note (assets/osap-work.js, "osap-work").
    Opens from a point's popup on the map (Check a photo here), the point photo viewer (Check this photo) and My work (Check a photo).
    Window beside the map: assets/osap-split.js. window.OSAP_PHOTOCHECK = { open(opts), close(), isOpen(), core } */
@@ -128,6 +131,7 @@
     if (i0[0x0110]) m.model = clip(i0[0x0110], 80);
     if (i0[0x0131]) m.software = clip(i0[0x0131], 80);
     if (ex[0xA434]) m.lens = clip(ex[0xA434], 80);
+    if (first(ex[0xA405]) > 0) m.f35 = first(ex[0xA405]);                         /* focal length as on 35 mm film: how wide the view is */
     var dto = exifDate(ex[0x9003]), dtd = exifDate(ex[0x9004]), dtm = exifDate(i0[0x0132]);
     if (dto || dtd || dtm) {
       m.taken = dto || dtd || dtm; m.takenFrom = dto ? "DateTimeOriginal" : dtd ? "DateTimeDigitized" : "DateTime (last saved)";
@@ -340,7 +344,59 @@
     return m;
   }
 
-  var CORE = { solar: solar, shadow: shadow, shadowTimes: shadowTimes, angDiff: angDiff, bearingOf: bearingOf, dest: dest, readMeta: readMeta, iso6709: iso6709 };
+  /* ---------- text in a photo: the pure part ---------- */
+  /* the letter sets the reader has: id, label, countries (ISO 3166-1 alpha-2) whose signs mostly use it, download in MB */
+  var SCRIPTS = [
+    ["latin", "Latin (English, French, Turkish and others)", "", 17],
+    ["cyrillic", "Cyrillic (Russian, Ukrainian and others)", "ru ua by bg rs mk kz kg tj mn", 17],
+    ["arabic", "Arabic, Persian, Urdu or Pashto", "ae af bh dj dz eg eh iq ir jo kw lb ly ma mr om pk ps qa sa sd so sy td tn ye", 17],
+    ["cjk", "Chinese or Japanese", "cn tw hk mo jp", 13],
+    ["korean", "Korean", "kr kp", 22],
+    ["thai", "Thai", "th", 17],
+    ["devanagari", "Hindi, Nepali or Marathi", "in np", 17]];
+  function scriptFor(c) { c = String(c || "").toLowerCase(); for (var i = 0; i < SCRIPTS.length; i++) if (c && (" " + SCRIPTS[i][2] + " ").indexOf(" " + c + " ") >= 0) return SCRIPTS[i][0]; return "latin"; }
+  var RTL = /[\u0590-\u08ff\ufb1d-\ufdff\ufe70-\ufefc]/, MIRROR = { "(": ")", ")": "(", "[": "]", "]": "[", "<": ">", ">": "<", "\u00ab": "\u00bb", "\u00bb": "\u00ab" };
+  function flip(t) { return (t.match(/\P{M}\p{M}*/gu) || []).reverse().join(""); }
+  /* the Arabic reader gives a line as it looks, from the left edge: put it in the order it is read. Numbers and Latin words inside keep theirs. */
+  function readingOrder(t) {
+    t = String(t || "");
+    var L0 = t.match(/\p{L}/gu) || [], r = L0.filter(function (c) { return RTL.test(c); }).length;
+    if (!r || r * 2 <= L0.length) return t;
+    return flip(t).replace(/[(){}\[\]<>\u00ab\u00bb]/g, function (c) { return MIRROR[c] || c; })
+      .replace(/[\p{Script=Latin}\p{N}](?:[\p{Script=Latin}\p{N}]|[.,:\/_@&+'-](?=[\p{Script=Latin}\p{N}]))*/gu, flip);
+  }
+  /* one word is one alphabet: a Latin look-alike inside a Cyrillic word (at least half) (the reader's K for \u041a, I for \u0406) goes back to Cyrillic,
+     so the text can be searched */
+  var ALIKE = { A: "\u0410", B: "\u0412", C: "\u0421", E: "\u0415", H: "\u041d", I: "\u0406", K: "\u041a", M: "\u041c", O: "\u041e", P: "\u0420", T: "\u0422", X: "\u0425", a: "\u0430", c: "\u0441", e: "\u0435", i: "\u0456", k: "\u043a", o: "\u043e", p: "\u0440", x: "\u0445", y: "\u0443" };
+  function oneAlphabet(t) {
+    return t.replace(/\p{L}+/gu, function (w) { var cy = (w.match(/\p{Script=Cyrillic}/gu) || []).length; return cy * 2 >= w.length ? w.replace(/[A-Za-z]/g, function (c) { return ALIKE[c] || c; }) : w; });
+  }
+  /* raw: [{ text, conf, box: { x, y, width, height } }]. Drops what the reader itself hardly believes, marks what it is unsure of,
+     and orders the rest as read: top to bottom, and along a row from the left, or from the right for right-to-left letters. */
+  function textLines(raw) {
+    var out = [], dropped = 0;
+    (raw || []).forEach(function (x) {
+      var t = oneAlphabet(readingOrder(String(x.text || "").replace(/\s+/g, " ").trim())), c = +x.conf || 0, n = (t.match(/[\p{L}\p{N}]/gu) || []).length;
+      if (!n) return;
+      if (c < 0.6 || (n === 1 && c < (/\p{N}/u.test(t) ? 0.75 : 0.9))) { dropped++; return; }
+      out.push({ text: t, conf: c, unsure: c < 0.85, box: x.box });
+    });
+    out.sort(function (a, b) { return a.box.y - b.box.y; });
+    var rows = [];
+    out.forEach(function (l) {
+      var r = rows[rows.length - 1], m = l.box.y + l.box.height / 2;
+      if (r && m > r.y && m < r.y + r.h) r.l.push(l); else rows.push({ y: l.box.y, h: l.box.height, l: [l] });
+    });
+    var lines = [];
+    rows.forEach(function (r) {
+      var rtl = r.l.filter(function (l) { return RTL.test(l.text); }).length * 2 > r.l.length;
+      r.l.sort(function (a, b) { return rtl ? b.box.x - a.box.x : a.box.x - b.box.x; });
+      lines = lines.concat(r.l);
+    });
+    return { lines: lines, dropped: dropped };
+  }
+
+  var CORE = { solar: solar, shadow: shadow, shadowTimes: shadowTimes, angDiff: angDiff, bearingOf: bearingOf, dest: dest, readMeta: readMeta, iso6709: iso6709, scripts: SCRIPTS, scriptFor: scriptFor, readingOrder: readingOrder, textLines: textLines };
   if (typeof module === "object" && module.exports) { module.exports = CORE; return; }
   if (!W.document) { W.OSAP_PHOTOCHECK = { core: CORE }; return; }
 
@@ -372,7 +428,7 @@
   function cardinal(b) { return ["N", "NNE", "NE", "ENE", "E", "ESE", "SE", "SSE", "S", "SSW", "SW", "WSW", "W", "WNW", "NW", "NNW"][Math.round(rev(b) / 22.5) % 16]; }
   function sha256(buf) { try { return W.crypto.subtle.digest("SHA-256", buf).then(function (h) { return Array.prototype.map.call(new Uint8Array(h), function (x) { return (x < 16 ? "0" : "") + x.toString(16); }).join(""); }, function () { return ""; }); } catch (e) { return Promise.resolve(""); } }
 
-  var S = { el: null, file: null, meta: null, sha: "", url: "", vurl: "", frame: null, place: null, tapMode: "", measured: null, layer: null, fps: 30 };
+  var S = { el: null, file: null, meta: null, sha: "", url: "", vurl: "", frame: null, place: null, tapMode: "", measured: null, layer: null, fps: 30, txt: null, script: "" };
 
   /* ---------- the file ---------- */
   function headerOf(blob) {
@@ -403,7 +459,7 @@
     if (!isVid && !isImg) { toast("That is not a photo or a video"); return Promise.resolve(); }
     if (!isVid && blob.size > IMG_MAX) { toast("That picture is over 120 MB"); return Promise.resolve(); }
     if (!opt.frame) { freeVideo(); S.frame = null; }
-    freeImg();
+    freeImg(); stopText(); S.txt = null;
     S.file = { blob: blob, name: String(name || (isVid ? "video" : "photo")).slice(0, 120), size: blob.size, type: blob.type || "", video: isVid, frame: !!opt.frame, src: opt.src || "" };
     S.sha = "";
     if (isVid) { S.vurl = URL.createObjectURL(blob); }
@@ -441,7 +497,7 @@
       load(b, base.replace(/\.[^.]+$/, "") + "-frame-" + t.toFixed(3).replace(".", "s") + ".jpg", { frame: true, src: base });
     }, "image/jpeg", 0.92);
   }
-  function backToVideo() { if (!S.frame) return; var f = S.frame.vfile; S.meta = S.frame.vmeta; S.frame = null; freeImg(); S.file = f; S.sha = f.sha || ""; paintFile(); paintMeta(); }
+  function backToVideo() { if (!S.frame) return; var f = S.frame.vfile; S.meta = S.frame.vmeta; S.frame = null; freeImg(); stopText(); S.txt = null; S.file = f; S.sha = f.sha || ""; paintFile(); paintMeta(); }
 
   /* ---------- place, time, sun ---------- */
   function setPlace(lat, lon, how) { S.place = { lat: +lat, lon: +lon, how: how || "" }; }
@@ -533,6 +589,78 @@
     disarm(); paintSun();
   });
 
+  /* ---------- text in the photo ---------- */
+  var OCR_WAIT = 240000, OCR_SIDE = 4096, ocr = null; /* ocr: { w: worker, script, tm } */
+  function stopText() { if (ocr) { clearTimeout(ocr.tm); ocr.w.terminate(); ocr = null; } }
+  function scriptName(id) { var r = SCRIPTS.filter(function (x) { return x[0] === id; })[0]; return r ? r[1] : id; }
+  function textFail(why) { stopText(); S.txt = { err: why }; paintText(); }
+  function readText() {
+    var f = S.file, img = S.el.querySelector("img.phc-media"), id = S.script || scriptFor(cc());
+    if (!f || !img || (S.txt && S.txt.busy)) return;
+    if (typeof Worker !== "function" || typeof OffscreenCanvas !== "function" || typeof createImageBitmap !== "function" || typeof DecompressionStream !== "function") { textFail("This browser is too old to read text here."); return; }
+    S.txt = { busy: "Opening the picture" }; paintText();
+    var ready = img.decode ? img.decode() : Promise.resolve();
+    ready.then(function () {
+      if (S.file !== f || !S.txt || !S.txt.busy) return;
+      var k = Math.min(1, OCR_SIDE / Math.max(img.naturalWidth, img.naturalHeight)), c = D.createElement("canvas");
+      c.width = Math.max(1, Math.round(img.naturalWidth * k)); c.height = Math.max(1, Math.round(img.naturalHeight * k));
+      c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+      return createImageBitmap(c).then(function (bmp) {
+        if (S.file !== f || !S.txt || !S.txt.busy) { bmp.close(); return; }
+        if (ocr && ocr.script !== id) stopText();
+        if (!ocr) ocr = { w: new Worker("assets/osap-phototext-worker.js"), script: id };
+        var me = ocr; clearTimeout(me.tm);
+        me.tm = setTimeout(function () { if (ocr === me) textFail("Reading took too long and was stopped. Try a smaller picture, or a crop of the sign."); }, OCR_WAIT);
+        me.w.onerror = function (e) { if (e.preventDefault) e.preventDefault(); if (ocr === me) textFail("The reader could not start. Check your connection and try again."); };
+        me.w.onmessage = function (e) {
+          var m = e.data; if (ocr !== me || S.file !== f) return;
+          if (m.step) { S.txt = { busy: m.step }; var o = S.el.querySelector(".phc-txbusy"); if (o) o.textContent = m.step; return; }
+          clearTimeout(me.tm);
+          if (m.err) { textFail(m.err); return; }
+          var r = textLines(m.lines);
+          r.lines.forEach(function (l) { l.pic = cutOut(c, l.box); });
+          S.txt = { lines: r.lines, dropped: r.dropped, script: id, at: Date.now() }; paintText();
+        };
+        me.w.postMessage({ script: id, bitmap: bmp }, [bmp]);
+      });
+    }).catch(function () { if (S.file === f) textFail("This browser cannot open the picture. A screenshot of it, or a JPEG copy, will work."); });
+  }
+  /* the piece of the picture a line came from, so the reading can be checked by eye */
+  function cutOut(c, b) {
+    var p = Math.round(b.height * 0.15), x = Math.max(0, b.x - p), y = Math.max(0, b.y - p), w = Math.min(c.width - x, b.width + 2 * p), h = Math.min(c.height - y, b.height + 2 * p);
+    if (!(w > 0 && h > 0)) return "";
+    var k = Math.min(1, 480 / w, 96 / h), o = D.createElement("canvas"); o.width = Math.max(1, Math.round(w * k)); o.height = Math.max(1, Math.round(h * k));
+    o.getContext("2d").drawImage(c, x, y, w, h, 0, 0, o.width, o.height);
+    return o.toDataURL("image/jpeg", 0.85);
+  }
+  function paintText() {
+    var o = S.el && S.el.querySelector(".phc-txt"); if (!o) return;
+    var t = S.txt, id = S.script || scriptFor(cc()), mb = SCRIPTS.filter(function (x) { return x[0] === id; })[0][3], h;
+    h = '<h4>Read the text in this photo</h4><label>Letters on the sign<select data-phc-script' + (t && t.busy ? " disabled" : "") + ">" + SCRIPTS.map(function (x) { return '<option value="' + x[0] + '"' + (x[0] === id ? " selected" : "") + ">" + esc(x[1]) + "</option>"; }).join("") + "</select></label>";
+    if (t && t.busy) h += '<p class="phc-btns"><span class="phc-txbusy" role="status">' + esc(t.busy) + '</span> <button type="button" class="phc-b sm" data-phc="tx-stop">Stop</button></p>';
+    else h += '<p class="phc-btns"><button type="button" class="phc-b" data-phc="tx">' + (t && t.lines ? "Read again" : "Read the text") + "</button></p>";
+    if (!t) h += '<p class="obs">Signs, shop names and captions become text you can copy. The first time, about ' + mb + " MB is downloaded from this site. The photo stays on this device.</p>";
+    if (t && t.err) h += '<p class="phc-warn" role="alert">' + esc(t.err) + "</p>";
+    if (t && t.lines) {
+      var n = t.lines.length, un = t.lines.filter(function (l) { return l.unsure; }).length;
+      if (!n) h += '<div role="status">' + (W.OSAP_EMPTY ? W.OSAP_EMPTY.why({ what: "readable text in these letters", topic: "Text in the photo", maxMin: 1e9, src: [{ name: "this photo", asof: t.at }], note: "Small, blurred or tilted signs are often missed: try a crop or a screenshot of the sign, or pick other letters." }) : "") + "</div>";
+      else {
+        h += '<ol class="phc-txl">' + t.lines.map(function (l, i) {
+          return "<li>" + (l.pic ? '<img alt="" src="' + l.pic + '">' : "") + '<div><bdi class="phc-txw" dir="auto">' + esc(l.text) + "</bdi>" + (l.unsure ? ' <span class="phc-unsure">unsure</span>' : "") + '</div><button type="button" class="phc-b sm" data-phc="tx-copy" data-phc-i="' + i + '" aria-label="Copy line ' + (i + 1) + '">Copy</button></li>';
+        }).join("") + "</ol>" + (n > 1 ? '<p class="phc-btns"><button type="button" class="phc-b sm" data-phc="tx-copy">Copy all</button></p>' : "");
+        if (un * 2 > n) h += '<p class="phc-note">The reader is unsure of most of this. The sign may use other letters: pick them above and read again.</p>';
+        h += '<p class="obs">Read by a machine, which makes mistakes, most of all with names, numbers and accents. Compare each line with the piece of the photo beside it.' + (t.script === "arabic" ? " Numbers in these letters are often misread or cut short." : "") + (t.dropped ? " " + t.dropped + (t.dropped === 1 ? " more spot looked" : " more spots looked") + " like text but could not be read." : "") + "</p>";
+      }
+    }
+    o.innerHTML = h;
+  }
+  function copyText(i) {
+    var L0 = S.txt && S.txt.lines; if (!L0) return;
+    var t = i == null ? L0.map(function (l) { return l.text; }).join("\n") : L0[+i] && L0[+i].text; if (!t) return;
+    function no() { toast("This browser blocked copying. Select the text and copy it by hand."); }
+    try { navigator.clipboard.writeText(t).then(function () { toast("Copied"); }, no); } catch (e) { no(); }
+  }
+
   /* ---------- painting ---------- */
   function row(k, v) { return v == null || v === "" ? "" : "<tr><th>" + esc(k) + "</th><td>" + v + "</td></tr>"; }
   function paintFile() {
@@ -552,10 +680,11 @@
         (W.OSAP_SEENIT && W.OSAP_SEENIT.open ? '<p><button type="button" class="phc-b" data-phc-seen title="Check this picture against every news picture OSAP has read, on this device.">Seen it before? Check the news archive</button></p>' : "") +
         (W.OSAP_PHOTOPLACE ? '<p><button type="button" class="phc-b" data-phc-pp title="Match an overhead photo to satellite imagery. Proposals, never a confirmation.">Find the place in this photo</button></p>' : "") +
         (W.OSAP_SKYLINE ? '<p><button type="button" class="phc-b" data-phc-sky title="Trace the skyline and search the terrain for spots it fits. Proposals, never a confirmation.">Skyline match: where could this be?</button></p>' : "") +
-        (f.frame ? '<p class="obs">A frame from ' + esc(f.src) + ' at ' + S.frame.t.toFixed(3) + ' s. A frame has no metadata of its own; the video\'s is shown below. <button type="button" class="phc-b sm" data-phc="back">Back to the video</button></p>' : "");
+        (f.frame ? '<p class="obs">A frame from ' + esc(f.src) + ' at ' + S.frame.t.toFixed(3) + ' s. A frame has no metadata of its own; the video\'s is shown below. <button type="button" class="phc-b sm" data-phc="back">Back to the video</button></p>' : "") +
+        '<div class="phc-txt"></div>';
     }
     h += '<p class="obs">' + esc(f.name) + " \u00b7 " + esc(kb(f.size)) + (f.type ? " \u00b7 " + esc(f.type) : "") + (S.sha ? '<br>SHA-256 <code class="phc-sha">' + esc(S.sha) + "</code>" : "") + "</p>";
-    o.innerHTML = h;
+    o.innerHTML = h; paintText();
     var v = vid(); if (v) { v.addEventListener("timeupdate", vtime); v.addEventListener("seeked", vtime); v.addEventListener("loadedmetadata", vtime); }
     el.querySelector(".phc-rev").hidden = false;
     var a = el.querySelector('[data-phc="save"]'); if (a) { var u = f.video && !f.frame ? S.vurl : S.url; a.hidden = !u || (f.video && !f.frame); if (u) { a.href = u; a.setAttribute("download", f.name); } }
@@ -593,6 +722,7 @@
       if (m.width) bits.push(m.width + "x" + m.height + " px");
       L1.push("Metadata (" + m.format + "): " + (bits.length ? bits.join("; ") : "none found") + ". Metadata can be missing or faked." + (m.hints.length ? " Hints: " + m.hints.join(" ") : ""));
     }
+    if (S.txt && S.txt.lines && S.txt.lines.length) L1.push("Text read from the picture by machine (" + scriptName(S.txt.script) + "), not checked: " + S.txt.lines.map(function (l) { return "\"" + l.text + "\"" + (l.unsure ? " (unsure)" : ""); }).join("; ").slice(0, 1500) + ".");
     var w = when();
     if (S.place && w) {
       var s = solar(w.ms, S.place.lat, S.place.lon), sh = shadow(s);
@@ -645,6 +775,7 @@
     el.addEventListener("change", function (e) {
       var t = e.target;
       if (t.hasAttribute("data-phc-file")) { var f = t.files && t.files[0]; if (f) load(f, f.name); t.value = ""; return; }
+      if (t.hasAttribute("data-phc-script")) { S.script = t.value; if (!(S.txt && S.txt.lines)) S.txt = null; paintText(); return; }
       if (t.id === "phc-fps") { S.fps = Math.max(1, Math.min(240, +t.value || 30)); vtime(); return; }
       if (t.id === "phc-b") { var v = parseFloat(t.value); S.measured = isFinite(v) ? rev(v) : null; S.mline = null; paintSun(); return; }
       if (/^phc-(d|t|o|tol)$/.test(t.id)) paintSun();
@@ -668,6 +799,9 @@
     else if (k === "p-tap") arm("place");
     else if (k === "draw") arm("shadow");
     else if (k === "clr") { S.measured = null; S.mline = null; S.el.querySelector("#phc-b").value = ""; paintSun(); }
+    else if (k === "tx") readText();
+    else if (k === "tx-stop") { stopText(); S.txt = null; paintText(); }
+    else if (k === "tx-copy") copyText(b.getAttribute("data-phc-i"));
     else if (k === "work") saveWork();
   }
   function paintGpsBtn() { var b = S.el.querySelector("[data-phc-gpsbtn]"), m = S.file && S.file.frame && S.frame ? S.frame.vmeta : S.meta; if (b) b.hidden = !(m && m.gps); }
@@ -693,6 +827,7 @@
   function close() {
     if (!S.el) return;
     S.open = false; disarm(); S.el.hidden = true;
+    stopText(); if (S.txt && S.txt.busy) { S.txt = null; paintText(); }
     var v = vid(); if (v) v.pause();
     if (S.layer) { map.removeLayer(S.layer); S.layer = null; }
     if (W.OSAP_SPLIT) W.OSAP_SPLIT.apply();
@@ -717,13 +852,15 @@
       "#phc .phc-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:6px 10px;margin:6px 0}" +
       "#phc label{display:flex;flex-direction:column;gap:2px;font-weight:600;font-size:12px}#phc label.phc-b{display:inline-flex;flex-direction:row;font-size:13px}#phc .phc-fps{flex-direction:row;align-items:center;gap:4px}#phc .phc-fps input{width:64px}" +
       "#phc input:not([type=file]),#phc textarea{font:inherit;font-size:14px;padding:7px 8px;min-height:40px;border:1px solid var(--line,#c9d0d8);border-radius:5px;background:var(--surface,#fff);color:var(--ink,#1d2329);box-sizing:border-box;width:100%}" +
-      "@media (pointer:coarse){#phc input:not([type=file]),#phc textarea{font-size:16px}}" +
+      "@media (pointer:coarse){#phc input:not([type=file]),#phc textarea,#phc select{font-size:16px}}" +
       "#phc .phc-kv{border-collapse:collapse;width:100%}#phc .phc-kv th{text-align:left;vertical-align:top;padding:3px 10px 3px 0;white-space:nowrap;font-size:12px;color:var(--muted,#56626f);width:1%}#phc .phc-kv td{padding:3px 0;overflow-wrap:anywhere;white-space:normal;text-align:left}#phc .phc-kv th{text-transform:none;letter-spacing:0;font-weight:600}#phc .phc-kv{table-layout:auto;display:table}" +
       "#phc code{font:12px 'IBM Plex Mono',monospace}#phc .phc-sha{font-size:10.5px;overflow-wrap:anywhere}" +
       "#phc .phc-note{background:rgba(11,114,133,.08);border-left:3px solid #0b7285;padding:6px 10px;margin:6px 0}#phc .phc-hints{margin:6px 0;padding-left:18px;color:#8a4b00}#phc .phc-warn{color:#c92a2a;font-weight:600}" +
       "#phc .phc-runs{margin:4px 0;padding-left:18px}#phc .phc-runs li{margin:4px 0}" +
       "#phc .phc-srch{list-style:none;padding:0;margin:6px 0}#phc .phc-srch li{display:flex;gap:10px;align-items:center;margin:6px 0}#phc .phc-srch .phc-b{flex:none;min-width:150px}" +
       "#phc .phc-k{display:inline-block;width:18px;height:0;border-top:3px solid;vertical-align:middle}#phc .k1{border-color:#1c1c1c}#phc .k2{border-color:#e67700;border-top-style:dashed}#phc .k3{border-color:#1971c2}" +
+      "#phc .phc-txt{border-top:1px dashed var(--line,#d5dbe1);margin-top:8px}#phc select{font:inherit;font-size:14px;min-height:40px;padding:7px 8px;border:1px solid var(--line,#c9d0d8);border-radius:5px;background:var(--surface,#fff);color:var(--ink,#1d2329);width:100%}#phc .phc-txbusy{align-self:center}" +
+      "#phc .phc-txl{list-style:none;margin:6px 0;padding:0}#phc .phc-txl li{display:flex;align-items:center;gap:10px;padding:6px 0;border-top:1px solid var(--line,#d5dbe1)}#phc .phc-txl img{flex:none;width:34%;max-height:48px;object-fit:contain;background:rgba(0,0,0,.06);border-radius:3px}#phc .phc-txl div{flex:1;min-width:0;overflow-wrap:anywhere;font-size:14px}#phc .phc-txl .phc-b{flex:none}#phc .phc-unsure{color:var(--muted,#56626f);border:1px solid currentColor;border-radius:9px;padding:0 6px;font-size:11px;white-space:nowrap}" +
       "#phc .phc-full{margin:4px 0}.phc-tap,.phc-tap .leaflet-interactive{cursor:crosshair!important}" +
       "@media (max-width:700px){#phc:not([hidden]){padding:0}#phc .phc-box{border-radius:0;min-height:100%}#phc .phc-srch li{flex-direction:column;align-items:flex-start;gap:2px}}";
     D.head.appendChild(s);

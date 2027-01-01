@@ -7,7 +7,7 @@
 export const QA_FEATURES = {
  "schema": "osap-qa-features/1",
  "updated": "2026-12-28",
- "about": "Every OSAP feature a tester can check, by area, with the plan it needs. The owner-only locked features (docs/LOCKED_FEATURES.md) are left out on purpose. tier = the plan tools/tiers.mjs says opens it (a data file it does not name needs Mid); a lower plan should see a lock that opens the plans sheet. Feature ids never change once published (a feature that left the app stays listed with retired set, so old ticks and notes keep their name): the team site keys ticks and notes on them. Shown to staff in the QA note form (netlify/functions/osap-qa.mjs) and on the team site's QA page.",
+ "about": "Every OSAP feature a tester can check, by area, with the plan it needs. The owner-only locked features (docs/LOCKED_FEATURES.md) are left out on purpose. tier = the plan tools/tiers.mjs says opens it (a data file it does not name needs Full); a lower plan should see a lock that opens the plans sheet. Feature ids never change once published (a feature that left the app stays listed with retired set, so old ticks and notes keep their name): the team site keys ticks and notes on them. Shown to staff in the QA note form (netlify/functions/osap-qa.mjs) and on the team site's QA page.",
  "features": [
   {
    "id": "acct-signup",
@@ -28,7 +28,7 @@ export const QA_FEATURES = {
   {
    "id": "acct-plans",
    "area": "Account and plans",
-   "name": "Plans sheet (Free, Mid, Full) and prices",
+   "name": "Plans sheet (Free, Full) and prices",
    "tier": "free",
    "where": "Settings > Plan and sign-in, or tap any lock",
    "check": "Prices match the website; a Free account that has not had it sees the 14-day free trial of Full at the top (no card), an account on the trial sees its end date and can still buy; a locked tool opens this sheet naming the plan it needs."
@@ -36,16 +36,16 @@ export const QA_FEATURES = {
   {
    "id": "acct-buy",
    "area": "Account and plans",
-   "name": "Buy Mid or Full (Stripe checkout)",
+   "name": "Buy Full (Stripe checkout)",
    "tier": "free",
-   "where": "Plans sheet > Choose Mid / Choose Full",
+   "where": "Plans sheet > Choose Full, yearly or monthly",
    "check": "Checkout opens, payment switches the plan on within a minute, locks disappear after reload, receipt email arrives."
   },
   {
    "id": "acct-manage",
    "area": "Account and plans",
    "name": "Manage or cancel a subscription",
-   "tier": "mid",
+   "tier": "full",
    "where": "Settings > Plan and sign-in > Manage",
    "check": "Stripe portal opens; cancel and plan change take effect; app plan follows."
   },
@@ -55,7 +55,7 @@ export const QA_FEATURES = {
    "name": "Locks for lower plans",
    "tier": "free",
    "where": "Toolbar and Data sets on a Free account",
-   "check": "Mid/Full tools and data sets show a lock and the plan name; tapping opens the plans sheet, never a broken tool."
+   "check": "Full tools and data sets show a lock and the plan name; tapping opens the plans sheet, never a broken tool."
   },
   {
    "id": "acct-team-plan",
@@ -70,7 +70,7 @@ export const QA_FEATURES = {
    "area": "Account and plans",
    "name": "Team claim watch (follow a claim with my team)",
    "tier": "full",
-   "where": "Claim ledger > Follow this claim with my team; Settings > Plan and sign-in > Team and organization > Team claim watch",
+   "where": "Follow the trail > Claim ledger > Follow this claim with my team; Settings > Plan and sign-in > Team and organization > Team claim watch",
    "check": "Without a team it says a Team seat is needed; on a team the claim appears for every member; Alert me, Open ledger and Unpin work."
   },
   {
@@ -78,7 +78,7 @@ export const QA_FEATURES = {
    "area": "Account and plans",
    "name": "Leave a review",
    "tier": "free",
-   "where": "Settings > Reviews",
+   "where": "Settings > User guide > Reviews",
    "check": "Review saves and waits for approval; the ask appears only after three weeks of use."
   },
   {
@@ -94,7 +94,7 @@ export const QA_FEATURES = {
    "area": "Getting started",
    "name": "First-time questions and My countries",
    "tier": "free",
-   "where": "First open, or Settings > My countries and setup",
+   "where": "First open, or the country list > My countries and setup",
    "check": "Answers are kept; pinned countries show first; base country can be changed and stays changed."
   },
   {
@@ -134,7 +134,7 @@ export const QA_FEATURES = {
    "area": "Getting started",
    "name": "Tips and the tour",
    "tier": "free",
-   "where": "Settings > Show tips, Take the tour",
+   "where": "Settings > User guide > Take the tour; Tips and the tour",
    "check": "Tour steps point at the right buttons; tips can be turned off and stay off."
   },
   {
@@ -205,7 +205,7 @@ export const QA_FEATURES = {
    "id": "news-social",
    "area": "News and reports",
    "name": "Social media view (Posts, By platform, Replies)",
-   "tier": "mid",
+   "tier": "full",
    "where": "Social media tab",
    "check": "Tabs switch; left-out posts sit behind 'Show left-out posts'; no personal names shown in Replies."
   },
@@ -214,7 +214,7 @@ export const QA_FEATURES = {
    "area": "News and reports",
    "name": "Claim ledger and source traceability",
    "tier": "full",
-   "where": "Report details > Source traceability",
+   "where": "Follow the trail > Claim ledger; or Today > Story coverage > Claim ledgers",
    "check": "Disputed stories show who said what first, who else carried it, and follow-ups; no true/false ruling."
   },
   {
@@ -223,7 +223,7 @@ export const QA_FEATURES = {
    "name": "Follow the trail (on every report)",
    "tier": "free",
    "where": "Any report: the Follow the trail section when it is open, or the Follow the trail button where it is listed (Today, Local news, News search, Story coverage, conflict tabs, area summary, printed reports)",
-   "check": "The original opens in one tap; a report in a followed story offers Go deeper and its claim ledger; one that is not says plainly why there is no trail; a story file that could not be read says so instead of no trail; on Free the trail and the document search are marked Mid."
+   "check": "The original opens in one tap; a report in a followed story offers See the whole trail; one that is not says plainly why there is no trail; a story file that could not be read says so instead of no trail; on Free the trail opens and the document search is marked Full."
   },
   {
    "id": "news-source-docs",
@@ -231,55 +231,71 @@ export const QA_FEATURES = {
    "name": "Source documents (every document in one place)",
    "tier": "free",
    "where": "Reports > Source documents; My work > Source documents; or All source documents in Follow the trail",
-   "check": "Start from your own question opens the document search with no report, and Open this question brings it back; documents you read are listed with the passage, your note and a link; search narrows the list; Open its trail goes back to the report; official documents OSAP proposes for the country are marked as machine proposals; Mid only for those."
+   "check": "Start from your own question opens the document search with no report, and Open this question brings it back; documents you read are listed with the passage, your note and a link; search narrows the list; Open its trail goes back to the report; official documents OSAP proposes for the country are marked as machine proposals; Full only for those."
   },
   {
    "id": "news-source",
    "area": "News and reports",
    "name": "Follow it to the source (read the document behind a headline)",
-   "tier": "mid",
-   "where": "Claim ledger > Follow it to the source; or Go deeper on a story > Follow it to the source; or Reports > Source documents > Start from your own question",
+   "tier": "full",
+   "where": "Follow the trail > Follow it to the source; or inside a claim ledger; or Reports > Source documents > Start from your own question",
    "check": "Search finds documents by collection and says when a collection could not be searched; Search this site lists pages of one site you name, or says why it cannot; Read it here shows the passages with the PDF page; a saved reading shows in the ledger and in the saved trail; no true/false ruling."
+  },
+  {
+   "id": "news-docview",
+   "area": "News and reports",
+   "name": "Document viewer (a whole document, searched and marked)",
+   "tier": "full",
+   "where": "Follow it to the source > Read it here > Open the whole document, or See it on the page; or Reports > Source documents > Open a file",
+   "check": "The PDF's real pages show; typed words are marked on the page, counted, and listed with page numbers; Next and Previous move between them; See it on the page lands on that passage; Use this passage fills step 3 with the passage and page; a scan says its words can't be searched; a site that is not open for reuse says to save the file instead; a file from this device opens with no connection."
+  },
+  {
+   "id": "news-findreport",
+   "area": "News and reports",
+   "name": "Find in report (search words inside any report)",
+   "tier": "free",
+   "where": "Any open report: Find in report beside Export PDF, or the magnifier at the top of a report panel, claim ledger or Follow the trail",
+   "check": "Words are marked in the report with a count for each; Next and Previous scroll to them; closing it clears the marks; an exported PDF or print has no marks and no search bar."
   },
   {
    "id": "news-godeeper",
    "area": "News and reports",
-   "name": "Go deeper (a story in layers, connections)",
-   "tier": "mid",
-   "where": "Today > Story coverage > a story; or Report details > Part of a story",
+   "name": "The whole trail (a story in layers, connections)",
+   "tier": "free",
+   "where": "Follow the trail on a story in Today or Story coverage; or a report > Follow the trail > See the whole trail",
    "check": "Layers open (what happened, why, officials, who is affected, next); outlets and links match; a connection opens its story with a trail back."
   },
   {
    "id": "news-lineage",
    "area": "News and reports",
    "name": "Who reported it, who repeated it",
-   "tier": "mid",
-   "where": "Go deeper > All reports (or See who repeats whom at the top); a claim ledger; Follow the trail on a report",
+   "tier": "free",
+   "where": "Follow the trail > All reports (or See who repeats whom at the top); a claim ledger; Follow the trail on a report",
    "check": "Each marked report's headline really gives that outlet as its source or runs the same wording; the link goes to the other report; no report is called original; no true/false ruling."
   },
   {
    "id": "news-sharetrail",
    "area": "News and reports",
    "name": "Share this trail (story trail picture)",
-   "tier": "mid",
-   "where": "Go deeper > Share this trail",
+   "tier": "free",
+   "where": "Follow the trail > Share this trail",
    "check": "Phone-sized picture shows the earliest report OSAP holds, who else carried it, denials and sources; it saves and shares."
   },
   {
    "id": "news-replevel",
    "area": "News and reports",
    "name": "Reporting level (spikes against normal)",
-   "tier": "mid",
+   "tier": "full",
    "where": "Today > Reporting level, under the daily summary",
-   "check": "Levels show for the country; Free sees the Mid lock that opens the plans sheet."
+   "check": "Levels show for the country; Free sees the Full lock that opens the plans sheet."
   },
   {
    "id": "news-since",
    "area": "News and reports",
    "name": "Since when? (first or worst in so many years, and the years outlets give)",
-   "tier": "mid",
-   "where": "Today > OSAP finds > Since when?",
-   "check": "Each claim shows a bar for the year outlets point back to; headlines open at the outlet; Look for one in between opens the Archive with dates filled in (Full); Free sees the Mid lock that opens the plans sheet."
+   "tier": "full",
+   "where": "Today > Story coverage > Since when?; a story's own claims also show in Follow the trail > Check it",
+   "check": "Each claim shows a bar for the year outlets point back to; headlines open at the outlet; Look for one in between opens the Archive with dates filled in (Full); Free sees the Full lock that opens the plans sheet."
   },
   {
    "id": "news-daily",
@@ -295,13 +311,13 @@ export const QA_FEATURES = {
    "name": "Ask about this country",
    "tier": "full",
    "where": "Today > Ask",
-   "check": "Answers cite sources from the summary; refuses cleanly when it has no source; Free/Mid see a lock."
+   "check": "Answers cite sources from the summary; refuses cleanly when it has no source; Free sees a lock."
   },
   {
    "id": "news-transcripts",
    "area": "News and reports",
    "name": "Official briefing video transcripts",
-   "tier": "mid",
+   "tier": "full",
    "where": "Reports from official briefings",
    "check": "Transcript opens and matches the video; marked as machine speech-to-text."
   },
@@ -319,13 +335,13 @@ export const QA_FEATURES = {
    "name": "Data sets list (reporting topics)",
    "tier": "free",
    "where": "Toolbar > Data sets",
-   "check": "Turning a set on adds its tab and map items; News, Alerts, Flood, Hazards, Weather, Timeline are free; others show Mid/Full locks."
+   "check": "Turning a set on adds its tab and map items; News, Alerts, Flood, Hazards, Weather, Timeline are free; others show Full locks."
   },
   {
    "id": "tabs-topic",
    "area": "Data sets and tabs",
    "name": "Custom topic (your own words and Boolean search)",
-   "tier": "mid",
+   "tier": "full",
    "where": "Data sets > custom topic",
    "check": "AND/OR/NOT words filter as the help text says; topic stays after reload."
   },
@@ -333,7 +349,7 @@ export const QA_FEATURES = {
    "id": "tabs-conflict",
    "area": "Data sets and tabs",
    "name": "Conflict tabs (e.g. Thai-Cambodian border, Deep South, Ukraine)",
-   "tier": "mid",
+   "tier": "full",
    "where": "Conflict tab in the reports list",
    "check": "Front lines, incidents and jump buttons work; panel order is title, jump buttons, map layers."
   },
@@ -341,7 +357,7 @@ export const QA_FEATURES = {
    "id": "tabs-incident",
    "area": "Data sets and tabs",
    "name": "Verified incident record and analyst confirm/reject",
-   "tier": "mid",
+   "tier": "full",
    "where": "Conflict tab > incident",
    "check": "Coded fields show; AI suggestions are marked; ticks save; CSV export opens."
   },
@@ -349,7 +365,7 @@ export const QA_FEATURES = {
    "id": "tabs-history",
    "area": "Data sets and tabs",
    "name": "History of violence (UCDP coded events)",
-   "tier": "mid",
+   "tier": "full",
    "where": "Conflict tab > History",
    "check": "Events load with dataset names; dates and places look right."
   },
@@ -357,7 +373,7 @@ export const QA_FEATURES = {
    "id": "tabs-deepsouth",
    "area": "Data sets and tabs",
    "name": "Deep South IED records, search, patterns and weekly brief",
-   "tier": "mid",
+   "tier": "full",
    "where": "Thailand > Deep South tab",
    "check": "IED search and print work; patterns chart loads; weekly brief opens."
   },
@@ -365,15 +381,16 @@ export const QA_FEATURES = {
    "id": "tabs-et",
    "area": "Data sets and tabs",
    "name": "UFO and UAP reports",
-   "tier": "mid",
+   "tier": "full",
    "where": "Data sets > UFO and UAP reports",
-   "check": "Cases list loads and map pins match."
+   "check": "Cases list loads and map pins match.",
+   "retired": "2026-12-31"
   },
   {
    "id": "tabs-bills",
    "area": "Data sets and tabs",
    "name": "Bill tracker and beneficiaries trail (US)",
-   "tier": "mid",
+   "tier": "full",
    "where": "United States > Bills",
    "check": "Bills list loads; money and lobbying trail opens with sources; nonpartisan wording."
   },
@@ -381,15 +398,15 @@ export const QA_FEATURES = {
    "id": "tabs-econ",
    "area": "Data sets and tabs",
    "name": "Economy and trade data",
-   "tier": "mid",
+   "tier": "full",
    "where": "Today > pick a country > Economy",
-   "check": "Currency, staple food and fuel prices and inflation load with source and date."
+   "check": "Currency, staple food and fuel prices and inflation load with source and date; World prices opens oil, gas, fertilizer and food."
   },
   {
    "id": "tabs-risk",
    "area": "Data sets and tabs",
    "name": "Risk rating equivalents (countries and cities)",
-   "tier": "mid",
+   "tier": "full",
    "where": "Country and city pop-ups",
    "check": "Rating shows with its source; not presented as OSAP's own judgment."
   },
@@ -397,7 +414,7 @@ export const QA_FEATURES = {
    "id": "tabs-chokepoints",
    "area": "Data sets and tabs",
    "name": "Maritime chokepoints",
-   "tier": "mid",
+   "tier": "full",
    "where": "Data sets or Overlays > Chokepoints",
    "check": "Chokepoints show with traffic and reporting; no owner-only marks appear."
   },
@@ -469,7 +486,7 @@ export const QA_FEATURES = {
    "id": "map-3d",
    "area": "Map screen",
    "name": "3D terrain, scale bar and compass",
-   "tier": "mid",
+   "tier": "full",
    "where": "View > 3D",
    "check": "Terrain tilts smoothly; tools still work over 3D; compass resets north."
   },
@@ -501,7 +518,7 @@ export const QA_FEATURES = {
    "id": "map-heat",
    "area": "Map screen",
    "name": "Heat map and activity badges",
-   "tier": "mid",
+   "tier": "full",
    "where": "View or Overlays",
    "check": "Heat follows the reports in the period; badges count correctly."
   },
@@ -517,9 +534,10 @@ export const QA_FEATURES = {
    "id": "map-sides",
    "area": "Map screen",
    "name": "Country sides (friend, neutral, hostile tint)",
-   "tier": "mid",
+   "tier": "full",
    "where": "Overlays > Country sides",
-   "check": "Tint follows what you set; military sites follow your sides."
+   "check": "Tint follows what you set; military sites follow your sides.",
+   "retired": "2026-12-31"
   },
   {
    "id": "map-health",
@@ -549,8 +567,8 @@ export const QA_FEATURES = {
    "id": "wx-metar",
    "area": "Weather and hazards",
    "name": "Airport weather (METAR/TAF)",
-   "tier": "mid",
-   "where": "Plans > Weather brief (or Area > Weather brief), Observed now",
+   "tier": "full",
+   "where": "Reports > Weather > One page (or Area > Weather brief), Observed now",
    "check": "The nearest airfield's METAR is decoded with its time and age; a TAF in force is named; none within range says so."
   },
   {
@@ -581,23 +599,23 @@ export const QA_FEATURES = {
    "id": "wx-illum",
    "area": "Weather and hazards",
    "name": "Night illumination",
-   "tier": "mid",
-   "where": "Reports > Night illumination",
+   "tier": "full",
+   "where": "Reports > Weather > Night light",
    "check": "Moon and sun times match the place; values make sense."
   },
   {
    "id": "wx-radiation",
    "area": "Weather and hazards",
-   "name": "Radiation and air quality monitors",
-   "tier": "mid",
-   "where": "Overlays",
+   "name": "Air quality",
+   "tier": "full",
+   "where": "Weather > Air quality",
    "check": "Monitors load with readings and time."
   },
   {
    "id": "ov-quake",
    "area": "Overlays",
    "name": "Earthquakes (ground shaking, fault lines, plate boundaries)",
-   "tier": "mid",
+   "tier": "full",
    "where": "Toolbar > Overlays > Earthquakes",
    "check": "Shaking areas show in color round recent strong earthquakes; tapping one gives the strongest shaking on land and the USGS link; trench teeth and fault lines draw and can be tapped; the legend explains every color."
   },
@@ -605,7 +623,7 @@ export const QA_FEATURES = {
    "id": "ov-infra",
    "area": "Overlays",
    "name": "Infrastructure (power grid, data centers, sites, bridges)",
-   "tier": "mid",
+   "tier": "full",
    "where": "Toolbar > Overlays > Infrastructure",
    "check": "Each layer loads with official symbols; pop-ups show details and sources."
   },
@@ -613,7 +631,7 @@ export const QA_FEATURES = {
    "id": "ov-comms",
    "area": "Overlays",
    "name": "Communications infrastructure (masts, towers, phone coverage)",
-   "tier": "mid",
+   "tier": "full",
    "where": "Overlays > Infrastructure > Communications",
    "check": "Masts load; coverage by network colors are clear."
   },
@@ -621,7 +639,7 @@ export const QA_FEATURES = {
    "id": "ov-air",
    "area": "Overlays",
    "name": "All air traffic (ADS-B)",
-   "tier": "mid",
+   "tier": "full",
    "where": "Overlays > Aircraft",
    "check": "Planes move and are recent (minutes, not hours); pop-up shows flight details."
   },
@@ -629,15 +647,16 @@ export const QA_FEATURES = {
    "id": "ov-ships",
    "area": "Overlays",
    "name": "Ships (AIS) with credit line",
-   "tier": "mid",
+   "tier": "full",
    "where": "Overlays > Ships",
-   "check": "Ships load; credit line shows; no owner-only marks appear."
+   "check": "Ships load; credit line shows; no owner-only marks appear.",
+   "retired": "2026-12-31"
   },
   {
    "id": "ov-drones",
    "area": "Overlays",
    "name": "Drones and drone reporting",
-   "tier": "mid",
+   "tier": "full",
    "where": "Overlays > Drones",
    "check": "Reports load with sources; no owner-only marks appear."
   },
@@ -645,7 +664,7 @@ export const QA_FEATURES = {
    "id": "ov-transit",
    "area": "Overlays",
    "name": "Live public transport (buses, trains, ferries)",
-   "tier": "mid",
+   "tier": "full",
    "where": "Retired: no live public transport layer in the app",
    "check": "Nothing to check; kept so old ticks and notes keep their name.",
    "retired": "2026-12-21"
@@ -654,7 +673,7 @@ export const QA_FEATURES = {
    "id": "ov-cams",
    "area": "Overlays",
    "name": "Official traffic cameras and mapped surveillance cameras",
-   "tier": "mid",
+   "tier": "full",
    "where": "Overlays > Cameras",
    "check": "Only official agency feeds play; mapped cameras are positions only."
   },
@@ -662,7 +681,7 @@ export const QA_FEATURES = {
    "id": "ov-pop",
    "area": "Overlays",
    "name": "Population density",
-   "tier": "mid",
+   "tier": "full",
    "where": "Overlays > Population",
    "check": "Layer draws; year picker works."
   },
@@ -678,7 +697,7 @@ export const QA_FEATURES = {
    "id": "ov-places",
    "area": "Overlays",
    "name": "Places (hospitals, police, fuel, embassies, hotels, stations)",
-   "tier": "mid",
+   "tier": "full",
    "where": "Overlays > Places",
    "check": "Each group loads; pop-up has name and details; no private phones."
   },
@@ -686,7 +705,7 @@ export const QA_FEATURES = {
    "id": "ov-embassies",
    "area": "Overlays",
    "name": "Embassies and evacuation points",
-   "tier": "mid",
+   "tier": "full",
    "where": "Overlays > Embassies",
    "check": "Embassies load for the country with sources."
   },
@@ -694,7 +713,7 @@ export const QA_FEATURES = {
    "id": "ov-milsites",
    "area": "Overlays",
    "name": "Military sites",
-   "tier": "mid",
+   "tier": "full",
    "where": "Overlays > Military sites",
    "check": "Bases group by type and follow country sides."
   },
@@ -702,7 +721,7 @@ export const QA_FEATURES = {
    "id": "ov-mobility",
    "area": "Overlays",
    "name": "Ground mobility and roads",
-   "tier": "mid",
+   "tier": "full",
    "where": "Overlays > Roads",
    "check": "Road classes draw; legend matches."
   },
@@ -710,7 +729,7 @@ export const QA_FEATURES = {
    "id": "ov-satimg",
    "area": "Overlays",
    "name": "Satellite imagery: Sentinel-2 band views, NASA daily true color",
-   "tier": "mid",
+   "tier": "full",
    "where": "Overlays > Satellite imagery",
    "check": "Band views load for the area; NASA day picker changes the image."
   },
@@ -718,7 +737,7 @@ export const QA_FEATURES = {
    "id": "ov-nasa",
    "area": "Overlays",
    "name": "NASA imaging layers (radar imagery, land change alerts)",
-   "tier": "mid",
+   "tier": "full",
    "where": "Overlays > Satellite imagery > NASA",
    "check": "Layers load keyless; date shown; land change alerts list opens."
   },
@@ -726,7 +745,7 @@ export const QA_FEATURES = {
    "id": "ov-lidar",
    "area": "Overlays",
    "name": "Terrain layers and lidar where available",
-   "tier": "mid",
+   "tier": "full",
    "where": "Overlays > Terrain",
    "check": "Hillshade and elevation draw; lidar shows where offered."
   },
@@ -734,7 +753,7 @@ export const QA_FEATURES = {
    "id": "ov-space",
    "area": "Overlays",
    "name": "Your sky (satellites overhead)",
-   "tier": "mid",
+   "tier": "full",
    "where": "Today > Tools > Your sky",
    "check": "Newest satellite picture around you and the next passes; times in Zulu and local."
   },
@@ -758,7 +777,7 @@ export const QA_FEATURES = {
    "id": "tool-route",
    "area": "Map tools",
    "name": "Route on roads or straight line, waypoints",
-   "tier": "mid",
+   "tier": "full",
    "where": "Toolbar > Route",
    "check": "Route draws; add/delete waypoint works; map keeps its view; Zoom to route works."
   },
@@ -766,7 +785,7 @@ export const QA_FEATURES = {
    "id": "tool-route-saved",
    "area": "Map tools",
    "name": "Route between saved points, MGRS on points",
-   "tier": "mid",
+   "tier": "full",
    "where": "Route > From saved points",
    "check": "Saved points list; route builds between them."
   },
@@ -774,7 +793,7 @@ export const QA_FEATURES = {
    "id": "tool-drive",
    "area": "Map tools",
    "name": "Route preview, Drive and Drive 3D",
-   "tier": "mid",
+   "tier": "full",
    "where": "Route > Preview / Drive",
    "check": "Preview plays the route; Drive follows it; 3D works."
   },
@@ -782,15 +801,16 @@ export const QA_FEATURES = {
    "id": "tool-nav",
    "area": "Map tools",
    "name": "Navigate / Go (turn by turn)",
-   "tier": "mid",
+   "tier": "full",
    "where": "Route > Navigate",
-   "check": "Your dot sits on the route; heading line shows; turns announced."
+   "check": "Your dot sits on the route; heading line shows; turns announced.",
+   "retired": "2026-12-31"
   },
   {
    "id": "tool-area",
    "area": "Map tools",
    "name": "Draw an area (circle, square, polygon), edit shape",
-   "tier": "mid",
+   "tier": "full",
    "where": "Toolbar > Area",
    "check": "Draw, resize, turn and move; size and area figures right."
   },
@@ -798,7 +818,7 @@ export const QA_FEATURES = {
    "id": "tool-areasum",
    "area": "Map tools",
    "name": "Summarize area and related reports",
-   "tier": "mid",
+   "tier": "full",
    "where": "Area > Summarize",
    "check": "Summary appears after drawing; related reports are inside the area."
   },
@@ -806,7 +826,7 @@ export const QA_FEATURES = {
    "id": "tool-nai",
    "area": "Map tools",
    "name": "Save as NAI/TAI",
-   "tier": "mid",
+   "tier": "full",
    "where": "Area > Save as NAI/TAI",
    "check": "Saved area shows in My work and on the map after reload."
   },
@@ -814,7 +834,7 @@ export const QA_FEATURES = {
    "id": "tool-satba",
    "area": "Map tools",
    "name": "Satellite before/after (side by side, swipe)",
-   "tier": "mid",
+   "tier": "full",
    "where": "Area > Satellite before/after",
    "check": "Passes list with cloud %; swipe handle works; scene links open."
   },
@@ -830,7 +850,7 @@ export const QA_FEATURES = {
    "id": "tool-point",
    "area": "Map tools",
    "name": "Points with notes, photos and icons",
-   "tier": "mid",
+   "tier": "full",
    "where": "Toolbar > Point",
    "check": "Point saves with photo; icon picker works; survives reload."
   },
@@ -838,23 +858,23 @@ export const QA_FEATURES = {
    "id": "tool-photocheck",
    "area": "Map tools",
    "name": "Photo and video check (metadata, sun and shadow, frames)",
-   "tier": "mid",
+   "tier": "full",
    "where": "Point > Check a photo or video",
-   "check": "Metadata reads; shadow bearing gives times; video frame capture works; nothing uploads."
+   "check": "Metadata reads; shadow bearing gives times; video frame capture works; Read the text turns a clear sign into text beside its piece of the photo, in the letters picked; nothing uploads."
   },
   {
    "id": "tool-seenit",
    "area": "Map tools",
    "name": "Seen it before? (has this photo run before)",
    "tier": "free",
-   "where": "Today > Tools > Seen it before?; Search; Photo check > Seen it before?",
+   "where": "Today > Tools > Photo and video check; Search; Photo check > Seen it before?",
    "check": "A picture that ran in the news is matched with its first appearance and link; a new picture says no match. On a photo with Content Credentials, Check the signature says who signed it and whether the file changed since."
   },
   {
    "id": "tool-skyline",
    "area": "Map tools",
    "name": "Skyline match (where the horizon fits the terrain)",
-   "tier": "mid",
+   "tier": "full",
    "where": "Point > Check a photo or video > Skyline",
    "check": "Trace the skyline; proposed spots appear on the map as proposals, not answers."
   },
@@ -862,7 +882,7 @@ export const QA_FEATURES = {
    "id": "tool-watch",
    "area": "Map tools",
    "name": "Watch an area or keywords (in-app alerts)",
-   "tier": "mid",
+   "tier": "full",
    "where": "Toolbar > Watch",
    "check": "Only new reports alert; notification permission asked once."
   },
@@ -872,13 +892,13 @@ export const QA_FEATURES = {
    "name": "Push alerts to phone and flash-only alerts",
    "tier": "full",
    "where": "Watch > Push to phone",
-   "check": "Alert arrives with OSAP closed (iPhone: from Home Screen app); Free/Mid see a lock."
+   "check": "Alert arrives with OSAP closed (iPhone: from Home Screen app); Free sees a lock."
   },
   {
    "id": "tool-area-alerts",
    "area": "Map tools",
    "name": "Change alerts by area",
-   "tier": "mid",
+   "tier": "full",
    "where": "Watch > around a city or drawn area",
    "check": "Change alerts list for the area; no owner-only alerts appear."
   },
@@ -943,7 +963,7 @@ export const QA_FEATURES = {
    "area": "My work and teams",
    "name": "Move to another device (passphrase backup)",
    "tier": "free",
-   "where": "Settings > Move to another device",
+   "where": "Settings > Sync my devices > Move or back up with a file",
    "check": "Backup restores on another device with the passphrase."
   },
   {
@@ -967,7 +987,7 @@ export const QA_FEATURES = {
    "area": "Plans",
    "name": "Country medical overview",
    "tier": "full",
-   "where": "Reports > Country medical overview",
+   "where": "Reports > Medical > Country overview",
    "check": "Opens for the country with sources."
   },
   {
@@ -992,7 +1012,8 @@ export const QA_FEATURES = {
    "name": "Evacuation plan (P/A/C/E routes, checkpoints, phase lines)",
    "tier": "full",
    "where": "Plans > Evacuation plan",
-   "check": "Routes to embassy, airports and seaport; roles editable; map graphics right; print."
+   "check": "Routes to embassy, airports and seaport; roles editable; map graphics right; print.",
+   "retired": "2026-12-31"
   },
   {
    "id": "plan-flight",
@@ -1008,7 +1029,7 @@ export const QA_FEATURES = {
    "name": "Landing zone finder",
    "tier": "full",
    "where": "Plans > Landing zones",
-   "check": "LZs found near the point; size and slope figures; aircraft that fit. Free and Mid see the plans sheet instead."
+   "check": "LZs found near the point; size and slope figures; aircraft that fit. Free sees the plans sheet instead."
   },
   {
    "id": "plan-dzso",
@@ -1040,14 +1061,14 @@ export const QA_FEATURES = {
    "name": "Terrain analysis (viewshed, line of sight)",
    "tier": "full",
    "where": "Plans > Terrain analysis",
-   "check": "Viewshed draws; line-of-sight profile right; works on conflict tabs. Free and Mid see the plans sheet instead."
+   "check": "Viewshed draws; line-of-sight profile right; works on conflict tabs. Free sees the plans sheet instead."
   },
   {
    "id": "plan-wxbrief",
    "area": "Plans",
    "name": "Weather brief",
    "tier": "free",
-   "where": "Plans > Weather brief",
+   "where": "Weather > Weather reports and night light > One-page weather brief; or Reports > Weather > One page; or long-press > Plans > Weather brief here",
    "check": "Brief fills for the place and time."
   },
   {
@@ -1062,8 +1083,8 @@ export const QA_FEATURES = {
    "id": "rep-country",
    "area": "Reports and exports",
    "name": "Country brief and country report",
-   "tier": "mid",
-   "where": "Reports > Country",
+   "tier": "full",
+   "where": "Reports > Country brief",
    "check": "Opens and exports PDF with title, time, page X of Y."
   },
   {
@@ -1079,7 +1100,7 @@ export const QA_FEATURES = {
    "area": "Reports and exports",
    "name": "Intelligence brief (PowerPoint)",
    "tier": "full",
-   "where": "Reports > Intelligence brief",
+   "where": "Reports > PowerPoint brief",
    "check": "Deck downloads; NEEDS ANALYST REVIEW boxes present; no judgments written by OSAP."
   },
   {
@@ -1087,7 +1108,7 @@ export const QA_FEATURES = {
    "area": "Reports and exports",
    "name": "Daily summary and daily brief (PDF)",
    "tier": "full",
-   "where": "Reports > Daily",
+   "where": "Reports > Daily brief",
    "check": "PDF matches the summary; AI note present."
   },
   {
@@ -1102,8 +1123,8 @@ export const QA_FEATURES = {
    "id": "rep-onscreen",
    "area": "Reports and exports",
    "name": "Timeline report, summary of this tab, report list, event report",
-   "tier": "mid",
-   "where": "Reports > On screen now",
+   "tier": "full",
+   "where": "Reports > Timeline",
    "check": "Each reflects what is on screen."
   },
   {
@@ -1118,24 +1139,24 @@ export const QA_FEATURES = {
    "id": "rep-area",
    "area": "Reports and exports",
    "name": "Area summary, area report with maps, area brief (PDF)",
-   "tier": "mid",
-   "where": "Reports > Drawn area",
+   "tier": "full",
+   "where": "Reports > Area",
    "check": "Maps print; only reports inside the area."
   },
   {
    "id": "rep-route",
    "area": "Reports and exports",
    "name": "Route plan (print) and route search brief",
-   "tier": "mid",
+   "tier": "full",
    "where": "Reports > Route",
-   "check": "Prints with map and legs."
+   "check": "Prints the summary, legs, waypoints, weather, hazards and directions. The printed sheet has no map."
   },
   {
    "id": "rep-builder",
    "area": "Reports and exports",
    "name": "Report builder (SITREP), snip to report, situation report",
    "tier": "full",
-   "where": "Reports > Products, My work",
+   "where": "Reports > Report builder",
    "check": "Snips land in the builder; Make sitrep on a data set tab opens a one-page draft; export works."
   },
   {
@@ -1158,7 +1179,7 @@ export const QA_FEATURES = {
    "id": "set-offline",
    "area": "Settings and safety",
    "name": "Offline maps and data",
-   "tier": "mid",
+   "tier": "full",
    "where": "Settings > Offline maps and data",
    "check": "Saved country opens in airplane mode."
   },

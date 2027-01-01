@@ -205,7 +205,7 @@ ok((await add("tok-paid", { text: "customer picture", shot: durl("image/jpeg", J
   ok((await call("tok-t", { cmd: "mine" })).status === 200 && (await add("tok-t", { text: "no" })).status === 400 && meta().osap_beta.qaAt === qa0, "reading notes or sending a refused one does not extend the code");
   set({ qaAt: ago(7.01) });
   a = await acct("tok-t"); row = (await cc("tok-owner")).j.codes[0]; n0 = noteCount();
-  ok(a.tier === "mid" && a.qa === null && a.beta === null && a.testerOver, "7 days without a note: Full and the QA button are gone, the person's own plan stays");
+  ok(a.tier === "full" && a.qa === null && a.beta === null && a.testerOver, "7 days without a note: the tester's Full and the QA button are gone, the plan the person pays for stays");
   ok(row.state === "expired", "the owner's list says expired");
   x = await add("tok-t"); ok(x.status === 403 && /has ended/.test(x.j.error) && noteCount() === n0, "a late note does not bring the code back");
   ok(!C2.betaActive({ osap_beta: { id: "a", tester: true, at: "junk" } }) && C2.testerEnded({ osap_beta: { id: "a", tester: true } }), "times that cannot be read count as ended");

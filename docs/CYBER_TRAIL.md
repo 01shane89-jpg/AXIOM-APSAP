@@ -2,7 +2,7 @@
 
 Owner, 29 Dec 2026: "let's aim it towards being able to pattern out cyber attacks and such by following the trail."
 
-Where: Data sets > Cyber and internet outages > Cyber attacks: follow the trail. Mid plan.
+Where: Data sets > Cyber and internet outages > Cyber attacks: follow the trail. Full plan.
 
 ## What it does
 

@@ -281,7 +281,7 @@
       return busy[id];
     }
     function run(t) {
-      var mat = decode(t.code), K, T, st, R = {}, fetched = {}, now = Date.now(), reached = 0, members = [], moved = false, memTag;
+      var mat = decode(t.code), K, T, st, R = {}, fetched = {}, held = {}, now = Date.now(), reached = 0, members = [], moved = false, memTag;
       return teamKeys(mat).then(function (k) { K = k; return Promise.all([tags(K), C.dtag(K, "member/" + devId())]); }).then(function (x) {
         T = x[0]; memTag = x[1];
         return Promise.all([loadState(K.pk), fetchAll(K)]);
@@ -294,7 +294,7 @@
           return C.open(K, d, by[d].content, MAX_OPEN).then(function (p) {
             if (!C.plain(p)) return;
             if (p.type === "bucket" && T.b.indexOf(d) >= 0) {
-              fetched[d] = C.fp(C.canon(p.u || {}));
+              fetched[d] = C.fp(C.canon(p.u || {})); held[d] = by[d].created_at;
               var S = okUnits(C.trusted(C.fromBucket(p.u)), synced);
               Object.keys(S).forEach(function (uk) { if (C.newer(S[uk], R[uk])) R[uk] = S[uk]; });
             } else if (d === T.moved && isMoved(p)) moved = p.to === "case" ? "case" : true;
@@ -328,7 +328,7 @@
           return Promise.all(B.map(function (b, i) {
             if (fetched[T.b[i]] === C.fp(C.canon(b)) || (!Object.keys(b).length && !(T.b[i] in fetched))) return null;
             if (sealed[i].length > MAX_EVENT) { big++; return null; }
-            return C.event(K, T.b[i], sealed[i], Math.max(at, (sentAt[T.b[i]] || 0) + 1));
+            return C.event(K, T.b[i], sealed[i], C.dateFor(now, sentAt[T.b[i]], held[T.b[i]]));
           })).then(function (evs) {
             out = evs.filter(Boolean);
             if (!out.length && now - (memAt[t.id] || 0) < 600000) return null;

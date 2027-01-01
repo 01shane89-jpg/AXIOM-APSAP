@@ -138,6 +138,7 @@
   function open(cc, id) {
     var Q = W.OSAP_THREADSQ, t = Q && Q.find(cc, id), f = Q && Q.get(cc);
     if (!t) return Promise.resolve(false);
+    if (W.OSAP_USE) W.OSAP_USE("use.trail");
     if (Q.isOpen && Q.isOpen()) Q.close();
     /* Go deeper is usually opened from Today: go to the map the way Today's own "Go to map" does */
     if (W.OSAP_TODAY && W.OSAP_TODAY.isOpen()) { var om = D.querySelector("#today .tdmap"); if (om) om.click(); else W.OSAP_TODAY.hide(); }
@@ -207,7 +208,7 @@
   function paintShell() {
     var m = S.m;
     el.innerHTML = '<div class="h"><b class="t">' + esc(m.title || "Story") + ' <span class="tag" title="Every line is a source\'s claim. Not verified, not AI.">Claims as reported</span></b>' +
-      '<button type="button" data-trm="back" title="Back to this story in Go deeper">Story</button><button type="button" data-trm="close" aria-label="Close the claim trail">×</button></div>' +
+      '<button type="button" data-trm="back" title="Back to the whole trail">Story</button><button type="button" data-trm="close" aria-label="Close the claim trail">×</button></div>' +
       (m.reports.length ? '<div class="ctl"><button type="button" class="pri" data-trm="play" aria-label="Play">▶ Play</button><button type="button" data-trm="start" aria-label="Go to the first report">⏮</button>' +
         '<input type="range" min="0" max="1000" step="1" value="0" data-trm="slide" aria-label="Time in the trail"><button type="button" data-trm="end" aria-label="Go to the last report">⏭</button>' +
         '<select data-trm="speed" aria-label="Speed"><option value="0.5">½×</option><option value="1" selected>1×</option><option value="2">2×</option><option value="4">4×</option></select></div>' +

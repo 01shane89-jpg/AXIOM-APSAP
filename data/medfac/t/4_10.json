@@ -17,6 +17,7 @@
 ["n13272044799",4.0061,11.55842,"cm",{"name":"centre de santé intégré","amenity":"clinic","operator":"MINSANTE"}],
 ["n13272111974",4.01656,11.55713,"cm",{"name":"centre de santé la providence de meyos","amenity":"clinic","operator":"MINSANTE"}],
 ["n13272111975",4.01938,11.54658,"cm",{"name":"centre de santé sainte mére thérésa","amenity":"clinic","operator":"MINSANTE"}],
+["n14493525719",5.19648,10.27591,"cm",{"name":"hopital de Baloum","healthcare":"hospital"}],
 ["n2344205652",5.30718,10.31389,"cm",{"name":"Hôpital de Tchomso","amenity":"hospital"}],
 ["n2521654761",5.17836,10.38976,"cm",{"name":"Clinique La Life","amenity":"hospital"}],
 ["n3184897120",5.89529,10.03397,"cm",{"name":"Bali Airport","aeroway":"aerodrome","icao":"FKKG","iata":"BLC","wikidata":"Q4201603"}],

@@ -655,5 +655,5 @@
   if (W.__asapMap) later(); else W.addEventListener("load", later);
   W.OSAP_WS = { open: open, close: close, active: active, scoped: scoped, list: function () { return reg().list.slice(); }, items: liveItems, switchTo: switchTo, create: newWs, remove: dropWs,
     importText: function (text, name) { return importKml(text, name || "file.kml"); }, importFile: importFile, kml: function () { return toKml(active().name, features(raw, liveAreas(raw, liveKeys()))); },
-    zip: zip, unzip: unzip, exportZip: exportZip, parseKml: parseKml, addParsed: addParsed, draw: drawShapes, kHex: kHex };
+    zip: zip, unzip: unzip, readEntry: readEntry, exportZip: exportZip, parseKml: parseKml, addParsed: addParsed, draw: drawShapes, kHex: kHex };
 })();

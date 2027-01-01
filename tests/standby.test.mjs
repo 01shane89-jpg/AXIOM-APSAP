@@ -64,7 +64,7 @@ ok((await go(FREE, { cookie: L.COOKIE + "=" + forged })).status === 503 && (awai
 const plan = async (u) => { const c = await as(u); return [(await go(FREE, { cookie: c })).status, (await go(PAID, { cookie: c })).status, (await (await go("/api/osap-account", { cookie: c })).json())]; };
 const got = {}; for (const k in people) got[k] = await plan(people[k]);
 ok(got.free[0] === 200 && got.free[1] === 402 && got.free[2].tier === "free" && got.free[2].signedIn, "Free: free data, 402 for paid", got.free.slice(0, 2));
-ok(got.full[1] === 200 && got.mid[1] !== 200 && got.mid[2].tier === "mid", "Full opens a Full file; Mid does not", [got.full[1], got.mid[1]]);
+ok(got.full[1] === 200 && got.mid[1] === 200 && got.mid[2].tier === "full", "Full opens a Full file, and so does a subscription still paid at the old Mid price", [got.full[1], got.mid[1]]);
 ok((await (await go(PAID, { cookie: await as(people.full) })).text()) === "window.PAID=1;", "a sealed paid file is opened by the server");
 ok(got.canceled[1] === 402 && got.canceled[2].tier === "free", "canceled at Stripe since the backup: back to Free");
 ok(got.seat[1] === 200 && got.oldseat[1] === 402, "a team seat works until its paid date and not after");

@@ -71,7 +71,7 @@ ok(privateAddr("192.0.0.8") && privateAddr("192.0.2.1") && !privateAddr("192.0.6
 ok(checkable("https://news.example/a") && !checkable("http://8.8.8.8/"), "IP literals are not checked");
 
 /* the function's ?check= mode */
-const users = { full: { email: "f@x.test", app_metadata: { roles: ["full"] } }, mid: { email: "m@x.test", app_metadata: { roles: ["mid"] } } };
+const users = { full: { email: "f@x.test", app_metadata: { roles: ["full"] } }, free: { email: "m@x.test", app_metadata: { roles: [] } } };
 const env0 = { ...process.env };
 const call = async (u, user = "full") => {
   process.env = { ...env0, OSAP_COMMERCIAL: "", OSAP_EARLY_ACCESS: "off", OSAP_OWNERS: "owner@x.test" };
@@ -82,8 +82,8 @@ const call = async (u, user = "full") => {
 };
 r = await call("https://news.example/2015/missing", null);
 ok(r.s === 401 && !r.asked.length, "signed out: told to sign in, nothing checked");
-r = await call("https://news.example/2015/missing", "mid");
-ok(r.s === 402 && !r.asked.length, "Mid plan: told it needs Full, nothing checked");
+r = await call("https://news.example/2015/missing", "free");
+ok(r.s === 402 && !r.asked.length, "Free plan: told it needs Full, nothing checked");
 r = await call("https://news.example/2015/missing");
 ok(r.s === 200 && r.j.link === "gone" && r.j.code === 404 && r.j.rules === "linkhealth-v1" && /T/.test(r.j.checked_at) && /^private/.test(r.cache), "Full plan: the answer, its rules and time, cached privately");
 const logs = []; const l0 = console.log; console.log = (...a) => logs.push(a.join(" "));

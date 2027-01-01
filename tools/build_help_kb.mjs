@@ -8,7 +8,8 @@ import { QA_FEATURES } from "./qa_features.mjs";
 
 /** the guide's sections, read by running assets/osap-guide.js with a stand-in window (it builds its page only when opened) */
 export function guideSections(src = readFileSync("assets/osap-guide.js", "utf8")) {
-  const win = {};
+  // the help chat answers for the sold app, which has no road router (assets/osap-sold.js OSAP_ROADS), so it never sends anyone to Navigate or Evac
+  const win = { OSAP_ROADS: () => false,};
   const ctx = { window: win, document: { addEventListener() {}, createElement() { return {}; } }, location: { search: "" } };
   vm.runInNewContext(src, ctx, { filename: "osap-guide.js", timeout: 2000 });
   if (!win.OSAP_GUIDE || !win.OSAP_GUIDE.content) throw new Error("help: assets/osap-guide.js has no OSAP_GUIDE.content()");

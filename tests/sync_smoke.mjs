@@ -166,6 +166,34 @@ await synced(A); await synced(B);
 const bws = await B.p.evaluate(() => { const r = JSON.parse(localStorage.getItem("osap-ws")); const w = r.list.find((x) => x.name === "Ops North"); return w && JSON.parse(JSON.parse(localStorage.getItem("osap-ws-data-" + w.id)).keys["osap-atak-pts"]).map((p) => p.n); });
 ok(JSON.stringify(bws) === JSON.stringify(["North OP"]), "A's new workspace and its point are on B", bws);
 
+/* ---------- map layers follow (assets/osap-layersync.js; QA note, 30 Dec 2026), locked ones never do ---------- */
+{
+  const box = (D, q) => D.p.evaluate((q) => { const i = document.querySelector("#ml-panel " + q); return i && i.checked; }, q);
+  const tick = (D, q) => D.p.evaluate((q) => document.querySelector("#ml-panel " + q).click(), q);
+  const until = (D, q, on) => D.p.waitForFunction(([q, on]) => { const i = document.querySelector("#ml-panel " + q); return i && i.checked === on; }, [q, on], { timeout: 15000 }).then(() => true, () => false);
+  for (const D of [A, B]) await D.p.waitForSelector("#ml-panel [data-gnss]", { state: "attached", timeout: 30000 });
+  const lockedWas = await box(B, "[data-gnss]");
+  await tick(A, "[data-bd=countries]"); await tick(A, "[data-pwr=lines]"); await tick(A, "[data-gnss]");
+  ok(await box(A, "[data-gnss]"), "a locked layer is on on A");
+  ok(!/gnss/.test(await A.p.evaluate(() => localStorage.getItem("osap-layers"))), "the locked layer is not in the list that syncs");
+  await synced(A); await synced(B);
+  ok(await until(B, "[data-bd=countries]", true) && await until(B, "[data-pwr=lines]", true), "layers turned on on A come on on B, with no reload");
+  ok(await box(B, "[data-gnss]") === lockedWas && !lockedWas, "the locked layer stays off on B");
+  /* B's clock runs 5 s behind A's: its change must still replace what A posted (it was lost when both posted within a second, 31 Dec 2026) */
+  await B.p.evaluate(() => { const now = Date.now; Date.now = () => now() - 5000; });
+  await tick(B, "[data-pwr=lines]");
+  await synced(B); await synced(A);
+  ok(await until(A, "[data-pwr=lines]", false) && await box(A, "[data-bd=countries]"), "one turned off on B goes off on A, the other stays on");
+  await reload(B);
+  ok(await until(B, "[data-bd=countries]", true) && !(await box(B, "[data-pwr=lines]")), "and it holds after a reload");
+  /* a switch that is not on the page waits for its page */
+  await B.p.evaluate(() => { document.querySelector("#ml-panel [data-wg=sea]").closest("label").remove(); });
+  await tick(A, "[data-wg=sea]"); await synced(A); await synced(B); await B.p.waitForTimeout(700);
+  await reload(B);
+  ok(await until(B, "[data-wg=sea]", true), "a layer whose switch was not on the page comes on when it is");
+  if (!LIVE) ok(!/countries|gnss/.test(JSON.stringify([...store.values()])), "no layer name is readable on the relay");
+}
+
 /* ---------- turning off keeps the data ---------- */
 await B.p.evaluate(() => OSAP_SYNC.off());
 ok(await B.p.evaluate(() => !localStorage.getItem("osap-sync") && JSON.parse(localStorage.getItem("osap-atak-pts")).length === 3), "turning sync off forgets the code and keeps what is saved");

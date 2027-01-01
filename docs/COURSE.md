@@ -7,7 +7,7 @@ Short video lessons on using OSAP, played in the user guide's **Course: video le
 owner, 7 Dec 2026: lessons come with the plans "according to what features the plan includes". His pick on the card was **Intro free, rest by feature**:
 
 - Lesson 1 is free for every signed-in account.
-- Every other lesson needs Mid at least. A lesson needs Full when the feature it teaches needs Full (`tools/tiers.mjs`).
+- Every other lesson needs Full (`tools/tiers.mjs`). There is no plan between Free and Full since 2026-12-30.
 - A Team, Organization or pilot seat gives Full, so a seat holder gets every lesson. A lesson about the Team workspace sets `team: true`, and the guide labels it Team.
 
 The list is in `tools/course.mjs`. The guide only draws the locks. `netlify/edge-functions/osap-course.js` is what refuses a video:

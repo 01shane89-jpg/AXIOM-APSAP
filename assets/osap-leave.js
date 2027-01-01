@@ -117,7 +117,7 @@
       '<p class="lw" id="leave-d">This is ' + esc(r.why) + ". Opening it shows the site, and possibly " + esc(r.country) + "'s government, your internet address and browser" + (live ? ", <b>and the exact spot you are looking at</b>" : "") + ".</p>" +
       (live ? '<p><label class="lq"><input type="checkbox" data-leave-quiet> Do not ask again for ' + esc(r.host) + " maps until I close OSAP</label></p>" :
       "<p><b>Open archived copy</b> shows the Internet Archive's saved copy instead, so the site never sees you. It may be older than the live page, or not saved yet.</p>") +
-      '<p class="ln">Using a VPN or Tor Browser hides your address either way (Settings, Staying hidden online).</p>' +
+      '<p class="ln">Using a VPN or Tor Browser hides your address either way (User guide, Staying hidden online).</p>' +
       '<div class="lb"><button type="button" data-leave="cancel">Cancel</button><button type="button" data-leave="site">' + (live ? "Open the map" : "Open site anyway") + "</button>" +
       (live ? "" : '<button type="button" class="lpri" data-leave="archive">Open archived copy</button>') + "</div>";
     box.hidden = false;
@@ -136,7 +136,7 @@
   }
   D.addEventListener("click", onLink, true);
   D.addEventListener("auxclick", onLink, true);
-  /* scripts that open a window themselves (osap-et.js, osap-ds-review.js, the record view) */
+  /* scripts that open a window themselves (osap-ds-review.js, the record view) */
   if (openWin) W.open = function (u) {
     var abs = ""; try { abs = u == null ? "" : new URL(String(u), W.location.href).href; } catch (e) { abs = ""; }
     if (abs && risk(abs)) { ask(abs); return null; }

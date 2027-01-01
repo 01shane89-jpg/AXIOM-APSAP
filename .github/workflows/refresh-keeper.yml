@@ -85,6 +85,12 @@ jobs:
             if [ "$cw" = "0" ]; then
               gh workflow run refresh-cyber.yml --ref main && echo "$(date -u +%H:%MZ) started the cyber attack trail" || echo "$(date -u +%H:%MZ) could not start the cyber attack trail"
             fi
+            # the 2-hourly betting-market watch (refresh-bets.yml, about 2 min a run): started by hand when its own schedule was skipped
+            since=$(date -u -d '150 minutes ago' +%Y-%m-%dT%H:%M:%SZ)
+            bw=$(gh run list --workflow refresh-bets.yml --branch main --limit 20 --json createdAt --jq "[.[]|select(.createdAt > \"$since\")]|length" || echo 1)
+            if [ "$bw" = "0" ]; then
+              gh workflow run refresh-bets.yml --ref main && echo "$(date -u +%H:%MZ) started the betting-market watch" || echo "$(date -u +%H:%MZ) could not start the betting-market watch"
+            fi
             # the daily AI pass (refresh-ai.yml task=daily, due on its 01:23Z schedule after the news lane has built the day's rules
             # summaries). GitHub skipped that schedule on 25 Oct 2026, leaving every country's daily summary rules-only. From 02:30Z, when
             # no daily (or both) run of it has been created today, start one by hand; at most one a day, so a failed pass is not retried.

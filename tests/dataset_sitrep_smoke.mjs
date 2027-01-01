@@ -120,10 +120,10 @@ async function plan(tier) {
   await p.waitForTimeout(1500);
   await p.evaluate(() => document.querySelector('#vr [data-vr="sit"]').click());
   if (tier === "full") { await draft(p); ok(true, "Full plan: the draft opens"); }
-  else { await p.waitForTimeout(2500); ok(await p.evaluate(() => !window.OSAP_RB.isOpen() && !localStorage.getItem("osap-rb") && !!document.querySelector("#tierdlg,.tierdlg,[data-plans],dialog[open]")), "Mid plan: the plans sheet shows, and no draft is made"); }
+  else { await p.waitForTimeout(2500); ok(await p.evaluate(() => !window.OSAP_RB.isOpen() && !localStorage.getItem("osap-rb") && !!document.querySelector("#tierdlg,.tierdlg,[data-plans],dialog[open]")), "Free plan: the plans sheet shows, and no draft is made"); }
   await ctx.close();
 }
-await Promise.all([desktop(), phone(), plan("mid")]);
+await Promise.all([desktop(), phone(), plan("free")]);
 await plan("full");
 await browser.close(); server.close();
 console.log(fails ? fails + " FAILED" : "all passed");

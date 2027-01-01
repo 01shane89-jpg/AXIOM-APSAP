@@ -1,7 +1,7 @@
 // Headless check that the page does not ask for data its plan cannot open (assets/osap-datagate.js, tools/tiers.mjs
 // rulesForPage().data), and that Thailand's own files load only for Thailand (index.html).
 // On a stand-in for the Netlify site (the real edge gate and account function; Netlify Identity is a stand-in): once the plan
-// is known, a Free start and a Mid start get no 402 from the gate at all, Mid does not start twice, and a locked file asked
+// is known, a Free start gets no 402 from the gate at all, an old Mid account starts as Full and only once, and a locked file asked
 // for again (a refresh) never reaches the network; Free signing in on the sign-in screen starts with no 402 either. Full asks
 // for what it did before and skips nothing. With no gate (GitHub Pages, local) nothing is skipped. Another country's start
 // downloads none of Thailand's flood and border files and does not ask thaiwater.net; Thailand's border view still loads its
@@ -84,7 +84,7 @@ let pagesData = [];
   const g = await gateState(p);
   pagesData = dataReqs(log);
   ok(!g.plan && !g.skipped.length, "no gate: no plan kept, nothing skipped " + JSON.stringify(g));
-  ok(["data/live/ucdp.js", "data/live/deepsouth.js", "data/sof/th.js", "data/sof/exercises-outside.js", "data/thailand/power.js"].every((f) => pagesData.includes(f)), "no gate: the Mid and Full feeds still load");
+  ok(["data/live/ucdp.js", "data/live/deepsouth.js", "data/sof/th.js", "data/sof/exercises-outside.js", "data/thailand/power.js"].every((f) => pagesData.includes(f)), "no gate: the paid feeds still load");
   ok(log.errors.length === 0, "no gate: no page errors " + log.errors.join(" | "));
   await ctx.close();
 }
@@ -111,7 +111,7 @@ let pagesData = [];
   await ctx.close();
 }
 gate = true;
-// 3. Free, Mid and Full accounts: the first start learns the plan, every start after it asks only for what the plan opens
+// 3. Free, Full and old Mid accounts: the first start learns the plan, every start after it asks only for what the plan opens
 const runs = {};
 for (const [tok, tier] of [["tok-free", "free"], ["tok-mid", "mid"], ["tok-full", "full"]]) {
   const { ctx, p, log, reset } = await context(tok);
@@ -120,12 +120,13 @@ for (const [tok, tier] of [["tok-free", "free"], ["tok-mid", "mid"], ["tok-full"
   await p.reload(); await settle(p);
   const g = await gateState(p);
   runs[tier] = { refused: log.refused.slice(), data: dataReqs(log), loads: log.loads, g };
-  ok(g.tier === tier && g.plan === tier, tier + ": the plan is known and kept " + JSON.stringify({ tier: g.tier, plan: g.plan }));
+  const as = tier === "mid" ? "full" : tier; // an old Mid subscription has all of Full (tools/tiers.mjs LEGACY)
+  ok(g.tier === as && g.plan === as, tier + ": the plan is known and kept " + JSON.stringify({ tier: g.tier, plan: g.plan }));
   ok(log.refused.length === 0, tier + ": no data file refused at start (" + log.refused.length + ") " + log.refused.slice(0, 6).join(", "));
   ok(log.loads === 1, tier + ": the page started once (" + log.loads + ")");
   ok(log.errors.length === 0, tier + ": no page errors " + log.errors.join(" | "));
   if (tier === "free") {
-    ok(g.skipped.includes("data/live/ucdp.js") && g.skipped.includes("data/thailand/power.js") && g.skipped.includes("data/sof/th.js"), "Free: the Mid and Full files were left out " + g.skipped.length);
+    ok(g.skipped.includes("data/live/ucdp.js") && g.skipped.includes("data/thailand/power.js") && g.skipped.includes("data/sof/th.js"), "Free: the Full files were left out " + g.skipped.length);
     ok(runs.free.data.includes("data/live/news/th.js") && runs.free.data.includes("data/thailand/flood-live-snapshot.js"), "Free: news and the flood map still load");
     ok(await p.evaluate(() => /\d/.test(document.getElementById("k-over").textContent)), "Free: the flood view's figures are filled in");
     // a refresh or retry asks again: the locked file is answered here, never sent
@@ -135,7 +136,7 @@ for (const [tok, tier] of [["tok-free", "free"], ["tok-mid", "mid"], ["tok-full"
     ok(st[0] === 402 && st[1] === "error" && !log.reqs.some((u) => /ucdp|deepsouth/.test(u)), "Free: asking again for a locked file answers 402 or an error without a request " + JSON.stringify(st));
   }
   if (tier === "mid") {
-    ok(runs.mid.data.includes("data/live/ucdp.js") && runs.mid.data.includes("data/thailand/power.js") && !runs.mid.data.includes("data/sof/th.js") && !runs.mid.data.includes("data/live/daily/th.js"), "Mid: Mid files load, Full files (SOF, daily) are left out");
+    ok(runs.mid.data.includes("data/live/ucdp.js") && runs.mid.data.includes("data/thailand/power.js") && !g.skipped.length, "old Mid: nothing is left out");
   }
   if (tier === "full") {
     ok(!g.skipped.length, "Full: nothing skipped");

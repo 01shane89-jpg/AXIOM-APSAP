@@ -57,10 +57,8 @@
     ".spwhy summary{cursor:pointer;font-size:12px;min-height:26px;padding-top:3px;color:var(--accent,#1f5f99)}.spwhy ul{list-style:none;margin:2px 0 0;padding:0 0 0 10px;border-left:2px solid var(--line)}" +
     ".spwhy li{padding:3px 0;font-size:12.5px}.spwhy a{font-weight:600}.spo{color:var(--muted)}" +
     ".spfoot{margin-top:8px;font-size:12px;color:var(--muted)}.spfoot p{margin:3px 0}.spmore{margin-top:6px;min-height:32px;padding:3px 12px;font-weight:600}" +
-    "@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .splv-spike{color:#fecaca;background:#4c1512;border-color:#a3271b}" +
-      ":root:not([data-theme=light]) .splv-above{color:#fed7aa;background:#4a2412;border-color:#9a3412}:root:not([data-theme=light]) .splv-below{color:#cfe0f5;background:#1b2d45;border-color:#3b6ea5}}" +
-    ":root[data-theme=dark] .splv-spike{color:#fecaca;background:#4c1512;border-color:#a3271b}:root[data-theme=dark] .splv-above{color:#fed7aa;background:#4a2412;border-color:#9a3412}" +
-    ":root[data-theme=dark] .splv-below{color:#cfe0f5;background:#1b2d45;border-color:#3b6ea5}";
+    ":root[data-map=grey] .splv-spike,:root[data-map=dark] .splv-spike{color:#fecaca;background:#4c1512;border-color:#a3271b}:root[data-map=grey] .splv-above,:root[data-map=dark] .splv-above{color:#fed7aa;background:#4a2412;border-color:#9a3412}" +
+    ":root[data-map=grey] .splv-below,:root[data-map=dark] .splv-below{color:#cfe0f5;background:#1b2d45;border-color:#3b6ea5}";
 
   function badge(lvl) { var l = LV[lvl] || LV.normal; return '<span class="splv splv-' + esc(lvl) + '" tabindex="0" title="' + esc(l[1]) + '">' + esc(l[0]) + "</span>"; }
   /* the 15 daily counts as bars, with the normal level for each day as a dashed line (today's normal scaled by that day's total) */
@@ -96,7 +94,7 @@
     return "<li>" + badge(p.lvl) + ' <span class="spname">' + esc(name) + "</span>" + (kind === "s" ? ' <span class="spo">(data set)</span>' : "") + go +
       '<span class="spmeta">' + plural(p.n, "headline") + " in the last 24 h · normal " + num(p.exp) + " (range " + num(p.lo) + "–" + num(p.hi) + ") · " + (p.x != null ? p.x.toFixed(1) : "–") + "× normal</span>" + why(S, key, p) + "</li>";
   }
-  function locked() { var T = W.OSAP_TIER; return !!(T && T.on && T.on() && T.allows && !T.allows("mid")); }
+  function locked() { var T = W.OSAP_TIER; return !!(T && T.on && T.on() && T.allows && !T.allows("full")); }
   /* nothing to list: which kind of empty (assets/osap-empty.js); the levels are rebuilt with each news refresh */
   function none(S, what) { return W.OSAP_EMPTY ? W.OSAP_EMPTY.why({ what: what, topic: "Reporting level", file: "data/live/spikes.js", src: [{ name: "OSAP's news pool", asof: S.asof }] }) : ""; }
   var shown = 8;
@@ -106,7 +104,7 @@
     if (!S) {
       h += "</div>";
       if (state < 2) h += '<p class="tdobs">Loading…</p>';
-      else if (locked()) h += '<p class="tdobs">Reporting level is part of the Mid plan.</p>' + (W.OSAP_TIER && W.OSAP_TIER.open ? '<button type="button" class="spmore" data-spplans>See plans</button>' : "");
+      else if (locked()) h += '<p class="tdobs">Reporting level is part of the Full plan.</p>' + (W.OSAP_TIER && W.OSAP_TIER.open ? '<button type="button" class="spmore" data-spplans>See plans</button>' : "");
       else h += '<p class="tdobs">Reporting levels have not been built yet. They are made by the next news refresh.</p>';
       el.innerHTML = h; el.hidden = false; return;
     }

@@ -352,11 +352,11 @@
         '<p class="ldm"><b>Followed ' + plural(l.dn, "day") + "</b> · " + esc(said(ledNames(l), plural(l.n, "outlet") + ", " + plural(l.r, "report"), true)) + " in " + plural(l.countries || 0, "country", "countries") + " · " + esc(cName(cur.cc)) + "</p>" +
         '<p class="ldm">' + (named() ? [] : [k.state ? k.state + " state media" : "", k.public ? k.public + " public" : "", k.other ? k.other + " private or independent" : ""]).filter(Boolean).join(", ").replace(/.$/, "$& · ") + esc(when(l.d0)) + " to " + esc(when(l.d)) + "</p>" +
         '<p class="ldwarn">Claims as reported, not verified. OSAP does not rate claims true or false. Officials\' lines and government figures are their claims.</p>' +
-        (l.thread && W.OSAP_THREADSQ ? '<button type="button" class="ldbtn" data-ldgo="' + esc(l.thread) + '">Go deeper</button>' : '<p class="ldm">This story has left the 72-hour Story coverage window. OSAP keeps following it here.</p>') +
+        (l.thread && W.OSAP_THREADSQ ? '<button type="button" class="ldbtn" data-ldgo="' + esc(l.thread) + '">Back to the whole trail</button>' : '<p class="ldm">This story has left the 72-hour Story coverage window. OSAP keeps following it here.</p>') +
         (W.OSAP_SOURCE ? '<button type="button" class="ldbtn" data-srcopen>Follow it to the source</button>' : "") + (cur.list ? '<button type="button" class="ldbtn" data-ldlist>All ledgers</button>' : "") + saveHtml() + pinHtml();
       body = ledgerHtml(cur.cc, l, f);
     }
-    p.innerHTML = '<div class="ldbar"><div class="ldkick">Claim ledger</div><button type="button" class="ldx" data-ldclose aria-label="Close">×</button></div><div class="ldtop">' + top + "</div>" +
+    p.innerHTML = '<div class="ldbar"><div class="ldkick">Follow the trail · claim ledger</div><button type="button" class="ldx" data-ldclose aria-label="Close">×</button></div><div class="ldtop">' + top + "</div>" +
       '<div class="ldbody">' + body + "</div>";
   }
   /* Save the trail with a note: into the workspace open now. In a team case (assets/osap-cases.js) everyone in the case sees it,
@@ -466,6 +466,7 @@
   }
   function onKey(e) { if (e.key === "Escape" && box) { e.preventDefault(); e.stopPropagation(); close(); } }
   function open(cc, id) {
+    if (W.OSAP_USE) W.OSAP_USE("use.trail");
     if (!D.getElementById("ldv-css")) { var st = D.createElement("style"); st.id = "ldv-css"; st.textContent = CSS; D.head.appendChild(st); }
     if (W.OSAP_THREADSQ && W.OSAP_THREADSQ.isOpen()) W.OSAP_THREADSQ.close();
     back = D.activeElement;
@@ -493,6 +494,8 @@
   /* the same step from Go deeper, for a story with or without a ledger; its readings move to the ledger if one opens later */
   D.addEventListener("click", function (e) {
     var b = e.target.closest && e.target.closest("[data-thsource]"); if (!b || !W.OSAP_THREADSQ) return;
+    /* the trail is on every plan, searching the documents behind it is Full: the plans, not a search the server refuses */
+    var P = W.OSAP_TIER; if (P && P.on && P.on() && P.allows && !P.allows("full")) { W.OSAP_THREADSQ.close(); P.open(); return; }
     var m = String(b.getAttribute("data-thsource")).split(":"), t = m.length === 2 && W.OSAP_THREADSQ.find(m[0], m[1]); if (!t) return;
     var l = forThread(m[0], m[1]);
     loadSource(function (ok) {

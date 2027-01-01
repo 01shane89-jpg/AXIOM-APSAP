@@ -158,7 +158,7 @@ function main() {
   function lsGet() { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { return {}; } }
   var sv = lsGet();
   var S = {
-    ctx: null, on: { cell: sv.cell !== false, bcast: sv.bcast !== false, comm: sv.comm !== false, cov: sv.cov !== false, pcov: sv.pcov !== false, fcc: sv.fcc !== false },
+    ctx: null, on: { cell: sv.cell !== false, bcast: sv.bcast !== false, comm: sv.comm !== false, cov: !W.OSAP_SOLD && sv.cov !== false, pcov: sv.pcov !== false, fcc: sv.fcc !== false },
     masts: {}, boxes: {}, boxWait: {}, mastErr: "", mastBusy: 0,
     cov: null, covIdx: null, covWait: {}, covCells: new Map(), covErr: "",
     mode: "place", line: [], result: null, token: 0,
@@ -335,13 +335,13 @@ function main() {
 
   /* ---------- measured coverage shards ---------- */
   /* Ookla Open Data is CC BY-NC-SA 4.0 (non-commercial), so the sold version (assets/osap-sold.js) neither has the tiles
-     (tools/nc_strip.mjs takes data/comms/cov out) nor asks for them, and says why instead of "could not be loaded" */
+     (tools/nc_strip.mjs takes data/comms/cov out) nor asks for them, and leaves the layer out (owner 2026-12-31) */
   var COV_SOLD = "Measured coverage is off in the paid version: Ookla's open speed-test data is for non-commercial use only";
   function covIndex() {
     if (S.covIdx) return S.covIdx;
     /* the owner's own unsold account (assets/osap-ownerfree.js) asks: the server serves it the sealed full copy that
        .github/workflows/refresh-ownerfree.yml keeps (netlify/edge-functions/osap-data.js), and a 404 when there is none yet */
-    if (W.OSAP_SOLD) { S.covErr = COV_SOLD; paintStatus(); return Promise.reject(new Error(COV_SOLD)); }
+    if (W.OSAP_SOLD) return Promise.reject(new Error(COV_SOLD));
     var c = withTimeout(30000);
     S.covIdx = fetch(COV + "index.json", c ? { signal: c.signal } : {}).then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
       .then(function (j) { S.cov = j; S.covErr = ""; paintSources(); return j; }, function (e) { S.covIdx = null; S.covErr = "Measured coverage could not be loaded"; paintStatus(); throw e; });
@@ -1006,7 +1006,7 @@ function main() {
     var el = S.ctx && S.ctx.rail.querySelector("#com-tg"); if (!el) return;
     el.innerHTML = Object.keys(KINDS).map(function (k) {
       return '<label class="comtg"><input type="checkbox" data-comtg="' + k + '"' + (S.on[k] ? " checked" : "") + '><span class="comsw" style="background:' + KINDS[k].col + '"></span>' + E(KINDS[k].plural) + (k === "cell" ? " (named networks in their own colors)" : "") + ' <span class="comn" data-comn="' + k + '"></span></label>';
-    }).join("") + '<label class="comtg"><input type="checkbox" data-comtg="cov"' + (S.on.cov ? " checked" : "") + '><span class="comsq" style="background:' + BCOL[2] + '"></span>Measured phone coverage (all networks)</label>' +
+    }).join("") + (W.OSAP_SOLD ? "" : '<label class="comtg"><input type="checkbox" data-comtg="cov"' + (S.on.cov ? " checked" : "") + '><span class="comsq" style="background:' + BCOL[2] + '"></span>Measured phone coverage (all networks)</label>') +
       '<label class="comtg"><input type="checkbox" data-comtg="pcov"' + (S.on.pcov ? " checked" : "") + '><span class="comsq" style="background:' + PCOL[0] + '"></span>Coverage by network (cells phones have picked up)</label>' +
       (fccHere() ? '<label class="comtg"><input type="checkbox" data-comtg="fcc"' + (S.on.fcc ? " checked" : "") + '><span class="comdia"></span>FCC registered structures <span class="comn" data-comn="fcc"></span></label>' +
         '<p class="obs">The US register of antenna structures, generally those over 200 feet (61 m) or near an airport. It is not a list of cell sites, and the coverage check does not count them.</p>' : "");
@@ -1100,8 +1100,8 @@ function main() {
     var el = S.ctx && S.ctx.rail.querySelector("#com-src"); if (!el) return;
     var c = S.cov;
     el.innerHTML = 'Sources: masts and towers, <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap contributors</a> (ODbL) via Geofabrik Postpass or Overpass, read live. ' +
-      'Measured coverage, <a href="https://github.com/teamookla/ookla-open-data" target="_blank" rel="noopener noreferrer">Speedtest by Ookla Global Fixed and Mobile Network Performance Maps</a>' +
-      (c ? ", " + E((c.periods || []).join(" and ")) : "") + " (CC BY-NC-SA 4.0, non-commercial" + (W.OSAP_SOLD ? ", so not in the paid version" : "") + "). " +
+      (W.OSAP_SOLD ? "" : 'Measured coverage, <a href="https://github.com/teamookla/ookla-open-data" target="_blank" rel="noopener noreferrer">Speedtest by Ookla Global Fixed and Mobile Network Performance Maps</a>' +
+      (c ? ", " + E((c.periods || []).join(" and ")) : "") + " (CC BY-NC-SA 4.0, non-commercial). ") +
       'Coverage by network, <a href="https://opencellid.org" target="_blank" rel="noopener noreferrer">OpenCelliD</a> (CC BY-SA 4.0), ' + cellsAt() + ' copy' + (S.cells ? " (made " + E(S.cells.at) + ", readings since " + E(S.cells.from) + ")" : "") + ', places rounded by OSAP; network names from the MCC-MNC list (cavoq/mcc-mnc-list, from Wikipedia, CC BY-SA 4.0). ' +
       (fccHere() ? 'Registered structures, <a href="https://www.fcc.gov/wireless/systems-utilities/antenna-structure-registration" target="_blank" rel="noopener noreferrer">FCC Antenna Structure Registration</a> (US Government work)' + (S.fccIx ? ", copy of " + E(S.fccIx.at) : "") + ", constructed structures only. " : "") +
       "Terrain, AWS Terrain Tiles (SRTM, GMTED and others, about 30 to 90 m). Worked out in this browser; a planning aid, not a record.";

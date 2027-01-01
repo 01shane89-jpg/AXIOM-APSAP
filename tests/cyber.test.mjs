@@ -68,6 +68,6 @@ ok(/never OSAP's statement of who did it/.test(ui) && /not proof of a link/.test
 ok(!/ip_address|ipblocklist|onion|exploit-db/i.test(lib + readFileSync("tools/refresh_cyber.mjs", "utf8") + readFileSync("tools/cyber_sources.json", "utf8")), "no addresses, leak sites or exploit code are read");
 
 /* 6. paid, and sealed in the public repository */
-ok(tierOfPath("data/live/cyber/attacks.js") === "mid" && TIER_SEALED.some((r) => r.test("data/live/cyber/attacks.js")) && /^\/\*osap-sealed/.test(readFileSync("data/live/cyber/attacks.js", "utf8")), "the records are Mid and committed sealed");
+ok(tierOfPath("data/live/cyber/attacks.js") === "full" && TIER_SEALED.some((r) => r.test("data/live/cyber/attacks.js")) && /^\/\*osap-sealed/.test(readFileSync("data/live/cyber/attacks.js", "utf8")), "the records are Full and committed sealed");
 ok(!/title|https:\/\/(?!example)/.test(readFileSync("data/live/cyber.js", "utf8")), "the plain index holds counts only");
 process.exit(bad ? 1 : 0);

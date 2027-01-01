@@ -4,6 +4,9 @@
    did before; this file only finds it and opens it the same way its own button does. A report that needs something first (a
    drawn area, an open event, a conflict tab, a route) is listed greyed with what to do; where one tap gets there (Draw area,
    Route), the entry does that.
+   31 Dec 2026 (owner: fewer features): the menu shows 12 reports, not 29. Reports that differ only in length or format sit
+   together as versions of one report (MENU below), each still one tap. LIST keeps every version under its own id and name, so
+   the search, the tips and other modules' links find them as before.
    Nothing here builds a report, changes a record or decides what a report says. */
 (function () {
   "use strict";
@@ -54,7 +57,7 @@
       function () { return !!W.OSAP_MEDCOUNTRY || "Not available"; }, function () { W.OSAP_MEDCOUNTRY.open(); }],
 
     /* every document behind the reports: those read on this device, and those OSAP proposes beside the country's stories (assets/osap-source-docs.js library) */
-    ["sources", "Country", "Source documents", "Every document behind the reports in one place: those you read, with the passage and your note, and official documents OSAP found beside this country's stories",
+    ["sources", "Country", "Source documents", "Every document behind the reports in one place: those you read, with the passage and your note, official documents OSAP found beside this country's stories, and any file of your own, searched and marked",
       function () { return !!W.OSAP_FOLLOW || "Not available"; }, function () { W.OSAP_FOLLOW.library(); }],
 
     ["timeline", "On screen now", "Timeline report", "Chronology, key events, map and sources for the period and topic shown",
@@ -107,26 +110,55 @@
   function find(id) { return LIST.filter(function (r) { return r[0] === id; })[0]; }
   function ready(r) { try { return r[4](); } catch (e) { return "Not available right now"; } }
 
-  /* the menu body: entries in groups; data-tp="@rep:<id>" is run by run() (the menu's own click handler hands it over) */
+  /* the menu: [group, name, what it is, [version id, label] ...]; one version = the whole row is the button */
+  var MENU = [
+    ["Country", "Country brief", "The open country, to print or save as PDF", ["brief", "One page"], ["report", "Full report (AI draft)"]],
+    ["Country", "Daily brief", "Key events of the last 24 hours, with every source", ["daily", "Read in Today"], ["dailybrief", "PDF"]],
+    ["Country", "Weather", "The country, the drawn area or a chosen spot", ["wxeasy", "Easy read"], ["wxbrief", "One page"], ["wxchart", "5-day chart"], ["wxreport", "Hour by hour"], ["illum", "Night light"]],
+    ["Country", "Medical", "Plan from a point, one hospital, or the whole country", ["medplan", "Medical plan"], ["hospital", "One hospital"], ["medcountry", "Country overview"], ["seatransit", "Sea transit"]],
+    ["On the map", "Timeline", "What happened, in order, with map and sources", ["timeline", "Period shown"], ["event", "Open event"], ["topic", "Tab summary"], ["cflist", "Print the list"]],
+    ["On the map", "Area", "Everything inside the area you draw", ["areasum", "Summary"], ["areareport", "With maps"], ["areabrief", "Last 24 hours (PDF)"], ["rbsnip", "Map snip"]],
+    ["On the map", "Route", "Along the route you plan", ["route", "Route plan"], ["routesearch", "Reports along it"]],
+    ["On the map", "Report to share (PDF)", "", ["share", ""]],
+    ["Products", "OSIR (Open Source Intelligence Report)", "The formal report format, with sources and SHA-256", ["osir", ""]],
+    ["Products", "PowerPoint brief", "Briefing deck: bottom line, trend, map, key events and every source", ["intelbrief", ""]],
+    ["Products", "Report builder", "Make a SITREP: step by step with a QC check, or the reports in the period on one page", ["rbuild", "Build a SITREP"], ["sitrep", "Quick situation report"]],
+    ["Products", "Source documents", "Every document behind the reports, and any file of your own", ["sources", ""]]
+  ];
+  function planTag(lk) { return lk ? ' <i class="tpplan">' + esc(lk.charAt(0).toUpperCase() + lk.slice(1)) + "</i>" : ""; }
+  /* the menu body: entries in groups; data-tp="@rep:<id>" is run by run() (the menu's own click handler hands it over). A version
+     that needs something first is greyed and says what in its tip; tapping it takes the step, or says what to do */
   function menuHtml() {
-    var groups = [], by = {};
-    shownList().forEach(function (r) { if (!by[r[1]]) { by[r[1]] = []; groups.push(r[1]); } by[r[1]].push(r); });
+    var groups = [], by = {}, can = {};
+    shownList().forEach(function (r) { can[r[0]] = r; });
+    MENU.forEach(function (m) {
+      var vs = m.slice(3).filter(function (v) { return can[v[0]]; }); if (!vs.length) return;
+      if (!by[m[0]]) { by[m[0]] = []; groups.push(m[0]); }
+      by[m[0]].push({ name: m[1], what: m[2], vs: vs });
+    });
     return groups.map(function (g) {
-      return '<div class="tprg"><div class="tplbl">' + esc(g) + "</div>" + by[g].map(function (r) {
-        var ok = ready(r), lk = lockOf(r[0]);
-        if (lk) return '<button type="button" role="menuitem" data-tp="@rep:' + r[0] + '" title="' + esc(r[3]) + '"><b>' + esc(r[2]) + ' <i class="tpplan">' + esc(lk.charAt(0).toUpperCase() + lk.slice(1)) + "</i></b><span>" + esc(r[3]) + "</span></button>";
-        if (ok === true) return '<button type="button" role="menuitem" data-tp="@rep:' + r[0] + '" title="' + esc(r[3]) + '"><b>' + esc(r[2]) + "</b><span>" + esc(r[3]) + "</span></button>";
-        if (r[6]) return '<button type="button" role="menuitem" class="tpoff" data-tp="@rep:' + r[0] + '" title="' + esc(r[3]) + '"><b>' + esc(r[2]) + "</b><span>" + esc(ok) + "</span></button>";
-        return '<div class="tpoff" role="menuitem" aria-disabled="true" title="' + esc(r[3]) + '"><b>' + esc(r[2]) + "</b><span>" + esc(ok) + "</span></div>";
+      return '<div class="tprg" role="group" aria-label="' + esc(g) + '"><div class="tplbl">' + esc(g) + "</div>" + by[g].map(function (e) {
+        var st = e.vs.map(function (v) { var r = can[v[0]], lk = lockOf(v[0]), ok = lk ? true : ready(r); return { id: v[0], label: v[1], r: r, lk: lk, hint: ok === true ? "" : ok }; });
+        if (st.length === 1) {
+          var o = st[0];
+          return '<button type="button" role="menuitem"' + (o.hint ? ' class="tpoff"' : "") + ' data-tp="@rep:' + o.id + '" title="' + esc(o.r[3]) + '"><b>' + esc(e.name) + planTag(o.lk) + "</b><span>" + esc(o.hint || e.what || o.r[3]) + "</span></button>";
+        }
+        /* nothing in the row can open yet: its line says what to do first */
+        var off = st.every(function (x) { return x.hint; });
+        return '<div class="tprow" role="group" aria-label="' + esc(e.name) + '"><b>' + esc(e.name) + "</b><span>" + esc(off ? st[0].hint : e.what) + '</span><div class="tpvs">' + st.map(function (x) {
+          return '<button type="button" role="menuitem"' + (x.hint ? ' class="tpvoff"' : "") + ' data-tp="@rep:' + x.id + '" title="' + esc(x.r[2] + ". " + (x.hint || x.r[3])) + '" aria-label="' + esc(e.name + ": " + x.label + (x.hint ? ". " + x.hint : "")) + '">' + esc(x.label) + planTag(x.lk) + "</button>";
+        }).join("") + "</div></div>";
       }).join("") + "</div>";
     }).join("");
   }
   function run(id) {
     var r = find(id); if (!r) return false;
     if (lockOf(id)) { W.OSAP_TIER.tool(NEED[id]); return false; }
-    if (ready(r) === true) { r[5](); return true; }
+    var ok = ready(r);
+    if (ok === true) { r[5](); return true; }
     if (r[6]) r[6]();
+    else if (W.OSAP_ATAK && W.OSAP_ATAK.toast) W.OSAP_ATAK.toast(r[2] + ": " + String(ok).charAt(0).toLowerCase() + String(ok).slice(1) + ".");
     return false;
   }
-  W.OSAP_REPORTS = { menuHtml: menuHtml, run: run, list: function () { return shownList().map(function (r) { var ok = ready(r); return { id: r[0], group: r[1], name: r[2], ready: ok === true, hint: ok === true ? "" : ok }; }); } };
+  W.OSAP_REPORTS = { menuHtml: menuHtml, menu: function () { return MENU.map(function (m) { return { name: m[1], ids: m.slice(3).map(function (v) { return v[0]; }) }; }); }, run: run, list: function () { return shownList().map(function (r) { var ok = ready(r); return { id: r[0], group: r[1], name: r[2], ready: ok === true, hint: ok === true ? "" : ok }; }); } };
 })();

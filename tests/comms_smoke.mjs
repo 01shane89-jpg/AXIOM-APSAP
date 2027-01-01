@@ -441,7 +441,7 @@ const st = (p) => p.evaluate(() => window.OSAP_COMMSTAB.state());
   ok(!errors.length, "slow: no page errors" + (errors.length ? ": " + errors.join(" | ") : ""));
   await ctx.close();
 }
-// ---------- sold version: Ookla's non-commercial tiles are not asked for, and the tab says why ----------
+// ---------- sold version: Ookla's non-commercial tiles are not asked for, and the switch is left out ----------
 {
   const { ctx, p, errors } = await open({ viewport: { width: 1360, height: 860 } }, true, true);
   covAsked = 0;
@@ -450,8 +450,7 @@ const st = (p) => p.evaluate(() => window.OSAP_COMMSTAB.state());
   await p.evaluate(() => window.__asapMap.setView([13.755, 100.51], 12, { animate: false })); await p.waitForTimeout(2500);
   const stx = await p.textContent("#com-st"), src = await p.textContent("#com-src");
   ok(covAsked === 0 && (await st(p)).cov === 0, "sold: no measured-coverage file asked for (" + covAsked + "), no cells");
-  ok(/Measured coverage is off in the paid version: Ookla's open speed-test data is for non-commercial use only\./.test(stx), "sold: the status line says why: " + stx);
-  ok(/non-commercial, so not in the paid version/.test(src), "sold: the sources line says it is not in the paid version");
+  ok(!/Measured/.test(stx) && !/Ookla/.test(src) && !(await p.evaluate(() => document.querySelector('#com-tg [data-comtg="cov"]'))), "sold: no measured-coverage switch, status or source line");
   ok(errors.length === 0, "sold: no page errors " + errors.join(" | "));
   await ctx.close();
 }

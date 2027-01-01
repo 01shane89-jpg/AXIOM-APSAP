@@ -3,16 +3,23 @@
 // (netlify/functions/osap-account.mjs) and, through that function, the page (assets/osap-tier.js).
 // The page only shows locks; the edge gate is what refuses a file. On GitHub Pages there is no gate and everything stays open.
 // Order matters: the first rule that matches a path wins. A data path no rule names needs DATA_DEFAULT.
-export const TIERS = ["free", "mid", "full"];
+// Two plans since 2026-12-30 (owner: "Should we change to just free and paid? Cut out the mid?"): Free and Full.
+export const TIERS = ["free", "full"];
+// Mid is no longer sold or shown. An account that still holds it (a "mid" role from Stripe, or an old free plan of Mid) has Full: it
+// never drops to Free by the change. Its Stripe price stays known (STRIPE_PRICE_MID) until the last such subscription has ended.
+export const LEGACY = { mid: "full" };
+/** the plan a stored plan name stands for now */
+export const canon = (t) => (Object.hasOwn(LEGACY, t) ? LEGACY[t] : t);
+// mid is only a name for the old plan a subscription was bought as
 export const NAMES = { free: "Free", mid: "Mid", full: "Full" };
 // Shown on the plans sheet. Proposed 2026-10-17; the charge itself is whatever the Stripe price says, so change both together.
 // owner 2026-10-18: "start at 100$/year for full access and tier the rest off that with a 14 day free trial". The prices
 // charged are set in Stripe (docs/STRIPE.md); these are the US-dollar prices shown.
-export const PRICES = { free: "US$0, free account", mid: "US$50 a year or US$5 a month", full: "US$100 a year or US$10 a month" };
+export const PRICES = { free: "US$0, free account", full: "US$100 a year or US$10 a month" };
 // Days free inside a Stripe checkout: 0, none (owner 2026-12-04: "remove the free trial"). The 14-day trial of Full since 2026-12-29
 // needs no card and never touches checkout (tools/trial.mjs). Keep this 0: a page kept on a device from before would say it on its buy buttons.
 export const TRIAL_DAYS = 0;
-export const DATA_DEFAULT = "mid";
+export const DATA_DEFAULT = "full";
 
 // Data and source files, by path from the site root.
 export const DATA = [
@@ -37,8 +44,14 @@ export const DATA = [
   [/^data\/live\/(news|news-index)\//, "free"],
   // the areas of the official warnings above (tools/warn_areas.mjs)
   [/^data\/live\/warn-areas\//, "free"],
-  // one full reporting trail a day (tools/trail_day.mjs, owner 2026-12-21): this file holds one story's thread and no more; every
-  // other trail (data/live/threads/<cc>.js) stays Mid
+  // the reporting trail behind every story, on every plan (owner 2026-12-30): Go deeper, who reported it and who repeated it, the
+  // trail on the map, the fact-checks beside it and Share this trail (threads), and who owns each outlet (outlet-facts). The claim
+  // ledgers (data/live/ledger) and Story coverage (data/live/stories) stay Full
+  [/^data\/live\/threads\/[a-z]{2,3}\.js$/, "free"],
+  [/^data\/outlet-facts\.js$/, "free"],
+  // key dates: holidays, elections, anniversaries (owner 2026-12-30)
+  [/^data\/live\/keydates\/[a-z]{2,3}\.json$/, "free"],
+  // one trail a day (tools/trail_day.mjs, owner 2026-12-21): only a page kept on a device from before 2026-12-30 still asks for it
   [/^data\/live\/trail-day\.js$/, "free"],
   // the stories breaking now (tools/breaking_lib.mjs, owner 2026-12-28): headline, link and outlet count, as the news files hold
   [/^data\/live\/breaking\.js$/, "free"],
@@ -47,7 +60,7 @@ export const DATA = [
 ];
 
 // Paid files sealed in the public repository for the server's tier key (tools/seal_tier.mjs, tools/tier-key.json; owner
-// 2026-11-08 "Lock the paid files"): only the edge gate opens them, for a plan that allows them. Every path here must be Mid or
+// 2026-11-08 "Lock the paid files"): only the edge gate opens them, for a plan that allows them. Every path here must be
 // Full above (tests/tier.test.mjs checks). Done folder by folder, each with its jobs.
 // Only once the gate and the jobs hold the key (tools/seal_tier.mjs --verify, the gate's x-osap-tier-key header): a file sealed for
 // a key the gate lacks cannot be shown to anyone. The presence data sets, first in the 8 Nov plan, became owner-only on 20 Dec 2026
@@ -58,13 +71,16 @@ export const TIER_SEALED = [
   /^data\/live\/daily\//,
   // the cyber attack records (tools/refresh_cyber.mjs, 29 Dec 2026). Their index, data/live/cyber.js, holds only counts
   /^data\/live\/cyber\//,
+  // the marked bets on world-events markets (tools/refresh_bets.mjs, 31 Dec 2026). Their index, data/live/bets.js, holds only counts
+  /^data\/live\/bets\//,
 ];
 
-// Paid folders published sealed on a branch of their own (tools/paid_branch.mjs), because they change too often to be kept sealed on
+// Folders published sealed on a branch of their own (tools/paid_branch.mjs), because they change too often to be kept sealed on
 // main (coordinator 25 Dec 2026, under the owner's 23 Dec go to finish sealing). The edge gate reads a file there while the branch's
 // build is fresh, and otherwise its last good build. Main holds no copy of these folders: .gitignore names them, the refresh takes
 // any that is there out again, and `node tools/paid_branch.mjs guard` (tier-key-check.yml, every 6 hours) goes red when one is there. To go back to open
 // copies on main, revert the commit that took them out; the gate reads main again as soon as a copy is there and the branch is old.
+// The trails (threads) are on every plan since 2026-12-30 and stay here: sealed, they still need a signed-in account.
 export const PAID_BRANCHES = [
   { branch: "live-paid-trails", dirs: ["data/live/threads", "data/live/ledger"] },
 ];
@@ -73,9 +89,7 @@ export const paidBranchOf = (rel) => (PAID_BRANCHES.find((b) => b.dirs.some((d) 
 
 // Toolbar tools (data-atk in assets/osap-atak.js). A tool not listed is free.
 export const TOOLS = {
-  // owner 2026-12-03 ("we need to adjust what is available in mid"): Mid is seeing everything, Full is planning and acting, so
-  // Med plan, Evac and Comms are Full, and push alerts (PUSH below) too
-  overlays: "mid", route: "mid", area: "mid", point: "mid", watch: "mid", "3d": "mid",
+  overlays: "full", route: "full", area: "full", point: "full", watch: "full", "3d": "full",
   medplan: "full", evac: "full", comms: "full", mine: "full",
   // owner 2026-12-21 (plan tier review): making a finished product is Full. rbuild: Report builder (SITREP) and snip to report
   // (assets/osap-rb.js); osir: the OSIR (assets/osap-osir.js). Not toolbar buttons: their doors ask OSAP_TIER.tool()
@@ -90,7 +104,7 @@ export const TOOLS = {
 export const MENU_HIDDEN = ["dive", "flight", "dzso", "survey", "sea"];
 // Data sets (the ids in Data sets). A data set not listed needs SETS_DEFAULT.
 export const SETS = { news: "free", alerts: "free", flood: "free", hazards: "free", weather: "free", timeline: "free", presence: "full", rupresence: "full", irpresence: "full" };
-export const SETS_DEFAULT = "mid";
+export const SETS_DEFAULT = "full";
 // Features inside a tool. team: Team workspace (assets/osap-team.js), creating or joining a team; the owner always has Full.
 // Like every lock on the page it is a sign only: a team's data never passes through OSAP's server.
 // ask: Ask about this country (netlify/functions/osap-ask.mjs), which the server checks itself; it answers from the daily
@@ -99,13 +113,13 @@ export const SETS_DEFAULT = "mid";
 // entities: the entities named in a report and every report that names one (assets/osap-entities.js; owner 2026-12-21: "this is a
 // full only feature"). The data files are Full in DATA above, and netlify/functions/osap-entities.mjs checks the plan itself.
 // sources: Follow it to the source (assets/osap-source-docs.js, netlify/functions/osap-source-docs.mjs; owner 2026-12-23): searching
-// official documents behind a claim and reading the passage. Mid, like the claim ledgers it is opened from ("Mid = check whether
-// it's true", CEO brief 23 Dec); the function checks the plan itself.
-export const FEATURES = { team: "full", ask: "full", archive: "full", entities: "full", sources: "mid" };
+// official documents behind a claim and reading the passage. Full, like the claim ledgers it is opened from; the function checks
+// the plan itself.
+export const FEATURES = { team: "full", ask: "full", archive: "full", entities: "full", sources: "full" };
 // Push alerts (netlify/functions/osap-push.mjs, assets/osap-push.js): how many push watches each plan may keep on OSAP's server.
-// Free and Mid have none (owner 2026-12-03: push alerts are Full); Mid keeps the Watch tool inside the app. The refresh job (tools/push_watches.mjs) checks each watch with only the
+// Free has none (owner 2026-12-03: push alerts are Full). The refresh job (tools/push_watches.mjs) checks each watch with only the
 // data its plan opens, so a push never carries what the plan cannot see in the app.
-export const PUSH = { free: 0, mid: 0, full: 25 };
+export const PUSH = { free: 0, full: 25 };
 // all accounts' push watches together, the most one refresh job checks (oldest kept first)
 export const PUSH_TOTAL = 3000;
 
@@ -150,8 +164,9 @@ export function quote(plan, interval, seats, { launch = false, credit = false } 
   return { plan, interval, seats: n, lines, subtotal, discount, total: subtotal - off };
 }
 
-export const rank = (t) => Math.max(0, TIERS.indexOf(t));
-export const allows = (have, need) => rank(have) >= rank(need);
+export const rank = (t) => Math.max(0, TIERS.indexOf(canon(t)));
+/** does a plan open what needs `need`? A need no plan is named for is refused, never opened */
+export const allows = (have, need) => TIERS.includes(canon(need)) && rank(have) >= rank(need);
 /** The tier a path needs ("data/…" or "/data/…"); null for anything that is not data. */
 export function tierOfPath(p) {
   const rel = String(p).replace(/^\/+/, "");
@@ -159,11 +174,12 @@ export function tierOfPath(p) {
   for (const [re, t] of DATA) if (re.test(rel)) return t;
   return DATA_DEFAULT;
 }
-/** A signed-in user's tier from their Identity roles (set by the Stripe webhook): the highest tier role they hold.
+/** A signed-in user's tier from their Identity roles (set by the Stripe webhook): the highest tier role they hold
+ *  (the old Mid role counts as Full, LEGACY above).
  *  The owner role (tools/owner.mjs) has everything. */
 export function tierOfRoles(roles) {
   const rs = new Set([].concat(roles || []));
-  return rs.has("full") || rs.has("owner") ? "full" : rs.has("mid") ? "mid" : "free";
+  return rs.has("full") || rs.has("owner") || Object.keys(LEGACY).some((t) => rs.has(t)) ? "full" : "free";
 }
 /** What the page needs to draw its locks (no secrets). data is DATA as [pattern, tier] strings, so the page can leave out the
  *  files the plan cannot open instead of asking for each and being refused (assets/osap-datagate.js applies them like tierOfPath). */

@@ -30,7 +30,6 @@
   };
   var ORDER = ["what", "why", "said", "impact", "next"];
   var KEY = "osap-thread-links";
-  var DAY = null, dayState = 0, dayWait = [];
   var files = {}, waiting = {}, box = null, trail = [], tab = "parts", nameSel = "";
 
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
@@ -70,32 +69,13 @@
     s.onload = s.onerror = function () {
       s.remove();
       var v = W.OSAP_THREADS;
-      files[cc] = v && v.cc === cc && Array.isArray(v.threads) ? v : DAY && DAY.cc === cc ? DAY : 2;
+      files[cc] = v && v.cc === cc && Array.isArray(v.threads) ? v : 2;
       W.OSAP_THREADS = prev && prev !== v ? prev : v;
       var l = waiting[cc] || []; waiting[cc] = [];
       l.forEach(function (fn) { try { fn(get(cc)); } catch (e) { setTimeout(function () { throw e; }); } });
     };
     D.head.appendChild(s);
   }
-  /* One full trail a day on the Free plan (tools/trail_day.mjs, owner 2026-12-21): data/live/trail-day.js holds one story's thread.
-     It stands in for its country's file, which the server refuses to Free, so Go deeper, the trail on the map and Share work on it
-     unchanged; every other story still needs Mid. Never loaded on a plan that has the threads. */
-  function planLocked() { var T = W.OSAP_TIER; return !!(T && T.on && T.on() && T.allows && !T.allows("mid")); }
-  function loadDay(done) {
-    if (dayState === 2 || !planLocked()) { if (done) done(DAY); return; }
-    if (done) dayWait.push(done);
-    if (dayState) return; dayState = 1;
-    var s = D.createElement("script"); s.src = "data/live/trail-day.js?t=" + Math.floor(Date.now() / 6e5); s.async = true;
-    s.onload = s.onerror = function () {
-      s.remove(); dayState = 2;
-      var v = W.OSAP_TRAIL_DAY;
-      if (v && /^[a-z]{2,3}$/.test(v.cc || "") && Array.isArray(v.threads) && v.threads.length === 1 && Array.isArray(v.threads[0].rows)) { DAY = v; if (!get(v.cc) && files[v.cc] !== 1) files[v.cc] = v; }
-      var l = dayWait; dayWait = []; l.forEach(function (fn) { fn(DAY); });
-    };
-    D.head.appendChild(s);
-  }
-  /** true when this plan lacks the trail: the threads are Mid, except the day's one */
-  function lockedFor(cc, id) { return planLocked() && !(DAY && DAY.cc === cc && DAY.threads[0].id === id); }
   function find(cc, id) { var f = get(cc); if (!f) return null; for (var i = 0; i < f.threads.length; i++) if (f.threads[i].id === id) return f.threads[i]; return null; }
   /** the thread holding a story (by any of its links), for a story card that wants a Go deeper button */
   function ofLinks(cc, links) {
@@ -154,7 +134,7 @@
     "#thv .thck{border:1px solid var(--line,#ccc);border-radius:6px;margin:0 0 10px;padding:8px 12px}#thv .thck h3{margin:0 0 4px;font-size:14.5px}" +
     "#thv .thck ul{margin:4px 0 0;padding:0 0 0 18px}#thv .thck li{margin:3px 0;overflow-wrap:anywhere}#thv .thck ul.ths{padding:0;list-style:none}" +
     "#thv .thoff{display:block;font-size:12px;font-weight:600;color:#9a3412;margin-top:2px}#thv .thsig-warn{font-weight:600;color:#9a3412}#thv .thtabs .thsh{display:none}#thv .thfig{font-size:15px;font-weight:700;margin:2px 0}" +
-    ":root[data-theme=dark] #thv .thsig-warn,:root[data-theme=dark] #thv .thoff{color:#fdba74}@media (prefers-color-scheme:dark){:root:not([data-theme=light]) #thv .thsig-warn,:root:not([data-theme=light]) #thv .thoff{color:#fdba74}}" +
+    ":root[data-map=grey] #thv .thsig-warn,:root[data-map=grey] #thv .thoff,:root[data-map=dark] #thv .thsig-warn,:root[data-map=dark] #thv .thoff{color:#fdba74}" +
     "@media (max-width:560px){#thv .thtop{padding:8px 12px 6px}#thv .thbody{padding:8px 12px 24px}#thv h2{font-size:16px}#thv .thtabs button{font-size:12.5px;padding:4px 3px}#thv .thtabs .thl{display:none}#thv .thtabs .thsh{display:inline}}";
 
   /* A strand whose first headline shares fewer than two words with the story (its lead headline and its event words) was most
@@ -235,7 +215,7 @@
       var u = safeUrl(l[3]), note = noteOf(tk, cur[0], l[3]), v = note && note.decision;
       return '<li data-link="' + esc(l[3]) + '">' + (u ? '<a class="tht" href="' + esc(u) + '" target="_blank" rel="noopener noreferrer">' + esc(txt(l[4])) + "</a>" : '<span class="tht">' + esc(txt(l[4])) + "</span>") +
         '<span class="tho">' + esc(l[2]) + " · " + esc(cName(l[0])) + " · " + esc(when(l[1])) + (l[6] ? " · looks like this same event, reported there" : " · another story") + "</span>" +
-        '<div class="thact">' + (l[5] ? '<button type="button" class="thgo" data-thgo="' + esc(l[5]) + '">Go deeper on that story</button>' : "") +
+        '<div class="thact">' + (l[5] ? '<button type="button" class="thgo" data-thgo="' + esc(l[5]) + '">Follow that story\'s trail</button>' : "") +
         '<button type="button" data-thmark="linked" aria-pressed="' + (v === "linked") + '">Linked</button><button type="button" data-thmark="not" aria-pressed="' + (v === "not") + '">Not linked</button>' +
         (v ? '<span class="tho" style="display:inline;align-self:center">Your note, ' + esc(when(note.at)) + "</span>" : "") + "</div></li>";
     }).join("");
@@ -294,6 +274,8 @@
             (sh.length ? " · shares " + esc(sh.join(", ")) : "") + "</span>" + (c[5] && !en && !/\{\{|\}\}/.test(c[5]) ? '<span class="tho">' + esc(txt(c[5])) + "</span>" : "") + "</li>";
         }).join("") + "</ul>"
       : "<p>No published fact-check OSAP reads shares this story's words. Most stories are never fact-checked: that says nothing about whether it is true.</p>") + "</section>";
+    // "first in so many years" claims in this story's own headlines (assets/osap-since.js, Full plan)
+    if (W.OSAP_SINCEQ) H += W.OSAP_SINCEQ.forStory(t.rows.map(function (r) { return r[5]; }));
     H += '<section class="thck"><h3>Check it yourself</h3><ul><li>Open the earliest report under Timeline: is the first source named, and was it there?</li>' +
       "<li>Look for the official or on-scene source the reports quote, and read it yourself.</li><li>Compare outlets from different owners and countries under All reports.</li>" +
       "<li>A photo or video can be old or from somewhere else: search for where it first appeared.</li></ul></section>";
@@ -304,7 +286,7 @@
     var top = trail[trail.length - 1], t = top && find(top.cc, top.id), f = top && get(top.cc);
     var p = box.querySelector(".thp"), body = "";
     if (!t) {
-      body = top && lockedFor(top.cc, top.id) ? '<p class="thnote">This story\'s trail is part of the Mid plan. The Free plan opens one full trail a day.</p>' : '<p class="thnote">' + (top && files[top.cc] === 1 ? "Loading…" : "This story is no longer in the last 72 hours of news, or its file could not be read.") + "</p>";
+      body = '<p class="thnote">' + (top && files[top.cc] === 1 ? "Loading…" : "This story is no longer in the last 72 hours of news, or its file could not be read.") + "</p>";
     } else if (tab === "parts") body = partsHtml(t);
     else if (tab === "dev") body = devHtml(t);
     else if (tab === "conn") body = connHtml(t, top.cc);
@@ -315,7 +297,8 @@
       return i === trail.length - 1 ? "<span>" + esc(lab) + "</span>" : '<button type="button" data-thback="' + i + '">' + esc(lab) + "</button>";
     });
     var k = t ? t.k || {} : {}, o = t ? t.o || {} : {};
-    p.innerHTML = '<div class="thtop"><div class="thbar"><div class="thtrail">' + (trail.length > 1 ? crumbs.join(" › ") : "Go deeper") + "</div>" +
+    var onX = D.activeElement && D.activeElement.classList.contains("thx") && box.contains(D.activeElement); // a file arriving redraws the view: the focus stays
+    p.innerHTML = '<div class="thtop"><div class="thbar"><div class="thtrail">' + (trail.length > 1 ? crumbs.join(" › ") : "Follow the trail") + "</div>" +
       '<button type="button" class="thx" data-thclose aria-label="Close">×</button></div>' +
       (t ? "<h2>" + (safeUrl(t.u) ? '<a href="' + esc(t.u) + '" target="_blank" rel="noopener noreferrer">' + esc(txt(t.t)) + "</a>" : esc(txt(t.t))) + "</h2>" +
         '<p class="thm"><b>' + esc(srcSay(t.rows.map(function (r) { return r[0]; }), plural(t.n, "outlet"), t.r > t.rows.length)) + "</b>" + (named() ? "" : ", " + plural(t.r, "report")) + " · " + esc(cName(top.cc)) + " · " + esc(when(t.d0)) + " to " + esc(when(t.d)) + "</p>" +
@@ -336,6 +319,7 @@
       '</div><div class="thbody">' + body +
       (t ? '<div class="thfoot"><p>' + esc(f && f.method || "") + "</p><p>Record fingerprint (SHA-256 of every report link in this story): <code>" + esc(t.fp || "") + "</code></p>" +
         "<p>Built " + esc(when(String(f && f.asof || "").replace(" ", "T"))) + " from the last " + esc(f && f.hours || 72) + " hours of headlines.</p></div>" : "") + "</div>";
+    if (onX) box.querySelector(".thx").focus();
   }
   function onClick(e) {
     var b = e.target.closest && e.target.closest("button");
@@ -348,8 +332,7 @@
     else if (b.hasAttribute("data-thback")) { trail = trail.slice(0, +b.getAttribute("data-thback") + 1); tab = "parts"; nameSel = ""; render(); }
     else if (b.hasAttribute("data-thgo")) {
       var m = String(b.getAttribute("data-thgo")).split(":");
-      if (m.length === 2 && lockedFor(m[0], m[1])) { close(); W.OSAP_TIER.open(); }
-      else if (m.length === 2) { trail.push({ cc: m[0], id: m[1] }); tab = "parts"; nameSel = ""; render(); load(m[0], function () { render(); }); }
+      if (m.length === 2) { trail.push({ cc: m[0], id: m[1] }); tab = "parts"; nameSel = ""; render(); load(m[0], function () { render(); }); }
     } else if (b.hasAttribute("data-thmark") && top) {
       var li = b.closest("li"), link = li && li.getAttribute("data-link"), v = b.getAttribute("data-thmark");
       var cur = noteOf(top.cc + ":" + top.id, nameSel, link), title = li && li.querySelector(".tht") ? li.querySelector(".tht").textContent : "";
@@ -363,15 +346,17 @@
     if (!D.getElementById("thv-css")) { var st = D.createElement("style"); st.id = "thv-css"; st.textContent = CSS; D.head.appendChild(st); }
     back = D.activeElement;
     if (!box) {
-      box = D.createElement("div"); box.id = "thv"; box.setAttribute("role", "dialog"); box.setAttribute("aria-modal", "true"); box.setAttribute("aria-label", "Go deeper on a story");
+      box = D.createElement("div"); box.id = "thv"; box.setAttribute("role", "dialog"); box.setAttribute("aria-modal", "true"); box.setAttribute("aria-label", "Follow the trail");
       box.innerHTML = '<div class="thp"></div>';
       box.addEventListener("click", onClick);
       D.body.appendChild(box); D.addEventListener("keydown", onKey);
     }
     trail = [{ cc: cc, id: id }]; tab = "parts"; nameSel = "";
+    if (W.OSAP_USE) W.OSAP_USE("use.trail");
     render(); load(cc, function () { render(); });
     if (W.OSAP_LEDGERQ) W.OSAP_LEDGERQ.load(cc, function () { if (box) render(); });
     if (W.OSAP_OUTLETFACTSQ) W.OSAP_OUTLETFACTSQ.load(function () { if (box) render(); });
+    if (W.OSAP_SINCEQ) W.OSAP_SINCEQ.load(function () { if (box) render(); });
     var x = box.querySelector(".thx"); if (x) x.focus();
   }
   function close() {
@@ -379,5 +364,5 @@
     box.remove(); box = null; D.removeEventListener("keydown", onKey); trail = [];
     if (back && back.focus) try { back.focus(); } catch (e) {}
   }
-  W.OSAP_THREADSQ = { load: load, loadDay: loadDay, day: function () { return DAY; }, lockedFor: lockedFor, get: get, find: find, ofLinks: ofLinks, open: open, close: close, isOpen: function () { return !!box; }, PART: PART, notes: notes, _t: { fewWords: fewWords, stemsOf: stemsOf } };
+  W.OSAP_THREADSQ = { load: load, get: get, find: find, ofLinks: ofLinks, open: open, close: close, isOpen: function () { return !!box; }, PART: PART, notes: notes, _t: { fewWords: fewWords, stemsOf: stemsOf } };
 })();
