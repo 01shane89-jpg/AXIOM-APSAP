@@ -522,6 +522,8 @@ tests/tidy_leftovers_smoke.mjs
 tests/layers_pane_smoke.mjs
 # the picture layer stack: each picture in its own pane under the shapes and pins, order and opacity from the Layers pane, kept (owner 2026-12-21)
 tests/layer_stack_smoke.mjs
+# On the map, over the Legend: what is showing and why, with a switch to turn each off; remembered and synced layers say so
+tests/onmap_smoke.mjs
 # imagery date in the readout strip: Esri capture date, NASA day, 2016 mosaic, plainly unknown (owner 2026-12-13)
 tests/imgdate_smoke.mjs
 # Master timeline Layer, Record and Source lists built from the records, sources grouped by source type (owner 2026-12-14)
