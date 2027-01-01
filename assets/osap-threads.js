@@ -316,7 +316,7 @@
         // Follow it to the source (assets/osap-source-docs.js, opened by assets/osap-ledger.js): from headlines on to the document itself
         (W.OSAP_LEDGERQ ? ' <button type="button" class="thshare" data-thsource="' + esc(top.cc + ":" + top.id) + '" title="Search official documents, read the passage and record what it says next to the headline.">Follow it to the source</button>' : "") +
         // no ledger: why not, once the country's ledgers are read (owner 1 Jan 2027: "there is no claim ledger anymore"; tools/ledger_lib.mjs qualifies)
-        (W.OSAP_LEDGERQ && W.OSAP_LEDGERQ.get(top.cc) && !W.OSAP_LEDGERQ.forThread(top.cc, top.id) ? '<p class="thm" data-thnoledger>No claim ledger for this story. OSAP keeps one when three or more outlets carry a story and their headlines give different figures, or deny or dispute something.</p>' : "") +
+        (W.OSAP_LEDGERQ && W.OSAP_LEDGERQ.get(top.cc) && !W.OSAP_LEDGERQ.forThread(top.cc, top.id) ? '<p class="thm" data-thnoledger>This story has no claim ledger. OSAP keeps one when three or more outlets carry a story and their headlines give different figures, or deny or dispute something.</p>' : "") +
         '<div class="thtabs" role="tablist">' + [["parts", "The story", "Story"], ["dev", "Timeline", "Timeline"], ["check", "Check it", "Check it"], ["conn", "Connections", "Links"], ["all", "All reports", "Reports"]].map(function (b) {
           return '<button type="button" role="tab" data-thtab="' + b[0] + '" aria-selected="' + (tab === b[0]) + '" aria-label="' + esc(b[1]) + '"><span class="thl">' + esc(b[1]) + '</span><span class="thsh">' + esc(b[2]) + "</span></button>"; }).join("") + "</div>" : "") +
       '</div><div class="thbody">' + body +
