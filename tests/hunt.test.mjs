@@ -5,8 +5,12 @@
 import { createRequire } from "node:module";
 import { readFileSync } from "node:fs";
 import * as H from "../tools/hunt.mjs";
-import fn, * as F0 from "../netlify/functions/osap-hunt.mjs";
+import { register } from "node:module";
 import { answers } from "../tools/hunt_pack.mjs"; // the answers stay packed: this repository is public
+// the unit job has no packages installed: Netlify Blobs is a stand-in (tests/backup.test.mjs)
+const stub = "data:text/javascript," + encodeURIComponent("export const getStore = () => null;");
+register("data:text/javascript," + encodeURIComponent(`export async function resolve(s, c, n) { return s === "@netlify/blobs" ? { url: ${JSON.stringify(stub)}, shortCircuit: true } : n(s, c); }`));
+const F0 = await import("../netlify/functions/osap-hunt.mjs"), fn = F0.default;
 const req = createRequire(import.meta.url), P = req("../assets/osap-photocheck.js"), F = req("../assets/osap-heatdates.js");
 const G = globalThis.OSAP_GEO, K = answers(), c = (id) => H.CASES.find((x) => x.id === id), say = (id, v) => H.check(c(id), v), SET = Object.keys(K.right);
 let fails = 0; const ok = (v, m) => { console.log((v ? "PASS " : "FAIL ") + m); if (!v) fails++; };
