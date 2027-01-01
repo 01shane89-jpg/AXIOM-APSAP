@@ -319,7 +319,8 @@
       ul(["Long-press, tap " + b("Terrain") + ", then " + b("Viewshed from here") + ", " + b("Reverse viewshed to here") + ", " + b("Line of sight from here") + ", " + b("Elevation here") + " or " + b("Radio coverage from here") + ".",
         "Or open Overlays, " + b("Elevation and terrain analysis") + ", " + b("Terrain analysis") + ". Or press " + b("Profile") + " in Measure.",
         b("Viewshed") + " shows the ground that can be seen from a point. " + b("Reverse viewshed") + " shows where a point can be seen from.",
-        "Set the heights (standing person, vehicle, building or antenna), the range and the detail, then press " + b("CALCULATE") + ".",
+        "Set the heights (standing person, vehicle, building or antenna), the range and the detail, then press " + b("CALCULATE") + ". " + b("3D") + " keeps the colors on the ground.",
+        b("Azimuth") + " draws a line from the observer on a bearing you type, true or magnetic, or " + b("Aim on map") + " and tap a direction. It works in 3D too.",
         b("Line of sight") + " between two points says VISIBLE or BLOCKED, with a profile of the ground. With more points it is an elevation profile with climb and steepest grade.",
         b("Slope") + " colors the steepness of the ground round a point.",
         "Name and save a viewshed to show it again later from Overlays."]) +
