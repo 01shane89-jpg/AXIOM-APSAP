@@ -12,7 +12,7 @@ Build the report builder on what OSAP already has, as one more consumer of the s
 | --- | --- | --- |
 | Map snip | A clip of the map: the drawn area, the base map and every item inside it, each with title, link, publisher, publish time, capture time, claim status and SHA-256. Stored as data; the picture is drawn from it. | `assets/osap-areareport.js` collect, map and key code (now exposed as `_snipMap`, `_mark`) |
 | Sandbox | The open workspace's snips and sources (`localStorage "osap-rb"`), carried with workspaces, teams and cases | `assets/osap-ws.js`, `assets/osap-sync.js` key lists |
-| Sources | Snip items (cited `[F1.I3]`) and standalone sources (`[S1]`), including saved items from My work with their fingerprints and grades | `assets/osap-work.js` |
+| Sources | Snip items (cited `[F1.I3]`; the builder lists each number with its title under the figure) and standalone sources (`[S1]`), including saved items from My work with their fingerprints and grades | `assets/osap-work.js` |
 | Product | SITREP template: handling line, number, as-of DTG, BLUF, situation, key judgments, figures, gaps, outlook, sources, annexes | `assets/osap-rb-core.js` |
 | QC check | Fixed rules, no AI. Blocks stop export unless the analyst states an override reason; warnings must be acknowledged; unapproved AI text can never be overridden | `assets/osap-rb-core.js` `qc`, `release` |
 | Export | One PDF path | `assets/osap-pdf.js` |
