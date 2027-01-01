@@ -451,6 +451,14 @@ export const QA_FEATURES = {
    "check": "Dots appear where pictures exist (central Bangkok, Paris); tapping one shows the picture, date, direction and source; in a busy city (Shibuya) every street Mapillary covers has dots; a source that did not answer is named."
   },
   {
+   "id": "map-street360",
+   "area": "Map screen",
+   "name": "360° street pictures you can turn, with the direction on the map",
+   "tier": "free",
+   "where": "Overlays > Map display > Street pictures; tap a dot with a thick white ring, then Look around",
+   "check": "Dragging and the arrow keys turn the picture, and the yellow wedge on the map turns with it; + and - zoom; Larger fills the map; no other dot opens while turning; Esc closes it. Try Mapillary in Shibuya and KartaView in Singapore (Fort Canning)."
+  },
+  {
    "id": "map-basemap",
    "area": "Map screen",
    "name": "Base maps (gray, streets in English, topo, satellite, Esri)",
