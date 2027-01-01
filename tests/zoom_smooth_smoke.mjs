@@ -88,9 +88,10 @@ ok(s.z === 8, `a pinch out of about 1.1 levels settles on zoom 8 (got ${s.z}, lo
 /* 3c. a fast touchpad flick (big steps close together) is scrolling, not ten notches */
 await reset(6);
 await p.mouse.move(at.x, at.y);
-/* sent from the page at 10 ms apart, as a touchpad streams them (the test driver's own wheel calls come further apart) */
-await p.evaluate(async ([x, y]) => { const c = window.__asapMap.getContainer();
-  for (let i = 0; i < 10; i++) { c.dispatchEvent(new WheelEvent("wheel", { deltaY: -80, deltaMode: 0, clientX: x, clientY: y, bubbles: true, cancelable: true })); await new Promise((r) => setTimeout(r, 10)); } }, [at.x, at.y]);
+/* sent from the page back to back, closer together than any wheel's notches (the test driver's own wheel calls, and timers on a
+   busy test machine, can come further apart than a touchpad's events) */
+await p.evaluate(([x, y]) => { const c = window.__asapMap.getContainer();
+  for (let i = 0; i < 10; i++) c.dispatchEvent(new WheelEvent("wheel", { deltaY: -80, deltaMode: 0, clientX: x, clientY: y, bubbles: true, cancelable: true })); }, [at.x, at.y]);
 await idle(); s = await state();
 ok(s.z > 6 && s.z <= 9, `a flick of ten 80 px steps zooms less than ten notches would (got ${s.z}, ten notches = 11)`);
 ok(s.z * 2 === Math.round(s.z * 2), `and rests on a half or whole level (${s.z})`);

@@ -1603,12 +1603,17 @@ if (window.OSAP_SYM) Array.prototype.forEach.call(document.querySelectorAll("[da
       glide: function (dz, at, whole) {
         var map = this._map;
         if (!this._on) {
+          this._wasOn = false;
           if (map._animatingZoom) map._onZoomTransitionEnd();
           map._stop();
           this._on = true; this._z = this._target = map.getZoom(); this._t = 0;
           map._moveStart(true, false);
         }
-        this._at = L.point(at); this._ll = map.containerPointToLatLng(this._at);
+        /* the place to hold still is read again only when the pointer has moved: read at every notch from a part-level view
+           (its pixel origin rounded to whole pixels), it crept a pixel or so each time */
+        at = L.point(at);
+        if (!this._ll || !this._at || this._at.distanceTo(at) > 2 || !this._wasOn) this._ll = map.containerPointToLatLng(at);
+        this._at = at; this._wasOn = true;
         this._dir = dz > 0 ? 1 : -1;
         var t = whole ? half(this._target) + dz : this._target + dz;
         this._target = Math.max(map.getMinZoom(), Math.min(map.getMaxZoom(), t));
