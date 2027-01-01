@@ -41,6 +41,9 @@ async function start(opts, bad) {
   const ctx = await browser.newContext({ serviceWorkers: "block", ...opts });
   await ctx.route(/^https?:\/\/(?!127\.0\.0\.1)/, (r) => r.abort());
   const js = (re, name, o) => ctx.route(re, (r) => (bad ? r.fulfill({ status: 500, body: "" }) : r.fulfill({ contentType: "text/javascript", body: "window." + name + "=" + JSON.stringify(o) + ";" })));
+  // no other country holds a story or a ledger unless this test says so: the newest US report is a real one, and when its headline names a
+  // country whose real file held its story (1 Jan 2027) it was rightly shown in that story, and the checks of a report in none failed
+  await js(/\/data\/live\/threads\/[a-z]+\.js/, "OSAP_THREADS", { ...THREADS, cc: "", threads: [] }); await js(/\/data\/live\/ledger\/[a-z]+\.js/, "OSAP_LEDGER", { ...LEDGER, cc: "", ledgers: [] });
   await js(/\/data\/live\/ledger\/us\.js/, "OSAP_LEDGER", LEDGER); await js(/\/data\/live\/threads\/us\.js/, "OSAP_THREADS", THREADS); await js(/\/data\/live\/threads\/cu\.js/, "OSAP_THREADS", CUBA); await js(/\/data\/live\/trails\/us\.js/, "OSAP_TRAILS", TRAILS); await js(/\/data\/live\/trails\/ww\.js/, "OSAP_TRAILS", { ...TRAILS, cc: "ww", at: {}, g: [], one: "" }); await js(/\/data\/live\/trails-past\/us\.js/, "OSAP_TRAILS", PAST); await js(/\/data\/live\/papers\/us\.js/, "OSAP_PAPERS", PAPERS);
   await ctx.addInitScript(() => { try { localStorage.setItem("osap-home", "map"); } catch (e) {} });
   const p = await ctx.newPage(), errors = []; p.on("pageerror", (e) => errors.push(e.message));
