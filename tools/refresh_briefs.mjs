@@ -15,8 +15,9 @@
 import { readPaid, unreadable } from "./tier_read.mjs";
 import fs from "node:fs";
 import path from "node:path";
+import { loadGazetteer } from "./gazetteer.mjs";
 import { gateway, parseJsonReply } from "./ai_gateway.mjs";
-import { collectReports, buildPrompt, validateUpdate, applyUpdate, dueList, shards, SYSTEM, PROMPT_V, dayOf, ageDays, BRIEF_DUE_DAYS, BRIEF_STALE_DAYS } from "./brief_lib.mjs";
+import { collectReports, buildPrompt, validateUpdate, applyUpdate, dueList, shards, homeTest, homeNames, recheckHome, SYSTEM, PROMPT_V, dayOf, ageDays, BRIEF_DUE_DAYS, BRIEF_STALE_DAYS } from "./brief_lib.mjs";
 
 const NOW = process.env.BRIEFS_NOW ? Date.parse(process.env.BRIEFS_NOW) : Date.now();
 const BRIEF_DIR = "data/brief", OUT = "out/briefs", RECORD = "data/live/brief-refresh.js";
@@ -30,6 +31,13 @@ export function readBrief(cc, dir = BRIEF_DIR) {
 }
 const readWin = (f, v) => { try { const w = {}; new Function("window", readPaid(f))(w); return w[v]; } catch (e) { return null; } };
 const listBriefs = () => fs.readdirSync(BRIEF_DIR).filter((f) => /^[a-z]{2,3}\.js$/.test(f)).map((f) => f.slice(0, -3)).sort();
+
+// place names for the country test (tools/report_home.mjs): null when the list cannot be read after three tries
+async function places() {
+  for (let i = 0; i < 3; i++) { try { return await loadGazetteer(); } catch (e) { console.log("place names not read: " + String(e.message || e).slice(0, 120)); } }
+  return null;
+}
+const allNames = () => homeNames(listBriefs().map((cc) => readBrief(cc)).filter(Boolean));
 
 function plan() {
   const only = process.env.BRIEFS_ONLY ? process.env.BRIEFS_ONLY.split(",").map((s) => s.trim()).filter(Boolean) : null;
@@ -47,6 +55,7 @@ async function draft(list) {
   // sealed summaries this step cannot open would read as "no reports", and the briefs would be stamped as checked against nothing
   const shut = unreadable("data/live/daily");
   if (shut.length) throw new Error(`${shut.length} daily summaries are sealed and this step cannot open them (is OSAP_TIER_KEY set?)`);
+  const gz = await places(), names = allNames();
   const budget = +(process.env.BRIEFS_BUDGET_MIN || 0) * 60e3, t0 = Date.now();
   fs.mkdirSync(OUT, { recursive: true });
   let made = 0, quiet = 0, failed = 0, stopped = "";
@@ -54,9 +63,11 @@ async function draft(list) {
     const brief = readBrief(cc);
     if (!brief) { console.log(`${cc}: no readable brief, skipped`); continue; }
     const dailyF = `data/live/daily/${cc}.js`, d = readWin(dailyF, "OSAP_DAILY");
-    const reports = collectReports(d && d[cc], NOW);
+    const reports = gz ? collectReports(d && d[cc], NOW, undefined, homeTest(gz, cc, names)) : [];
     const rec = { cc, date: dayOf(NOW), reports, prompt: PROMPT_V };
-    if (!reports.length) { rec.upd = { sections: {}, watch: [], threat: [], rejected: [] }; rec.note = "no OSAP reports in the last 7 days"; quiet++; }
+    // without the place names every small-town story would be dropped and the brief stamped as checked: left due for the next run
+    if (!gz) rec.error = "place names could not be read";
+    else if (!reports.length) { rec.upd = { sections: {}, watch: [], threat: [], rejected: [] }; rec.note = "no OSAP reports about this country in the last 7 days"; quiet++; }
     else if (stopped || (budget && Date.now() - t0 > budget)) { stopped = stopped || "time budget used"; rec.error = "not reached: " + stopped; }
     else if (!AI.available()) { stopped = "no AI provider: " + JSON.stringify(AI.status().dropped); rec.error = stopped; }
     else {
@@ -85,7 +96,7 @@ async function draft(list) {
   console.log(`briefs draft: ${made} drafted, ${quiet} with no reports, ${failed} failed` + (stopped ? `; stopped: ${stopped}` : ""));
 }
 
-function apply(dir = OUT) {
+async function apply(dir = OUT) {
   const files = fs.existsSync(dir) ? fs.readdirSync(dir, { recursive: true }).filter((f) => /(^|\/)[a-z]{2,3}\.json$/.test(f)) : [];
   const prev = readWin(RECORD, "OSAP_BRIEF_REFRESH") || {};
   const countries = { ...(prev.countries || {}) };
@@ -100,6 +111,15 @@ function apply(dir = OUT) {
     checked++; if (nb.as_of !== brief.as_of || JSON.stringify(nb.pmesii) !== JSON.stringify(brief.pmesii)) changed++;
     countries[cc] = { checked: nb.checked, as_of: nb.as_of, kept: nb.refresh.kept, rejected: nb.refresh.rejected, reports: nb.refresh.reports, ...(rec.note ? { note: rec.note } : {}) };
   }
+  // every brief's stored lines are tested again, due or not, so a wrong one is gone at the next run (twice a day)
+  const gz = await places(), names = gz && allNames(); let lines = 0, cleaned = 0;
+  for (const cc of gz ? listBriefs() : []) {
+    const b = readBrief(cc); if (!b) continue;
+    const was = JSON.stringify(b), off = recheckHome(b, homeTest(gz, cc, names)); if (JSON.stringify(b) === was) continue;
+    fs.writeFileSync(path.join(BRIEF_DIR, cc + ".js"), HEAD(cc) + JSON.stringify(b) + ";\n");
+    lines += off.length; if (!off.length) continue; cleaned++;
+    console.log(`${cc}: ${off.length} taken off (${off.map((x) => x.where).join(", ")})`);
+  }
   // every readable brief is listed, so the record shows the ones no run has reached
   for (const cc of listBriefs()) if (!countries[cc]) { const b = readBrief(cc); if (b) countries[cc] = { checked: b.checked || null, as_of: b.as_of }; }
   const all = Object.values(countries);
@@ -107,9 +127,10 @@ function apply(dir = OUT) {
   const stale = Object.entries(countries).filter(([, c]) => ageDays(c.checked, NOW) > BRIEF_STALE_DAYS).map(([cc]) => cc).sort();
   const run = process.env.GITHUB_RUN_ID ? `${process.env.GITHUB_SERVER_URL}/${process.env.GITHUB_REPOSITORY}/actions/runs/${process.env.GITHUB_RUN_ID}` : null;
   const out = { asof: new Date(NOW).toISOString().slice(0, 19) + "Z", run, dueDays: BRIEF_DUE_DAYS, staleDays: BRIEF_STALE_DAYS,
-    total: all.length, lastRun: { checked, changed, errors }, overdue, stale, countries };
+    total: all.length, lastRun: { checked, changed, errors, takenOff: gz ? lines : null }, overdue, stale, countries };
   fs.mkdirSync(path.dirname(RECORD), { recursive: true });
   fs.writeFileSync(RECORD, "window.OSAP_BRIEF_REFRESH=" + JSON.stringify(out) + ";\n");
+  console.log(gz ? `briefs recheck: ${lines} stored lines not about their country taken off ${cleaned} briefs` : "briefs recheck: SKIPPED, place names not read");
   console.log(`briefs apply: ${checked} checked, ${changed} changed, ${errors} failed; ${overdue.length} overdue, ${stale.length} unchecked for ${BRIEF_STALE_DAYS}+ days`);
 }
 
@@ -117,6 +138,6 @@ const [cmd, arg] = process.argv.slice(2);
 if (import.meta.url === `file://${process.argv[1]}` || process.argv[1].endsWith("refresh_briefs.mjs")) {
   if (cmd === "plan") plan();
   else if (cmd === "draft") await draft(String(arg || "").split(",").map((s) => s.trim()).filter(Boolean));
-  else if (cmd === "apply") apply(arg || OUT);
+  else if (cmd === "apply") await apply(arg || OUT);
   else { console.error("usage: node tools/refresh_briefs.mjs plan | draft <cc,cc> | apply [dir]"); process.exit(2); }
 }

@@ -413,8 +413,10 @@
       return '<option value="' + x[0] + '"' + (F.vs === x[0] ? " selected" : "") + ">" + esc(x[1]) + "</option>"; }).join("") + "</select>";
   }
   // confirm / reject in the review queue; back to unverified in the confirmed and rejected lists
+  // the owner's alone: everyone else sees what was decided, not the controls or how a decision is recorded
+  function mine() { return !!(W.OSAP_TIER && W.OSAP_TIER.owner && W.OSAP_TIER.owner()); }
   function reviewHtml(g, k) {
-    if (!F.vs || !g.all.every(reviewable)) return "";
+    if (!mine() || !F.vs || !g.all.every(reviewable)) return "";
     if (F.vs === "review") return '<div class="cfrv"><button type="button" data-cfcode="' + k + '" title="Confirm these reports describe a real incident and code its record: check each field, then a GitHub issue opens to add your reason and submit">Confirm and code</button>' +
       '<select data-cfvwhy="' + k + '" aria-label="Why reject">' + VWHY.map(function (w) { return '<option value="' + w[0] + '">' + esc(w[1]) + "</option>"; }).join("") + "</select>" +
       '<button type="button" data-cfv="reject_incident" data-k="' + k + '" title="Reject this incident for the reason chosen. Opens a GitHub issue to add your reason and submit">Reject</button></div>';
@@ -581,7 +583,7 @@
     Object.keys(done).forEach(function (id) {
       var x = done[id], e = ev[id];
       if (x.s === "same_event") h.push('<div class="cflnk" title="' + esc("An analyst judged these reports describe the same event UCDP coded (" + day(x.at) + (x.r ? ": " + x.r : "") + "). Figures and sides stay as each source gives them.") + '"><b>Same event as UCDP event ' + esc(id) + "</b> (analyst)" +
-        (e ? "<br>" + uTxt(e) : "") + ' <button type="button" data-cflk="unlink_coded" data-k="' + k + '" data-u="' + esc(id) + '" title="Take this link back. Opens a GitHub issue to add your reason and submit">Take back</button></div>');
+        (e ? "<br>" + uTxt(e) : "") + (mine() ? ' <button type="button" data-cflk="unlink_coded" data-k="' + k + '" data-u="' + esc(id) + '" title="Take this link back. Opens a GitHub issue to add your reason and submit">Take back</button>' : "") + "</div>");
     });
     // the sent mark is keyed by the first report in SORTED order, as decideLink writes it (g.all order is the page's own)
     var key = fps.slice().sort()[0], sentM = sent(), props = M.propose(g.all, d.ucdp || []).filter(function (p) { return !done[p.ev.id]; });
@@ -591,10 +593,10 @@
       var e = p.ev, s = sentM[active + ":u" + e.id + ":" + key], isSent = s && Date.now() - s.t < 864e5;
       return '<div class="mt">' + uTxt(e) + '<br><span class="cfm">' + (p.km < 1 ? "under 1 km" : num(Math.round(p.km)) + " km") + " from the closest report, " + (p.days ? p.days + (p.days === 1 ? " day" : " days") + " apart" : "within UCDP's dates") +
         (p.hints.length ? "; " + esc(p.hints.join("; ")) : "") + "</span><br>" +
-        (isSent ? '<span class="tag vsent">Decision sent</span>' : '<button type="button" data-cflk="link_coded" data-k="' + k + '" data-u="' + esc(e.id) + '" title="These reports describe the same event UCDP coded. Opens a GitHub issue to add your reason and submit">Same event</button>' +
+        (!mine() ? "" : isSent ? '<span class="tag vsent">Decision sent</span>' : '<button type="button" data-cflk="link_coded" data-k="' + k + '" data-u="' + esc(e.id) + '" title="These reports describe the same event UCDP coded. Opens a GitHub issue to add your reason and submit">Same event</button>' +
           '<button type="button" data-cflk="reject_link" data-k="' + k + '" data-u="' + esc(e.id) + '" title="Not the same event: this proposal is not shown again. Opens a GitHub issue to add your reason and submit">Not the same</button>') + "</div>";
     }).concat(ruled.map(function (id) {
-      return '<div class="mt"><span class="cfm">Ruled out by the analyst: UCDP event ' + esc(id) + (done[id].r ? " (" + esc(done[id].r) + ")" : "") + '</span> <button type="button" data-cflk="unlink_coded" data-k="' + k + '" data-u="' + esc(id) + '">Take back</button></div>';
+      return '<div class="mt"><span class="cfm">Ruled out by the analyst: UCDP event ' + esc(id) + (done[id].r ? " (" + esc(done[id].r) + ")" : "") + '</span>' + (mine() ? ' <button type="button" data-cflk="unlink_coded" data-k="' + k + '" data-u="' + esc(id) + '">Take back</button>' : "") + "</div>";
     }));
     h.push('<details class="cfmt"><summary title="UCDP events close to these reports in place and time (rules ' + esc(M.RULES) + '). A machine proposal: nothing is linked until an analyst decides.">' +
       (props.length ? "Possibly the same event in UCDP’s coded record (" + props.length + ")" : "UCDP proposals ruled out (" + ruled.length + ")") + "</summary>" + rows.join("") + "</details>");
