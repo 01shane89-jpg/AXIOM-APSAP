@@ -58,3 +58,5 @@ tests/evsum_store.test.mjs
 tests/layersync.test.mjs
 # one dropped connection to a site's robots.txt never switches off every search on that site
 tests/robots_retry.test.mjs
+# the Easter egg hunt: every clue solved with OSAP's own tools, and the answers it accepts
+tests/hunt.test.mjs
