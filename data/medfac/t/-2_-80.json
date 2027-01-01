@@ -714,7 +714,7 @@
 ["w188394066",-1.56998,-79.00753,"ec",{"name":"Bienestar Universitario","amenity":"hospital","healthcare":"hospital","emergency":"yes"}],
 ["w206135512",-0.05371,-78.77595,"ec",{"name":"Subcentre de Salud","amenity":"hospital"}],
 ["w214256485",-0.12744,-78.35536,"ec",{"name":"Aeropuerto Internacional Mariscal Antonio José de Sucre","name:en":"Mariscal Sucre International Airport","operator":"Quiport","website":"https://www.aeropuertoquito.com/","aeroway":"aerodrome","icao":"SEQM","iata":"UIO","aerodrome:type":"international","wikidata":"Q1547557"}],
-["w214261648",-0.24832,-79.20871,"ec",{"name":"Pista de Aterrizaje","aeroway":"aerodrome","icao":"SESD"}],
+["w214261648",-0.24832,-79.20871,"ec",{"name":"Santo Domingo De Los Colorados Airport","aeroway":"aerodrome","icao":"SESD","wikidata":"Q12694875"}],
 ["w219555307",-0.2447,-78.51363,"ec",{"name":"Centro de Salud #4 Chimbacalle","name:en":"Health Center #4 Chimbacalle","amenity":"hospital","emergency":"no"}],
 ["w224934248",-0.89074,-79.48896,"ec",{"name":"Clínica Hospital Panamericana","amenity":"clinic","healthcare":"clinic","emergency":"yes"}],
 ["w224934542",-0.88664,-79.48833,"ec",{"amenity":"clinic","osap:withheld":"1"}],
