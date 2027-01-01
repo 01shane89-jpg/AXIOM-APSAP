@@ -46,7 +46,7 @@ async function open(hash, opt = {}) {
     top: document.querySelectorAll("#today .tdnews .tdst, #today .tdnews .tdrow, #today .tdnews li, #today .tdnews button[data-rec]").length,
     cover: document.querySelectorAll("#td-cover .cvlist > li").length,
     daily: (function (d) { return d && !d.hidden ? { h: (d.querySelector("h2") || {}).textContent, ev: d.querySelectorAll(".dlev li").length, bluf: d.querySelectorAll(".dlbluf p").length - 1,
-      where: d.querySelectorAll(".dlev li .dlmeta").length && /^[A-Z][a-z]+[^·]* · \d+ outlets/.test(d.querySelector(".dlev li .dlmeta").textContent) } : null; })(document.getElementById("td-daily")), blindTab: !!document.querySelector('#td-cover [data-cvview="blind"]'),
+      where: d.querySelectorAll(".dlev li .dlmeta").length && /^\p{Lu}\p{L}[^·]* · \d+ outlets/u.test(d.querySelector(".dlev li .dlmeta").textContent) } : null; })(document.getElementById("td-daily")), blindTab: !!document.querySelector('#td-cover [data-cvview="blind"]'),
     sideways: document.documentElement.scrollWidth - window.innerWidth
   }));
   ok(s.hash === "#ww/timeline" && s.cc === "ww", "first open with nothing saved starts on World (" + s.hash + ", " + s.cc + ")");
