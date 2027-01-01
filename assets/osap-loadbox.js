@@ -21,7 +21,7 @@
   /* panes the box never touches: base map and borders, the person's own marks and tools, and what follows a tap or a search */
   var KEEP = {};
   ("tilePane hybpane cbase stlines provpane bdrpane popupPane tooltipPane loadboxpane areapane scopepane atakpane dwpane wsshapes plcpane routepane routewppane " +
-    "rulpane measpane mylocpane srchpane gridpane lzpane flpane dzpane srvpane srvhpane mppane mpmkpane vspane vslines anpane idtpane rtpvpane rtpvtop seepane rvpane rvlockpane pplacepane")
+    "rulpane measpane mylocpane srchpane gridpane lzpane flpane dzpane srvpane srvhpane mppane mpmkpane vspane vslines vspoint anpane idtpane rtpvpane rtpvtop seepane rvpane rvlockpane pplacepane")
     .split(" ").forEach(function (p) { KEEP[p] = 1; });
 
   function ok(b) { return Array.isArray(b) && b.length === 4 && b.every(function (x) { return typeof x === "number" && isFinite(x); }) && b[2] > b[0] && b[3] > b[1] && b[0] >= -90 && b[2] <= 90 && b[3] - b[1] <= 360; }

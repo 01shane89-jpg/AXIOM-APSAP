@@ -3,15 +3,22 @@
    On the toolbar's Overlays panel (#atk-om[data-mode=overlays], the page's #ml-panel moved into it by assets/osap-atak.js):
    - a bar at the top: a "Find a layer" box that narrows the panel to the sections and rows whose words match, and one chip per
      section (with how many of its switches are on) that scrolls straight to it;
-   - every section heading folds its section shut or opens it again (click, Enter or Space). What is folded is remembered on
-     this device (localStorage "osap-mlfold"); a section opens by itself while the find box matches inside it.
+   - every section heading, and Your marks under them, folds its section shut or opens it again (click, Enter or Space). Every
+     section starts folded (owner 2027-01-01: "their natural position should be collapsed"); one that was opened stays open for
+     this session only (sessionStorage "osap-mlfold-open", which outlives the page reload a country change makes). A section
+     opens by itself while the find box matches inside it. Folding never switches a layer on or off.
    Nothing here moves or rebuilds a layer row: the rows stay where their own modules put them (mlArrange in index.html keeps the
    order), so every layer's own switch, listener and test keeps working. Classic controls (no toolbar) are left as they were. */
 (function () {
   "use strict";
-  var W = window, D = document, K = "osap-mlfold", SKIP = { "ml-ds": 1, "ml-extra": 1, "ml-wx": 1 };
-  function lsGet() { try { return JSON.parse(localStorage.getItem(K) || "{}") || {}; } catch (e) { return {}; } }
-  function lsSet(o) { try { localStorage.setItem(K, JSON.stringify(o)); } catch (e) {} }
+  var W = window, D = document, K = "osap-mlfold-open", SKIP = { "ml-ds": 1, "ml-extra": 1, "ml-wx": 1 };
+  /* what was opened this session: a section's key is 1 (opened) or 0 (folded again after Open all); "*" is Open all. Kept in memory
+     too, for a browser that refuses storage */
+  var OPEN = {};
+  try { OPEN = JSON.parse(sessionStorage.getItem(K) || "{}") || {}; } catch (e) {}
+  try { localStorage.removeItem("osap-mlfold"); } catch (e) {}   /* the folds once remembered on the device */
+  function save(o) { OPEN = o; try { sessionStorage.setItem(K, JSON.stringify(o)); } catch (e) {} }
+  function isOpen(k) { return !!(k in OPEN ? OPEN[k] : OPEN["*"]); }
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
   function words(el) { return (el.textContent || "").replace(/\s+/g, " ").trim().toLowerCase(); }
   function headText(h) {
@@ -28,26 +35,35 @@
       return c.classList.contains("mlfx-none") || getComputedStyle(c).display !== "none";
     });
   }
-  function keyOf(sec) { return sec.id || ("h:" + headText(sec.firstElementChild)); }
+  /* Your marks (assets/osap-atak.js) sits below the layer panel in the same sheet: it folds like the rest but is no layer section,
+     so it gets no chip and the find box leaves it alone */
+  function marks() { var m = D.querySelector("#atk-om #atk-marks"); return m ? m.parentNode : null; }
+  function keyOf(sec) { return sec.querySelector(":scope > #atk-marks") ? "marks" : sec.id || ("h:" + headText(sec.firstElementChild)); }
+  /* the layers that are on, for a section's chip and heading. Switches that only set how a layer looks (OPTS) and Map display
+     options are on by default, so counting them said "Ships 10" with no ship layer on. A hidden row is a stand-in for a switch
+     shown elsewhere (Infrastructure's second Power plants), so it is not counted twice */
   function onCount(sec) {
-    return Array.prototype.filter.call(sec.querySelectorAll("input[type=checkbox]"), function (i) { return i.checked && !i.disabled; }).length;
+    return Array.prototype.filter.call(sec.querySelectorAll("input[type=checkbox]"), function (i) {
+      return i.checked && !i.disabled && !i.closest("[hidden]") && !i.closest(OPTS) && (!i.closest("#ml-disp,#atk-back") || !!i.closest("[data-mlin]"));
+    }).length;
+  }
+  function dress(sec, open) {
+    var h = sec.firstElementChild;
+    if (!sec.classList.contains("mlsec")) { sec.classList.add("mlsec"); h.setAttribute("role", "button"); h.tabIndex = 0; }
+    sec.classList.toggle("mlshut", !open);
+    h.setAttribute("aria-expanded", String(open));
   }
   function paint() {
     var pan = panel(); if (!pan) return;
     {
-      var S = sections(pan), shut = lsGet(), q = nav && nav.querySelector("input") ? nav.querySelector("input").value.trim().toLowerCase() : "";
+      var S = sections(pan), mk = marks(), q = nav && nav.querySelector("input") ? nav.querySelector("input").value.trim().toLowerCase() : "";
       S.forEach(function (sec, i) {
-        var h = sec.firstElementChild, k = keyOf(sec), n = onCount(sec);
-        if (!sec.classList.contains("mlsec")) {
-          sec.classList.add("mlsec");
-          h.setAttribute("role", "button"); h.tabIndex = 0;
-        }
+        var h = sec.firstElementChild, n = onCount(sec);
         sec.setAttribute("data-mlsec", String(i));
-        var isShut = !!shut[k] && !q;
-        sec.classList.toggle("mlshut", isShut);
-        h.setAttribute("aria-expanded", String(!isShut));
+        dress(sec, isOpen(keyOf(sec)) || !!q);
         if (n) h.setAttribute("data-on", n + " on"); else h.removeAttribute("data-on");
       });
+      if (mk) dress(mk, isOpen("marks"));
       chips(S);
       filter(S, q);
       allBtn();
@@ -79,9 +95,7 @@
           sec.scrollIntoView({ block: "start" });
         }
         else if (a) {
-          var o = lsGet(), shut = a.getAttribute("data-mlall") === "shut";
-          sections(p).forEach(function (s) { if (shut) o[keyOf(s)] = 1; else delete o[keyOf(s)]; });
-          lsSet(o); paint();
+          save(a.getAttribute("data-mlall") === "shut" ? {} : { "*": 1 }); paint();
         }
       });
     }
@@ -115,19 +129,20 @@
     if (nav) nav.classList.toggle("mlfx-empty", !!q && S.every(function (s) { return s.classList.contains("mlfx-none"); }));
   }
   function toggle(sec, shut) {
-    var o = lsGet(), k = keyOf(sec);
     if (shut === undefined) shut = !sec.classList.contains("mlshut");
-    if (shut) o[k] = 1; else delete o[k];
-    lsSet(o); paint();
+    var o = Object.assign({}, OPEN); o[keyOf(sec)] = shut ? 0 : 1;
+    save(o); paint();
   }
+  /* open the section with this id: for a button elsewhere that leads to it (ELINT and MASINT, assets/osap-radarhub.js) */
+  function show(id) { var sec = D.getElementById(id); if (sec) toggle(sec, false); }
   /* a heading folds or opens its section (not when the click lands on a button or switch inside the heading) */
   D.addEventListener("click", function (e) {
-    var h = e.target.closest && e.target.closest("#atk-om .mlsec > .mlh"); if (!h || e.target.closest("button,input,select,a,label")) return;
+    var h = e.target.closest && e.target.closest("#atk-om .mlsec > :first-child"); if (!h || e.target.closest("button,input,select,a,label")) return;
     toggle(h.parentNode);
   });
   D.addEventListener("keydown", function (e) {
     if (e.key !== "Enter" && e.key !== " ") return;
-    var h = e.target.closest && e.target.closest("#atk-om .mlsec > .mlh"); if (!h || e.target !== h) return;
+    var h = e.target.closest && e.target.closest("#atk-om .mlsec > :first-child"); if (!h || e.target !== h) return;
     e.preventDefault(); toggle(h.parentNode);
   });
   D.addEventListener("change", function (e) { if (e.target && e.target.closest && e.target.closest("#atk-om #ml-panel")) setTimeout(paint, 0); });
@@ -189,7 +204,7 @@
   }
   /* switches that set how a layer looks rather than show one (which ship kinds, trails, a layer's key, the heat map when zoomed
      out): on by default, and turning them off would leave the next layer turned on looking empty or different */
-  var OPTS = ".trsub,.trkinds,.mlkey,#ml-heat";
+  var OPTS = ".trsub,.trkinds,.mlkey,.rfictl,#ml-heat,[data-trf=ground],[data-wg=ended]";   /* as LY_OPT in assets/osap-places.js */
   /* one at a time, at the same 160 ms pace as below, so the map stays usable while each layer clears */
   function offRun(todo, again) {
     var off = 0;
@@ -243,7 +258,12 @@
   (function wait(n) {
     var om = D.getElementById("atk-om");
     if (!om) { if (n < 120) setTimeout(function () { wait(n + 1); }, 250); return; }
-    mo = new MutationObserver(soon);
+    /* as the sheet opens, fold before it is drawn, so the sections are never seen open first */
+    mo = new MutationObserver(function (recs) {
+      var p = recs.some(function (r) { return r.target === om && r.type === "attributes"; }) && panel();
+      if (p) { ensureNav(p); paint(); }
+      soon();
+    });
     mo.observe(om, { attributes: true, attributeFilter: ["hidden", "data-mode"], childList: true, subtree: true });
     soon();
   })(0);
@@ -258,13 +278,13 @@
     ".mlnav .mlchips button.on{border-color:var(--accent,#0b7285);color:var(--accent,#0b7285)}.mlnav .mlchips b{display:inline-block;min-width:14px;margin-left:2px;padding:0 4px;border-radius:7px;background:#0b7285;color:#fff;font-size:10.5px}" +
     ".mlnav .mlfoldall{border-radius:6px;font-size:11.5px}" +
     ".mlnav .mllayers{border-color:var(--accent,#0b7285);color:var(--accent,#0b7285);font-weight:600}.mlnav .mllayers:disabled{opacity:.6;cursor:progress}.mlnav .mlallnote{flex:1 1 100%;font-size:12px;color:var(--muted,#6b7780)}.mlnav .mlallnote:empty{display:none}.mlnav.mlfx-empty::after{content:'No layer matches';flex:1 1 100%;font-size:13px;color:var(--muted,#6b7780)}" +
-    "#atk-om .mlsec>.mlh{cursor:pointer;user-select:none;position:relative;padding-left:16px}" +
-    "#atk-om .mlsec>.mlh::before{content:'';position:absolute;left:2px;top:50%;width:6px;height:6px;margin-top:-5px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg);transition:transform .12s}" +
-    "#atk-om .mlsec.mlshut>.mlh::before{transform:rotate(-45deg);margin-top:-3px}" +
-    "#atk-om .mlsec>.mlh[data-on]::after{content:attr(data-on);margin-left:8px;padding:0 6px;border-radius:8px;background:#0b7285;color:#fff;font-size:10px;letter-spacing:0;text-transform:none}" +
-    "#atk-om .mlsec>.mlh:focus-visible{outline:2px solid #4dabf7;outline-offset:2px}" +
-    "#atk-om .mlsec.mlshut>:not(.mlh){display:none!important}" +
+    "#atk-om .mlsec>:first-child{cursor:pointer;user-select:none;position:relative;padding-left:16px}" +
+    "#atk-om .mlsec>:first-child::before{content:'';position:absolute;left:2px;top:50%;width:6px;height:6px;margin-top:-5px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg);transition:transform .12s}" +
+    "#atk-om .mlsec.mlshut>:first-child::before{transform:rotate(-45deg);margin-top:-3px}" +
+    "#atk-om .mlsec>:first-child[data-on]::after{content:attr(data-on);margin-left:8px;padding:0 6px;border-radius:8px;background:#0b7285;color:#fff;font-size:10px;letter-spacing:0;text-transform:none}" +
+    "#atk-om .mlsec>:first-child:focus-visible{outline:2px solid #4dabf7;outline-offset:2px}" +
+    "#atk-om .mlsec.mlshut>:not(:first-child){display:none!important}" +
     "#atk-om .mlsec.mlfx-none{display:none!important}#atk-om .mlsec .mlfx-hide{display:none!important}";
   D.head.appendChild(css);
-  W.OSAP_MLFOLD = { paint: paint, sections: function () { var p = panel(); return p ? sections(p).map(function (s) { return { key: keyOf(s), name: headText(s.firstElementChild), shut: s.classList.contains("mlshut"), on: onCount(s) }; }) : []; } };
+  W.OSAP_MLFOLD = { paint: paint, show: show, sections: function () { var p = panel(); return p ? sections(p).map(function (s) { return { key: keyOf(s), name: headText(s.firstElementChild), shut: s.classList.contains("mlshut"), on: onCount(s) }; }) : []; } };
 })();

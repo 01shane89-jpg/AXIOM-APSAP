@@ -29,7 +29,7 @@
     for (var y = -r; y <= r; y++) for (var x = -r; x <= r; x++) { var d = (x * x + y * y) / (r * r); k[(y + r) * n + x + r] = d < 1 ? (1 - d) * (1 - d) : 0; }
     return (kern[r] = k);
   }
-  function busy() { return !!(D.querySelector("#map .areahint") || (D.getElementById("meas-card") && !D.getElementById("meas-card").hidden)); }
+  function busy() { return !!(D.querySelector("#map .areahint") || D.querySelector("#map.measuring")); }
 
   function make(L) {
     return L.Layer.extend({

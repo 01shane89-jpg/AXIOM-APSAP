@@ -60,3 +60,7 @@ tests/layersync.test.mjs
 tests/robots_retry.test.mjs
 # the Easter egg hunt: every clue solved with OSAP's own tools, and the answers it accepts
 tests/hunt.test.mjs
+# a trail for every report on every country's page: the test fails when any has none (owner 2027-01-01 "Fix that for all reports")
+tests/trails.test.mjs
+# 360 degree street pictures: directions, camera tilt and the full-turn check
+tests/pano.test.mjs

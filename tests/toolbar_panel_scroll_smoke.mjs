@@ -32,6 +32,7 @@ const zoom = (p) => p.evaluate(() => window.__asapMap.getZoom());
 await Promise.all([[1440, 778], [1374, 673]].map(async ([width, height]) => {
   const size = `${width}x${height}`;
   const ctx = await browser.newContext({ serviceWorkers: "block", viewport: { width, height } });
+  await ctx.addInitScript(() => { try { sessionStorage.setItem("osap-mlfold-open", '{"*":1}'); } catch (e) {} }); // Map overlays starts folded: this test works inside its sections
   await ctx.route(/^https?:\/\/(?!127\.0\.0\.1)/, (r) => r.abort());
   await ctx.addInitScript(() => { try { localStorage.setItem("osap-home", "map"); } catch (e) {} });
   const p = await ctx.newPage(); const errors = []; p.on("pageerror", (e) => errors.push(e.message));
@@ -71,6 +72,7 @@ await Promise.all([[1440, 778], [1374, 673]].map(async ([width, height]) => {
 }));
 {
   const ctx = await browser.newContext({ serviceWorkers: "block", viewport: { width: 390, height: 797 }, isMobile: true, hasTouch: true });
+  await ctx.addInitScript(() => { try { sessionStorage.setItem("osap-mlfold-open", '{"*":1}'); } catch (e) {} }); // Map overlays starts folded: this test works inside its sections
   await ctx.route(/^https?:\/\/(?!127\.0\.0\.1)/, (r) => r.abort());
   await ctx.addInitScript(() => { try { localStorage.setItem("osap-home", "map"); } catch (e) {} });
   const p = await ctx.newPage();
