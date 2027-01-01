@@ -586,7 +586,7 @@ jobs:
       # this run's commit onto main takes the files out of this checkout.
       - name: Keep the built claim trails and ledgers for publishing
         if: ${{ !cancelled() && ((!inputs.only && inputs.lane != 'fast') || inputs.only == 'news' || inputs.only == 'topics') }}
-        run: mkdir -p "$RUNNER_TEMP/paid-src/data/live" && cp -r data/live/threads data/live/ledger "$RUNNER_TEMP/paid-src/data/live/" || echo "::warning::a folder was not built; the publish step says which"
+        run: mkdir -p "$RUNNER_TEMP/paid-src/data/live" && cp -r data/live/threads data/live/ledger data/live/trails "$RUNNER_TEMP/paid-src/data/live/" || echo "::warning::a folder was not built; the publish step says which"
       # Only main commits snapshots; a run on a feature branch is a test and must not add data to the branch.
       - name: Commit if a snapshot changed
         id: commit
@@ -597,7 +597,7 @@ jobs:
           node tools/seal_hidden.mjs  # hidden areas (tools/hidden-areas.json) are sealed before anything is committed
           node tools/seal_tier.mjs  # paid-plan files (TIER_SEALED in tools/tiers.mjs), once the key is in place
           # the claim trails and ledgers are paid files on a sealed branch of their own (next step): never committed here
-          git rm -rq --cached --ignore-unmatch data/live/threads data/live/ledger
+          git rm -rq --cached --ignore-unmatch data/live/threads data/live/ledger data/live/trails data/live/trails-past
           git add -N data/live data/history $(ls -d data/captures data/claims data/decisions 2>/dev/null)
           if git diff --quiet data/thailand/flood-live-snapshot.js data/live data/history $(ls -d data/captures data/claims data/decisions 2>/dev/null); then echo "no change"; exit 0; fi
           git config user.name "asap-flood-refresh[bot]"
@@ -618,6 +618,11 @@ jobs:
         if: ${{ !cancelled() && ((!inputs.only && inputs.lane != 'fast') || inputs.only == 'news' || inputs.only == 'topics') }}
         timeout-minutes: 5
         run: PAID_SRC="$RUNNER_TEMP/paid-src" node tools/paid_branch.mjs publish live-paid-trails
+      # and where every other report's trail is (tools/trails_lib.mjs), onto a branch of its own, the same way
+      - name: Publish the sealed trails of every other report
+        if: ${{ !cancelled() && ((!inputs.only && inputs.lane != 'fast') || inputs.only == 'news' || inputs.only == 'topics') }}
+        timeout-minutes: 5
+        run: PAID_SRC="$RUNNER_TEMP/paid-src" node tools/paid_branch.mjs publish live-trails
       # Answer and close the analyst-decision issues this run read: accepted ones only once the commit that records them is pushed,
       # refused ones (with the reason) either way. Main only: a test run on a branch never touches the issues.
       - name: Answer and close analyst-decision issues

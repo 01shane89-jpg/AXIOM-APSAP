@@ -1,8 +1,8 @@
 // A single report's Go deeper (QA note 19 Dec 2026, Okinawa > Local news, iPhone: "I'm not able to check which stories are
 // connected to this one or see the trail"). A news report opened on its own (Local news, Top stories, the map) whose link is one of
 // a grouped story's reports (data/live/threads/<cc>.js, assets/osap-threads.js) shows "Part of a story ... Go deeper" in its
-// package; the button opens that story's Go deeper view (trail, connections). A report in no grouped story says plainly that it has
-// no trail (owner 23 Dec 2026: "A user needs to be able to easily follow the trail on any report in OSAP"; assets/osap-followtrail.js).
+// package; the button opens that story's Go deeper view (trail, connections). A report in no grouped story still shows
+// its own trail (owner 23 Dec 2026: "A user needs to be able to easily follow the trail on any report in OSAP"; assets/osap-followtrail.js).
 // Runs on the United States with the stored files, at 390 px (phone) and 1400 px. The page throws nothing. External hosts are blocked.
 // Run from the repo root: node tests/report_trail_smoke.mjs   (needs playwright and Chromium)
 import { createServer } from "node:http";
@@ -66,8 +66,8 @@ for (const opts of [{ viewport: { width: 390, height: 844 }, isMobile: true, has
   if (ids.miss) {
     await p.evaluate((u) => { const r = window.TSAP.records.find((x) => x.news && x.url === u); if (r) window.TSAP.select(r.id, true); }, ids.miss);
     await p.waitForSelector("[data-pkgdeep] [data-flwno]", { timeout: 15000 }).catch(() => {});
-    const no = await p.evaluate(() => { const e = [...document.querySelectorAll("[data-pkgdeep]")].find((x) => x.getClientRects().length); return e && { why: (e.querySelector("[data-flwno]") || {}).textContent || "", go: !!e.querySelector("[data-pkgdeepgo]"), src: !!e.querySelector("[data-flwsrc]") }; });
-    ok(no && /^No (trail|chain)/.test(no.why) && !no.go && no.src, `${w}px: a report in no grouped story says there is no trail, and still offers the source document (${no ? no.why.slice(0, 70) : "none"})`);
+    const no = await p.evaluate(() => { const e = [...document.querySelectorAll("[data-pkgdeep]")].find((x) => x.getClientRects().length); return e && { why: (e.querySelector("[data-flwno]") || {}).textContent || "", all: e.textContent, steps: e.querySelectorAll("[data-flwsteps] li").length, go: !!e.querySelector("[data-pkgdeepgo]"), src: !!e.querySelector("[data-flwsrc]") }; });
+    ok(no && no.why && no.steps > 0 && !/No trail/i.test(no.all) && !no.go && no.src, `${w}px: a report in no grouped story still shows its own trail, never no trail, and offers the source document (${no ? no.why.slice(0, 70) : "none"})`);
   }
   ok(errors.length === 0, `${w}px: no page errors` + (errors.length ? ": " + errors.join(" | ") : ""));
   await ctx.close();
