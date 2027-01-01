@@ -1,0 +1,46 @@
+# Two layers of the Comms tab, looked at once a week:
+#   data/comms/cells  where phones picked up each network's cells: OpenCelliD (CC BY-SA 4.0), from a keyless monthly copy
+#                     (tools/build_comms_cells.py; it builds only when a newer copy is out)
+#   data/comms/fcc    antenna structures on the US FCC's register (US Government work), published every Sunday
+#                     (tools/build_comms_fcc.py)
+# Each builder checks what it read and keeps the stored copy when the new one looks broken, and then the run goes red. One source
+# failing does not hold back the other. It commits on main only; a run on any other branch builds and reports without committing.
+name: Refresh comms cells and FCC structures
+
+on:
+  schedule:
+    - cron: "23 6 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: refresh-comms-cells-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
+        with:
+          python-version: "3.11"
+      - name: Cells by network (OpenCelliD)
+        run: python tools/build_comms_cells.py
+      - name: Registered antenna structures (FCC)
+        if: ${{ !cancelled() }}
+        run: python tools/build_comms_fcc.py
+      - name: Commit on main
+        if: ${{ !cancelled() && github.ref == 'refs/heads/main' }}
+        run: |
+          git add -A data/comms/cells data/comms/fcc
+          if git diff --cached --quiet; then echo "no change"; exit 0; fi
+          git config user.name "asap-flood-refresh[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -qm "Refresh comms cells and FCC structures $(date -u +'%Y-%m-%d')"
+          git checkout -- .
+          bash tools/push_rebase.sh main theirs 4 && exit 0
+          exit 1
