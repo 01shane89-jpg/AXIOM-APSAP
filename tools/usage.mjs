@@ -141,7 +141,7 @@ export const NAMES = {
   "view.map": "Layout: map only", "view.split": "Layout: map and list", "view.list": "Layout: list", "view.full": "View: full screen",
   "use.ask": "Ask about this country (question sent)", "use.basemap": "Base map changed",
   "use.story": "Stories opened", "use.trail": "Trails opened", "use.lockset": "Locked data sets pressed",
-  "use.hunt": "Easter egg hunt opened", "use.huntdone": "Easter egg hunt finished",
+  "use.hunt": "Easter egg hunt opened", "use.huntdone": "Easter egg hunt case solved",
   "area.sum": "Area: summarize", "area.lasso": "Area: lasso", "area.poly": "Area: polygon", "area.circle": "Area: circle",
   "area.rect": "Area: square", "area.save": "Area: save shape", "area.edit": "Area: edit shape", "area.clear": "Area: delete shape",
   [LOCKED_KEY]: "Locked tools (all, one bucket)", "other.more": "Other (over the day's key limit)",

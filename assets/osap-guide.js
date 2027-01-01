@@ -447,9 +447,9 @@
     return { on: early || Date.now() >= Date.UTC(2027, 0, 15), asked: !!q || was };
   })();
   var HUNTSEC = { id: "hunt", t: "Easter egg hunt", h:
-    "<p>Five clues about real events. Each one is solved with a tool in the Free plan, from evidence anyone can open. Nothing in OSAP was added or changed for the game.</p>" +
-      '<p><button type="button" class="gshow" data-ghunt>Start the hunt</button></p>' +
-      "<p>It stays in a small card while you work. Your progress is kept on this device.</p>" };
+    "<p>Five new eggs every Friday, each one a real case. You work out who, what, when and where from evidence anyone can open. Every tool you need is in the Free plan. Nothing in OSAP was added or changed for the game.</p>" +
+      '<p><button type="button" class="gshow" data-ghunt>See the eggs</button></p>' +
+      "<ul><li>Clicking an egg starts its clock. Old eggs stay open.</li><li>A solved case gives up to 100 points: 50 for the answers, 25 for speed and 25 for using the right tools. Each hint costs 5.</li><li>Your score and badges are kept on your account. Only you see them.</li><li>It stays in a small card while you work.</li></ul>" };
   function hunt() {
     if (!HUNT.on) return;
     if (W.OSAP_HUNT) { W.OSAP_HUNT.open(); return; }
