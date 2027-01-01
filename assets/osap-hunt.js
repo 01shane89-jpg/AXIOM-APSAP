@@ -17,7 +17,7 @@
   try { var o0 = JSON.parse(localStorage.getItem(KEY)) || {}; if (o0.v && typeof o0.v === "object" && o0.t && typeof o0.t === "object") L = { v: o0.v, t: o0.t }; } catch (e) { /* first use */ }
   function save() { try { localStorage.setItem(KEY, JSON.stringify(L)); } catch (e) { /* private window: this visit only */ } }
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
-  function early() { try { return sessionStorage.getItem("osap-hunt-early") === "1"; } catch (e) { return false; } }
+  function early() { if (W.OSAP_TIER && W.OSAP_TIER.hunt && W.OSAP_TIER.hunt()) return true; try { return sessionStorage.getItem("osap-hunt-early") === "1"; } catch (e) { return false; } }
   function cur() { return ST && at ? ST.cases.filter(function (c) { return c.id === at; })[0] || null : null; }
   function running(c) { return !!(c && c.s && !c.d); }
 

@@ -440,7 +440,7 @@
   ];
   if (!ROADS) S = S.filter(function (x) { return x.id !== "evac"; });
   /* the Easter egg hunt (assets/osap-hunt.js, loaded only when opened). Out of sight until its opening day, 9 AM in Tokyo on 15 January
-     2027; ?hunt=preview shows it earlier in that visit. It never opens by itself: only from here, Search or a ?hunt=1 link */
+     2027; the owner and the testers see it before then (OSAP_TIER.hunt()), and ?hunt=preview shows the card earlier in that visit. It never opens by itself: only from here, Search or a ?hunt=1 link */
   var HUNT = (function () {
     var q = /[?&]hunt=(1|preview)(&|$)/.exec(location.search || ""), early = false, was = false;
     try { if (q && q[1] === "preview") sessionStorage.setItem("osap-hunt-early", "1"); early = sessionStorage.getItem("osap-hunt-early") === "1"; was = sessionStorage.getItem("osap-hunt-open") === "1"; } catch (e) { early = !!q && q[1] === "preview"; }
@@ -637,5 +637,16 @@
     /* the sections with their text, read by tools/build_help_kb.mjs to build the help chat's guide extracts (tools/help_kb.json) */
     content: function () { return S.map(function (s) { return { id: s.id, title: s.t, html: s.h }; }); } };
   /* a ?hunt=1 link, or a page opened again while the hunt was on screen */
-  if (HUNT.on && HUNT.asked) (function wait(n) { if (W.TSAP && W.__asapMap) hunt(); else if (n < 120) setTimeout(function () { wait(n + 1); }, 500); })(0);
+  function resume() { if (HUNT.on && HUNT.asked) (function wait(n) { if (W.TSAP && W.__asapMap) hunt(); else if (n < 120) setTimeout(function () { wait(n + 1); }, 500); })(0); }
+  resume();
+  if (!HUNT.on && W.setTimeout) (function tier(n) {
+    var T = W.OSAP_TIER;
+    if (!T || !T.ready) { if (n < 60) setTimeout(function () { tier(n + 1); }, 500); return; }
+    T.ready.then(function () {
+      if (HUNT.on || !T.hunt || !T.hunt()) return;
+      HUNT.on = true; W.OSAP_GUIDE.hunt = hunt;
+      if (box && box.hidden) { box.remove(); box = null; } /* made before the account was known: made again, with the hunt in it, when next opened */
+      resume();
+    });
+  })(0);
 })();

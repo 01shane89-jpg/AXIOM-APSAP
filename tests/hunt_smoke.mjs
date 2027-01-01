@@ -23,17 +23,18 @@ let fails = 0; const ok = (c, m) => { console.log((c ? "PASS " : "FAIL ") + m); 
 const DAY = new Date().toISOString().slice(0, 10), U = (i) => "https://news.example.com/" + i, TID = "9e7493c08f0c";
 const THREADS = { schema: "osap-threads/1", asof: DAY + " 10:00Z", method: "fixture", cc: "us", hours: 72, threads: [{ id: TID, t: "Fixture story", u: U(0), s: "Outlet 0", d0: DAY + "T01:18", d: DAY + "T03:13", n: 3, r: 3, k: { state: 0, public: 0, other: 3 }, o: { dom: 3, out: 0, unk: 0 }, w: ["fixture"], fp: "0".repeat(64),
   rows: [0, 1, 2].map((i) => ["Outlet " + i, "other", "dom", "us", DAY + "T01:18", U(i), "Fixture story " + i, 0, 0]), parts: [], dev: [], names: [], links: [], lin: { rules: "lineage-v1", o: 3, k: [2, 0], a: [[1, "n", "Outlet 0", 0, "", ""], [2, "n", "Outlet 0", 0, "", ""]] } }] };
-globalThis.Netlify = { env: { get: () => "" } };
+globalThis.Netlify = { env: { get: (k) => (k === "OSAP_HUNT_TESTERS" ? "id:tester" : "") } };
 const DB = new Map(); let now = Date.UTC(2027, 0, 15, 0, 0, 30);
 FN.useStore(() => ({ get: async (k) => DB.get(k) || null, getWithMetadata: async (k) => (DB.has(k) ? { data: structuredClone(DB.get(k)), etag: "x" } : null), setJSON: async (k, v) => { DB.set(k, structuredClone(v)); return { modified: true }; } }));
 FN.useWho(async (r) => ({ id: (r.headers.get("authorization") || "").slice(7) })); FN.useNow(() => now); FN.useStory(async (r, s) => (s && s.cc === "us" && s.id === TID ? THREADS.threads[0] : null));
 const H = "#hunt ", K = answers(), ONE = "w1-isle", TWO = "w1-ship", HOT = "w1-fire", SKY = "w1-sun", ECHO = "w1-echo";
-async function start(opts, when, query) {
+async function start(opts, when, query, tester) {
   const ctx = await browser.newContext({ serviceWorkers: "block", ...opts }); await ctx.clock.setSystemTime(new Date(when));
   await ctx.route(/^https?:\/\/(?!127\.0\.0\.1)/, (r) => r.abort());
   await ctx.route(/\/data\/live\/threads\/us\.js/, (r) => r.fulfill({ contentType: "text/javascript", body: "window.OSAP_THREADS=" + JSON.stringify(THREADS) + ";" }));
   await ctx.addInitScript(() => { try { localStorage.setItem("osap-home", "map"); } catch (e) {} });
-  await ctx.addInitScript((t) => { const set = setInterval(() => { if (window.OSAP_TIER) { clearInterval(set); window.OSAP_TIER.token = () => Promise.resolve(t); } }, 20); }, opts.isMobile ? "phone" : "computer");
+  await ctx.addInitScript((t) => { const set = setInterval(() => { if (window.OSAP_TIER) { clearInterval(set); if (t) window.OSAP_TIER.token = () => Promise.resolve(t); } }, 20); }, tester ? "" : opts.isMobile ? "phone" : "computer");
+  if (tester) await ctx.addInitScript(() => { let T; Object.defineProperty(window, "OSAP_TIER", { configurable: true, get: () => T, set: (v) => { T = v; T.hunt = () => true; T.token = () => Promise.resolve("tester"); } }); });
   const p = await ctx.newPage(), errors = []; p.on("pageerror", (e) => errors.push(e.message)); p.setDefaultTimeout(15000);
   await p.goto(base + (query || "") + "#us/news", { waitUntil: "domcontentloaded" });
   await p.waitForFunction(() => window.OSAP_GUIDE && window.OSAP_PHOTOCHECK && window.OSAP_THREADSQ && window.TSAP && window.__asapMap, null, { timeout: 90000 });
@@ -46,6 +47,16 @@ async function before() {
   await p.evaluate(() => window.OSAP_GUIDE.open());
   ok(await p.evaluate(() => window.OSAP_GUIDE.hunt === null && !document.querySelector("[data-ghunt]") && !document.querySelector("#hunt") && !window.OSAP_HUNT), "before 15 January, 9 AM in Tokyo, it is nowhere, even with the link");
   await ctx.close();
+}
+/* the owner and the testers, before the day: in the User guide and in Search with no special link, and the server agrees */
+async function team(name, opts) {
+  now = Date.UTC(2027, 0, 1, 9);
+  const { ctx, p, errors } = await start(opts, "2027-01-01T09:00:00Z", "", true);
+  await p.waitForFunction(() => window.OSAP_GUIDE.hunt); await p.waitForTimeout(800);
+  ok(!(await p.$("#hunt")), name + ", tester before the day: it does not open by itself");
+  await p.evaluate(() => window.OSAP_GUIDE.open()); await p.click("[data-ghunt]"); await p.waitForSelector(H + ".hunteggs");
+  ok((await p.$$(H + ".hunteggs button")).length === 5 && !errors.length, name + ", tester before the day: the User guide has it, with this week's five eggs");
+  await ctx.close(); now = Date.UTC(2027, 0, 15, 0, 0, 30);
 }
 async function play(name, opts) {
   const say = (c, m) => ok(c, name + ": " + m), phone = name === "phone";
@@ -93,5 +104,6 @@ async function play(name, opts) {
   say(!errors.length, "no page errors" + (errors.length ? ": " + errors.join("; ") : "")); await ctx.close();
 }
 const one = (f) => f.catch((e) => ok(false, "stopped: " + e.message.slice(0, 400)));
+await one(team("computer", { viewport: { width: 1400, height: 900 } })); await one(team("phone", { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true }));
 await Promise.all([one(before()), one(play("computer", { viewport: { width: 1400, height: 900 } })), one(play("phone", { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true }))]);
 await browser.close(); server.close(); console.log(fails ? fails + " failed" : "all passed"); process.exit(fails ? 1 : 0);
