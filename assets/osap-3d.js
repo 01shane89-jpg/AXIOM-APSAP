@@ -810,6 +810,8 @@
         ask(); fitPop();
       }
       gl.on("click", function (e) {
+        /* Terrain analysis is picking a point or aiming an azimuth: the tap is its */
+        if (W.OSAP_TERRAIN_PICK && W.OSAP_TERRAIN_PICK(e.lngLat.lat, e.lngLat.lng)) return;
         var f = gl.queryRenderedFeatures([[e.point.x - 8, e.point.y - 8], [e.point.x + 8, e.point.y + 8]], { layers: ["vp", "vl", "vld", "vf"] })
           .filter(function (x) { return x.properties.i; });
         if (!f.length) {
