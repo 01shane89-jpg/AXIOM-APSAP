@@ -18,6 +18,7 @@ async function pair() {
 const A = await pair(), B = await pair(), BR = "live-paid-trails", DIRS = ["data/live/threads", "data/live/ledger"];
 ok(PAID_BRANCHES.some((b) => b.branch === BR && b.dirs.join() === DIRS.join()) && tierOfPath(DIRS[0] + "/us.js") === "free" && tierOfPath(DIRS[1] + "/us.js") === "full", "the trails and ledgers have a branch; a trail opens on every plan, a ledger on Full (owner 30 Dec 2026)");
 ok(paidBranchOf("data/live/threads/us.js") === BR && !paidBranchOf("data/live/trail-day.js") && !paidBranchOf("data/live/threads/../news.js") && !paidBranchOf("data/live/ledger-x/us.js"), "only those folders' country files are read from it");
+ok(paidBranchOf("data/live/trails/us.js") === "live-trails" && paidBranchOf("data/live/trails-past/us.js") === "live-trails-past", "every other report's trail comes from a sealed branch of its own, recent and older apart");
 
 /* ---------- publishing ---------- */
 const T = fs.mkdtempSync(path.join(os.tmpdir(), "paid-test-")), W = path.join(T, "work"), REMOTE = path.join(T, "remote.git");
@@ -120,8 +121,10 @@ const commit = y[at(/name: Commit if a snapshot changed/)], park = y[at(/name: P
 const keep = at(/name: Keep the built claim trails/);
 ok(keep > at(/name: Strip non-commercial sources/) && keep < at(/name: Commit if a snapshot changed/) && /\|\| echo "::warning::/.test(y[keep]) && /PAID_SRC="\$RUNNER_TEMP\/paid-src"/.test(y[pub]), "the built files are copied aside after the strip and before the commit, published from there, and a missing folder never stops the news commit");
 ok(commit.indexOf("git rm -rq --cached --ignore-unmatch " + DIRS.join(" ")) > 0 && commit.indexOf("git rm -rq --cached") < commit.indexOf("git add ") && !/add -f/.test(commit), "the refresh takes any open copy back out of main before it commits");
+const pub2 = y[at(/paid_branch\.mjs publish live-trails$/m)];
+ok(pub2 && /PAID_SRC="\$RUNNER_TEMP\/paid-src"/.test(pub2) && !/^ {8}continue-on-error/m.test(pub2) && /data\/live\/trails /.test(y[keep]) && / data\/live\/trails data\/live\/trails-past\n/.test(commit), "every other report's trail is kept aside, published sealed and never committed, the same way");
 ok(!DIRS.some((d) => new RegExp(d + "[ ;]").test(park)), "a test run's public preview branch holds no open copy");
-ok(DIRS.every((d) => fs.readFileSync(path.join(ROOT, ".gitignore"), "utf8").split("\n").includes(d + "/")), ".gitignore names every folder");
+ok(PAID_BRANCHES.flatMap((b) => b.dirs).every((d) => fs.readFileSync(path.join(ROOT, ".gitignore"), "utf8").split("\n").includes(d + "/")), ".gitignore names every folder");
 fs.rmSync(T, { recursive: true, force: true });
 console.log(fails ? `${fails} failed` : "all passed");
 process.exit(fails ? 1 : 0);

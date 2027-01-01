@@ -26,8 +26,8 @@ ok(tierOfPath("data/infra/th/power.js") === "full", "infrastructure needs Full")
 ok(tierOfPath("data/live/ucdp.js") === "full", "conflict events need Full");
 ok(tierOfPath("data/something-new/x.js") === "full", "a data path no rule names needs Full (closed by default)");
 // two plans (owner 30 Dec 2026): the trail behind each story and the dates ahead are on every plan; what is built from them is Full
-ok(["data/live/threads/us.js", "data/live/threads/ww.js", "data/outlet-facts.js", "data/live/keydates/th.json"].every((p) => tierOfPath(p) === "free"), "each story's trail, the outlet facts and key dates are free");
-ok(["data/live/threads/trail-day.js", "data/live/threads/us.json", "data/live/threads/x/us.js", "data/live/stories/us.js", "data/live/ledger/us.js", "data/live/since.js", "data/outlet-facts/x.js"].every((p) => tierOfPath(p) === "full"), "files beside them, Story coverage, claim ledgers and Since when? are Full");
+ok(["data/live/threads/us.js", "data/live/threads/ww.js", "data/live/trails/us.js", "data/live/trails-past/us.js", "data/outlet-facts.js", "data/live/keydates/th.json"].every((p) => tierOfPath(p) === "free"), "each story's trail, the outlet facts and key dates are free");
+ok(["data/live/threads/trail-day.js", "data/live/threads/us.json", "data/live/trails/us.json", "data/live/trails-old/us.js", "data/live/threads/x/us.js", "data/live/stories/us.js", "data/live/ledger/us.js", "data/live/since.js", "data/outlet-facts/x.js"].every((p) => tierOfPath(p) === "full"), "files beside them, Story coverage, claim ledgers and Since when? are Full");
 ok(TIERS.join() === "free,full" && !("mid" in PRICES), "two plans are sold: Free and Full");
 ok(tierOfPath("data/claims/th.json") === "full", "claims need Full");
 ok(tierOfPath("data/live/evsum.js") === "full", "AI event summaries need Full");
