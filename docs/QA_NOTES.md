@@ -40,7 +40,8 @@ or `tests/qa_notes.test.mjs` fails.
 ## The bubble
 
 The floating QA button can be dragged to either side of the screen. It is remembered per device (`osap.qa.fab`), and the
-note form can hide it until the app is opened again.
+note form can hide it until the app is opened again. It stays in front of every window a tester may report on (reports, Follow
+the trail and the other pop-up windows); only the start, lock, sign-out and wipe screens cover it.
 
 ## Feed to the team site
 

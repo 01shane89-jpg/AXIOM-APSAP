@@ -795,6 +795,30 @@ users["tok-qa"] = { id: uid(7), email: "qa@test", roles: ["qa"] }; meta[uid(7)] 
   ok(errors.length === 0, "QA over a report: no page errors " + errors.join(" | "));
   await ctx.close();
 }
+/* over Follow the trail and every other pop-up window too, on a laptop, a small window and a phone (owner 2027-01-01: "QA button is
+   stuck behind this banner"): in front, pressable, clear of Help and Go to map, and the note form opens over the window and names it */
+for (const [w, h] of [[1440, 760], [820, 600], [390, 844]]) {
+  const { ctx, p, errors } = await open("tok-qa", "#us/timeline", 3600e3, undefined, { width: w, height: h });
+  const at = w + "x" + h, front = (sel) => p.evaluate((sel) => { const b = document.querySelector(sel), r = b && b.getBoundingClientRect(); if (!r || !r.width || r.left < 0 || r.top < 0 || r.right > innerWidth || r.bottom > innerHeight) return false;
+    return [[.5, .5], [.5, .1], [.5, .9], [.1, .5], [.9, .5]].every(([x, y]) => { const e = document.elementFromPoint(r.left + r.width * x, r.top + r.height * y); return !!e && (e === b || b.contains(e)); }); }, sel);
+  await p.waitForFunction(() => window.OSAP_FOLLOW && window.OSAP_TODAY && document.getElementById("osap-qa-fab"), null, { timeout: 20000 }).catch(() => {});
+  await p.evaluate(() => { if (!window.OSAP_TODAY.isOpen()) window.OSAP_TODAY.show(); }); await p.waitForTimeout(400);
+  const hit = await p.evaluate(() => { const q = document.getElementById("osap-qa-fab").getBoundingClientRect(); return [".hc-fab", "#td-gofloat"].filter((s) => { const e = document.querySelector(s), r = e && e.getBoundingClientRect(); return r && r.width && r.left < q.right && r.right > q.left && r.top < q.bottom && r.bottom > q.top; }); });
+  ok(!hit.length, "QA " + at + ": the button is clear of Help and Go to map " + JSON.stringify(hit));
+  await p.evaluate(() => window.OSAP_FOLLOW.open({ u: "https://news.example.com/1", t: "A report with no trail yet", s: "Outlet", d: new Date().toISOString().slice(0, 10), c: "us" }));
+  await p.waitForSelector("#flwv", { timeout: 8000 }).catch(() => {});
+  ok(await front("#osap-qa-fab"), "QA " + at + ": the whole button is in front of Follow the trail");
+  if (process.env.SHOT_DIR) await p.screenshot({ path: process.env.SHOT_DIR + "/tier-qa-trail-" + w + ".png" }).catch(() => {});
+  await p.click("#osap-qa-fab", { timeout: 5000 }).catch(() => {});
+  await p.waitForFunction(() => { const d = document.getElementById("tierdlg"); return d && !d.hidden && !/Taking the screenshot/.test(d.textContent); }, null, { timeout: 15000 }).catch(() => {});
+  ok(await front('#tierdlg textarea[name="text"]') && /Where: Follow the trail/.test(await p.evaluate(() => document.getElementById("tierdlg").textContent)) && !(await front("#osap-qa-fab")), "QA " + at + ": the note form opens over the trail, names it, and the button steps aside");
+  if (process.env.SHOT_DIR) await p.screenshot({ path: process.env.SHOT_DIR + "/tier-qa-trail-form-" + w + ".png" }).catch(() => {});
+  await p.fill('#tierdlg textarea[name="text"]', "No trail on this one", { timeout: 5000 }).catch(() => {});
+  await p.click('#tierdlg form[data-tr-form="qanote"] button[type="submit"]', { timeout: 5000 }).catch(() => {}); await p.waitForTimeout(1000);
+  ok(await front("#osap-qa-toast") && await front("#osap-qa-fab") && await p.evaluate(() => !!document.getElementById("flwv")), "QA " + at + ": the sent line and the button show over the trail, which stays open");
+  ok(errors.length === 0, "QA over the trail " + at + ": no page errors " + errors.join(" | "));
+  await ctx.close();
+}
 delete users["tok-qa"];
 {
   // the owner's account can show owner-only locked layers: the screenshot keeps the map but none of them (owner 2026-12-06:
