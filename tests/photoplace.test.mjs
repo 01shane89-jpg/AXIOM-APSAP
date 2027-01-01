@@ -84,6 +84,29 @@ const at = [140, -95], rot = 247, photo = render(town, 1, 400, 300, at[0], at[1]
   for (let i = 0; i < 20000; i++) if (go(spots.map(() => ({ a: [rnd() * 1000, rnd() * 750], b: [rnd() * 40, rnd() * 30] }))).grade !== "none") bad++;
   ok(bad === 0, `by eye: 20,000 sets of six random marks, ${bad} accepted`);
 }
+// where a ground photo was taken: upright edges seen by a level camera at a known spot, 40 m east and 25 m south of the fixed point
+{
+  const R = Math.PI / 180, W = 1600, H = 1200, f = 1300, cam = [40, 25], hd = 200, dirs = [[-24, 30], [-17, 62], [-9, 25], [0, 80], [8, 38], [17, 21], [26, 55]];
+  const mk = (n, g = (b) => b) => dirs.slice(0, n).map(([a, d], i) => ({ a: [W / 2 + f * Math.tan(a * R), 300 + 90 * i], b: g([cam[0] + Math.sin((hd + a) * R) * d, cam[1] - Math.cos((hd + a) * R) * d], i) })), off = (r) => Math.hypot(r.at[0] - cam[0], r.at[1] - cam[1]);
+  const wob = [[0.5, -0.4], [-0.6, 0.3], [0.3, 0.5], [-0.2, -0.6], [0.4, 0.5], [-0.5, 0.1], [0.2, 0.4]], w = (b, i) => [b[0] + wob[i][0], b[1] + wob[i][1]], t = L.stand(mk(7, w), W, H, f), u = L.stand(mk(7, w), W, H, 0);
+  ok(t.grade === "good" && off(t) < 4 && Math.abs(t.rot - hd) < 3, `ground photo: seven edges half a meter off, lens known: ${off(t).toFixed(1)} m from the camera, looking ${t.rot.toFixed(0)}`);
+  ok(u.at && off(u) < 12, `and with the lens not known: ${u.why}, ${off(u).toFixed(1)} m`);
+  ok(L.stand(mk(5), W, H, f).grade === "possible" && L.stand(mk(4), W, H, f).grade === "none" && L.stand([], W, H, f).grade === "none", "ground photo: five edges are only possible, four are no answer");
+  ok(L.stand(mk(7, (b) => [-b[0], b[1]]), W, H, f).grade === "none", "ground photo: a mirror image does not fit");
+  ok(L.stand(mk(7, (b, i) => (i === 3 ? [b[0] + 25, b[1]] : b)), W, H, f).grade === "none", "ground photo: one edge 25 m off does not fit");
+  let s = 11, bad = 0; const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647; for (let i = 0; i < 120; i++) if (L.stand(dirs.map(() => ({ a: [rnd() * W, rnd() * H], b: [rnd() * 100, rnd() * 100] })), W, H, i % 2 ? f : 0).grade !== "none") bad++;
+  ok(bad === 0, `ground photo: 120 sets of seven random edges, ${bad} accepted`);
+}
+// suggestions from Claude or Sam are data, checked field by field
+{
+  const sha = "ab".repeat(32), good = () => ({ format: "photoplace-suggest-v1", by: "Claude, through Sam", photo_sha256: sha, view: "ground", clues: ["a tower"], places: [{ name: "Old <b>yard", why: "the tower", lat: 15, lon: 101, within_m: 200, sure: "high", marks: [{ what: "corner", x: 0.2, y: 0.5, lat: 15.0002, lon: 101.0001 }, { what: "pole", x: 0.3, y: 0.5, sx: 0.1, sy: 0.2 }] }] }), go = (f, h = sha) => { const g = good(); if (f) f(g); return L.suggest(JSON.stringify(g), h); };
+  const g = go(); ok(!g.err && g.places[0].marks.length === 1 && g.places[0].left === 1 && g.places[0].within === 200, "suggestions: read, and a mark with no position is left out and counted");
+  ok(!L.suggest("```json\n" + JSON.stringify(good()) + "\n```", sha).err, "suggestions: copied with the code fence still on, they still read");
+  ok(/different file/.test(go(null, "cd".repeat(32)).err) && /hash/.test(go(null, "").err), "suggestions for another photo are refused");
+  const no = [(q) => { q.format = "x"; }, (q) => { q.view = "up"; }, (q) => { q.places[0].lat = 91; }, (q) => { q.places[0].lat = "15"; }, (q) => { q.places[0].lat = q.places[0].lon = 0; }, (q) => { delete q.places[0].within_m; }, (q) => { q.places[0].marks[0].x = 1.2; }, (q) => { q.places[0].marks[0].lat = 16; }, (q) => { q.places = Array(6).fill(q.places[0]); }, (q) => { q.places[0].marks = Array(21).fill(q.places[0].marks[0]); }, (q) => { q.places = null; }];
+  ok(no.every((f) => go(f).err) && L.suggest("{", sha).err && L.suggest("", sha).err && L.suggest("null", sha).err && L.suggest("x".repeat(70000), sha).err, `suggestions: ${no.length + 4} broken ones are all refused`);
+  ok(go((q) => { q.places[0].sure = "certain"; }).places[0].sure === "low" && go((q) => { q.by = "a\u202eb" + "x".repeat(200); }).by.length === 80, "suggestions: an unknown confidence counts as low, long names are cut");
+}
 // owner-only, and the page keeps its promises
 const ui = fs.readFileSync("assets/osap-photoplace.js", "utf8");
 ok(!/method:\s*"POST"|XMLHttpRequest|sendBeacon|FormData/.test(ui), "nothing in the page code sends the photo anywhere");

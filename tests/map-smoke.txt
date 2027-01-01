@@ -114,6 +114,7 @@ tests/photocheck_smoke.mjs
 tests/phototext_smoke.mjs
 tests/skyline_smoke.mjs
 # Find the place in a photo: drop, search, verdict, no upload, war zone stop, not there for others (owner 2026-12-28)
+tests/photoplace_ground_smoke.mjs
 tests/photoplace_slant_smoke.mjs
 tests/photoplace_smoke.mjs
 tests/3d_smoke.mjs
