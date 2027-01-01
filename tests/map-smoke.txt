@@ -588,3 +588,5 @@ tests/toolbar_panel_scroll_smoke.mjs
 tests/loadbox_smoke.mjs
 # the mouse pointer is the A from the Axiom logo; crosshair, resize, text and drag pointers stay (owner 1 Jan 2027)
 tests/cursor_smoke.mjs
+# a slow, restricted network: the joined site starts the same features, and Light mode (assets/osap-lite.js)
+tests/slow_network_smoke.mjs
