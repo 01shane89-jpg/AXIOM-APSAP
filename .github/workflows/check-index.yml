@@ -292,6 +292,8 @@ jobs:
       - run: node tests/craftpic.test.mjs
       # outlet pictures through OSAP's server (netlify/edge-functions/osap-pic.js): outside hosts only, pictures only, nothing of the reader's passed on
       - run: node tests/picrelay.test.mjs
+      # protected mode's relay (netlify/edge-functions/osap-px.js): OSAP's own pages only, listed addresses only, answers sent as data
+      - run: node tests/px_relay.test.mjs
       # the "Leaving OSAP" card (assets/osap-leave.js): which links are flagged, look-alikes left alone
       - run: node tests/leave.test.mjs
       # heat detections by date: NASA's vector squares, days and satellites (assets/osap-heatdates.js)
@@ -418,6 +420,7 @@ jobs:
       - run: node tests/social_replies.test.mjs
       - run: node tests/social_pulse.test.mjs
       - run: node tests/comms.test.mjs
+      - run: python3 tests/comms_build_test.py
       - run: node tests/commsplan.test.mjs
       - run: node tests/gazetteer.test.mjs
       - run: node tests/cf_iran_sites.test.mjs

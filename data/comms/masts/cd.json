@@ -1,4 +1,4 @@
-{"cc":"cd","at":"2026-12-03T04:36:35Z","base":"2026-12-03T04:31:50Z","m":[
+{"cc":"cd","at":"2027-01-01T03:52:37Z","base":"2027-01-01T03:50:35Z","m":[
 ["n10033184841",1.55471,30.24765,{"man_made":"tower","tower:type":"communication"}],
 ["n10111795373",-1.30799,28.66661,{"man_made":"tower","tower:construction":"lattice","tower:type":"communication"}],
 ["n10154498301",-0.66395,29.17913,{"man_made":"tower","tower:type":"communication"}],
@@ -79,7 +79,7 @@
 ["n13651936161",-10.71549,25.48789,{"communication:mobile_phone":"yes","man_made":"mast","tower:type":"communication"}],
 ["n13651988231",-10.7009,25.46485,{"communication:mobile_phone":"yes","man_made":"mast","tower:type":"communication"}],
 ["n13652097338",-10.67793,25.46428,{"communication:mobile_phone":"yes","man_made":"mast","tower:type":"communication"}],
-["n13907273033",1.9596,30.04601,{"man_made":"communications_tower","tower:type":"communication"}],
+["n13907273033",1.95963,30.04583,{"man_made":"communications_tower","tower:type":"communication"}],
 ["n13985755820",-5.38501,25.74587,{"man_made":"mast","tower:type":"communication"}],
 ["n14088933745",3.14609,30.71775,{"man_made":"mast","tower:type":"communication"}],
 ["n14216420509",1.98133,30.21755,{"man_made":"tower","tower:construction":"lattice","tower:type":"communication"}],
@@ -87,6 +87,8 @@
 ["n14240613544",-10.23064,26.05341,{"communication:mobile_phone":"yes","man_made":"mast","tower:construction":"lattice","tower:type":"communication"}],
 ["n14249498146",1.57978,30.07285,{"man_made":"mast","tower:construction":"lattice","tower:type":"communication"}],
 ["n14296105183",1.07074,20.02567,{"communication:mobile_phone":"yes","man_made":"tower","tower:type":"communication"}],
+["n14472303518",1.86392,27.44612,{"man_made":"tower","tower:type":"communication"}],
+["n14486130609",2.01517,27.35934,{"man_made":"tower","tower:construction":"lattice","tower:type":"communication"}],
 ["n2037342996",-1.65822,29.19173,{"man_made":"tower","tower:type":"communication"}],
 ["n2042739846",-1.63047,29.16781,{"man_made":"tower","tower:type":"communication"}],
 ["n2055696260",-2.50635,28.87517,{"man_made":"tower","tower:construction":"lattice","tower:type":"communication"}],
@@ -234,7 +236,7 @@
 ["n7589677913",-0.14835,29.55705,{"man_made":"mast","tower:type":"communication"}],
 ["n7746745524",3.32044,29.48773,{"man_made":"tower","tower:type":"communication"}],
 ["n7780776547",0.15344,29.30548,{"man_made":"tower","name":"antenne airtel Lyambo","tower:type":"communication"}],
-["n7785033395",1.86402,27.4485,{"man_made":"tower","tower:type":"communication"}],
+["n7785033395",1.864,27.44855,{"man_made":"tower","tower:type":"communication"}],
 ["n7905702279",-10.81757,26.73914,{"man_made":"tower","tower:type":"communication"}],
 ["n7905702280",-10.81751,26.73945,{"man_made":"tower","tower:type":"communication"}],
 ["n7942480795",0.14108,29.26299,{"height":"10 m","man_made":"tower","material":"steel","name":"Antenne 2 Airtel/ Vulamba","operator":"Privé","structure":"lattice","tower:type":"communication"}],
