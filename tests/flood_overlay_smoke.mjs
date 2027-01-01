@@ -109,7 +109,7 @@ const leg = await p.evaluate(() => {
   return { text: el.textContent, bg: getComputedStyle(el).backgroundColor, worst: Math.round(worst * 10) / 10 };
 });
 ok(leg && /Flooding now/.test(leg.text) && /Flood history/.test(leg.text), "weather legend lists Flooding now and Flood history");
-ok(leg && /seasonal flood/.test(leg.text) && /cloud, not seen/.test(leg.text), "legend names the colours the layer now draws");
+ok(leg && /seasonal flood/.test(leg.text) && /not enough data \(often cloud\)/.test(leg.text), "legend names the colours the layer now draws");
 ok(leg && leg.worst >= 4.5, "legend text is readable on the Grey theme (worst contrast " + (leg && leg.worst) + ":1 on " + (leg && leg.bg) + ")");
 if (LIVE) {
   // the runner's artifact store may be out of reach of whoever reads the log, so the picture also goes into the log (small JPEG, base64)
