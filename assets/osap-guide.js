@@ -135,6 +135,7 @@
         b("NAI/TAI") + " and " + b("Watch") + " draw a circle of the chosen " + b("Radius") + " and open the save form or the watch form. They replace any area already drawn.",
         b("Plans") + " offers " + b("Med plan from here") + (ROADS ? ", " + b("Hospital assessment here") + " and " + b("Evacuate from here") : " and " + b("Hospital assessment here")) + ".",
         b("Find LZ") + " searches for landing zones round the point. " + b("Terrain") + " opens viewshed, line of sight, elevation and radio coverage.",
+        b("Satellite") + " opens " + b("Satellite before/after") + " for about 8 km round the point.",
         b("Copy") + " copies the grid. Tap the grid chip to copy it too."]) +
       tip("The ring does not open while you are measuring or while you are drawing an area.") },
 
@@ -172,7 +173,7 @@
         b("Save (NAI/TAI)") + " keeps the area with a type, a name and notes. Saved areas appear under Overlays, where you can use one as the map filter, watch it, zoom to it, edit or delete it."]) },
 
     { id: "satba", t: "Satellite before/after", h:
-      ul(["Draw an area, then " + b("Area") + ", " + b("Satellite before/after") + ". Or open Overlays, " + b("Satellite imagery") + ", " + b("Open Satellite before/after") + " (the drawn area, or the map view when none is drawn).",
+      ul(["Draw an area, then " + b("Area") + ", " + b("Satellite before/after") + ". Or open Overlays, " + b("Satellite imagery") + ", " + b("Open Satellite before/after") + " (the drawn area, or the map view when none is drawn). Or long-press the map and tap " + b("Satellite") + " for about 8 km round that spot.",
         "OSAP lists the Sentinel-2 passes over the area for the last 90 days with the time in Zulu and local time and the cloud %. It picks the newest clear pass as " + b("After") + " and one about 30 days earlier as " + b("Before") + ". Press " + b("Before") + " or " + b("After") + " on any pass to change them, filter by cloud, or " + b("Look 90 days further back") + ".",
         b("Side by side") + " shows the two pictures in the window. " + b("Swipe on map") + " lays them on the map: drag the round handle, before on the left, after on the right.",
         "Each picture shows its scene id with a link to its catalog entry, the time and the cloud %. Pictures are about 10 m, true color, read straight from the open Copernicus archive on this device.",

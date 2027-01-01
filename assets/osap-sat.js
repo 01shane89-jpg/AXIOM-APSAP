@@ -2,6 +2,7 @@
    slider on the map, plus a quick switch for NASA's daily true-colour picture (MODIS / VIIRS) of a chosen day.
    - Where it lives: the Area menu ("Satellite before/after", uses the drawn shape or asks for one) and Map overlays, section
      "Satellite imagery" (opens the same window for the drawn area or, with none, the map view; and the NASA daily switch).
+     The long-press ring's Satellite button opens it for a box round that spot (openPoint, 1 Jan 2027).
      The window is a split-view window (W.OSAP_SPLIT) so the map stays usable beside it. No toolbar button.
    - Passes: Element 84 Earth Search STAC (https://earth-search.aws.element84.com/v1, collection sentinel-2-l2a, keyless, CORS "*";
      checked from a GitHub runner on 2026-10-19; the app read real COGs there for Kyiv, Bangkok, Sydney, Reykjavik and a UTM zone edge). Items over the area are grouped into passes (one
@@ -29,7 +30,7 @@
      See VIEWS. Standard multispectral views at 10-20 m for situational awareness (checked against the locked-features rule).
    - From a report: index.html's report panel has "See this place from space" (OSAP_SAT.openAt): an 8 km box round the report's
      point, passes picked round the report's day (pickAround) and the view its words suggest (suggestView, keyword rules, not AI).
-   API: window.OSAP_SAT { open(), openAt(lat, lon, { when, title, text, view }), view(id), suggest(text), close(), isOpen(), render(pass, bb, w, h, signal) (also used by assets/osap-newimg.js), state(), gibs(bool), setGibsDate(iso), setGibsLayer(id), pick(which, key),
+   API: window.OSAP_SAT { open(), openAt(lat, lon, { when, title, text, view }), openPoint(lat, lon), view(id), suggest(text), close(), isOpen(), render(pass, bb, w, h, signal) (also used by assets/osap-newimg.js), state(), gibs(bool), setGibsDate(iso), setGibsLayer(id), pick(which, key),
         mode("side"|"swipe"), _t: pure helpers for tests, _io: { tif, utm, snap, dual, redraw } for assets/osap-satplanes.js }  */
 (function () {
   "use strict";
@@ -415,12 +416,12 @@
     return el;
   }
   function isOpen() { return !!(el && !el.hidden); }
-  function open(rep) {
+  function open(rep, pt) {
     ensure();
     S.rep = rep && isFinite(rep.lat) && isFinite(rep.lon) ? rep : null;
-    if (S.rep) { S.area = repBox(S.rep.lat, S.rep.lon); S.src = "Report place"; } else chooseArea();
+    if (S.rep) { S.area = repBox(S.rep.lat, S.rep.lon); S.src = "Report place"; } else if (pt) { S.area = repBox(pt[0], pt[1]); S.src = "Picked point"; } else chooseArea();
     S.passes = []; S.before = S.after = null; S.pics = {}; S.picErr = {}; S.err = ""; S.from = Date.now(); S.bright = false;
-    el.hidden = false; draw();
+    el.hidden = false; draw(); el.scrollTop = el.firstElementChild.scrollTop = 0; /* a new place starts at the pictures, not where the last one was scrolled to */
     if (tooBig(S.area)) { S.err = (S.src === "Map view" ? "The map view" : "The drawn area") + " is too large for Sentinel-2 pictures here (up to about " + Math.round(MAX_DEG * 100) + " km across). " + (S.src === "Map view" ? "Zoom in or draw a smaller area." : "Draw a smaller area."); draw(); return true; }
     /* a report: passes from 60 days before to 30 days after its day (or now, when sooner) */
     load(false, S.rep && isFinite(S.rep.when) ? Math.min(Date.now(), S.rep.when + 30 * DAY) : 0);
@@ -436,6 +437,14 @@
     var w = o.when != null ? (typeof o.when === "number" ? o.when : Date.parse(o.when)) : NaN;
     open({ lat: lat, lon: lon, when: isFinite(w) && w <= Date.now() + DAY ? w : NaN, title: String(o.title || "").slice(0, 160), text: String(o.text || "").slice(0, 600), view: v, auto: !o.view });
     if (S.area) map.fitBounds([[S.area[1], S.area[0]], [S.area[3], S.area[2]]], { padding: [20, 20] });
+    return true;
+  }
+  /* from the map's long-press ring (assets/osap-atak.js): a box about 8 km across round the spot, the newest clear pass and the one
+     about 30 days before it, in the band view last used. A drawn area stays as it is. */
+  function openPoint(lat, lon) {
+    lat = +lat; lon = +lon; if (!isFinite(lat) || !isFinite(lon) || Math.abs(lat) > 85 || Math.abs(lon) > 180) return false;
+    open(null, [lat, lon]);
+    map.fitBounds([[S.area[1], S.area[0]], [S.area[3], S.area[2]]], { padding: [20, 20] });
     return true;
   }
   function setView(id) { var v = viewOf(id); if (v.id !== id) return; P.view = v.id; save(); S.picErr = {}; draw(); paint(); }
@@ -494,7 +503,7 @@
       }).join("") + "</div>";
     } else {
       h += '<p class="mut">Drag the round handle on the map: before on the left, after on the right. The Sentinel-2 pictures fill the dashed box only; outside it is the base map. ' +
-        (S.src === "Map view" ? "The box follows the map as you pan and zoom." : "The box is the drawn area.") + " Sentinel-2 is 10 m per pixel, so zoomed in close it shows as squares.</p>" +
+        (S.src === "Map view" ? "The box follows the map as you pan and zoom." : S.src === "Drawn area" ? "The box is the drawn area." : S.src === "Picked point" ? "The box is about 8 km across, round the point you picked." : "The box is about 8 km across, round the report's point.") + " Sentinel-2 is 10 m per pixel, so zoomed in close it shows as squares.</p>" +
         '<p style="font-size:12px">' + scLine(b, "Before") + "</p><p style=\"font-size:12px\">" + scLine(a, "After") + "</p>" + (S.picErr.swipe ? '<p class="err">' + esc(S.picErr.swipe) + "</p>" : "");
     }
     /* planes in the air in the after pass (assets/osap-satplanes.js fills #satpl) */
@@ -748,7 +757,7 @@
 
   /* in the Area menu (assets/osap-atak.js asks for a shape first when none is drawn) */
   (W.OSAP_AREA_TOOLS = W.OSAP_AREA_TOOLS || []).push({ id: "satba", label: "Satellite before/after", run: function () { open(); } });
-  W.OSAP_SAT = { open: function () { return open(); }, openAt: openAt, view: setView, suggest: suggestView, close: close, isOpen: isOpen, render: render, gibs: gibs, setGibsDate: setGibsDate, setGibsLayer: setGibsLayer, pick: pick, mode: mode,
+  W.OSAP_SAT = { open: function () { return open(); }, openAt: openAt, openPoint: openPoint, view: setView, suggest: suggestView, close: close, isOpen: isOpen, render: render, gibs: gibs, setGibsDate: setGibsDate, setGibsLayer: setGibsLayer, pick: pick, mode: mode,
     state: function () { return { area: S.area, src: S.src, passes: S.passes.length, before: S.before, after: S.after, mode: P.mode, view: P.view, rep: S.rep, gibs: P.gon, gdate: gDate(), glayer: P.gl, err: S.err, busy: S.busy, bright: S.bright,
       swipe: SW.bar ? { x: SW.x, box: !!SW.box, note: SW.bar.querySelector(".n").hidden ? "" : SW.bar.querySelector(".n").textContent } : null }; }, _t: T,
     /* the band reader, for assets/osap-satplanes.js */
