@@ -312,7 +312,7 @@
   /* Top stories keep to the selected country. National outlets also carry world news (Bangkok Post's /world/ section, for
      example), so a headline is left out when it comes from a world section or names another country, unless the headline or
      its summary also names this country, its capital or its people. */
-  var DEMS = { th: "Thai|Thais", us: "Americans?|US|U\\.S\\.|Trump|White House|Pentagon|Washington", gb: "British|Britons?|UK|U\\.K\\.|Labour party|Downing Street",
+  var DEMS = { th: "Thai|Thais", us: "Americans?|US|U\\.S\\.|Trump|White House|Pentagon|Washington", gb: "British|Britain|Britons?|UK|U\\.K\\.|Labour party|Downing Street",
     cn: "Chinese|Xi Jinping", ru: "Russians?|Kremlin|Putin", ua: "Ukrainians?|Zelensky\\w*", il: "Israelis?|Netanyahu|Gaza", ps: "Palestinians?|Gaza|West Bank",
     ir: "Iranians?|Tehran", mx: "Mexicans?", ch: "Swiss", fr: "French", de: "Germans?", it: "Italians?", es: "Spanish|Spaniards?", gr: "Greeks?",
     tr: "Turkish|Turks", jp: "Japanese", kr: "South Koreans?|Korean", kp: "North Koreans?|Pyongyang", in: "Indians?|Modi", pk: "Pakistanis?",
@@ -358,7 +358,9 @@
   function aboutHere0(r) {
     /* World: every country's story is about here */
     if (CC === "ww") return true;
-    var P = placeFilters(), t = r.title || "", all = t + " " + (r.detail || "") + " " + (r.place || "");
+    /* New Mexico is a US state: "Mexico" inside it is not the country */
+    function nm(x) { return String(x || "").replace(/\bNew Mexico\b/gi, "United States"); }
+    var P = placeFilters(), t = nm(r.title), all = t + " " + nm(r.detail) + " " + nm(r.place);
     if (P.here.test(t)) return true;
     if (P.here.test(all)) return true;
     var path = ""; try { path = new URL(r.url).pathname; } catch (e) {}
@@ -402,6 +404,7 @@
     out.sort(function (a, b) { return b.n - a.n || b.ms - a.ms; });
     var one = new Set();
     out = out.filter(function (s) { var c = covOf(s); if (!c) return true; if (one.has(c)) return false; one.add(c); return true; }).slice(0, 3);
+    out = withMost(out, used, now);
     var here = null; try { here = new RegExp("\\b(" + countryName().replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + (CAPS[CC] ? "|" + CAPS[CC][0] : "") + ")\\b", "i"); } catch (e) {}
     var news = recs().filter(function (r) { return r.news && !used[r.url] && !ROUTINE.test(r.title || "") && aboutHere(r); })
       .map(function (r) { var ms = recMs(r), t = r.title || "";
@@ -421,6 +424,28 @@
         });
     }
     return covSort(withBreaking(out, now));
+  }
+  /* ---------- the most reported stories (owner 2027-01-01) ----------
+     The lines above and below are chosen from the headlines on this page, by this page's own grouping, topic words and time, so a story
+     many outlets carried could be missing. The country's news file names its most reported stories of the last 24 hours ("most",
+     tools/world_lib.mjs mostReported, any subject, every plan): the first MOST_SHOW about this country are always listed. */
+  var MOST_SHOW = 3;
+  function withMost(out, used, now) {
+    var w = window.ASAP_NEWS, L = w && Array.isArray(w.most) ? w.most : [], t = w && w.asof ? Date.parse(String(w.asof).replace(" ", "T")) : NaN, k = 0;
+    if (!L.length || !(now - t <= 864e5)) return out;
+    L.forEach(function (m) {
+      if (k >= MOST_SHOW || !m || !m.t || !safeUrl(m.u) || !aboutHere({ title: m.t, url: m.u })) return;
+      var U = [m.u].concat(m.l || []), in_ = {}, rec = recByUrl(m.u), at = rec, pic = rec && rec.img || ""; U.forEach(function (u) { in_[u] = 1; });
+      k++;
+      /* already listed: a line whose headline is one of its reports, or half of whose links are, keeps its place by the larger count */
+      var have = out.filter(function (s) { var l = s.links || [s.url], n = l.filter(function (u) { return in_[u]; }).length; return in_[s.url] || (n && n * 2 >= l.length); })[0];
+      U.forEach(function (u) { used[u] = 1; });
+      if (have) { have.most = Math.max(have.most || 0, m.n); return; }
+      for (var i = 0; i < U.length && !(rec && at && pic); i++) { var r = recByUrl(U[i]); if (r) { rec = rec || r; pic = pic || r.img || ""; if (!(at && at.lat != null) && r.lat != null) at = r; } }
+      out.push({ ev: true, most: m.n, pic: pic, at: at || rec, links: U, title: m.t, n: m.n, ms: Date.parse(String(m.d).slice(0, 16) + "Z"), nms: rec ? recMs(rec) : NaN, rec: rec, url: m.u,
+        src: (m.o || [m.s]).join(", "), state: !!m.st, mt: !!m.mt, status: "event" });
+    });
+    return out;
   }
   /* ---------- breaking stories (owner 2026-12-28, the US strike on Havana: "How do we get big stories like that at the top of our feed
      right away??") ----------
@@ -482,7 +507,7 @@
      holds the story (its 72-hour window, not Today's own grouping, which sees only the headlines on this page), else Today's
      own source count; ties go to more separate voices, then the newest first order. A story breaking now comes before all of them */
   function covSort(out) {
-    out.forEach(function (s, i) { s.i = i; s.cov = covOf(s); s.covN = s.cov ? s.cov.n : (s.n || 1); s.covV = s.cov && s.cov.v > 0 ? s.cov.v : s.covN; });
+    out.forEach(function (s, i) { s.i = i; s.cov = covOf(s); s.covN = s.cov ? s.cov.n : Math.max(s.n || 1, s.most || 0); s.covV = s.cov && s.cov.v > 0 ? s.cov.v : s.covN; });
     out.sort(function (a, b) { return (a.brk ? a.brkAt : 99) - (b.brk ? b.brkAt : 99) || b.covN - a.covN || b.covV - a.covV || a.i - b.i; });
     /* two lines Story coverage counts as one story are listed once */
     var seen = new Set(); return out.filter(function (s) { if (!s.cov) return true; if (seen.has(s.cov)) return false; seen.add(s.cov); return true; });
