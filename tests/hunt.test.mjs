@@ -78,6 +78,8 @@ await H.forget(DB, "u-b"); ok(DB.m.size === 1 && (await api()).score === 0, "del
 now = T0 - MIN; j = await api(); ok(j.cases.length === 0 && j.next === new Date(T0).toISOString() && !JSON.stringify(j).includes(c("w1-ship").t), "before the day there is no egg, not even a title");
 ok((await api({ start: "w1-ship" })).s === 404 && (await api({ start: "w1-ship" }, "?early=1")).s === 404 && (await api(null, "?early=1")).cases.length === 0, "nobody can open one early by asking");
 me = { id: "u-o", email: "boss@example.com", confirmed_at: "2026-10-01T00:00:00Z" }; ok((await api(null, "?early=1")).cases.length >= 5 && (await api()).cases.length === 0, "the owner can look early");
+const env0 = globalThis.Netlify; globalThis.Netlify = { env: { get: (k) => (k === "OSAP_STEPUP" ? "on" : env0.env.get(k)) } };
+ok((await api(null, "?early=1")).cases.length === 0, "the owner's password alone, without the second step, cannot"); globalThis.Netlify = env0;
 for (const t of [{ id: "u-t", email: "tess@example.com", confirmed_at: "2026-10-01T00:00:00Z" }, { id: "u-t2", email: "x@example.com" }]) { me = t; ok((await api(null, "?early=1")).cases.length >= 5 && (await api({ start: "w1-ship" }, "?early=1")).s === 200 && (await api()).cases.length === 0, "a tester can play early"); }
 me = { id: "u-f", email: "tess@example.com" }; ok((await api(null, "?early=1")).cases.length === 0, "an unconfirmed account with a tester's email cannot");
 me = null; ok((await api()).s === 401 && (await api({ start: "w1-ship" })).s === 401, "signed out: refused"); me = { id: "u-a", email: "a@example.com" }; now = T0 + 9 * MIN;

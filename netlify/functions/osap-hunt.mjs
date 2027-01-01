@@ -8,6 +8,7 @@
 // comma separated, in Netlify, never here; owner 1 Jan 2027: the team tests it first). Logs carry the command and the status: never an answer or an account.
 import { getStore } from "@netlify/blobs";
 import { isOwner } from "../../tools/owner.mjs";
+import { ownerStep } from "../../tools/stepup.mjs";
 import { CASES, read, view, run, HuntError } from "../../tools/hunt.mjs";
 
 const MAX_BODY = 4096;
@@ -39,7 +40,7 @@ export function useNow(f) { nowFor = f; }
 export function useStory(f) { storyFor = f; }
 
 export default async (req) => {
-  const u = await whoFor(req);
+  const u = await ownerStep(req, await whoFor(req), env); // the owner only with the second step, as everywhere else
   if (!u || !u.id) return json({ error: "Sign in first." }, 401);
   const early = new URL(req.url).searchParams.get("early") === "1" && (isOwner(u, env("OSAP_OWNERS")) || isOwner(u, env("OSAP_HUNT_TESTERS"))), now = nowFor();
   let cmd = req.method;
