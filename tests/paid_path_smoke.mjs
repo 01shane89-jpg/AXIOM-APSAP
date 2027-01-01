@@ -17,6 +17,7 @@ const users = {
   "tok-trial": { id: uid(8), email: "trial@test" }, // takes the 14-day free trial, buys Full during it
   "tok-buyer": { id: uid(1), email: "buyer@test" }, // buys Full, later cancels
   "tok-leaver": { id: uid(2), email: "leaver@test" }, // opens checkout, leaves it, then buys Full
+  "tok-paused": { id: uid(7), email: "paused@test" }, // Free; tries to buy while checkout is paused
 };
 const meta = {}; // app_metadata as Identity's admin API holds it, by user id
 for (const t in users) meta[users[t].id] = { roles: [], osap_terms: { version: TERMS_VERSION, at: "2026-10-01T00:00:00Z" } };
@@ -369,6 +370,24 @@ const shot = (p, n) => p.screenshot({ path: process.env.SHOT_DIR ? process.env.S
   await shot(p, "trial-over");
   ok(errors.length === 0, "trial: no page errors " + errors.join(" | "));
   await ctx.close();
+}
+
+// 9. STRIPE_CHECKOUT=off: nothing new can be bought, before Stripe is called; a plan already paid for keeps working
+{
+  env.STRIPE_CHECKOUT = "off";
+  const calls = nSession + updates.length;
+  const r = await CHECKOUT(new Request(base + "api/stripe-checkout", { method: "POST", headers: { authorization: "Bearer tok-paused" }, body: '{"tier":"full"}' }));
+  const j = await r.json();
+  ok(r.status === 503 && j.paused === true && /not open right now/.test(j.error) && !j.url && nSession + updates.length === calls, "paused: checkout and a move up are refused before Stripe is asked " + JSON.stringify(j));
+  const live = await deliver(subEvent("customer.subscription.created", "active", "price_full_m", users["tok-buyer"].id));
+  ok(live.status === 200 && (meta[users["tok-buyer"].id].roles || []).includes("full"), "paused: Stripe's events for people who pay still switch their plan");
+  const { ctx, p, errors } = await open("tok-paused");
+  await p.evaluate(() => window.OSAP_TIER.open()); await p.waitForTimeout(400);
+  const t = await p.evaluate(() => document.getElementById("tierdlg").textContent);
+  ok(/not open right now/.test(t) && !(await p.$('#tierdlg [data-tr-buy]')), "paused: Plan and sign-in says plans are not open right now, with no buy button " + JSON.stringify(t.slice(0, 300)));
+  ok(errors.length === 0, "paused: no page errors " + errors.join(" | "));
+  await ctx.close();
+  delete env.STRIPE_CHECKOUT;
 }
 
 await browser.close(); server.close();
