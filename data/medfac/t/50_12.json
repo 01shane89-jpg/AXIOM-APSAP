@@ -618,7 +618,7 @@
 ["w324754549",51.11878,13.13143,"de",{"name":"Klinikum Döbeln","amenity":"hospital","healthcare":"hospital","emergency":"yes","operator":"Klinikum Döbeln GmbH","contact:phone":"+49 3431 7220","contact:website":"http://www.klinikum-doebeln.de/","addr:housenumber":"10","addr:street":"Sörmitzer Straße","addr:city":"Döbeln","addr:postcode":"04720"}],
 ["w32611727",50.8198,12.82484,"de",{"aeroway":"helipad","surface":"paved"}],
 ["w32611814",50.82095,12.82513,"de",{"name":"DRK Krankenhaus Chemnitz-Rabenstein","amenity":"hospital","healthcare":"hospital","operator":"DRK Gemeinnützige Krankenhaus GmbH Sachsen","contact:phone":"+49 371 8320","contact:website":"http://rab.drk-khs.de/","addr:housenumber":"23","addr:street":"Unritzstraße","addr:city":"Chemnitz","addr:postcode":"09117"}],
-["w32630112",50.4875,13.43843,"cz",{"name":"Zdravotni stredisko","amenity":"clinic","healthcare":"clinic"}],
+["w32630112",50.4875,13.43843,"cz",{"name":"Zdravotni stredisko","amenity":"clinic","healthcare":"clinic","addr:housenumber":"5556","addr:street":"Písečná","addr:postcode":"43004"}],
 ["w32649336",50.81975,12.82598,"de",{"name":"Ärztehaus III","amenity":"clinic","healthcare":"centre","addr:housenumber":"21c","addr:street":"Unritzstraße","addr:city":"Chemnitz","addr:postcode":"09117"}],
 ["w327077213",51.32338,12.26843,"de",{"name":"Ärztehaus","amenity":"clinic","healthcare":"clinic","healthcare:speciality":"general;osteopathy;stomatology;outpatient_nursing_service","addr:housenumber":"54","addr:street":"Plovdiver Straße","addr:city":"Leipzig","addr:postcode":"04205","opening_hours":"\"different\""}],
 ["w32871446",51.13549,12.50652,"de",{"aeroway":"helipad","surface":"asphalt"}],

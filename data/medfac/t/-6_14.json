@@ -397,6 +397,7 @@
 ["w644329745",-4.42187,15.33277,"cd",{"name":"Centre Médical Boyokani","amenity":"hospital","addr:housenumber":"11","addr:street":"Ladi","addr:city":"Kinshasa"}],
 ["w653927923",-4.32641,15.33756,"cd",{"name":"Bribano Medical","amenity":"hospital","healthcare":"yes"}],
 ["w663193763",-4.22895,15.27038,"cg",{"name":"Centre de santé intégré, quartier 58","amenity":"hospital"}],
+["w664954029",-5.55007,14.42591,"cd",{"name":"CM CECO Centre de Santé de Référence","amenity":"clinic","healthcare":"clinic","operator":"CECO"}],
 ["w676264183",-4.41303,15.37214,"cd",{"name":"Armée du salut","amenity":"hospital","addr:street":"Mayidi","addr:city":"Kinshasa"}],
 ["w676484726",-4.45706,15.35536,"cd",{"name":"Centre Médical Bel Air","amenity":"clinic","addr:housenumber":"8","addr:street":"De l'ecole","addr:city":"Kinshasa"}],
 ["w676531736",-4.38059,15.38343,"cd",{"name":"Mariel","amenity":"clinic","addr:housenumber":"31","addr:street":"Mobile","addr:city":"Kinshasa"}],
