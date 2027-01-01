@@ -53,6 +53,7 @@ let wxFail = false;
 const AREA = [[14.6, 100.4], [14.6, 100.9], [15.0, 100.9], [15.0, 100.4]];
 async function open(viewport, init) {
   const ctx = await browser.newContext({ serviceWorkers: "block", viewport, ...(viewport.width < 600 ? { isMobile: true, hasTouch: true, deviceScaleFactor: 2 } : {}) });
+  await ctx.addInitScript(() => { try { sessionStorage.setItem("osap-mlfold-open", '{"*":1}'); } catch (e) {} }); // Map overlays starts folded: this test works inside its sections
   await ctx.route(/^https?:\/\/(?!127\.0\.0\.1)/, (r) => {
     const u = r.request().url(), h = new URL(u).host, cors = { "access-control-allow-origin": "*" };
     if (/open-meteo\.com$/.test(h) && !/geocoding/.test(h)) return wxFail ? r.fulfill({ status: 500, body: "boom", headers: cors }) : r.fulfill({ status: 200, contentType: "application/json", headers: cors, body: JSON.stringify(answer(u)) });

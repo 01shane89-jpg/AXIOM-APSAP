@@ -152,10 +152,12 @@
   /* more Panoramax servers can be added here (the federation's meta-catalogue covers the public instances) */
   var PX_API = ["https://api.panoramax.xyz/api"];
   var ML_F = "id,geometry,computed_geometry,captured_at,compass_angle,computed_compass_angle,is_pano,sequence,thumb_1024_url,thumb_2048_url,creator";
+  /* one picture on its own: also how the camera was tilted and the picture at full size, for looking round in a 360° one (assets/osap-pano.js) */
+  var ML_ONE = ML_F + ",computed_rotation,thumb_original_url";
   function mlPic(x) {
     var g = (x.computed_geometry || x.geometry || {}).coordinates, h = x.computed_compass_angle != null ? x.computed_compass_angle : x.compass_angle, img = safeUrl(x.thumb_1024_url);
     return { prov: "mapillary", id: String(x.id || ""), lat: g ? +g[1] : NaN, lon: g ? +g[0] : NaN, date: +x.captured_at > 0 ? +x.captured_at : null, hd: h != null && isFinite(+h) ? (+h % 360 + 360) % 360 : null,
-      pano: !!x.is_pano, img: img, full: safeUrl(x.thumb_2048_url) || img, seq: "ml" + clean(x.sequence, 40), page: /^\d+$/.test(String(x.id || "")) ? "https://www.mapillary.com/app/?pKey=" + x.id + "&focus=photo" : "", lic: "CC BY-SA 4.0", by: clean(x.creator && x.creator.username, 40) };
+      pano: !!x.is_pano, img: img, full: safeUrl(x.thumb_2048_url) || img, orig: safeUrl(x.thumb_original_url), rot: Array.isArray(x.computed_rotation) && x.computed_rotation.length === 3 ? x.computed_rotation.map(Number) : null, seq: "ml" + clean(x.sequence, 40), page: /^\d+$/.test(String(x.id || "")) ? "https://www.mapillary.com/app/?pKey=" + x.id + "&focus=photo" : "", lic: "CC BY-SA 4.0", by: clean(x.creator && x.creator.username, 40) };
   }
   function kvUrl(u) { return /^https:\/\/cdn\.kartaview\.org\/[\w:=/.+-]+$/.test(String(u || "")) ? String(u) : ""; }
   function pdate(s) { var t = Date.parse(String(s || "").replace(" ", "T").replace(/(\.\d+)?$/, "") + (/[zZ]|[+-]\d\d:?\d\d$/.test(s) ? "" : "Z")); return isFinite(t) && t > Date.UTC(2000, 0, 1) && t < Date.now() + DAY ? t : null; }
@@ -225,7 +227,7 @@
         }).then(function (b) { clearTimeout(t); return mlTile(b); }, function (e) { clearTimeout(t); throw e; });
       },
       one: function (id) {
-        return getJSON("https://graph.mapillary.com/" + encodeURIComponent(id) + "?access_token=" + encodeURIComponent(ML_TOK) + "&fields=" + ML_F, 15000).then(function (x) {
+        return getJSON("https://graph.mapillary.com/" + encodeURIComponent(id) + "?access_token=" + encodeURIComponent(ML_TOK) + "&fields=" + ML_ONE, 15000).then(function (x) {
           var c = x && mlPic(x); if (!c || c.id !== String(id) || !c.img) throw new Error("no picture"); return c;
         });
       },
