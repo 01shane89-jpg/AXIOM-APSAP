@@ -55,6 +55,7 @@ async function open(hash, opt = {}) {
   ok(s.quakes > 0, "global earthquakes are on World (" + s.quakes + ")");
   // a phone opens with the first 4 (assets/osap-coverage.js first()); "Show more" adds the rest (tests/coverage_smoke.mjs)
   ok(s.cover >= 4 && !s.blindTab, "Story coverage lists the world's most-covered stories, no blindspot tab (" + s.cover + ")");
+  // a country's name can hold letters outside A to Z (Türkiye, Côte d'Ivoire) or two capitals (DR Congo)
   ok(s.daily && s.daily.h === "Daily summary" && s.daily.ev >= 3 && s.daily.bluf >= 1 && s.daily.where, "World has a daily summary like a country's: top lines and key events, each naming its country (" + JSON.stringify(s.daily) + ")");
   ok(s.sideways <= 0, "no sideways scroll on a phone (" + s.sideways + " px)");
   await page.click(".tdmap");

@@ -71,7 +71,7 @@
     for (var k = 0; k < ids.length && !i; k++) { i = rowOf(ids[k]); id = ids[k]; }
     if (!i) { if (ids.length && tries++ < 20) tm = setTimeout(step, 1000); return; }   /* its section may still be loading */
     delete o.todo[id]; write(o);
-    if (i.checked !== !!o.s[id]) i.click();
+    if (i.checked !== !!o.s[id]) { if (o.s[id]) try { W.document.dispatchEvent(new W.CustomEvent("osap:lysync", { detail: id })); } catch (e) {} i.click(); }   /* says why it comes on: assets/osap-onmap.js */
     tm = setTimeout(step, PACE);
   }
   function boot() {
