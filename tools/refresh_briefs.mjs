@@ -115,7 +115,8 @@ async function apply(dir = OUT) {
   const gz = await places(), names = gz && allNames(); let lines = 0, cleaned = 0;
   for (const cc of gz ? listBriefs() : []) {
     const b = readBrief(cc); if (!b) continue;
-    const was = JSON.stringify(b), off = recheckHome(b, homeTest(gz, cc, names), { ratings: true });   // ratings: Shane, 1 Jan 2027, "Put them back" if (JSON.stringify(b) === was) continue;
+    const was = JSON.stringify(b), off = recheckHome(b, homeTest(gz, cc, names), { ratings: true });   // ratings: Shane, 1 Jan 2027, "Put them back"
+    if (JSON.stringify(b) === was) continue;
     fs.writeFileSync(path.join(BRIEF_DIR, cc + ".js"), HEAD(cc) + JSON.stringify(b) + ";\n");
     lines += off.length; if (!off.length) continue; cleaned++;
     console.log(`${cc}: ${off.length} taken off (${off.map((x) => x.where === "threat" ? "rating back: " + x.text.split(":")[0] : x.where).join(", ")})`);
