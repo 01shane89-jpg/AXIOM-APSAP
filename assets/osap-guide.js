@@ -182,7 +182,7 @@
         "Give it a name, a note and an icon (military symbol, shape or pin). Edits save as you type.",
         b("Take photo") + " or " + b("Add from library") + " adds pictures. Each original is kept unchanged with its SHA-256 fingerprint, on this device only.",
         "Tap a point on the map for " + b("Measure from") + ", " + b("Route from") + ", " + b("Route to") + " (adds it to the end of the route you are planning), " + b("Medical plan here") + ", " + b("Check a photo here") + ", " + b("Copy") + " and " + b("Remove") + ".",
-        "Drag the top of any map item's detail box to move it out of the way, and pull its corner or edges to resize it. A line keeps it joined to the item."]) +
+        "Drag the top of any map item's detail box to move it out of the way, and pull its corner or edges to resize it. A line keeps it joined to the item. A box you move or resize stays open until you close it, so you can open several items and compare them."]) +
       tip("Points and photos stay on this device unless you turn on Sync my devices, which sends points (not photos) locked with your sync code. Clearing this site's data in the browser removes them, so keep a copy with Settings, Sync my devices, Move or back up with a file.") },
 
     { id: "watch", t: "Watches and alerts", h:
