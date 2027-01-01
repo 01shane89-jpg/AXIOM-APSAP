@@ -48,6 +48,43 @@ const dec = L.decodeShard("0", [0 * 4 + 1, (1 * 128 + 2) * 4 + 3 - 1]);
 ok(dec.length === 2 && dec[0].join() === "0,0,1" && dec[1].join() === "2,1,3", "shard codes decode from differences");
 ok(L.cell(-33.87, 151.21)[0] > L.cell(-33.87, 151.2)[0] - 1 && L.cell(90, 0)[1] === 0 && L.cell(-90, 0)[1] === 16383, "cells clamp at the poles");
 
+// ---------- cells by network (data/comms/cells) ----------
+{
+  ok(L.decodeSpots([2049, 3]).join() === "1,1,4,1", "spots decode from differences");
+  const cd = new URL("../data/comms/cells/", import.meta.url), ix = JSON.parse(readFileSync(new URL("index.json", cd)));
+  ok(ix.licence === "CC BY-SA 4.0" && ix.z === 14 && ix.shard === 7 && L.SPOTS === (1 << ix.z) * ix.sub && /^\d{4}-\d\d-\d\d$/.test(ix.at), "cells index: licence, layout the page reads, copy of " + ix.at);
+  const q = L.shardOf(c[0], c[1]), sh = JSON.parse(readFileSync(new URL(q + ".json", cd))), sizes = Object.values(sh.c).map((d) => L.decodeSpots(d).length / 2);
+  ok(sizes.reduce((a, b) => a + b, 0) === ix.n[q], "Bangkok shard holds the " + ix.n[q] + " spots the index says");
+  ok(Object.values(ix.nets).reduce((a, b) => a + b, 0) === ix.spots && ix.nets["310-260"] > 1000, "the index counts every network's spots");
+  ok(["520-3", "520-4", "520-5"].every((k) => (sh.c[k] || []).length > 100), "AIS, True and dtac are all heard round Bangkok");
+  const cx = c[0] % 128, cy = c[1] % 128;
+  ok(Object.values(sh.c).some((d) => { const P = L.decodeSpots(d); for (let i = 0; i < P.length; i += 2) if (P[i] >> 4 === cx && P[i + 1] >> 4 === cy) return true; return false; }), "central Bangkok's own cell has a network, so places are not shifted");
+}
+
+{
+  const N = JSON.parse(readFileSync(new URL("../data/comms/networks.json", import.meta.url))).mcc;
+  ok(["310 us", "311 us", "313 us", "234 gb", "255 ua", "270 lu", "520 th"].every((x) => N[x.slice(0, 3)].cc === x.slice(4)), "a country code shared with a small neighbor belongs to the country most of its networks are in");
+}
+
+// ---------- FCC registered structures (data/comms/fcc) ----------
+{
+  ok(L.fccType("MTOWER") === "Monopole" && L.fccType("3TA2") === "Tower 2 of an array of 3" && L.fccType("") === "Not stated" && L.fccType("ZZ") === "Code ZZ", "FCC structure types in words");
+  const fd = new URL("../data/comms/fcc/", import.meta.url), ix = JSON.parse(readFileSync(new URL("index.json", fd)));
+  let n = 0, bad = 0, mail = 0, esb = null;
+  for (const q of Object.keys(ix.n)) {
+    const txt = readFileSync(new URL(q + ".json", fd), "utf8"), j = JSON.parse(txt); n += j.m.length;
+    if (/[\w.]+@[\w-]+\.[a-z]{2,}/i.test(txt)) mail++;
+    for (const r of j.m) {
+      const k = L.cell(r[1], r[2]); if (L.shardOf(k[0], k[1]) !== q || !/^\d{7}$/.test(r[0]) || ix.types[r[4]] == null || j.o[r[5]] == null || (r[3] !== null && !(r[3] > 0 && r[3] < 700))) bad++;
+      if (Math.abs(r[1] - 40.74844) < 0.001 && Math.abs(r[2] + 73.98566) < 0.001) esb = r;
+    }
+  }
+  ok(n === ix.total && n > 100000, n + " structures, as the index says, copy of " + ix.at);
+  ok(bad === 0, "every structure is in its own shard with a registration number, a type, an owner entry and a sane height (" + bad + " bad)");
+  ok(mail === 0, "no e-mail address in the FCC files");
+  ok(!!esb, "the Empire State Building's antenna is where it should be: " + JSON.stringify(esb));
+}
+
 // ---------- line of sight ----------
 const flat = new Array(101).fill(0);
 ok(L.los(flat, 10000, 30, 1.5).clear, "flat ground, 10 km, 30 m mast: in sight");
