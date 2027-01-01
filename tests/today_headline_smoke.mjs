@@ -23,7 +23,10 @@ async function file(res, p) {
   try { const body = await readFile(join(root, p)); res.writeHead(200, { "Content-Type": TYPES[extname(p)] || "application/octet-stream" }); res.end(body); }
   catch { res.writeHead(404); res.end(); }
 }
-const server = createServer(async (req, res) => {
+// a page closing can leave a request half answered: its failed fetch ends that answer, not the run (28 Dec to 1 Jan it stopped three runs after every check had passed)
+const server = createServer((req, res) => answer(req, res).catch((e) => { if (!res.headersSent) res.writeHead(502); res.end(); if (!closing) ok(false, "the test server answers " + req.url + ": " + e.message); })).listen(0, "127.0.0.1");
+let closing = false;
+async function answer(req, res) {
   const p = normalize(decodeURIComponent(new URL(req.url, "http://x").pathname)).replace(/^([/\\])+/, "") || "index.html";
   if (p.startsWith("AXIOM-APSAP/")) return file(res, p.slice("AXIOM-APSAP/".length)); // where the gate fetches the data from
   if (gate && p === ".netlify/identity/user") {
@@ -39,7 +42,7 @@ const server = createServer(async (req, res) => {
     if (r) { res.writeHead(r.status, Object.fromEntries(r.headers)); res.end(Buffer.from(await r.arrayBuffer())); return; }
   }
   return file(res, p);
-}).listen(0, "127.0.0.1");
+}
 await new Promise((r) => server.once("listening", r));
 base = `http://127.0.0.1:${server.address().port}/`;
 const env = { OSAP_DATA_ORIGIN: base + "AXIOM-APSAP", OSAP_OWNERS: "boss@test", OSAP_EARLY_ACCESS: "off" };
@@ -118,6 +121,6 @@ await Promise.all([["free", "#us/timeline"], ["free", "#ww/timeline"], ["mid", "
   ok(errors.length === 0, `${tag}: no page errors` + (errors.length ? ": " + errors.join(" | ") : ""));
   await ctx.close();
 }));
-await browser.close(); server.close();
+closing = true; await browser.close(); server.close();
 if (fails) { console.log(fails + " FAILED"); process.exit(1); }
 console.log("all passed");
