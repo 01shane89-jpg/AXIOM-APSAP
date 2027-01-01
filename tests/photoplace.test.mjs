@@ -3,7 +3,7 @@
 // repainted roofs, with noise. The matcher must place it; a photo of another town, and a blank one, must get "none".
 import { createRequire } from "node:module";
 import fs from "node:fs";
-import { scene, render } from "./photoplace_scene.mjs";
+import { scene, render, renderSlant } from "./photoplace_scene.mjs";
 const L = createRequire(import.meta.url)("../assets/osap-photoplace-lib.js");
 let fails = 0; const ok = (c, m) => { console.log((c ? "PASS " : "FAIL ") + m); if (!c) fails++; };
 // the Fourier transform undoes itself and moves a spike the right way
@@ -35,6 +35,27 @@ const at = [140, -95], rot = 247, photo = render(town, 1, 400, 300, at[0], at[1]
 {
   const r = find(render(other, 1, 400, 300, 50, 60, W / 400, 31, 20), W); ok(r.grade === "none", `a photo of another town: ${r.grade} (best ${r.list[0].agree} of ${r.list[0].of} pieces)`);
   const b = find({ d: new Float32Array(400 * 300).fill(120), w: 400, h: 300 }, W, null, [1.02]); ok(b.grade === "none", "a blank photo: none");
+}
+// a slanted photo: the horizon gives the tilt, the ground is laid flat, and a camera a few degrees out is put right before the check
+{
+  const R = Math.PI / 180, w = 480, h = 360, f = w / 2 / Math.tan(35 * R), cam = { H: 120, tilt: 24, roll: 4, az: 205, f, ex: 210, ey: -160 };
+  const hy = (x) => (h - 1) / 2 - Math.tan(24 * R) * f / Math.cos(4 * R) + (x - (w - 1) / 2) * Math.tan(4 * R), z = L.horizon([400, hy(400)], [30, hy(30)], w, h, f);
+  ok(Math.abs(z.tilt - 24) < 0.01 && Math.abs(z.roll - 4) < 0.01, `the horizon gives tilt ${z.tilt.toFixed(2)} and lean ${z.roll.toFixed(2)}`);
+  const real = { f, tilt: 24, roll: 4, far: 4 }, sl = renderSlant(town, w, h, cam, 12), F = L.flatten(sl, real), a = 205 * R; let far = 0, n = 0, dif = 0;
+  for (const [u, v] of [[240, 180], [20, 340], [460, 200], [100, 140]]) { const g = F.at(u, v), b = F.from(...g); far = Math.max(far, Math.hypot(b[0] - u, b[1] - v)); } ok(far < 1e-6, "photo to flat ground and back lands on the same pixel");
+  for (let y = 5; y < F.h - 5; y += 3) for (let x = 5; x < F.w - 5; x += 3) if (!F.hole[y * F.w + x]) { const k = F.across * 120 / F.w, X = (x - (F.w - 1) / 2) * k - F.eye[0] * 120, Y = (F.h - 1) / 2 * k - y * k - F.eye[1] * 120; n++; if (Math.abs(F.d[y * F.w + x] - town(210 + X * Math.cos(a) + Y * Math.sin(a), -160 + X * Math.sin(a) - Y * Math.cos(a))[1]) > 25) dif++; }
+  ok(n > 5000 && dif / n < 0.25 && F.used < 0.9, `the flat ground is the town seen from above (${Math.round(100 - dif / n * 100)}% of ${n} spots)`);
+  ok(L.flatten(sl, { f, tilt: 2, roll: 0, far: 0.5 }) === null, "a camera that sees no ground gives nothing");
+  const cover = new Uint8Array(w * h).fill(1); ok(L.flatten(sl, real, cover).used === 0, "a covered photo leaves nothing to compare");
+  // typed in 2 degrees and 1 degree out, and 100 m up in place of 120
+  const seek = (ph, c, H, half) => {
+    const q = L.flatten(ph, c), width = q.across * H, m = width / L.WORK, side = Math.round(1000 / m), M1 = render(town, 0, side, side, 0, 0, m), M2 = render(town, 0, side * 2, side * 2, 0, 0, m / 2);
+    const co = L.coarse({ map: M1, photo: q, hole: q.hole, mpp: m, width, turns: L.turns().filter((t) => !half || Math.abs(t - 25) < 12), scales: [1.02, 1.1, 1.2] });
+    const r = L.rank(L.fine({ map: M2, photo: ph, cam: c, top: 6, mpp: m / 2, width, cands: co.slice(0, 20).map((o) => ({ x: o.x * 2, y: o.y * 2, scale: o.scale, rot: o.rot })) }), 20), b = r.list[0]; if (!b) return { r };
+    const G = L.flatten(ph, b.cam), k = width * b.scale / G.w, x = G.eye[0] * G.w / G.across, y = -G.eye[1] * G.w / G.across, t = b.rot * R; return { r, b, e: Math.hypot((b.x - (M2.w - 1) / 2) * m / 2 + (x * Math.cos(t) - y * Math.sin(t)) * k - 210, (b.y - (M2.h - 1) / 2) * m / 2 + (x * Math.sin(t) + y * Math.cos(t)) * k + 160) };
+  };
+  const g = seek(sl, { f, tilt: 22, roll: 3, far: 4 }, 100, true); ok(g.r.grade === "strong" && g.e < 25 && Math.abs(g.b.height - 120) < 12 && Math.abs(g.b.cam.tilt - 24) < 1.5, `a slanted photo is placed: ${g.r.grade}, camera spot ${g.e.toFixed(1)} m off, ${g.b.height.toFixed(0)} m up, tilt ${g.b.cam.tilt.toFixed(1)}, ${g.b.agree} of ${g.b.of} pieces`);
+  const o = seek(renderSlant(other, w, h, cam, 12), { f, tilt: 22, roll: 3, far: 4 }, 100, true); ok(o.r.grade === "none", `a slanted photo of another town: ${o.r.grade} (best ${o.b.agree} of ${o.b.of} pieces)`);
 }
 // a drawn area is cut into pieces: every photo place inside the line lies whole inside one piece, at any latitude
 {

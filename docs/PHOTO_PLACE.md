@@ -1,4 +1,4 @@
-# Find the place in a photo (photoplace-v1, by eye: photoplace-eye-v1)
+# Find the place in a photo (photoplace-v1, at a slant: photoplace-slant-v1, by eye: photoplace-eye-v1)
 
 Drop a photo in, move the map to the rough area, press "Find this place". OSAP looks for the spot in satellite imagery whose lines fit
 the photo. Owner only (docs/LOCKED_FEATURES.md, id `photoplace`). Code: `assets/osap-photoplace.js` (the panel),
@@ -10,10 +10,11 @@ photo was taken, not what happened there.
 ## What it does
 
 1. Reads the file. If it carries a GPS position, the panel says so and offers to move the map there. A file's GPS can be edited or old.
-2. The analyst says whether the photo was taken from above or from the ground. Ground photos go to Skyline match, which uses hills; this
-   matcher cannot place a street photo.
+2. The analyst says how the photo was taken: straight down, from the air at a slant (see below), or from the ground. Ground photos go to
+   Skyline match, which uses hills; this matcher cannot place a street photo.
 3. The analyst drags over labels, arrows and logos to leave them out, and gives a rough width of ground in the photo ("Not sure" tries
-   600, 300 and 150 m).
+   900, 600, 400, 270, 180 and 120 m, so no width in between is skipped). More tries give luck more chances, so with "Not sure"
+   the bars below stand 0.3 higher.
 4. OSAP gets satellite tiles for a box of 1, 2 or 4 km round the middle of the map, or for an area the analyst draws by hand (see below).
 5. It turns both pictures into the direction of their edges (roofs, roads, quays), so a dark roof in one and a bright roof in the other
    still agree. It tries 72 turns and 6 sizes at every spot in the box and keeps the best places.
@@ -24,6 +25,55 @@ photo was taken, not what happened there.
    them by eye.
 
 The same steps can be done by hand: turn and size the photo until roads and roofs line up, then check features one by one.
+
+## From the air, at a slant (photoplace-slant-v1, owner, 31 December 2026)
+
+Most drone and aircraft photos look forward, not straight down. Near ground is large in them and far ground small, so they cannot be laid
+over a satellite picture as they are. On flat ground the fix is plain geometry, and an analyst can do every step:
+
+1. Set the camera. If the horizon shows, drag along it: the camera looks down by the angle between the horizon and the middle of the photo,
+   and the line's slope is the lean. If it does not show, move Tilt until the picture beside it, the ground laid flat, looks like a map:
+   square corners square, straight roads the same width all along. Lens view comes from the file when it is there; 70 degrees fits most
+   drones and phones.
+2. Give the camera height if known. "Not sure" tries 100, 150, 65, 225 and 340 m, with the bars 0.7 higher.
+3. OSAP lays the ground flat, out to 4 camera heights (farther for a zoomed-in photo of far ground), and searches with that.
+4. A tilt read off a photo is a few degrees out, so for the best places OSAP also adjusts the tilt (up to 5 degrees), lean (3), lens (15%) and
+   height until the fit is best, then runs the same check of 24 pieces.
+5. The answer shows the photo beside the satellite picture drawn from the same camera, the ground the photo covers, and about where the
+   camera was. The camera spot is worked out from the tilt, so it is rougher than the ground.
+
+More freedom gives luck more chances, so the grade is stricter. To the odds of the pieces it adds 10 times the log of how far the whole photo's
+fit stands above the next best place: 4.2 or more is possible, 6 or more with the clear lead of 1.5 is strong.
+
+Match by eye works on the flat ground too, once the camera is set.
+
+### How well it does (31 December 2026)
+
+Found means graded possible or strong within 60 m of the known spot for the real photos (24 m for the simulated ones). Half of each set was
+used while the method was built; the other half was set aside and scored once, with nothing changed afterward.
+
+| Photos | Practice half | Set aside | Wrong places |
+|---|---|---|---|
+| Real slanted drone photos | 13 of 32 found | 10 of 32 found | 0 |
+| The same photos, searched in another city | "no match" 32 of 32 | "no match" 32 of 32 | 0 |
+| Simulated slant, 25 degrees from straight down | not run on the final version | 20 of 34 found | 0 |
+| Simulated slant, 45 degrees from straight down | 26 of 34 found | 26 of 34 found | 0 |
+
+The straight-down search alone, on the same 32 real photos set aside, found 2.
+
+What these numbers do not show:
+
+- All the real photos come from a handful of places in China (the AnyVisLoc research set, used only for testing, not kept here), with the
+  camera's tilt, height and lens known. The search started from those real values nudged by up to 3 degrees of tilt and 8 percent of lens. A tilt set by hand
+  could be further off, and that was not measured.
+- 6 of the 32 set-aside photos had a test map too narrow to hold the ground they show, so nothing could be searched. They count as not found.
+- The satellite pictures searched were the ones that come with each set, not the live imagery the tool fetches, so live results can differ.
+- The known spot is rough on hills, which is why 60 m is allowed.
+- The simulated photos are flat drone maps from around the world (OpenAerialMap) drawn at a slant, so they have no tall buildings leaning.
+- In 8 more of the set-aside real photos the right spot came first but was graded "no match", because the fit could have been luck. The
+  panel's list of places to compare by eye is there for that.
+- "Not sure" has higher bars because it tries more sizes. Those bars were reasoned, not measured on this set.
+- Low light, snow, water, forest and bare fields give the search little to hold on to.
 
 ## An area drawn by hand (owner, 30 December 2026)
 
@@ -39,7 +89,7 @@ middle outward. All pieces of one photo width are searched before an answer, bec
 - More ground gives luck more chances. The grades were tested on boxes of up to 4 km a side, so past 16 km² both bars rise by the log of how
   many times bigger the area is: 160 km² needs 4 for possible and 5.5 for strong. The record says which bar was used.
 - A place counts only if the middle of the photo is inside the line or within half a photo of it.
-- A drawn area does not make a slanted or ground photo easier. The limits below stay as they are.
+- A drawn area does not make a ground photo easier. The limits below stay as they are.
 
 ## Grades
 
@@ -110,7 +160,7 @@ or saved as proposals.
 
 ## When it says no, or stays off
 
-- Close-ups, slanted views, forest, water, sand, rows of identical houses, and places rebuilt since the satellite picture.
+- Close-ups, slanted views over hills or among tall buildings, fog, forest, water, sand, rows of identical houses, and places rebuilt since the satellite picture.
 - The right place is outside the box. "No match" means not found in this box, not that the photo is fake.
 
 It works inside active war zones too. The first version refused them; the owner took that limit out on 29 December 2026 for this tool, which
@@ -126,4 +176,5 @@ can be placed with this too, which is one reason it is locked.
 
 - `tests/photoplace.test.mjs`: a made-up town is found within a few meters; another town and a blank picture give no match.
 - `tests/photoplace_smoke.mjs`: the panel in a browser, including no photo upload, a search inside a war zone and an account that is refused it.
+- `tests/photoplace_slant_smoke.mjs`: a slanted photo in the browser: the horizon, the flat ground, the answer, another town, a phone.
 - `tests/locked.test.mjs`: the three files are not served to anyone else.

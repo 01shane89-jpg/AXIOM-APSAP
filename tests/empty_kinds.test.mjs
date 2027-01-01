@@ -35,9 +35,9 @@ ok(kind(say({ src: [{ name: "A", asof: min(3000) }], maxMin: 4320 })) === "none"
 ok(kind(say({ src: [{ name: "A" }] })) === "down" && kind(say({ src: [{ name: "A", asof: "rubbish" }] })) === "down", "a source with no time, or one nobody can read, is not counted as read");
 ok(kind(say({})) === "down", "no source at all can never say nothing was found");
 ok(kind(say({ cant: "No feed is set up." })) === "down", "a plain reason why nothing could be looked at");
-win.OSAP_DATA = { ok: () => false, need: () => "mid", dark: () => false };
+win.OSAP_DATA = { ok: () => false, need: () => "full", dark: () => false };
 h = say({ file: "data/live/x.js", src: [{ name: "A", asof: min(5) }] });
-ok(kind(h) === "locked" && /Tsunami bulletins come with the Mid plan/.test(h), "a file outside the plan: which plan has it");
+ok(kind(h) === "locked" && /Tsunami bulletins come with the Full plan/.test(h), "a file outside the plan: which plan has it");
 win.OSAP_DATA.dark = () => true;
 h = say({ file: "data/live/x.js" });
 ok(kind(h) === "locked" && /Sign in to see it/.test(h), "signed out: sign in to see it");

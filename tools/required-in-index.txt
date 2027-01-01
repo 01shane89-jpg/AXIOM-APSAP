@@ -29,7 +29,6 @@
 <script src="assets/osap-outletfacts.js"></script>
 <script src="assets/osap-statevoice.js"></script>
 <script src="assets/osap-coverage.js"></script>
-<script src="assets/osap-asiasec.js"></script>
 <script src="assets/osap-spikes.js"></script>
 <script src="assets/osap-locate.js"></script>
 <script src="assets/osap-keydates.js"></script>
@@ -47,7 +46,6 @@
 <script src="assets/osap-clock.js"></script>
 <script src="assets/osap-ds-review.js"></script>
 <script src="assets/osap-heat.js"></script>
-<script src="assets/osap-sides.js"></script>
 <script src="assets/osap-conflicts.js"></script>
 <script src="assets/osap-space.js"></script>
 <script src="assets/osap-cf-iran.js"></script>
@@ -68,7 +66,6 @@
 <script src="assets/osap-aoi.js"></script>
 <script src="assets/osap-mobility.js"></script>
 <script src="assets/osap-viewrep.js"></script>
-<script src="assets/osap-et.js"></script>
 <script src="assets/osap-socialstats.js"></script>
 <script src="assets/osap-geo.js"></script>
 <script src="assets/osap-measure.js"></script>
@@ -170,7 +167,7 @@ data-ev-tlr="1"
 <script src="assets/osap-medplan-decide.js"></script>
 <script src="assets/osap-medplan-air.js"></script>
 <script src="assets/osap-sea.js"></script>
-<script src="assets/osap-seatransit.js"></script>
+assets/osap-seatransit.js
 <script src="assets/osap-medplan-model.js"></script>
 <script src="assets/osap-medplan.js"></script>
 <script src="assets/osap-medslide.js"></script>
@@ -211,6 +208,7 @@ data-ev-tlr="1"
 
 # sync my devices: encrypted relay sync of saved data, no account (claude/device-sync)
 <script src="assets/osap-sync-boot.js"></script>
+<script src="assets/osap-layersync.js"></script>
 <script src="assets/osap-sync.js"></script>
 <script src="assets/osap-team.js"></script>
 <script src="assets/osap-case-crypto.js"></script>

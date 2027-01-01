@@ -2,11 +2,11 @@
    each and every feature. And will keep reminding them of tools to use until they turn off the feature").
    - Tips: now and then a small note at the foot of the screen suggests one tool, chosen by what the user is doing: a follow-up to
      the tool just used (an area drawn: Area summary), what is on screen (Today: Story coverage), or a tool not used yet on this
-     device. "Show me" points at the tool; "Next tip" shows another; "Turn off tips" (or Settings > Show tips) stops them.
+     device. "Show me" points at the tool; "Next tip" shows another; "Turn off tips" (or the user guide, Tips and the tour) stops them.
      Tips keep coming, tools never used first, then the ones seen longest ago, until the user turns them off.
    - Closing is turning off (owner 6 Dec, from the ops lead's first run as a free user: "the user guide pop-up should turn off if the
      user closed out of it. but they can turn it on if they want later"): the x on a tip, and the x or "No thanks" on the tour
-     offer, turn tips off on this device, and a short note says where to turn them back on (Settings > Show tips, or the
+     offer, turn tips off on this device, and a short note says where to turn them back on (Settings > User guide, or the
      guide's "Tips and the tour" section). A card that goes by itself after LIFE does not count as closing.
    - Unobtrusive by rule: never in the first 40 s of a visit, never within 6 s of a tap or key, never over an open window, plan,
      menu or tool card, never over the phone's list sheet while it is raised (the tour offer waits for it too), at least 3 minutes apart (a follow-up 90 s), 3 a visit at most, gone by itself after 25 s.
@@ -126,7 +126,7 @@
     { id: "basemap", ctx: "map", tool: "Base map", guide: "toolbar", t: b("Base map") + " switches to Satellite, Topographic or the Offline map." },
     { id: "view", ctx: "map", tool: "View", guide: "toolbar", t: b("View") + " turns on " + b("Grid") + " lines, the " + b("Crosshair") + ", " + b("3D") + " terrain and " + b("Full") + " screen." },
     { id: "measure", ctx: "map", tool: "Measure", guide: "measure", t: b("Measure") + " gives distance and bearing between points, and an elevation " + b("Profile") + "." },
-    { id: "route", ctx: "map", tool: "Route", guide: "route", t: b("Route") + " plans a drive and lists the reports along the way." },
+    { id: "route", ctx: "map", tool: "Route", guide: "route", t: b("Route") + " plans a route and lists the reports along the way." },
     { id: "area", ctx: "map", tool: "Area", guide: "area", t: b("Area") + " draws an area, NAI or TAI. " + b("Reports") + " can then summarize everything inside it." },
     { id: "draw", ctx: "map", tool: "Draw", guide: "area", t: b("Draw") + " makes planning graphics: lines, areas and range rings." },
     { id: "plans", ctx: "map", tool: "Plans", guide: "medplan", t: b("Plans") + " holds the medical plan, landing zones, drop zones, comms, terrain analysis and the weather brief." },
@@ -137,7 +137,7 @@
     { id: "watch", ctx: "map", tool: "Watch", guide: "watch", t: b("Watch") + " tells you about new reports inside an area you choose." },
     { id: "mywork", ctx: "map", tool: "My work", guide: "mywork", t: b("My work") + " keeps your points, areas, routes and workspaces, and exports KML or a " + b("TAK package") + "." },
     { id: "reports", ctx: "map", tool: "Reports", guide: "reports", t: b("Reports") + " makes a country brief, an OSIR, a PowerPoint brief and more, ready to save as PDF." },
-    { id: "rbuild", ctx: "map", tool: "Reports", guide: "reports", t: b("Reports") + ", " + b("Report builder (SITREP)") + " turns map snips and sources into a finished SITREP, with a QC check before export." },
+    { id: "rbuild", ctx: "map", tool: "Reports", guide: "reports", t: b("Reports") + ", " + b("Report builder") + " turns map snips and sources into a finished SITREP, with a QC check before export." },
     { id: "ring", ctx: "map", guide: "ring", t: "Long-press the map (right-click on a computer) for actions at that spot: " + b("Measure") + ", " + b("Route") + ", " + b("Watch") + ", " + b("Find LZ") + " and " + b("Terrain") + "." },
     { id: "offline", ctx: "map", sel: "#tidy-set", guide: "settings", t: "Settings, " + b("Offline maps and data") + " saves a country so OSAP keeps working with no signal." },
     { id: "guide", ctx: "map", sel: "#tidy-set", guide: "start", t: "The " + b("User guide") + " in Settings explains every tool, works offline and prints as a PDF." },
@@ -147,10 +147,10 @@
     { id: "economy", ctx: "today", card: "Economy", guide: "start", t: b("Economy") + " flags fast moves in the currency and in food and fuel prices, each linked to its source." },
     { id: "risk", ctx: "today", card: "Risk equivalent", guide: "news", t: b("Risk equivalent") + " is OSAP's own computed rating from open indicators, kept apart from official advisories." },
     /* follow-ups: shown soon after the tool named in "after" was used */
-    { id: "after-area", ctx: "after", after: "Area", tool: "Reports", guide: "area", t: "Area drawn? " + b("Reports") + ", " + b("Area summary") + " sums up everything inside it, with sources." },
+    { id: "after-area", ctx: "after", after: "Area", tool: "Reports", guide: "area", t: "Area drawn? " + b("Reports") + ", " + b("Area") + ", " + b("Summary") + " sums up everything inside it, with sources." },
     { id: "after-area-snip", ctx: "after", after: "Area", tool: "Reports", guide: "reports", t: "Or " + b("Snip to report") + ": the drawn area as a print-ready map with every item's source, into the report builder." },
     { id: "after-point", ctx: "after", after: "Point", tool: "Watch", guide: "watch", t: "Point saved. " + b("Watch") + " can tell you about new reports around it." },
-    { id: "after-route", ctx: "after", after: "Route", tool: "Reports", guide: "route", t: "Route planned? " + b("Reports") + ", " + b("Route search brief") + " sums up the reports and news along it." },
+    { id: "after-route", ctx: "after", after: "Route", tool: "Reports", guide: "route", t: "Route planned? " + b("Reports") + ", " + b("Route") + ", " + b("Reports along it") + " sums up the reports and news along it." },
     { id: "after-datasets", ctx: "after", after: "Data sets", tool: "Data sets", guide: "toolbar", t: b("Clear map") + " at the foot of " + b("Data sets") + " takes every set off the map at once." },
     { id: "after-measure", ctx: "after", after: "Measure", tool: "Measure", guide: "measure", t: b("Profile") + " in Measure draws the ground between your points, for line of sight." },
     { id: "after-medplan", ctx: "after", after: "Med plan", tool: "My work", guide: "medplan", t: "A plan can go to ATAK or WinTAK as a " + b("TAK package") + ", and prints from " + b("Reports") + "." },
@@ -167,12 +167,12 @@
     { id: "weather", name: "Weather", tool: "Weather", t: b("Weather") + " is radar, wind, warnings and forecasts." },
     { id: "overlays", name: "Overlays", tool: "Overlays", t: b("Overlays") + " are map layers that are not reports: infrastructure, borders, aircraft, ships." },
     { id: "maptools", name: "Measure, Route and Area", tool: ["Area", "Measure"], t: b("Measure") + ", " + b("Route") + " and " + b("Area") + " work on the map: distances, drives and areas of interest." },
-    { id: "plans", name: "Plans", tool: "Plans", t: b("Plans") + " holds the planning tools: medical, evacuation, landing zones, comms, terrain and weather brief." },
+    { id: "plans", name: "Plans", tool: "Plans", t: b("Plans") + " holds the planning tools: medical, landing zones, comms, terrain and weather brief." },
     { id: "pointwatch", name: "Point and Watch", tool: ["Point", "Watch"], t: b("Point") + " saves a spot; " + b("Watch") + " tells you about new reports in an area." },
     { id: "mywork", name: "My work", tool: "My work", t: b("My work") + " keeps everything you saved, and exports it." },
     { id: "reports", name: "Reports", tool: "Reports", t: b("Reports") + " makes briefs and reports to print or save as PDF." },
-    { id: "settings", name: "Settings", sel: "#tidy-set", t: "Settings: offline maps, the " + b("User guide") + ", this tour again, and the " + b("Show tips") + " switch." },
-    { id: "ring", name: "Long-press the map", t: "Long-press the map (right-click on a computer) for actions at any spot. That is the tour: tips will suggest a tool now and then until you turn them off in Settings." }
+    { id: "settings", name: "Settings", sel: "#tidy-set", t: "Settings: offline maps, and the " + b("User guide") + ", which has this tour again and the switch for tips." },
+    { id: "ring", name: "Long-press the map", t: "Long-press the map (right-click on a computer) for actions at any spot. That is the tour: tips will suggest a tool now and then until you turn them off in the user guide." }
   ];
   function planStep(name) { return { tool: [name, "Plans"], t: "Open " + b("Plans") + " and pick " + b(name) + ", or use its own button where the toolbar has one." }; }
   var WALKS = {
@@ -182,7 +182,7 @@
     ring: [{ t: "Long-press anywhere on the map (right-click on a computer). A ring of actions opens at that spot." }],
     measure: [{ tool: "Measure", t: "Tap " + b("Measure") + ", then tap points on the map. " + b("Profile") + " draws the ground between them." }],
     route: [{ tool: "Route", t: "Tap " + b("Route") + ", set the start and the end, then press go." }],
-    area: [{ tool: "Area", t: "Tap " + b("Area") + " and draw on the map." }, { tool: "Reports", t: "Then " + b("Reports") + " has " + b("Area summary") + " and " + b("Area report with maps") + "." }],
+    area: [{ tool: "Area", t: "Tap " + b("Area") + " and draw on the map." }, { tool: "Reports", t: "Then " + b("Reports") + ", " + b("Area") + " has " + b("Summary") + " and " + b("With maps") + "." }],
     point: [{ tool: "Point", t: "Tap " + b("Point") + ", then the map, to save a spot with a note and photos." }],
     watch: [{ tool: "Watch", t: "Tap " + b("Watch") + " and choose the area to watch." }],
     mywork: [{ tool: "My work", t: b("My work") + " has your saved items, workspaces and exports." }],
@@ -193,10 +193,10 @@
     comms: [planStep("Comms")],
     lz: [{ tool: "Plans", t: "Open " + b("Plans") + " and pick " + b("Landing zones (HLZ finder)") + ", or long-press the map and pick " + b("Find LZ") + "." }],
     terrain: [{ tool: "Plans", t: "Open " + b("Plans") + " and pick " + b("Terrain analysis") + ", or long-press the map and pick " + b("Terrain") + "." }],
-    reports: [{ tool: "Reports", t: "Tap " + b("Reports") + " and pick a report. A grayed one says what to do first. " + b("Report builder (SITREP)") + " is there too." }],
+    reports: [{ tool: "Reports", t: "Tap " + b("Reports") + " and pick a report. A grayed one says what to do first. " + b("Report builder") + " is there too." }],
     settings: [{ sel: "#tidy-set", t: "Tap the gear for Settings." }],
-    security: [{ sel: "#tidy-set", t: "Tap the gear: " + b("Protected mode") + ", " + b("Lock my saved work") + ", " + b("Staying hidden online") + " and " + b("Erase this device") + " are there." }],
-    tips: [{ sel: "#tidy-set", t: "Tap the gear: " + b("Show tips") + " turns tips on or off, and " + b("Take the tour") + " runs the tour again." }]
+    security: [{ sel: "#tidy-set", t: "Tap the gear: " + b("Protected mode") + ", " + b("Lock my saved work") + " and " + b("Erase this device") + " are there." }],
+    tips: [{ sel: "#tidy-set", t: "Tap the gear, then " + b("User guide") + ": the tour is at its top, and Tips and the tour turns tips on or off." }]
   };
 
   /* ---------- the ring and its callout ---------- */
@@ -399,7 +399,7 @@
     else if (k === "guide") { cardOff(); if (W.OSAP_GUIDE) W.OSAP_GUIDE.open(tip.guide); }
     else if (k === "show") { cardOff(); spot([{ tool: tip.tool, card: tip.card, sel: tip.sel, t: tip.t }], { single: true, title: "Tip" }); }
   }
-  var OFF_MSG = "Tips are off. To turn them back on: Settings, Show tips.";
+  var OFF_MSG = "Tips are off. To turn them back on: Settings, User guide, Tips and the tour.";
   function toast(msg) {
     if (!todayOpen() && W.OSAP_ATAK && W.OSAP_ATAK.toast) { W.OSAP_ATAK.toast(msg); return; }
     css(); cardOff();

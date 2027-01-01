@@ -93,6 +93,29 @@ export function conflictFits(c) {
   };
 }
 
+// Does a report already stored in conflict c's tab still belong there? Two rules in tools/conflicts.json can be newer than the
+// report: "broad" (broad_since) and narrower "terms" (terms_since; 29 Dec 2026: some 30 South Sudan reports and an Algerian story had
+// been filed under Sudan). Only the headline is kept, so a report read before terms_since is tested for the conflict's words and its
+// "exclude" words alone: the security word may have been in the summary. A feed that is all about the conflict, or that carries its
+// own terms, keeps that rule, and a neighbour's outlets (news_extra) keep theirs. Later reports were read by the current rule.
+export function storedFits(c) {
+  const refit = c.broad && c.broad_since ? conflictFits(c) : null;
+  const terms = c.terms_since ? termRe([...(c.terms || []), ...(c.broad || [])]) : null, excl = termRe(c.exclude);
+  const feeds = new Map((c.feeds || []).map((f) => [f.id, f])), NX = c.news_extra, extra = NX && termRe(NX.terms);
+  const isExtra = (cc) => !!(NX && (NX.countries || []).includes(cc) && !(c.countries || []).includes(cc));
+  const own = new Map([...feeds].filter(([, f]) => f.terms && f.terms.length).map(([id, f]) => [id, termRe(f.terms)]));
+  return (i) => {
+    const text = [i.title, i.title_en].filter(Boolean).join(" "), seen = String(i.first_seen || "");
+    if (refit && seen < c.broad_since && !refit(text)) return false;
+    if (!terms || seen >= c.terms_since) return true;
+    if (excl && excl.test(text)) return false;
+    const id = String(i.feed || "");
+    if ((feeds.get(id) || {}).all) return true;
+    const re = own.get(id) || (id.startsWith("news:") && isExtra(id.slice(5)) ? extra : terms);
+    return re.test(text);
+  };
+}
+
 // Kind of event from a headline, most specific first. Only a sorting aid: the page labels it as machine-sorted.
 const KINDS = [
   ["legal", /\b(?:sentenc\w*|court|verdict|convict\w*|jail\w*|acquit\w*|indict\w*|prosecut\w*|ICC|tribunal|war crimes? (?:case|trial|charges?))\b|محكمة|суд\w*/i],

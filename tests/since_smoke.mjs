@@ -2,7 +2,7 @@
 // different years come first with a bar a side, the plain note on why years can differ and the words only one side uses; headlines
 // open at the outlet, a machine translated one shows its original, and text from the data is escaped; an opened row stays open when
 // more claims are shown; Look for one in between hands the Archive the claim's words and the years it says were empty. A Free plan
-// sees the Mid lock, a file that will not load says so, and on a 390 px phone nothing scrolls sideways. External hosts are blocked.
+// sees the Full lock, a file that will not load says so, and on a 390 px phone nothing scrolls sideways. External hosts are blocked.
 // Writes screenshots to SHOTS (default: none). Run from the repo root: node tests/since_smoke.mjs   (needs playwright and Chromium)
 import { createServer } from "node:http";
 import { existsSync } from "node:fs";
@@ -42,6 +42,9 @@ async function open(cc, opts, body = FIXJS, before = "") {
   await p.waitForFunction(() => window.OSAP_TODAY && window.OSAP_SINCEQ && window.TSAP, null, { timeout: 60000 });
   if (before) await p.evaluate(before);
   await p.evaluate(() => { if (!window.OSAP_TODAY.isOpen()) window.OSAP_TODAY.show(); });
+  // a view of Story coverage; a country with no coverage file shows it under the line that says so
+  await p.waitForFunction(() => document.querySelector('#td-cover [data-cvview=since], #td-since'), null, { timeout: 30000 });
+  await p.evaluate(() => { const b = document.querySelector('#td-cover [data-cvview=since]'); if (b) b.click(); });
   await p.waitForFunction(() => { const e = document.getElementById("td-since"); return e && !e.hidden && !/Loading/.test(e.textContent); }, null, { timeout: 30000 });
   return { p, ctx, errors };
 }
@@ -56,6 +59,9 @@ async function open(cc, opts, body = FIXJS, before = "") {
   const o = await p.evaluate(() => { const d = document.querySelector("#td-since li.snrow details"), a = d.querySelector("a"); return { open: d.open, href: a.href, target: a.target, rel: a.rel, t: d.textContent, follow: d.querySelectorAll("[data-follow]").length }; });
   ok(o.open && /^https:\/\/example\.org\//.test(o.href) && o.target === "_blank" && /noopener/.test(o.rel) && /machine translated/.test(o.t) && /Χριστούγεννα/.test(o.t) && o.follow === 4, "headlines open at the outlet, with the original and Follow the trail");
   if (SHOTS) await p.locator("#td-since").screenshot({ path: SHOTS + "/since-fixture.png" });
+  // the same claim shows in its story's own trail (Check it), found by the story's report links, and nowhere else
+  const st = await p.evaluate((h) => [window.OSAP_SINCEQ.forStory([h]), window.OSAP_SINCEQ.forStory(["https://x.invalid/none"])], o.href);
+  ok(/Since when\?/.test(st[0]) && /OSAP does not say which year is right/.test(st[0]) && st[1] === "", "a story's trail shows the claims its own headlines make");
   await p.click("#td-since [data-snmore]");
   const m = await p.evaluate(() => ({ rows: document.querySelectorAll("#td-since li.snrow").length, open: document.querySelector("#td-since li.snrow details").open }));
   ok(m.rows === 9 && m.rows > c.rows && m.open, "Show more adds claims and keeps the opened row open");
@@ -69,7 +75,7 @@ async function open(cc, opts, body = FIXJS, before = "") {
   const { p, ctx } = await open("au", { viewport: { width: 1280, height: 900 } }, "", "window.OSAP_TIER=Object.assign({},window.OSAP_TIER,{on:()=>true,allows:()=>false,open:()=>{window.__plans=1}})");
   await p.evaluate(() => window.OSAP_SINCEQ.mount(document.getElementById("td-since"), "au", "Australia"));
   await p.click("#td-since [data-snplans]", { timeout: 5000 });
-  ok(await p.evaluate(() => window.__plans === 1 && /part of the Mid plan/.test(document.getElementById("td-since").textContent)), "a Free plan sees the lock, which opens the plans"); await ctx.close();
+  ok(await p.evaluate(() => window.__plans === 1 && /part of the Full plan/.test(document.getElementById("td-since").textContent)), "a Free plan sees the lock, which opens the plans"); await ctx.close();
 }
 {
   const { p, ctx } = await open("au", { viewport: { width: 1280, height: 900 } }, "");

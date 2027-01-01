@@ -15,6 +15,8 @@
    whose site it is, not that it is right; the reading is the analyst's own and OSAP rates nothing; no AI takes part. A document
    that could not be opened is never shown as one that does not mention the claim. A reading stays on this device until the
    analyst saves the trail (My work or a team case), marked as theirs; nothing in the ledger, its counts or its fingerprint changes.
+   "Open the whole document" and "See it on the page" show the document itself with the words marked (assets/osap-docview.js, owner
+   2026-12-31), from sites that let anyone reuse what they publish; any other document can be saved and opened from this device.
    Server: netlify/functions/osap-source-docs.mjs (rules srcdoc-v1), which checks sign-in and the plan. Every value is text.
    library() is every source document in one place (owner 2026-12-23: "All source documents should always be easy to find in OSAP"):
    the documents read on this device, for any report, and the official documents OSAP proposes beside the open country's stories.
@@ -120,6 +122,22 @@
   }
   function company(cik) { keep(); go("co", new URLSearchParams({ company: cik, q: S.w || S.q }).toString(), function (j) { S.co = j; }); }
 
+  /* the document viewer, fetched the first time it is asked for */
+  var dvP = null;
+  function viewer(done) {
+    if (W.OSAP_DOCVIEW) { done(W.OSAP_DOCVIEW); return; }
+    if (!dvP) dvP = new Promise(function (ok) { if (W.OSAP_DOCVIEW) return ok(); var s = D.createElement("script"); s.src = "assets/osap-docview.js"; s.async = true; s.onload = s.onerror = function () { s.remove(); if (!W.OSAP_DOCVIEW) dvP = null; ok(); }; D.head.appendChild(s); });
+    dvP.then(function () { if (W.OSAP_DOCVIEW) done(W.OSAP_DOCVIEW); else if (box && S) { S.err.read = "The document viewer did not load. Try again."; draw(); } else if (lib) lib.querySelector(".srcwarn").textContent = "The document viewer did not load. Close this and try again."; });
+  }
+  function viewing() { return !!(W.OSAP_DOCVIEW && W.OSAP_DOCVIEW.isOpen()); }
+  /* the passage under the marks in the viewer goes to step 3; one from a file on this device is the analyst's to vouch for, so it counts as typed */
+  function taken(d, S0) { return function (t, pg, src) { if (!box || S !== S0 || S.doc !== d) return; keep(); S.err.rec = ""; S.rec.q = t; S.rec.raw = src.file ? "" : t; S.rec.pg = pg ? String(pg) : ""; D.getElementById("src-q").value = t; D.getElementById("src-pg").value = S.rec.pg; S.jump = "#src-c"; draw(); }; }
+  function whole(i) {
+    keep(); var d = S.doc, j = d.j, m = d.meta || {}, p = i == null ? null : j.passages[i], S0 = S;
+    viewer(function (V) { if (S === S0) V.open({ url: d.asked, link: m.u || "", title: m.title || j.title || hostOf(d.asked), q: S.w || S.q, page: p && j.type === "pdf" ? p.page : p ? 1 : 0, near: p ? p.text : "", use: taken(d, S0) }); });
+  }
+  function own() { keep(); var S0 = S, d = S.doc, q = S.w || S.q; viewer(function (V) { if (S === S0) V.pick({ q: q, use: d && d.j ? taken(d, S0) : null }); }); }
+
   /* ---------- the view ---------- */
   var CSS = ".srcin{font-size:13.5px}.srcl{list-style:none;margin:0 0 8px;padding:0}.srcr{padding:8px 0;border-top:1px solid var(--line-soft,var(--line,#ddd));overflow-wrap:anywhere}.srcr a{font-weight:600;color:inherit;text-decoration:underline}.srclist{margin-top:16px}.srcr p{margin:4px 0}" +
     ".srcm{display:block;font-size:12px;color:var(--muted,#555);overflow-wrap:anywhere}.srcin blockquote,.srcv blockquote{margin:6px 0;padding:6px 10px;border-left:3px solid var(--accent,#1D5A86);background:var(--surface2,#f4f4f4);font-size:13px;line-height:1.45}" +
@@ -179,16 +197,17 @@
     if (S.run.read) return h + '<div class="srcdoc"><p role="status">Opening the document and looking for your words. A long PDF can take half a minute.</p></div>';
     var j = d.j, m = d.meta || {}, out = "";
     if (!j) return h + pasteHtml() + errHtml("read");
-    if (!j.ok) out = "<p><b>" + esc(m.title || hostOf(d.asked)) + '</b></p><p class="srcerr">' + esc(j.why) + '</p><p>This does not tell you what the document says. <a href="' + esc(safeUrl(d.asked)) + '" target="_blank" rel="noopener noreferrer">Open it yourself</a>, then copy the passage into step 3.</p>';
+    if (!j.ok) out = "<p><b>" + esc(m.title || hostOf(d.asked)) + '</b></p><p class="srcerr">' + esc(j.why) + '</p><p>This does not tell you what the document says. <a href="' + esc(safeUrl(d.asked)) + '" target="_blank" rel="noopener noreferrer">Open it yourself</a>, then copy the passage into step 3.</p>' + (j.whole ? '<button type="button" class="srcb srcp" data-srcwhole>Look at the scanned pages here</button>' : '<p>Or save the file from its site and open it here, to search it and take the passage from it.</p><button type="button" class="srcb" data-srcown>Open a saved file</button>');
     else {
       out = '<p><b><a href="' + esc(safeUrl(m.u || j.url)) + '" target="_blank" rel="noopener noreferrer">' + esc(m.title || j.title || hostOf(j.url)) + "</a></b></p>" +
         '<p class="srcm">' + esc([hostOf(j.url), j.host === "official" ? "a government, parliament or international body's site" : "not a government site", j.n_pages ? plural(j.n_pages, "PDF page") : ""].filter(Boolean).join(" · ")) + "</p>" +
-        "<p>" + (j.words || []).map(function (w) { var n = (j.counts || {})[w] || 0; return "<b>" + esc(name(w)) + "</b>: " + (n ? plural(n, "time") : "not found"); }).join(" · ") + "</p>" + (apart(j.words || []) ? '<p class="srcm">' + apart(j.words) + "</p>" : "");
+        "<p>" + (j.words || []).map(function (w) { var n = (j.counts || {})[w] || 0; return "<b>" + esc(name(w)) + "</b>: " + (n ? plural(n, "time") : "not found"); }).join(" · ") + "</p>" + (apart(j.words || []) ? '<p class="srcm">' + apart(j.words) + "</p>" : "") +
+        (j.whole ? '<button type="button" class="srcb srcp" data-srcwhole>Open the whole document</button>' : '<p class="srcm">OSAP shows a whole document only from sites that let anyone reuse what they publish. To see this one with your words marked, save the file from its site and open it here.</p><button type="button" class="srcb" data-srcown>Open a saved file</button>');
       if (!j.total) out += "<p>None of these words is in the text OSAP could read. Try the words the document itself would use before you record that it does not mention the claim.</p>";
       out += '<label for="src-w">Look for other words in this document (put "quotes" around a phrase)</label><input type="text" id="src-w" maxlength="120" value="' + esc(S.w) + '"><button type="button" class="srcb" data-srcagain>Look again</button>' +
         (m.cik ? '<button type="button" class="srcb" data-srcco="' + esc(m.cik) + '"' + (S.run.co ? " disabled" : "") + ">" + (S.run.co ? "Reading its other reports…" : "Same words in this company's other reports") + "</button>" : "") + errHtml("co") + coHtml();
       if (j.total) out += "<h4>" + (j.passages.length < j.total ? "The first " + j.passages.length + " of " + plural(j.total, "passage") : plural(j.total, "passage")) + "</h4>" +
-        j.passages.map(function (p, i) { return "<blockquote>" + hl(p.text, j.words) + '<span class="srcm">' + (j.type === "pdf" ? "PDF page " + p.page + " (a number printed on the page can differ)" : "") + '</span><button type="button" class="srcb" data-srcuse="' + i + '">Use this passage</button></blockquote>'; }).join("");
+        j.passages.map(function (p, i) { return "<blockquote>" + hl(p.text, j.words) + '<span class="srcm">' + (j.type === "pdf" ? "PDF page " + p.page + " (a number printed on the page can differ)" : "") + '</span><button type="button" class="srcb" data-srcuse="' + i + '">Use this passage</button>' + (j.whole ? '<button type="button" class="srcb" data-srcsee="' + i + '">See it ' + (j.type === "pdf" ? "on the page" : "in the document") + "</button>" : "") + '</blockquote>'; }).join("");
       if ((j.links || []).length) out += "<h4>Documents this page links to</h4>" + '<ul class="srcl">' + j.links.map(function (x, i) { return '<li class="srcr"><a href="' + esc(safeUrl(x.u)) + '" target="_blank" rel="noopener noreferrer">' + esc(x.t) + '</a><button type="button" class="srcb" data-srclink="' + i + '">Read it here</button></li>'; }).join("") + "</ul>";
       out += '<p class="srcm">Read ' + esc(String(j.read_at || "").slice(0, 16).replace("T", " ")) + "Z. Fingerprint of the file (SHA-256): <code>" + esc(j.sha256) + "</code>. Text taken from a PDF can lose letters or pick up line numbers: check a quote against the page before you publish it.</p>";
     }
@@ -259,6 +278,9 @@
     else if (has("data-srcadd")) { el = D.getElementById("src-s"); var w = get("data-srcadd"); if ((" " + el.value.toLowerCase() + " ").indexOf(" " + w.toLowerCase() + " ") < 0) el.value = (el.value.trim() + " " + w).trim(); keep(); el.focus(); }
     else if (has("data-srcread")) { var p = get("data-srcread").split(":"), it = (p[0] === "site" ? S.one : S.res.collections[+p[0]]).items[+p[1]]; keep(); S.w = S.q; el = D.getElementById("src-w"); if (el) el.value = S.w; read(it.read || it.u, it); }
     else if (has("data-srclink")) { var lk = S.doc.j.links[+get("data-srclink")]; read(lk.u, { u: lk.u, title: lk.t }); }
+    else if (has("data-srcwhole")) whole(null);
+    else if (has("data-srcsee")) whole(+get("data-srcsee"));
+    else if (has("data-srcown")) own();
     else if (has("data-srcpaste")) { keep(); read(S.u, {}); }
     else if (has("data-srcagain")) read(S.doc.asked, S.doc.meta);
     else if (has("data-srcco")) company(get("data-srcco"));
@@ -282,9 +304,12 @@
     Q.list(cc).forEach(function (l) { Q.paperRows(cc, l).forEach(function (p) { if (!m[p.u]) out.push(m[p.u] = { p: p, by: [] }); m[p.u].by.push(l); }); });
     return out.sort(function (a, b) { return a.p.date < b.p.date ? 1 : -1; });
   }
+  function noPlan() { var P = W.OSAP_TIER; return !!(P && P.on && P.on() && P.allows && !P.allows("full")); }
+  /* the sites the server shows whole (tools/source_docs_lib.mjs showsWhole, which decides); this only saves a press that would be refused */
+  function wholeHost(u) { var h = hostOf(u).toLowerCase(); return /(^|\.)(gov|mil|gov\.uk|parliament\.uk|europa\.eu)$/.test(h); }
   function libDraw() {
     if (!lib) return;
-    var cc = libCc(), P = W.OSAP_TIER, locked = !!(P && P.on && P.on() && P.allows && !P.allows("mid")), mine = every(), q = libQ.trim().toLowerCase().split(/\s+/).filter(Boolean);
+    var cc = libCc(), locked = noPlan(), mine = every(), q = libQ.trim().toLowerCase().split(/\s+/).filter(Boolean);
     var hit = function (parts) { var t = parts.join(" ").toLowerCase(); return q.every(function (w) { return t.indexOf(w) >= 0; }); };
     var a = mine.filter(function (x) { var r = x.r, p = r.rep || {}; return hit([r.t, r.u, r.d, r.c, r.q, r.n, says(r), p.t, p.s, p.c ? libName(p.c) : ""]); });
     var h = "<section><h3>Documents you read</h3>" + (!mine.length ? "<p>None yet. Open any report, press <b>Follow the trail</b>, then <b>Follow it to the source</b>, or start from your own question above. Each document you record is listed here with a link to it.</p>" :
@@ -292,14 +317,14 @@
         return readingHtml(x.r).replace(/<\/li>$/, "") + '<button type="button" class="srcb" data-libgo="' + mine.indexOf(x) + '">' + (x.r.ask ? "Open this question" : "Open its trail") + '</button></li>'; }).join("") + "</ul>" : "<p>None of them matches these words.</p>")) + "</section>";
     h += "<section><h3>Official documents OSAP found" + (cc && cc !== "ww" ? ": " + esc(libName(cc)) : "") + "</h3>";
     if (!cc || cc === "ww") h += "<p>These are listed country by country. Open a country to see its documents.</p>";
-    else if (locked) h += "<p>Part of the Mid plan, with the claim ledgers they sit beside.</p>" + '<button type="button" class="srcb" data-libplan>See plans</button>';
+    else if (locked) h += "<p>Part of the Full plan, with the claim ledgers they sit beside.</p>" + '<button type="button" class="srcb" data-libplan>See plans</button>';
     else if (lib.osapBusy) h += '<p role="status">Loading…</p>';
     else {
       var all2 = proposed(cc), b = all2.filter(function (x) { return hit([x.p.title, x.p.kind, x.p.u, x.p.date].concat(x.by.map(function (l) { return plain(l.t); }))); });
       h += '<p class="srcm">Official records, statements and research dated close to a story OSAP follows here and sharing its words. A machine proposal by fixed rules: a document may relate, and that does not show the story rests on it.</p>' +
         (!(W.OSAP_PAPERS && W.OSAP_PAPERS[cc]) ? "<p>OSAP holds no list of proposed documents for this country right now. That does not mean no document exists.</p>" : !all2.length ? "<p>None of the official records OSAP reads matches a story here right now. That does not mean no document exists.</p>" : !b.length ? "<p>None of them matches these words.</p>" :
           '<ul class="srcl">' + b.map(function (x) {
-            return '<li class="srcr"><a href="' + esc(safeUrl(x.p.u)) + '" target="_blank" rel="noopener noreferrer">' + esc(x.p.title) + '</a><span class="srcm">' + esc([x.p.kind, x.p.date.slice(0, 10), hostOf(x.p.u)].filter(Boolean).join(" · ")) + "</span>" +
+            return '<li class="srcr"><a href="' + esc(safeUrl(x.p.u)) + '" target="_blank" rel="noopener noreferrer">' + esc(x.p.title) + '</a><span class="srcm">' + esc([x.p.kind, x.p.date.slice(0, 10), hostOf(x.p.u)].filter(Boolean).join(" · ")) + '</span>' + (wholeHost(x.p.u) ? '<button type="button" class="srcb" data-libsee="' + esc(x.p.u) + '">Open it here</button>' : "") +
               x.by.map(function (l) { return '<span class="srcm">Beside: ' + esc(plain(l.t)) + '</span><button type="button" class="srcb" data-liblg="' + esc(l.id) + '">Open the claim ledger</button>'; }).join("") + "</li>"; }).join("") + "</ul>");
     }
     lib.querySelector(".srclist").innerHTML = h + "</section>";
@@ -308,22 +333,25 @@
     libClose(); css(); libBack = D.activeElement; libQ = "";
     lib = D.createElement("div"); lib.id = "srclib"; lib.className = "srcv"; lib.setAttribute("role", "dialog"); lib.setAttribute("aria-modal", "true"); lib.setAttribute("aria-label", "Source documents");
     lib.innerHTML = '<div class="srcbox"><div class="srctop"><h2>Source documents</h2><button type="button" class="srcx" aria-label="Close">×</button></div><div class="srcbody"><p class="srcwarn">A document shows what it says. It does not settle a claim by itself.</p>' +
-      '<section><h3>Start from your own question</h3><p class="srcm">Search official documents, or one site, without a report to start from. Part of the Mid plan.</p><label for="srclib-ask">The question or claim you are checking</label><input type="text" id="srclib-ask" maxlength="200" autocomplete="off"><button type="button" class="srcb srcp" data-libask>Find documents</button></section>' +
+      '<section><h3>Start from your own question</h3><p class="srcm">Search official documents, or one site, without a report to start from. Part of the Full plan.</p><label for="srclib-ask">The question or claim you are checking</label><input type="text" id="srclib-ask" maxlength="200" autocomplete="off"><button type="button" class="srcb srcp" data-libask>Find documents</button></section>' +
+      '<section><h3>Open a document you already have</h3><p class="srcm">A PDF, Word, text or saved web page file. Search it for any words and see each one marked on the page. It is read on this device and never sent. Part of the Full plan.</p><button type="button" class="srcb srcp" data-libown>Open a file</button></section>' +
       '<label for="srclib-q">Find a document: its title, a passage, your note, the headline or the site</label><input type="text" id="srclib-q" maxlength="120" autocomplete="off"><div class="srclist"></div></div></div>';
     lib.addEventListener("click", libClick); lib.querySelector("#srclib-q").addEventListener("input", function (e) { libQ = e.target.value; libDraw(); });
     D.body.appendChild(lib); W.addEventListener("keydown", libKey, true);
     var cc = libCc(), Q = W.OSAP_LEDGERQ, me = lib;
     if (cc && cc !== "ww" && Q && Q.papers) { lib.osapBusy = true; Q.load(cc, function () { Q.papers(cc).then(function () { me.osapBusy = false; if (lib === me) libDraw(); }); }); }
-    libDraw(); lib.querySelector(".srcx").focus();
+    libDraw(); viewer(function () {}); lib.querySelector(".srcx").focus();
   }
   function libClose() { if (!lib) return; lib.remove(); lib = null; W.removeEventListener("keydown", libKey, true); if (libBack && libBack.focus && D.contains(libBack)) try { libBack.focus(); } catch (e) {} }
-  function libKey(e) { if (lib && !box && e.key === "Escape") { e.preventDefault(); e.stopImmediatePropagation(); libClose(); } else if (lib && !box && e.key === "Enter" && e.target && e.target.id === "srclib-ask") { e.preventDefault(); libAsk(); } }
+  function libKey(e) { if (viewing()) return; if (lib && !box && e.key === "Escape") { e.preventDefault(); e.stopImmediatePropagation(); libClose(); } else if (lib && !box && e.key === "Enter" && e.target && e.target.id === "srclib-ask") { e.preventDefault(); libAsk(); } }
   function libAsk() { var i = D.getElementById("srclib-ask"), t = plain(i.value); if (!t) { i.focus(); return; } libClose(); question(t); }
   function libClick(e) {
     var b = e.target.closest && e.target.closest("button"); if (!b) { if (e.target === lib) libClose(); return; }
     if (b.classList.contains("srcx")) libClose();
     else if (b.hasAttribute("data-libplan")) { libClose(); W.OSAP_TIER.open("plans"); }
     else if (b.hasAttribute("data-libask")) libAsk();
+    else if (b.hasAttribute("data-libown")) { if (noPlan()) { libClose(); W.OSAP_TIER.open("plans"); } else viewer(function (V) { V.pick({ q: libQ }); }); }
+    else if (b.hasAttribute("data-libsee")) { var lu = b.getAttribute("data-libsee"), li = b.closest("li"), lt = li && li.querySelector("a"); viewer(function (V) { V.open({ url: lu, title: lt ? lt.textContent : "", q: libQ }); }); }
     else if (b.hasAttribute("data-liblg")) { var id = b.getAttribute("data-liblg"); libClose(); W.OSAP_LEDGERQ.open(libCc(), id); }
     else if (b.hasAttribute("data-libgo")) {
       var x = every()[+b.getAttribute("data-libgo")]; if (x && x.r.ask) { libClose(); question(x.r.c); return; } if (!x || !W.OSAP_FOLLOW) return;
@@ -332,7 +360,7 @@
   }
   D.addEventListener("osap-source", libDraw);
   function onKey(e) {
-    if (!box) return;
+    if (!box || viewing()) return;
     if (e.key === "Escape") { e.preventDefault(); e.stopImmediatePropagation(); close(); }
     else if (e.key === "Enter" && e.target && e.target.tagName === "INPUT") { var id = e.target.id; if (id === "src-s") { e.preventDefault(); find(); } else if (id === "src-at") { e.preventDefault(); site(); } else if (id === "src-u") { e.preventDefault(); keep(); read(S.u, {}); } else if (id === "src-w") { e.preventDefault(); read(S.doc.asked, S.doc.meta); } }
   }
@@ -347,7 +375,7 @@
     box = D.createElement("div"); box.id = "srcv"; box.className = "srcv"; box.setAttribute("role", "dialog"); box.setAttribute("aria-modal", "true"); box.setAttribute("aria-label", "Follow it to the source");
     box.innerHTML = '<div class="srcbox"><div class="srctop"><h2>Follow it to the source</h2><button type="button" class="srcx" data-srcclose aria-label="Close">×</button></div><div class="srcbody"></div></div>';
     box.addEventListener("click", onClick); D.body.appendChild(box); W.addEventListener("keydown", onKey, true);
-    draw(); box.querySelector(".srcx").focus();
+    draw(); viewer(function () {}); box.querySelector(".srcx").focus();
   }
   function close() { if (!box) return; box.remove(); box = null; S = null; W.removeEventListener("keydown", onKey, true); if (back && back.focus && D.contains(back)) try { back.focus(); } catch (e) {} }
   W.OSAP_SOURCE = { library: library, all: every, list: list, open: open, question: question, close: close, isOpen: function () { return !!box; }, readings: readings, adopt: adopt, html: html, lines: lines, _t: T };

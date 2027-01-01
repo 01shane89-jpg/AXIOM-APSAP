@@ -18,6 +18,7 @@
 ["w1357568222",-34.39387,-72.01819,"cl",{"name":"Helipuerto Pichilemu","aeroway":"helipad","surface":"concrete"}],
 ["w1482736656",-35.96937,-72.32685,"cl",{"aeroway":"helipad"}],
 ["w1546225127",-35.85486,-72.64648,"cl",{"name":"Aeródromo Piedra Negra","aeroway":"aerodrome","icao":"SCKE","wikidata":"Q16898308"}],
+["w1591352822",-35.32676,-72.41683,"cl",{"name":"Mutual de Seguridad","amenity":"clinic","addr:housenumber":"580","addr:street":"Avenida Enrique Mac Iver"}],
 ["w170742782",-35.97014,-72.32702,"cl",{"name":"Hospital de Cauquenes","amenity":"hospital","healthcare":"hospital","healthcare:speciality":"general;emergency","emergency":"yes","operator":"Servicio de Salud Maule","operator:type":"public","addr:street":"Yungay","addr:city":"Cauquenes"}],
 ["w170744720",-35.96259,-72.32491,"cl",{"name":"Hospital San Juan de Dios de Cauquenes","amenity":"hospital","healthcare":"hospital","addr:street":"Montt","addr:city":"Cauquenes","wikidata":"Q93743568"}],
 ["w245125117",-35.98254,-72.31316,"cl",{"name":"CESFAM Armando Williams","official_name":"Centro de Salud Familiar","amenity":"clinic","emergency":"no"}],

@@ -11,6 +11,8 @@
    - LOCKED (tools/locked.mjs feature "ugf", group "geoint"; owner 2026-12-06 "keep that one locked to me and my team"): this file
      and its data are sent only to the owner and accounts granted the geoint group; for everyone else neither exists. Never used
      in share pictures, reels, Today cards or other public outputs.
+   - Offered on the North Korea and South Korea tabs only (QA notes, 6 and 30 Dec 2026: the switch showed in Utah and Cuba). On any
+     other tab it has no row, draws nothing and asks for no data; the choice itself is kept for the next visit to a Korea tab.
    API: window.OSAP_UGF { on(), set(bool), data(), show(siteId) } */
 (function () {
   "use strict";
@@ -131,8 +133,11 @@
     panel();
     return true;
   }
+  /* changing country loads the page again, so this is settled once per page */
+  function korea() { return /^(kp|kr)$/.test((W.TSAP && W.TSAP.country) || ""); }
   function start(n) {
     map = W.__asapMap;
+    if (map && W.TSAP && W.TSAP.country && !korea()) return;
     if (!map || !W.L || !mount()) { if (n < 160) setTimeout(function () { start(n + 1); }, 250); return; }
     if (!map.getPane("ugfpane")) { map.createPane("ugfpane"); map.getPane("ugfpane").style.zIndex = 654; }
     grp = W.L.layerGroup();

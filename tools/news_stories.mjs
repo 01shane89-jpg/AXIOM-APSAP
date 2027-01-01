@@ -6,7 +6,7 @@
 // its own. No network. Run after tools/news_index.mjs.
 // It also writes the story threads (tools/threads_lib.mjs, "Go deeper"): data/live/threads/<cc>.js (window.OSAP_THREADS), every
 // headline of one event in layers, with the names it mentions and the other headlines (any country) that name them.
-// And the Free plan's one full trail a day (tools/trail_day.mjs): data/live/trail-day.js (window.OSAP_TRAIL_DAY).
+// And one trail a day (tools/trail_day.mjs), asked for only by pages kept on a device from before 2026-12-30: data/live/trail-day.js (window.OSAP_TRAIL_DAY).
 // And the stories breaking now (tools/breaking_lib.mjs), for Today on every plan: data/live/breaking.js (window.OSAP_BREAKING).
 //   STORIES_IX (default data/live/news-index), STORIES_OUT (default data/live/stories), THREADS_OUT (default data/live/threads),
 //   STORIES_HOURS (default 72), STORIES_FACTCHECKS (default data/live/factchecks.js)
@@ -76,7 +76,7 @@ const names = nameBook(inWin.map((r) => r.title));
 const built = new Map();
 const METHOD = "Headlines from the outlets OSAP reads, grouped into stories by their words; reports grouped together earlier in the day stay together while their words still fit the story. Many headlines are machine translated, so a story told in other words is missed: counts are a floor, and a blindspot means no matching headline was found, not that the story went unreported.";
 const WMETHOD = "The stories carried by the most outlets in every country OSAP reads, worldwide (outlets in the last 24 hours count twice), with up to " + BR_WORLD + " stories that many outlets have only just started to report put first, one a country, each under its own country: at most " + PER_COUNTRY + " a country, sport and show business left out, a story filed under two countries kept once, a story whose lead is over a day old led by a newer headline when three or more outlets have joined, and stories only state media carried or no outlet at home carried left to that country's Blindspots. " + METHOD;
-const TMETHOD = "Go deeper joins every headline that shares an event's distinctive words within a few days, sorts each into a part by its words, and lists the names outlets write with a capital letter. All of it is word matching by machine, not AI and not an analyst: a headline can be missed or wrongly joined, and two stories naming the same person are not shown to be linked. Officials' lines are their claims.";
+const TMETHOD = "The trail joins every headline that shares an event's distinctive words within a few days, sorts each into a part by its words, and lists the names outlets write with a capital letter. All of it is word matching by machine, not AI and not an analyst: a headline can be missed or wrongly joined, and two stories naming the same person are not shown to be linked. Officials' lines are their claims.";
 for (const cc of [...want].sort()) {
   // a country's own name is no connection ("United States" in every US thread)
   const skipName = (x) => ccsInText(x).some((c) => c === cc || (cc === "oki" && c === "jp"));

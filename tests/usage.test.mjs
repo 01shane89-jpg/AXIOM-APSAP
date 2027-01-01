@@ -14,6 +14,7 @@ const now = Date.parse("2026-12-08T06:00:00Z"), DAY = 86400e3;
 ok(cleanKey("tool.route") === "tool.route", "a known tool is kept");
 ok(cleanKey("tool.nope") === null, "an unknown tool is dropped");
 ok(cleanKey("plans.dive") === "plans.dive" && cleanKey("plans.x") === null, "Plans items come from a fixed list");
+ok(["use.story", "use.trail", "use.lockset"].every((k) => cleanKey(k) === k && NAMES[k]) && cleanKey("story.a1") === null && cleanKey("lockset.flood") === null, "stories, trails and locked data sets are three plain totals, never one key each");
 ok(cleanKey("set.timeline") === "set.timeline", "a data set is kept");
 ok(cleanKey("set.Timeline") === null && cleanKey("set.a b") === null && cleanKey("set." + "a".repeat(40)) === null, "odd or long ids are dropped");
 ok(cleanKey("evil.x") === null && cleanKey("") === null && cleanKey("tool") === null, "unknown groups and bare words are dropped");
@@ -70,13 +71,13 @@ await call("free", { c: { "tool.route": [1, 0] } }, "POST", now - DAY);   // yes
 const keys = [...store.m.keys()], raw = [...store.m.values()].join(" ");
 ok(keys.length === 4 && keys.every((k) => /^d\/2026-12-0[78]\/r\d+$/.test(k)), "one record a batch under its UTC day, random name, no time in it: " + keys.join(","));
 ok(!/@|tok-|f@x|m@x|t@x|team-1/.test(raw), "no email, token or team id is stored");
-ok(JSON.parse(store.m.get(keys[1])).t === "mid" && JSON.parse(store.m.get(keys[2])).t === "team", "the plan is stored, and a team seat as Team");
+ok(JSON.parse(store.m.get(keys[1])).t === "full" && JSON.parse(store.m.get(keys[2])).t === "team", "the plan is stored, and a team seat as Team");
 ok(raw.includes(LOCKED_KEY) && !raw.includes("ugf"), "a locked feature is stored only as the bucket");
 
 /* ---------- roll-up ---------- */
 let r = await rollUp(store, now);
 const today = r.days[r.days.length - 1], y = r.days.find((x) => x.d === "2026-12-07");
-ok(today.d === "2026-12-08" && today.partial && today.f["tool.route"].free[0] === 2 && today.f["tool.route"].mid[0] === 1, "today is added up live by plan");
+ok(today.d === "2026-12-08" && today.partial && today.f["tool.route"].free[0] === 2 && today.f["tool.route"].full[0] === 1, "today is added up live by plan");
 ok(today.f["plans.dive"].team[1] === 1 && today.f["use.ask"].free[1] === 1, "uses counted apart from opens");
 ok(y && y.f["tool.route"].free[0] === 1, "yesterday closed into its daily total");
 ok(![...store.m.keys()].some((k) => k.startsWith("d/2026-12-07/")) && [...store.m.keys()].filter((k) => k.startsWith("d/2026-12-08/")).length === 3, "a closed day's records are deleted, today's kept");
@@ -105,6 +106,7 @@ ok(!/localStorage|sessionStorage|document\.cookie|navigator\.userAgent/.test(js)
 ok(/credentials: "omit"/.test(js) && /owner\(\)/.test(js), "no cookies sent; the owner's page sends nothing");
 ok(readFileSync("index.html", "utf8").includes('<script src="assets/osap-usage.js"></script>') && readFileSync("sw.js", "utf8").includes('"assets/osap-usage.js"'), "loaded by the page and cached by the service worker");
 ok(/feature use counts/i.test(readFileSync("privacy.html", "utf8")), "the Privacy Policy says so");
+ok(/how many news stories and claim trails are opened and how often a data set outside your plan is pressed, never which one/.test(readFileSync("privacy.html", "utf8")), "and names the story, trail and locked data set totals");
 
 console.log(fails ? fails + " FAILED" : "all passed");
 process.exit(fails ? 1 : 0);

@@ -2,7 +2,7 @@
 // tools/push_lib.mjs fetchList, assets/osap-push.js).
 // 1. GitHub Actions OIDC tokens: only a correctly signed, unexpired token for audience "osap-push" from this repository's
 //    main branch is accepted.
-// 2. The function: every account lists, adds and stops its own watches only, up to its plan's limit (Free and Mid none, Full 25); no
+// 2. The function: every account lists, adds and stops its own watches only, up to its plan's limit (Free none, Full 25; an old Mid subscription counts as Full); no
 //    sign-in gets nothing; the refresh job's GitHub token can only read, and reads every account's watches tagged with the
 //    account's plan now, ids made unique, a deleted or downgraded account's left out; bad or oversized watches are refused.
 // 3. fetchList (the refresh job) asks GitHub for its token, reads the list with it, and drops a watch that does not check.
@@ -55,7 +55,7 @@ const env = { OSAP_OWNERS: "", OSAP_EARLY_ACCESS: "off" }; // early access (tool
 globalThis.Netlify = { env: { get: (k) => env[k] } };
 const USERS = { OWNER: { id: "u1-owner-0001", email: "boss@test", app_metadata: { roles: ["owner"] } }, OTHER: { id: "u2-free-00002", email: "x@test", app_metadata: { roles: [] } },
   FULL: { id: "u3-full-00003", email: "m@test", app_metadata: { roles: ["full"] } }, FULL2: { id: "u4-full-00004", email: "n@test", app_metadata: { roles: ["full"] } },
-  MID: { id: "u5-mid-000005", email: "p@test", app_metadata: { roles: ["mid"] } } };
+  MID: { id: "u5-mid-000005", email: "p@test", app_metadata: { roles: ["mid"] } }, MID2: { id: "u6-free-00006", email: "q@test", app_metadata: { roles: [] } } };
 let usersDown = false;
 const listUsers = async ({ page }) => { if (usersDown) throw new Error("identity down"); return page === 1 ? Object.values(USERS) : []; };
 const realFetch = globalThis.fetch;
@@ -79,8 +79,9 @@ r = await req("POST", "OWNER", JSON.stringify(W));
 ok(r.status === 200 && (await r.json()).watches.length === 1, "the owner adds a watch");
 ok((await req("POST", "OTHER", JSON.stringify({ ...W, id: "wother1" }))).status === 402, "a Free account cannot add one");
 r = await req("GET", "MID"); j = await r.json();
-ok(r.status === 200 && j.watches.length === 0 && j.max === 0 && j.plan === "mid", "a Mid account reads an empty list, limit 0: push alerts are Full (owner 2026-12-03)");
-ok((await req("POST", "MID", JSON.stringify({ ...W, id: "wmid001" }))).status === 402, "a Mid account cannot add one");
+ok(r.status === 200 && j.watches.length === 0 && j.max === 25 && j.plan === "full", "an old Mid account has Full, push alerts included");
+r = await req("GET", "MID2"); j = await r.json(); ok(r.status === 200 && j.max === 0 && j.plan === "free", "a Free account reads an empty list, limit 0");
+ok((await req("POST", "MID2", JSON.stringify({ ...W, id: "wmid001" }))).status === 402, "a Free account cannot add one");
 r = await req("GET", "FULL"); j = await r.json();
 ok(r.status === 200 && j.watches.length === 0 && j.max === 25 && j.plan === "full", "a Full account does not see the owner's watches; its limit is 25");
 const fid = (i) => "wful" + String(i).padStart(3, "0");

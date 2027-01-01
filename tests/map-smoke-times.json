@@ -59,7 +59,6 @@
 "tests/cf_history_range_smoke.mjs": 13,
 "tests/cf_datasets_smoke.mjs": 76,
 "tests/violence_history_smoke.mjs": 8,
-"tests/sides_smoke.mjs": 32,
 "tests/hillshade_smoke.mjs": 19,
 "tests/flood_overlay_smoke.mjs": 8,
 "tests/wxmodels_smoke.mjs": 18,

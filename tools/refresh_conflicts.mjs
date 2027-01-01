@@ -16,7 +16,7 @@ import fs from "node:fs";
 import { cleanPic } from "./pic_link.mjs";
 import { parseFeed } from "./feedparse.mjs";
 import { bingDate, isBing } from "./news_date.mjs";
-import { conflictFits, itemLang, classify, figure, KILLED, INJURED, sha256, shrink, fcKm2, KIND_NAMES, staleSearchResult, mergeReport } from "./conflict_lib.mjs";
+import { conflictFits, storedFits, itemLang, classify, figure, KILLED, INJURED, sha256, shrink, fcKm2, KIND_NAMES, staleSearchResult, mergeReport } from "./conflict_lib.mjs";
 import { ccsAt } from "./geo_cc.mjs";
 import { zonesFront } from "./front_zones.mjs";
 import { tgItems } from "./tg_preview.mjs";
@@ -24,6 +24,7 @@ import { stripOutletText, postOnly } from "./outlet_text.mjs";
 import { dropSuspectMt } from "./mt_guard.mjs";
 import { protectTerms, GLOSSARY_V } from "./mt_glossary.mjs";
 import { clientFor, isUs } from "./client_name.mjs";
+import { robotsText } from "./news_fetch.mjs";
 
 const PROBE = process.env.PROBE === "1", ONLY = (process.env.CONFLICTS || "").split(",").filter(Boolean);
 const TIMEOUT = 25000, KEEP_DAYS = 180, CAP = 900, UCDP_DAYS = 400, OUT = "data/live/conflicts";
@@ -76,7 +77,7 @@ async function getIfChanged(url, accept) {
 const robotsCache = {};
 async function robotsAllow(url) {
   const u = new URL(url);
-  if (!(u.origin in robotsCache)) robotsCache[u.origin] = get(u.origin + "/robots.txt", "text/plain").catch((e) => (/HTTP 4/.test(e.message) ? "" : null));
+  if (!(u.origin in robotsCache)) robotsCache[u.origin] = robotsText(u.origin, (r) => get(r, "text/plain"));
   const txt = await robotsCache[u.origin];
   if (txt === null) return false;
   let on = false, grp = false, best = { len: -1, allow: true };
@@ -428,12 +429,12 @@ for (const c of LIST) {
   const { fresh, status } = collected[c.id];
   const prev = readCf(c.id) || {};
   const byLink = new Map();
-  // a conflict whose bare country name now needs more ("broad" in tools/conflicts.json): reports kept before that rule
-  // ("broad_since") are read again by their headline, the only text kept; later ones were read with their summary when they came in
-  const refit = c.broad && c.broad_since ? conflictFits(c) : null, noFit = (i) => refit && String(i.first_seen || "") < c.broad_since && !refit([i.title, i.title_en].filter(Boolean).join(" "));
+  // reports kept before a stricter rule came in ("broad_since", "terms_since" in tools/conflicts.json) are read again by their
+  // headline, the only text kept (tools/conflict_lib.mjs storedFits); later ones were read with their summary when they came in
+  const stillFits = storedFits(c);
   let unfit = 0;
-  for (const i of prev.items || []) if (i && i.link) { if (noFit(i)) unfit++; else byLink.set(i.link, i); }
-  if (unfit) console.log(c.id + ": " + unfit + " earlier reports left out, only the country's name tied them to the conflict");
+  for (const i of prev.items || []) if (i && i.link) { if (!stillFits(i)) unfit++; else byLink.set(i.link, i); }
+  if (unfit) console.log(c.id + ": " + unfit + " earlier reports left out, their headlines do not fit the conflict's current terms");
   // an outlet's own copy of a report beats a search copy of the same link (tools/conflict_lib.mjs mergeReport)
   for (const i of fresh) byLink.set(i.link, mergeReport(byLink.get(i.link), i, stamp));
   let items = [...byLink.values()].filter((i) => i.date && i.date >= cutoffOf(c) && i.date <= new Date(NOW + 36e5).toISOString().slice(0, 16))

@@ -127,8 +127,13 @@ export function merge(prev, list, now, commercial = false) {
   // another number is marked superseded, never deleted (SITREP gap 17 Dec 2026: UKMTO 248 was first listed as "28082035")
   const onList = [...by.values()].filter((r) => r.on_list), key = (r) => [r.src, r.listed, r.lat, r.lon, r.text].join("|");
   const live = new Map(onList.map((r) => [key(r), r.id]));
+  // UKMTO's draft numbers (eight digits) are replaced by a short one, sometimes with the text edited (31 Dec 2026: "28082036" off
+  // "Fujairah, Oman" became 281 off "Fujairah, UAE"). A dropped draft needs the same listed time, position and class only, and just
+  // one listed record there: two would leave which one it became unknown.
+  const isDraft = (r) => /\b\d{8}$/.test(r.ref || ""), place = (r) => [r.src, r.listed, r.lat, r.lon, r.class].join("|"), at = new Map();
+  for (const r of onList) if (!isDraft(r)) at.set(place(r), at.has(place(r)) ? null : r.id);
   for (const r of by.values()) {
-    const twin = !r.on_list && live.get(key(r));
+    const twin = !r.on_list && (live.get(key(r)) || (isDraft(r) && at.get(place(r))));
     if (twin && twin !== r.id) r.superseded_by = twin; else delete r.superseded_by;
   }
   const cut = new Date(Date.parse(stamp + "Z") - KEEP_DAYS * 864e5).toISOString().slice(0, 16);

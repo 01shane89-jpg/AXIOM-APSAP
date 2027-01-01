@@ -47,22 +47,24 @@ export function inviteMail(origin) {
 }
 
 /** The one reminder before a free trial of Full ends (tools/trial.mjs, from day 11). until: the trial's end. prices: PRICES in
-    tools/tiers.mjs, yearly first. selling: whether a plan can be bought today; when it cannot, the email does not offer one. */
-export function trialMail(origin, until, prices, selling) {
+    tools/tiers.mjs, yearly first. selling: whether a plan can be bought today; when it cannot, the email does not offer one.
+    ranOn: the trial ran on while checkout was paused, and this is its seven days' notice. */
+export function trialMail(origin, until, prices, selling, ranOn = false) {
   const app = String(origin || "https://osap.axiom-intelligence-systems.com").replace(/\/+$/, "");
   const day = new Date(until).toLocaleDateString("en-US", { timeZone: "UTC", weekday: "long", month: "long", day: "numeric", year: "numeric" });
   const lines = [
     "Hello,",
     "",
+    ...(ranOn ? ["Paid plans are open again on OSAP. Your free trial of Full ran on while they were closed.", ""] : []),
     "Your free trial of OSAP Full ends on " + day + " at " + new Date(until).toISOString().slice(11, 16) + " UTC. You don't need to do anything: nothing is charged, and your account goes back to the Free plan by itself.",
     "",
     ...(selling ? [
-      "If you want to keep Full, it is " + prices.full + ". Mid is " + prices.mid + ".",
-      "To choose a plan, open " + app + " and go to Settings, then Plan and sign-in.",
+      "If you want to keep Full, it is " + prices.full + ".",
+      "To choose it, open " + app + " and go to Settings, then Plan and sign-in.",
       "Plans renew until you cancel. You can cancel online at any time, and get a full refund within 14 days of any charge.",
     ] : ["Paid plans are not on sale right now, so there is nothing to choose. Everything on the Free plan stays yours."]),
     "",
-    "This is the only reminder we send about your trial. If you have any questions, just reply to this email.",
+    (ranOn ? "" : "This is the only reminder we send before that date. ") + "If you have any questions, just reply to this email.",
     "",
     "Axiom Support",
   ];

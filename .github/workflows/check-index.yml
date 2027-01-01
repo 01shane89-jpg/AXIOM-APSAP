@@ -147,6 +147,8 @@ jobs:
       - run: node tests/papers.test.mjs
       # Follow it to the source: official documents searched and read beside a claim, SSRF guard, plan check (tools/source_docs_lib.mjs, rules srcdoc-v1)
       - run: node tests/source_docs.test.mjs
+      # the document viewer: same counts as the server, whole documents only from sites open for reuse, dates kept to (assets/osap-docview.js, osap-find.js)
+      - run: node tests/docview.test.mjs
       # Follow the trail: what every report says about who else carried it, and that every list of reports carries the button (assets/osap-followtrail.js)
       - run: node tests/followtrail.test.mjs
       # Claims and incident records: the incident registry (tools/incident_registry_lib.mjs, incidents-v1), machine proposals between claims and
@@ -417,6 +419,7 @@ jobs:
       - run: node tests/social_pulse.test.mjs
       - run: node tests/comms.test.mjs
       - run: node tests/comms_sites.test.mjs
+      - run: python3 tests/comms_build_test.py
       - run: node tests/commsplan.test.mjs
       - run: node tests/gazetteer.test.mjs
       - run: node tests/cf_iran_sites.test.mjs
@@ -479,6 +482,7 @@ jobs:
       - run: node tests/econ.test.mjs
       # risk rating equivalents: the formula, the job on the repo's feeds, official advisories never an input (tools/risk_lib.mjs)
       - run: node tests/risk.test.mjs
+      - run: node tests/strikes.test.mjs
       - run: node tests/milref.test.mjs
       - run: node tests/medplan_decide.test.mjs
       - run: node tests/medplan_air.test.mjs
@@ -664,6 +668,9 @@ jobs:
       - run: BROWSER=webkit node tests/pdf_make_smoke.mjs
       # the country report on an iPhone: fits the screen, and its exported PDF is not blank (owner 2026-12-30)
       - run: BROWSER=webkit node tests/report_phone_smoke.mjs
+      # the document viewer and Find in report in Safari's engine (assets/osap-docview.js, osap-find.js; owner 2026-12-31)
+      - run: npm ci --prefix netlify --no-audit --no-fund
+      - run: BROWSER=webkit node tests/docview_smoke.mjs
       # a finger tap on a live aircraft or ship opens its details, also on a US state page where the state outline lies under it
       - run: BROWSER=webkit node tests/traffic_tap_smoke.mjs
       # opened with no signal (airplane mode), the app is this release's page, scripts and fonts, not an older saved one, and old

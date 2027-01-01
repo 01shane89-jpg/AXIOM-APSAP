@@ -7,12 +7,12 @@ let n = 0, fails = 0; const ok = (c, m) => { n++; if (!c) fails++; console.log((
 const now = Date.parse("2026-12-23T10:00Z"), base = { cc: "cn", u: "https://a.example.com/1", d: "2026-12-23T01:00", held: true, now };
 const s = (o) => F.state({ ...base, ...o });
 ok(s({}) === "none", "a report in no story: no trail yet");
-ok(s({ thread: {} }) === "story" && s({ ledger: {}, locked: true, held: false }) === "story", "a story or a ledger holds it: the trail, also the Free plan's one a day");
+ok(s({ thread: {} }) === "story" && s({ ledger: {}, locked: true, held: false }) === "story", "a story or a ledger holds it: the trail, on every plan");
 ok(s({ held: false }) === "unread", "a story file that could not be read is not called no trail");
-ok(s({ locked: true, held: false }) === "plan" && s({ locked: true }) === "plan", "a plan without the trail says so, not that there is none");
+ok(s({ locked: true }) === "none" && s({ locked: true, held: false }) === "unread" && s({ locked: true, d: "2026-12-10" }) === "plan", "Free has the trail, so a recent report gets the same answer as on Full; past 72 hours it says claim ledgers are Full");
 ok(s({ u: "" }) === "nolink" && s({ own: 1 }) === "own" && s({ cc: "ww" }) === "nocc" && s({ cc: "" }) === "nocc", "no link, a source's own record, and no country each say so");
 ok(s({ d: "2026-12-10" }) === "old" && s({ d: "2026-12-20" }) === "none" && s({ d: "last week" }) === "none", "an older report says what the 72 hours cover");
-ok(["nolink", "own", "nocc", "unread", "old", "none", "plan"].every((k) => F.SAY[k]) && /does not mean nobody did/.test(F.SAY.unread) && /Mid plan/.test(F.SAY.plan), "every answer has its words");
+ok(["nolink", "own", "nocc", "unread", "old", "none", "plan"].every((k) => F.SAY[k]) && /does not mean nobody did/.test(F.SAY.unread) && /Full plan/.test(F.SAY.plan), "every answer has its words");
 ok(!/\b(false|true|verified|confirms|proves|first report)\b/i.test(Object.values(F.SAY).join(" ")), "no answer rules on the claim or calls a report the first");
 ok(F.ledgerOf([{ id: "a", rows: [[0, 0, 0, 0, "x"]] }, { id: "b", rows: [[0, 0, 0, 0, base.u]] }], base.u).id === "b" && F.ledgerOf([{ id: "a", rows: [[0, 0, 0, 0, ""]] }], "") === null && F.ledgerOf(null, "x") === null, "a ledger is found by the report's own link, never by an empty one");
 ok(F.keyOf({ u: base.u, t: "T" }) === "rp:" + base.u && F.keyOf({ u: "javascript:x", t: "T  t" }) === "rp:T t" && F.keyOf({ k: "th:1", u: base.u }) === "th:1", "where a report's readings are kept");

@@ -29,7 +29,7 @@ await p.waitForTimeout(800);
 await p.evaluate(() => document.getElementById("tidy-set").click());
 const item = p.locator('#tidy-pop [data-tp="@guide"]');
 ok(await item.count() === 1, "Settings gear lists User guide");
-ok((await item.textContent()).trim() === "User guide", "it reads User guide");
+ok(/^User guide/.test((await item.textContent()).trim()), "it reads User guide");
 await item.click();
 await p.waitForSelector("#guidedlg:not([hidden])");
 ok(await p.evaluate(() => window.OSAP_GUIDE.isOpen()), "the guide opens from the gear");
@@ -58,7 +58,7 @@ ok(ringMiss.length === 0, "every ring action is named", ringMiss);
 // the settings the gear shows are named too
 const setMiss = await p.evaluate(() => {
   const g = document.querySelector('#guidedlg [data-gsec="settings"]').textContent;
-  return ["Map colors", "Grid format", "Distance units", "Use my location", "Offline maps and data", "Move to another device", "On-device AI", "User guide", "Show tips", "Take the tour"].filter((t) => g.indexOf(t) < 0);
+  return ["Map colors", "Grid format", "Distance units", "Use my location", "Offline maps and data", "Move to another device", "On-device AI", "User guide", "Staying hidden online", "Take the tour"].filter((t) => g.indexOf(t) < 0);
 });
 ok(setMiss.length === 0, "every Settings item is named", setMiss);
 

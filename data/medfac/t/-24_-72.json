@@ -59,7 +59,7 @@
 ["w512117654",-23.68239,-70.41383,"cl",{"name":"Cuartel General I División del Ejercito","aeroway":"helipad"}],
 ["w611333708",-23.61557,-70.38292,"cl",{"amenity":"clinic","healthcare":"clinic","addr:city":"Antofagasta","osap:withheld":"1"}],
 ["w721800065",-23.56913,-70.37931,"cl",{"name":"Centro Asistencial Norte","amenity":"clinic","healthcare":"hospital","emergency":"yes"}],
-["w728269113",-23.68765,-70.41741,"cl",{"aeroway":"helipad"}],
+["w728269113",-23.68766,-70.4174,"cl",{"aeroway":"helipad"}],
 ["w766652790",-23.66036,-70.39575,"cl",{"name":"Base sur SAMU","emergency":"ambulance_station"}],
 ["w903916209",-23.55043,-70.39613,"cl",{"name":"CESFAM de Carabineros","official_name":"Centro de Salud Familiar","amenity":"clinic"}],
 ["w949844861",-23.6594,-70.39605,"cl",{"name":"COSAM Sur","official_name":"Centro Comunitario de Salud Mental","amenity":"doctors","healthcare":"clinic","healthcare:speciality":"psychiatry","operator":"Corporación Municipal de Desarrollo Social Antofagasta","operator:type":"public"}],
