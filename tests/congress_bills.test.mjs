@@ -1,6 +1,6 @@
 // U.S. bill tracker (tools/congress_lib.mjs): reading a bill status file (its own titles and latest action, not a related bill's),
 // the stage it has reached, its steps, the search row and the recent steps for news search (shapes read on 27 Nov 2026).
-import { parseBill, stageOf, stepsOf, ixRow, recentSteps, chunkOf, topLevel, STAGES } from "../tools/congress_lib.mjs";
+import { parseBill, stageOf, stepsOf, ixRow, recentSteps, chunkOf, topLevel, STAGES, sitting, sittingYear } from "../tools/congress_lib.mjs";
 let bad = 0;
 const ok = (c, m) => { console.log((c ? "PASS " : "FAIL ") + m); if (!c) bad++; };
 const act = (date, type, code, src, text) => `<item><actionDate>${date}</actionDate><sourceSystem><code>9</code><name>${src}</name></sourceSystem><text>${text}</text><type>${type}</type>${code ? `<actionCode>${code}</actionCode>` : ""}</item>`;
@@ -87,6 +87,11 @@ const fs = await import("node:fs"), { compileRelevance, itemRelevance } = await 
 const REL = compileRelevance(JSON.parse(fs.readFileSync("tools/relevance.json", "utf8")), JSON.parse(fs.readFileSync("tools/topics.json", "utf8")).topics);
 ok([...rows, ...recentSteps(L0(), "2026-01-01")].every((r) => !["drop", "none"].includes(itemRelevance(REL, r))), "news rows pass the relevance check, a plain-named law included");
 ok(parseBill("<billStatus><bill><number>0</number><type>XX</type></bill></billStatus>", 119) === null, "a file that is not a bill is skipped");
+
+// the Congress sitting: 1 and 2 January of an odd year still belong to the one before (on 1 Jan 2027 an empty 120th was started)
+const on = (d) => sitting(new Date(d)) + "/" + sittingYear(new Date(d));
+ok(on("2026-12-31T23:59:00Z") === "119/2026" && on("2027-01-01T00:05:00Z") === "119/2026" && on("2027-01-02T23:59:00Z") === "119/2026", "the 119th Congress sits until 3 January 2027");
+ok(on("2027-01-03T00:00:00Z") === "120/2027" && on("2028-01-01T00:00:00Z") === "120/2028", "the 120th from 3 January 2027, through the even year after it");
 
 console.log(bad ? bad + " FAILED" : "all passed");
 process.exit(bad ? 1 : 0);
