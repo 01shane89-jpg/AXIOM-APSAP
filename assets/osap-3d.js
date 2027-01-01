@@ -284,6 +284,17 @@
     });
     return out.sort(function (a, b) { return a.z - b.z; });
   }
+  /* the pictures the terrain tools work out on this device (viewshed, slope, route exposure: class "vsimg"), laid over the ground.
+     They cover the same Web Mercator box in both views, so the corners are all the 3D engine needs */
+  function pictures() {
+    var out = [];
+    map.eachLayer(function (l) {
+      if (!(l instanceof L.ImageOverlay) || !/(^| )vsimg( |$)/.test(l.options.className || "") || !l._url || !paneShown(paneOf(l))) return;
+      var b = l.getBounds(), o = l.options.opacity; if (o === 0) return;
+      out.push({ url: l._url, img: l.getElement(), op: o == null ? 1 : o, z: paneZ(paneOf(l)), at: [[b.getWest(), b.getNorth()], [b.getEast(), b.getNorth()], [b.getEast(), b.getSouth()], [b.getWest(), b.getSouth()]] });
+    });
+    return out.sort(function (a, b) { return a.z - b.z; });
+  }
   function popHtml(l) {
     var p = l.getPopup && l.getPopup(), c = p && p._content, t = l.getTooltip && l.getTooltip();
     if (typeof c === "function") { try { c = c(l); } catch (e) { c = null; } }
@@ -301,6 +312,13 @@
       var p = paneOf(l); if (!paneShown(p)) return;
       var sc = scopeOf(l), at = sc && l.getLatLng ? l.getLatLng() : null; if (at && !W.OSAP_PLACES.inScope(sc, at.lat, at.lng)) return;
       var o = l.options || {}, id = L2.length, col = o.fillColor || o.color || "#0b7285";
+      /* a ring with no fill (a range ring) at its true size: it used to be a small circle on its centre, over the point it belongs to */
+      if (l instanceof L.Circle && o.fill === false && W.OSAP_GEO && !sc) {
+        var c0 = l.getLatLng(), rg = [], la = c0.lng; L2.push(l);
+        for (var a = 0; a <= 120; a++) { var q = W.OSAP_GEO.dest([c0.lat, c0.lng], a * 3, l.getRadius()); la += ((q[1] - la + 540) % 360 + 360) % 360 - 180; rg.push([la, q[0]]); }
+        lines.push({ type: "Feature", id: id, properties: { c: o.color || "#3388ff", w: Math.min(o.weight == null ? 3 : o.weight, 8), op: o.opacity == null ? 1 : o.opacity, d: o.dashArray ? 1 : 0, i: o.interactive !== false ? 1 : 0 }, geometry: { type: "MultiLineString", coordinates: [rg] } });
+        return;
+      }
       if (l instanceof L.CircleMarker) {
         if (o.opacity === 0 && !(o.fillOpacity > 0)) return;
         if (pts.length > 20000) return;
@@ -312,7 +330,7 @@
         if (o.o3skip) return;   /* drawn in 3D by its own file (the compass heading cone) */
         var m = l.getLatLng(); L2.push(l);
         if ((o.pane || "") === "atakpane") marks.push({ id: id, ll: m, n: o.title || "" });
-        else if (l._icon && icons.length < 1500) icons.push({ id: id, ll: m, el: l._icon, z: paneZ(p) });
+        else if (l._icon && icons.length < 1500) icons.push({ id: id, ll: m, el: l._icon, z: paneZ(p), pt: o.pane === "vspoint" });
         else if (pts.length <= 20000) pts.push({ type: "Feature", id: id, properties: { c: "#0b7285", s: "#fff", w: 1.5, r: 6, fo: 1, i: 1, z: paneZ(p) }, geometry: { type: "Point", coordinates: [m.lng, m.lat] } });
       } else if (l instanceof L.Polyline) {
         var g = l.getLatLngs(); if (!g || !g.length) return;
@@ -736,10 +754,10 @@
       function drawMarks() {
       markers.forEach(function (m) { m.remove(); }); markers.length = 0;
       var near = map.getBounds().pad(1.5);
-      V.icons.filter(function (m) { return near.contains(m.ll); }).slice(0, 150).sort(function (a, b) { return a.z - b.z; }).forEach(function (m) {
+      V.icons.filter(function (m) { return near.contains(m.ll); }).sort(function (a, b) { return b.pt - a.pt; }).slice(0, 150).sort(function (a, b) { return a.z - b.z; }).forEach(function (m) {   /* the terrain tools' points first: a busy map must not crowd out the observer */
         var w = D.createElement("div"), k = m.el.cloneNode(true);
         w.className = "o3-ic"; k.style.transform = ""; k.style.left = "0"; k.style.top = "0"; k.style.position = "absolute"; k.removeAttribute("tabindex");
-        w.appendChild(k);
+        w.appendChild(k); if (m.pt) k.style.pointerEvents = "none";   /* as on the flat map: a tap goes to the ground under it */
         w.addEventListener("click", function (e) { e.stopPropagation(); pop(V.layers[m.id], [m.ll.lng, m.ll.lat]); });
         markers.push(new ml.Marker({ element: w, anchor: "center", opacityWhenCovered: "1" }).setLngLat([m.ll.lng, m.ll.lat]).addTo(gl));
       });
@@ -812,6 +830,7 @@
       function rasterSync() {
         var R2 = rasters(), sig = JSON.stringify(R2.map(function (r) { return [r.urls[0], r.op, r.box]; }));
         if (sig === rSig) return;
+        pSig = "";   /* the pictures go back on top of the new tiles */
         rSig = sig;
         rIds.forEach(function (id) { if (gl.getLayer(id)) gl.removeLayer(id); if (gl.getSource(id)) gl.removeSource(id); });
         rIds = [];
@@ -826,6 +845,26 @@
           if (r.attr && attrs.indexOf(r.attr) < 0) { attrs.push(r.attr); cr.innerHTML = attrs.join(" · ") + " · <a href=\"https://maplibre.org\" target=\"_blank\" rel=\"noopener noreferrer\">MapLibre</a>"; }
         });
       }
+      var pSig = "", pIds = [], pN = 0;
+      function picSync() {
+        var P2 = pictures(), sig = JSON.stringify(P2.map(function (q) { return [q.url, q.op, q.at]; }));
+        if (sig === pSig) return;
+        /* drawn from the flat map's own loaded picture, not downloaded again: the terrain tools drop a picture's address as soon
+           as the next one replaces it. One still loading: come back when it is in, and keep what shows until then */
+        var wait = P2.filter(function (q) { return !q.img || !q.img.complete || !q.img.naturalWidth; });
+        if (wait.length) { wait.forEach(function (q) { if (q.img) q.img.addEventListener("load", function () { if (view3) view3.sync(); }, { once: true }); }); return; }
+        pSig = sig;
+        pIds.forEach(function (id) { if (gl.getLayer(id)) gl.removeLayer(id); if (gl.getSource(id)) gl.removeSource(id); });
+        pIds = [];
+        P2.forEach(function (q) {
+          var id = "pic" + pN++, before = ["bld", "bldp", "vf"].filter(function (x) { return gl.getLayer(x); })[0];
+          var cv = D.createElement("canvas"); cv.width = q.img.naturalWidth; cv.height = q.img.naturalHeight; cv.getContext("2d").drawImage(q.img, 0, 0);
+          gl.addSource(id, { type: "canvas", canvas: cv, animate: false, coordinates: q.at });
+          gl.addLayer({ id: id, type: "raster", source: id, paint: { "raster-opacity": q.op, "raster-fade-duration": 0, "raster-resampling": "nearest" } }, before);
+          pIds.push(id);
+        });
+      }
+      if (styleUp) picSync(); else gl.once("style.load", function () { if (!dead) picSync(); });
       function sync() {
         if (dead || !styleUp) return;
         try {
@@ -833,7 +872,7 @@
           gl.getSource("vf").setData({ type: "FeatureCollection", features: V.fills });
           gl.getSource("vl").setData({ type: "FeatureCollection", features: V.lines });
           gl.getSource("vp").setData({ type: "FeatureCollection", features: V.pts });
-          drawMarks(); rasterSync();
+          drawMarks(); rasterSync(); picSync();
         } catch (e) {}
       }
       view3.sync = function () { clearTimeout(syncT); syncT = setTimeout(sync, 350); };
@@ -958,7 +997,7 @@
     if (view3) return;   /* still loading: the first turn already asked for wins */
     open3d({ flat: true, bearing: deg });   /* from the flat map, north up: a turn by some degrees is the same as a turn to them */
   }
-  W.OSAP_3D = { open: open3d, close: function () { if (view3) view3.close(); }, isOpen: function () { return !!view3; }, gl: null, turn: turn,
+  W.OSAP_3D = { open: open3d, close: function () { if (view3) view3.close(); }, isOpen: function () { return !!view3; }, sync: function () { if (view3) view3.sync(); }, gl: null, turn: turn,
     _scaleFit: scaleFit, _bldInfo: bldInfo, _heading: heading, _rasters: rasters, _demTile: demTile, _vectors: vectors };
   /* the toolbar may be built after this file runs (or rebuilt): add the 3D button when it appears */
   if (!D.querySelector("[data-o3d]")) {

@@ -179,7 +179,13 @@
   function hide(k) { var o = hidden(); o[k] = Date.now(); var ks = Object.keys(o).sort(function (a, b) { return o[b] - o[a]; }).slice(0, 500), n = {}; ks.forEach(function (x) { n[x] = o[x]; }); try { localStorage.setItem(HIDE, JSON.stringify(n)); } catch (e) {} }
   function list(cc) { var f = get(cc); return f ? f.ledgers : []; }
   function find(cc, id) { return list(cc).filter(function (l) { return l.id === id; })[0] || null; }
-  function forThread(cc, tid) { return list(cc).filter(function (l) { return tid && l.thread === tid; })[0] || null; }
+  /* the ledger a story belongs to: the one that names it, else the one that holds most of its reports (a story changes its mark as it grows) */
+  function forThread(cc, tid) {
+    var all = list(cc), hit = all.filter(function (l) { return tid && l.thread === tid; })[0], t = !hit && all.length && W.OSAP_THREADSQ && W.OSAP_THREADSQ.find(cc, tid); if (hit || !t) return hit || null;
+    var U = {}, best = null, top = Math.max(3, t.rows.length / 2); t.rows.forEach(function (r) { U[r[5]] = 1; });
+    all.forEach(function (l) { var n = l.rows.filter(function (r) { return U[r[4]]; }).length; if (n >= top) { best = l; top = n + .5; } });
+    return best;
+  }
 
   /* ---------- the view ---------- */
   var CSS = "#ldv{position:fixed;inset:0;z-index:6001;display:flex;justify-content:center;background:rgba(0,0,0,.45)}" +

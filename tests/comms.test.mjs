@@ -108,6 +108,9 @@ ok(L.verdict(none, [{ kind: "comm", d: 4000, clear: true }], true).level === 2, 
 ok(L.verdict(none, [{ kind: "bcast", d: 1000, clear: true }], true).level === 1, "a broadcast tower alone gives no phone signal");
 ok(L.verdict(none, [{ kind: "cell", d: 5000, clear: null }], true).level === 1, "terrain unread and not close: no sign");
 ok(L.verdict(none, [], true).level === 1, "nothing measured, no masts: no sign");
+ok(L.verdict(none, [{ kind: "cell", d: 5000, clear: true, m: { permit: true } }], true).level === 2, "a radio permit in clear sight is possible, not likely: it does not show the station is on");
+ok(L.gens(14) === "3G, 4G, 5G" && L.gens(1) === "2G" && L.gens(0) === "", "site list codes read as 2G to 5G, empty when the list does not say");
+ok(L.provKey("POST Luxembourg") === L.provKey("POST"), "Luxembourg's POST is one network in the site list and the network list");
 ok(L.verdict(none, [], false).level === 0, "nothing measured, masts not loaded: unknown");
 
 // ---------- measured coverage files ----------
