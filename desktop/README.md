@@ -15,8 +15,9 @@ offline, and it updates itself whenever the website does. Rebuild the program on
 - Sam beside the map (`sam.js`): on a computer that has the Axiom AI Engine's data folder, a strip at the right edge opens
   her panel. **Add what's open** hands her the text showing in OSAP (or the selected words), and only then; her panel's
   chats stay on that computer. Her page runs in a session of its own that reaches nothing else, and OSAP's page can't see
-  the panel. Without the AI Engine there is no strip and the window is as before. Needs an AI Engine with `osap.html`.
-- The package holds only `main.js`, `update.js`, the three `sam` files, `offline.html`, the icon and the updater's npm packages. `package-check.mjs` fails the build if anything else gets in,
+  the panel. With **Let Sam move the OSAP map** on in her Settings (off by default) she can go to a place and put the public
+  layers in `sam-map.js` on or off, and nothing else. Without the AI Engine there is no strip and the window is as before. Needs an AI Engine with `osap.html`.
+- The package holds only `main.js`, `update.js`, the five `sam` files, `offline.html`, the icon and the updater's npm packages. `package-check.mjs` fails the build if anything else gets in,
   so site code, data and locked features can never ship inside the program (the server decides what each account sees).
 
 ## Build and release

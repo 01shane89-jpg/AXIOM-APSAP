@@ -3,12 +3,14 @@
 //  2. with Sam: a strip beside OSAP; opening it shows her page beside the map; it stays open after a restart
 //  3. OSAP's text goes to her only when "Add what's open" is pressed, and selected words come first
 //  4. walls: OSAP's page can't see the panel, her page can reach nothing but her, no camera or microphone
-//  5. Sam closing and opening again on another port
+//  5. the map: she can go to a place and switch public layers, and nothing else
+//  6. Sam closing and opening again on another port
 import { _electron as electron } from "playwright-core";
 import http from "node:http";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import { createRequire } from "node:module";
 
 const tmp = (n) => fs.mkdtempSync(path.join(os.tmpdir(), n));
 let fails = 0;
@@ -18,7 +20,14 @@ const until = async (fn, ms = 15000) => { const end = Date.now() + ms; for (;;) 
 
 const SITE = `<!doctype html><title>AXIOM OSAP · Japan</title><body style="margin:0"><div id="map" style="height:200px">map</div>
 <section id="rv" style="height:200px"><h2>Reports</h2><select><option>All sources</option><option>NOT-CHOSEN</option></select><p id="first">Two ferries stopped near Naha.</p><p hidden>HIDDEN-WORDS</p></section>
-<div id="rail-alerts" hidden>OTHER-TAB</div><div id="today" hidden style="position:fixed;inset:0;background:#fff"><h2>Top stories</h2>TODAY-PAGE</div></body>`;
+<div id="rail-alerts" hidden>OTHER-TAB</div><div id="today" hidden style="position:fixed;inset:0;background:#fff"><h2>Top stories</h2>TODAY-PAGE<button class="tdmap" onclick="this.parentNode.hidden=true">Map</button></div>
+<button data-atk="search" onclick="srch.hidden=false">Search</button>
+<div id="srch" hidden><input id="srch-q"><button data-sx onclick="srch.hidden=true">x</button><ul id="srch-list"></ul><p class="srch-st"></p></div>
+<div id="ml-panel"><label><input type="checkbox" data-trf="sea">Ships</label><label><input type="checkbox" data-trf="air" disabled>Air</label>
+<div data-tier-need="full"><input type="checkbox" data-mm="on"></div><div id="ml-locked"><input type="checkbox" data-wg="sea"><input type="checkbox" data-gnss="on"></div></div>
+<script>const went = []; const q = document.getElementById("srch-q"), list = document.getElementById("srch-list"), st = document.querySelector(".srch-st");
+q.addEventListener("input", () => { list.innerHTML = '<li data-i="0" data-g="tool"><b>Settings</b></li>'; st.textContent = "Searching"; setTimeout(() => { if (/nowhere/.test(q.value)) st.textContent = 'No places found for "x".'; else list.innerHTML += '<li data-i="1"><b>Naha</b><span>Okinawa, Japan</span></li>'; }, 300); });
+list.addEventListener("click", (e) => { went.push(e.target.closest("li").dataset.i + " " + q.value); srch.hidden = true; });</script></body>`;
 const site = http.createServer((q, r) => { r.writeHead(200, { "content-type": "text/html; charset=utf-8" }); r.end(SITE); });
 const url = `http://127.0.0.1:${await listen(site)}/`;
 const outside = http.createServer((q, r) => { hits++; r.writeHead(200, { "access-control-allow-origin": "*" }); r.end("x"); });
@@ -101,13 +110,33 @@ try {
 
   // 4
   ok(await page.evaluate(() => typeof window.samPanel === "undefined" && typeof window.require === "undefined"), "OSAP's page has no way to the panel");
-  ok(await her.evaluate(() => typeof window.samPanel === "undefined" && typeof window.require === "undefined"), "her page has no way to the program");
+  ok(await her.evaluate(() => typeof window.samPanel === "undefined" && typeof window.require === "undefined"), "her page has no way to the program but the map's");
   const out = await her.evaluate((u) => fetch(u).then(() => "reached", () => "refused"), outsideUrl);
   ok(out === "refused" && hits === 0, `her page can't reach any other address (${out})`);
   const perms = await her.evaluate(async () => ({ mic: (await navigator.permissions.query({ name: "microphone" })).state, geo: (await navigator.permissions.query({ name: "geolocation" })).state }));
   ok(perms.mic === "denied" && perms.geo === "denied", `no microphone or location for her page (${JSON.stringify(perms)})`);
 
   // 5
+  const move = (c) => her.evaluate((x) => samMap.run(x), c);
+  const box = (sel) => page.evaluate((x) => document.querySelector(x).checked, sel);
+  const req = createRequire(import.meta.url), { LAYERS } = req("./sam-map.js"), pub = req("../assets/osap-layersync.js");
+  ok(Object.values(LAYERS).every((id) => pub.ok(id)), `every layer she may ask for is on OSAP's public list (${Object.keys(LAYERS).length})`);
+  ok(JSON.stringify(await her.evaluate(() => samMap.layers())) === JSON.stringify(Object.keys(LAYERS)), "she is told which layers there are");
+  await page.evaluate(() => { document.getElementById("today").hidden = false; });
+  let said = await move({ action: "go", place: " Naha,\n Japan " });
+  ok(said.ok && said.text === "Moved the map to Naha, Okinawa, Japan." && await page.evaluate(() => went.join()) === "1 Naha, Japan" && await page.evaluate(() => today.hidden), `she goes to a place, past the Today page, and never to a tool with that name (${said.text})`);
+  said = await move({ action: "go", place: "nowhere" });
+  ok(!said.ok && /no such place/.test(said.text) && await page.evaluate(() => srch.hidden && went.length === 1), "a place that isn't found moves nothing and the search closes");
+  said = await move({ action: "show", layer: "ships" });
+  ok(said.ok && await box("[data-trf=sea]"), said.text);
+  ok((await move({ action: "show", layer: "ships" })).text.includes("already on") && await box("[data-trf=sea]"), "asking again doesn't switch it off");
+  ok((await move({ action: "hide", layer: "ships" })).ok && !(await box("[data-trf=sea]")), "and off again");
+  for (const [layer, sel] of [["air traffic", "[data-trf=air]"], ["military installations", "[data-mm]"], ["sea warnings", "[data-wg=sea]"]]) ok(!(await move({ action: "show", layer })).ok && !(await box(sel)), `${layer}: a switch that is off limits on this account stays as it is`);
+  const no = [{ action: "show", layer: "gnss:on" }, { action: "show", layer: "constructor" }, { action: "show", layer: "__proto__" }, { action: "eval", place: "Naha" }, { action: "go", place: "x".repeat(81) }, { action: "go" }, null, "go"];
+  ok((await Promise.all(no.map(move))).every((a) => !a.ok) && !(await box("[data-gnss]")) && await page.evaluate(() => went.length) === 1, "anything else is refused, a locked layer's name included");
+  ok(await page.evaluate(() => typeof window.samMap === "undefined") && await shell.evaluate(() => typeof window.samMap === "undefined"), "only her page has the map's two calls");
+
+  // 6
   await sam.close();
   ok(await until(() => shell.isVisible("#wait")), "she closes: the panel says so");
   sam = await openSam(home);

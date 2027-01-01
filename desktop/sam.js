@@ -2,6 +2,8 @@
 // - Without the AI Engine's data folder nothing here runs: no strip, no panel, the window is as it always was.
 // - Sam's page is opened from this computer (127.0.0.1) as a page of its own in a separate, unsaved session that can
 //   reach nothing but her. It is never a frame inside OSAP, and OSAP's page has no way to call her or this panel.
+// - She can ask for a place or a public layer on the map (sam-map.js), one at a time, only while the panel is open. Her own
+//   setting for it is off by default, and each move is written in the chat.
 // - OSAP's screen is read only when the person presses "Add what's open". The text goes straight to her panel, whose
 //   chats stay on this computer (the AI Engine marks them private before the first word). Nothing is saved here but
 //   whether the panel was open.
@@ -10,6 +12,7 @@ const { WebContentsView, ipcMain, session } = require("electron");
 const path = require("node:path");
 const fs = require("node:fs");
 const os = require("node:os");
+const { LAYERS, check, act } = require("./sam-map.js");
 
 const STRIP = 36, PANEL = 380, BAR = 44, MIN_MAP = 480, RETRY_MS = 2500;
 
@@ -78,7 +81,7 @@ function attachSam(win, osap, { state, save, home = samHome() }) {
   ses.webRequest.onBeforeRequest((d, cb) => cb({ cancel: !(ours(d.url) || d.url.startsWith("blob:") || d.url.startsWith("data:")) }));
   ses.setPermissionRequestHandler((_wc, perm, cb) => cb(perm === "clipboard-sanitized-write"));
   ses.setPermissionCheckHandler((_wc, perm) => perm === "clipboard-sanitized-write");
-  const sam = new WebContentsView({ webPreferences: { contextIsolation: true, sandbox: true, nodeIntegration: false, spellcheck: false, session: ses } });
+  const sam = new WebContentsView({ webPreferences: { contextIsolation: true, sandbox: true, nodeIntegration: false, spellcheck: false, session: ses, preload: path.join(__dirname, "sam-map-preload.js") } });
   for (const v of [osap, shell, sam]) win.contentView.addChildView(v);
   sam.setVisible(false);
 
@@ -129,6 +132,22 @@ function attachSam(win, osap, { state, save, home = samHome() }) {
   const onReady = (e) => { if (from(e)) tell(); };
   ipcMain.on("sam:toggle", onToggle); ipcMain.on("sam:add", onAdd); ipcMain.on("sam:ready", onReady);
 
+  // Only her own page may ask for the map, and only one thing at a time.
+  let moving = false;
+  const her = (e) => !closed && e.sender === sam.webContents && e.senderFrame === sam.webContents.mainFrame && ours(e.senderFrame.url);
+  const NO = (text) => ({ ok: false, text });
+  ipcMain.handle("sam:layers", (e) => (her(e) ? Object.keys(LAYERS) : []));
+  ipcMain.handle("sam:map", async (e, command) => {
+    const c = her(e) ? check(command) : null;
+    if (!c) return NO("OSAP can't do that.");
+    if (!open || !up) return NO("The panel is closed.");
+    if (moving) return NO("The map is still busy with the last one.");
+    moving = true;
+    try { return (await osap.webContents.executeJavaScriptInIsolatedWorld(991, [{ code: `(${act})(${JSON.stringify(c)})` }])) || NO("OSAP didn't answer."); }
+    catch { return NO("OSAP didn't answer."); }
+    finally { moving = false; }
+  });
+
   osap.webContents.on("page-title-updated", (_e, title) => { if (!closed) win.setTitle(title); });
   // OSAP's own full-screen button: the whole screen is OSAP's until it ends.
   osap.webContents.on("enter-html-full-screen", () => { filled = true; if (!closed) { win.setFullScreen(true); place(); } });
@@ -139,6 +158,7 @@ function attachSam(win, osap, { state, save, home = samHome() }) {
   win.on("closed", () => {
     closed = true; clearTimeout(timer);
     ipcMain.off("sam:toggle", onToggle); ipcMain.off("sam:add", onAdd); ipcMain.off("sam:ready", onReady);
+    ipcMain.removeHandler("sam:layers"); ipcMain.removeHandler("sam:map");
     for (const v of [osap, shell, sam]) if (!v.webContents.isDestroyed()) v.webContents.close();
   });
   shell.webContents.loadFile(path.join(__dirname, "sam.html"));

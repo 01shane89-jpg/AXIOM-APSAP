@@ -8,7 +8,7 @@ import fs from "node:fs";
 const require = createRequire(import.meta.url);
 const asar = require("@electron/asar");
 
-const ALLOWED = new Set(["/main.js", "/update.js", "/sam.js", "/sam-preload.js", "/sam.html", "/offline.html", "/package.json", "/build", "/build/icon.png", "/node_modules"]);
+const ALLOWED = new Set(["/main.js", "/update.js", "/sam.js", "/sam-preload.js", "/sam-map.js", "/sam-map-preload.js", "/sam.html", "/offline.html", "/package.json", "/build", "/build/icon.png", "/node_modules"]);
 const lock = JSON.parse(fs.readFileSync(new URL("./package-lock.json", import.meta.url), "utf8"));
 // By package name: electron-builder may hoist a nested package (x/node_modules/semver -> /node_modules/semver).
 const NAMES = [...new Set(Object.entries(lock.packages).filter(([k, v]) => k && !v.dev).map(([k]) => k.split("node_modules/").pop()))];
