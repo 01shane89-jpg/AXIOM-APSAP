@@ -1,14 +1,14 @@
 // Headless check that opening the app never shows the home page (Today), lets a tap on "Go to map" through and then replaces
 // the page with a fresh Today (owner 2026-10-31: "hesitates and glitches and repeats the home page after I click maps").
-// Two start-ups load the page a second time on their own: a signed-in open more than an hour after the last one (the sign-in
-// ran out, so assets/osap-tier.js renews it and loads once more for the plan's data) and the first open after a new release
-// (the service worker takes over and the page reloads, index.html). On a 412 px phone:
+// One start-up loads the page a second time on its own: a signed-in open more than an hour after the last one (the sign-in
+// ran out, so assets/osap-tier.js renews it and loads once more for the plan's data). The first open after a new release did too
+// until 2026-12-31; now it stays on the release it opened with (tests/open_once_smoke.mjs). On a 412 px phone:
 //   1. run-out sign-in: the loading cover stays up until the second load (Today is never seen on the first), Today shows
 //      once after it, and Go to map then stays on the map with no further load;
 //   2. run-out sign-in the account service refuses to renew: the page that asked is replaced once, by the sign-in screen, and by
 //      nothing after it (before 28 Dec 2026 the app had already started behind it; index.html now renews first);
-//   3. new release: the cover is back up before the reload, and after it Go to map stays on the map; also when the release
-//      is found while the page is still loading;
+//   3. new release: no second load, and Go to map stays on the map; also when the release is found while the page is still
+//      loading;
 //   5. new release while the person is already using the app: no reload, and the hidden frame that hands over to it saves
 //      nothing to their downloads (owner 2026-12-25: opening a story also downloaded manifest.webmanifest).
 // Netlify Identity is a stand-in; the account function is the real one. External hosts are blocked.
@@ -118,10 +118,10 @@ async function signedIn(state) {
   ok(!errors.length, "renewal refused: no page errors " + errors.slice(0, 3).join(" | "));
   await ctx.close();
 }
-// 3. a new release: the service worker takes over and the page reloads behind the cover (signed out, GitHub Pages-like).
+// 3. a new release: the service worker takes over and the page on screen stays (signed out, GitHub Pages-like).
 //    Twice: as it usually goes, and with the page's load held back 6 s (a picture that is slow to come) so the new copy is
 //    found and installed while the page is still loading. Its switch-over then waits for the old copy to finish (about
-//    10 s after the load), past the 8 s the page gives a release found later; one found by then still reloads (index.html).
+//    10 s after the load).
 async function newRelease(what, holdMs) {
   netlify = false;
   const ctx = await chromium.launchPersistentContext(await mkdtemp(join(tmpdir(), "osap-sw-")), { ...exe, ...devices["Pixel 7"] });
@@ -141,10 +141,10 @@ async function newRelease(what, holdMs) {
   p = await ctx.newPage();
   const errors = []; p.on("pageerror", (e) => errors.push(String(e.message)));
   await p.goto(base);
-  await p.waitForFunction(() => +sessionStorage.getItem("t-loads") >= 2, null, { timeout: 30000 }).catch(() => {});
-  const n = await loads(p), L = await log(p);
-  ok(n === 2, what + ": the page reloads once for it (" + n + " loads)");
-  ok(L[1] && L[1].coverAtLeave === true, what + ": the cover is up when the old page goes " + JSON.stringify(L[1]));
+  const took = await p.waitForFunction(() => window.OSAP_RELEASED === true, null, { timeout: 40000 }).then(() => true, () => false);
+  await p.waitForTimeout(3000);
+  const n = await loads(p);
+  ok(took && n === 1, what + ": it takes over and the page stays as it is (" + n + " load)");
   await openMapAndStay(p, what);
   ok(!errors.length, what + ": no page errors " + errors.slice(0, 3).join(" | "));
   await ctx.close();

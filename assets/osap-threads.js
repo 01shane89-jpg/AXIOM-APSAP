@@ -291,6 +291,7 @@
   function render() {
     if (!box) return;
     var top = trail[trail.length - 1], t = top && find(top.cc, top.id), f = top && get(top.cc);
+    if (t) { last = t; lastAt = { cc: top.cc, id: top.id }; }
     var p = box.querySelector(".thp"), body = "";
     if (!t) {
       body = '<p class="thnote">' + (top && files[top.cc] === 1 ? "Loading…" : "This story is no longer in the last 72 hours of news, or its file could not be read.") + "</p>";
@@ -357,7 +358,7 @@
     }
   }
   function onKey(e) { if (e.key === "Escape" && box) { e.preventDefault(); close(); } }
-  var back = null;
+  var back = null, last = null, lastAt = null;   /* the story on screen, or the one just closed, and where it is (the Easter egg hunt's echo reads it) */
   function open(cc, id) {
     if (!D.getElementById("thv-css")) { var st = D.createElement("style"); st.id = "thv-css"; st.textContent = CSS; D.head.appendChild(st); }
     back = D.activeElement;
@@ -380,5 +381,5 @@
     box.remove(); box = null; D.removeEventListener("keydown", onKey); W.removeEventListener("resize", fitBar); trail = [];
     if (back && back.focus) try { back.focus(); } catch (e) {}
   }
-  W.OSAP_THREADSQ = { load: load, get: get, find: find, ofLinks: ofLinks, open: open, close: close, isOpen: function () { return !!box; }, PART: PART, notes: notes, _t: { fewWords: fewWords, stemsOf: stemsOf } };
+  W.OSAP_THREADSQ = { load: load, get: get, find: find, ofLinks: ofLinks, open: open, close: close, isOpen: function () { return !!box; }, last: function () { return last; }, lastAt: function () { return lastAt; }, PART: PART, notes: notes, _t: { fewWords: fewWords, stemsOf: stemsOf } };
 })();
