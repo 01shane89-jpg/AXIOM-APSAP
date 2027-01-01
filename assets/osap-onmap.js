@@ -46,7 +46,7 @@
     if (!all.length) shown = false;
     var rows = all.map(function (x) { return [x, reason(x)]; }), s = JSON.stringify([shown, rows]);
     if (s === sig) return; sig = s;
-    box.hidden = !all.length; if (!all.length) { body.innerHTML = ""; return; }
+    box.hidden = !all.length; if (!all.length) { btn.innerHTML = body.innerHTML = ""; return; }
     /* the button names a layer everyone can have: an owner-only one is only counted */
     var first = all.filter(function (x) { return !x.locked; })[0], more = all.length - (first ? 1 : 0);
     btn.innerHTML = '<span class="omn">On the map: ' + (first ? esc(first.name) : all.length) + "</span>" + (first && more ? "<b>+" + more + "</b>" : "");
