@@ -148,6 +148,8 @@ const ik = await p.evaluate(() => ["Bomb explodes near school", "Gunmen shoot ra
 ok(ik.join(",") === "strike,clash,landmine,", "incident kinds by fixed words: " + ik.join(","));
 const ik2 = await p.evaluate(() => ["Russians kill four people in Kharkiv Oblast", "Bus crash kills four people", "Ferry sinks, coast guard says storm killed 12 people", "Nurses' strike enters second week"].map((t) => window.OSAP_AREAREPORT._incKind({ title: t })));
 ok(ik2.join(",") === "clash,,maritime,", "killing people is an attack only when no accident or disaster is named: " + ik2.join(","));
+const ik3 = await p.evaluate(() => ["Gisborne council shoots 115 peacocks in seasonal pest cull", "Police shoot two aggressive dogs", "Man killed in elephant attack", "Boy attacked by a dog", "Tamil Tigers attack navy base", "Snake Island attack kills two soldiers", "Herder killed in attack by cattle herders", "Gunmen shoot man and his dog"].map((t) => window.OSAP_AREAREPORT._incKind({ title: t })));
+ok(ik3.join(",") === ",,,,clash,clash,clash,clash", "animals shot or attacking are not a shooting, clash or attack, and names that only sound like animals still are: " + ik3.join(","));
 ok(errors.length === 0, "no page errors" + (errors.length ? ": " + errors.slice(0, 3).join(" | ") : ""));
 await browser.close(); server.close();
 console.log(fails ? fails + " FAILED" : "ALL PASSED");
