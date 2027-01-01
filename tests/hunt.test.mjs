@@ -18,7 +18,7 @@ console.log = ((l) => (...a) => { if (!/^osap hunt/.test(String(a[0]))) l(...a);
 /* ---------- the cases ---------- */
 const weeks = Object.values(H.CASES.reduce((o, x) => ({ ...o, [x.open]: [...(o[x.open] || []), x] }), {}));
 ok(new Set(H.CASES.map((x) => x.id)).size === H.CASES.length && weeks.every((w) => w.length === 5 && w.filter((x) => x.echo).length === 1), weeks.length + " week(s) of five cases, one of them the echo");
-ok(H.CASES.every((x) => { const d = new Date(x.open); return d.getUTCDay() === 5 && d.toISOString().endsWith("T00:00:00.000Z") && d >= Date.UTC(2027, 0, 15); }), "each week opens on a Friday, 9 AM in Tokyo, from 15 January 2027");
+ok(H.CASES.every((x) => { const d = new Date(x.open); return d.getUTCDay() === 5 && d.toISOString().endsWith("T00:00:00.000Z") && d >= Date.UTC(2027, 0, 8); }), "each week opens on a Friday, 9 AM in Tokyo, from 8 January 2027");
 ok(H.CASES.every((x) => x.q && x.hints.length === 3 && x.go.label && x.learn && x.parts.length >= 3 && new Set(x.parts.map((p) => p.k)).size === x.parts.length && x.tools.length && x.tools.every((t) => H.TOOLS[t]) && (x.echo || (x.won && x.src.length && x.src.every((s) => /^https:\/\//.test(s[1]))))), "every case asks for several answers and has three hints, the tools it needs, what it teaches and a source");
 ok(H.CASES.filter((x) => !x.echo).every((x) => x.parts.length === 5 && x.parts.some((p) => p.kind === "mgrs") && SET.includes(x.id)), "each fixed case asks for five things, a grid among them, and is tested below");
 for (const id of SET) {
@@ -44,7 +44,7 @@ ok(/fewer than two/.test(tr({ rows: [row("X", "https://x.example")], lin: { o: 1
 /* ---------- the clock, the score and the badges, through the function ---------- */
 function memory() { const m = new Map(); let n = 0; return { m, get: async (k) => (m.has(k) ? structuredClone(m.get(k).v) : null), getWithMetadata: async (k) => (m.has(k) ? { data: structuredClone(m.get(k).v), etag: m.get(k).e } : null),
   setJSON: async (k, v, o = {}) => { const h = m.get(k); if ((o.onlyIfNew && h) || (o.onlyIfMatch && (!h || h.e !== o.onlyIfMatch))) return { modified: false }; m.set(k, { v: structuredClone(v), e: "e" + ++n }); return { modified: true }; }, delete: async (k) => void m.delete(k) }; }
-const DB = memory(), T0 = Date.UTC(2027, 0, 15), MIN = 6e4; let now = T0 + 5 * MIN, me = { id: "u-a", email: "a@example.com" };
+const DB = memory(), T0 = Date.UTC(2027, 0, 8), MIN = 6e4; let now = T0 + 5 * MIN, me = { id: "u-a", email: "a@example.com" };
 globalThis.Netlify = { env: { get: (k) => ({ OSAP_OWNERS: "boss@example.com", OSAP_HUNT_TESTERS: "tess@example.com,id:u-t2" })[k] || "" } };
 F0.useStore(() => DB); F0.useWho(async () => me); F0.useNow(() => now); F0.useStory(async (r, s) => (s && s.id === story.id ? story : null));
 const api = async (body, q = "") => { const r = await fn(new Request("https://x.example/api/osap-hunt" + q, { method: body ? "POST" : "GET", headers: { authorization: "Bearer t" }, body: body ? JSON.stringify(body) : undefined })); return { s: r.status, ...(await r.json()) }; };

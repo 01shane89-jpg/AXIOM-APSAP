@@ -442,12 +442,12 @@
         "<b>Where did the data come from?</b> Settings, " + b("Credits and data sources") + "."]) }
   ];
   if (!ROADS) S = S.filter(function (x) { return x.id !== "evac"; });
-  /* the Easter egg hunt (assets/osap-hunt.js, loaded only when opened). Out of sight until its opening day, 9 AM in Tokyo on 15 January
+  /* the Easter egg hunt (assets/osap-hunt.js, loaded only when opened). Out of sight until its opening day, 9 AM in Tokyo on 8 January
      2027; the owner and the testers see it before then (OSAP_TIER.hunt()), and ?hunt=preview shows the card earlier in that visit. It never opens by itself: only from here, Settings, Search or a ?hunt=1 link */
   var HUNT = (function () {
     var q = /[?&]hunt=(1|preview)(&|$)/.exec(location.search || ""), early = false, was = false;
     try { if (q && q[1] === "preview") sessionStorage.setItem("osap-hunt-early", "1"); early = sessionStorage.getItem("osap-hunt-early") === "1"; was = sessionStorage.getItem("osap-hunt-open") === "1"; } catch (e) { early = !!q && q[1] === "preview"; }
-    return { on: early || Date.now() >= Date.UTC(2027, 0, 15), asked: !!q || was };
+    return { on: early || Date.now() >= Date.UTC(2027, 0, 8), asked: !!q || was };
   })();
   var HUNTSEC = { id: "hunt", t: "Easter egg hunt", h:
     "<p>Five new eggs every Friday, each one a real case. You work out who, what, when and where from evidence anyone can open. Every tool you need is in the Free plan. Nothing in OSAP was added or changed for the game.</p>" +
