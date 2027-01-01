@@ -707,6 +707,8 @@
         (UI.msg ? '<p class="mvwarn" role="alert">' + esc(UI.msg) + "</p>" : "") + h +
         /* Team workspace (assets/osap-team.js) lists this device's teams here */
         (W.OSAP_TEAM && W.OSAP_TEAM.syncHtml ? W.OSAP_TEAM.syncHtml() : "") +
+        /* the same saved work in one locked file, for a move or a backup with no relays (assets/osap-move.js) */
+        (W.OSAP_MOVE ? '<div class="mvbtns"><button type="button" data-sy-file>Move or back up with a file</button></div>' : "") +
         '<details class="mvnote"><summary>What syncs, and how it is protected</summary>' +
         "<p>Syncs: every workspace with its map points, My places folders, drawn areas and shapes, NAI/TAI, routes, rulers, imported shapes, viewsheds, drop zones, flight plans, site surveys, keyword watches, saved reports and notes, medical, evacuation and comms plans, and which map layers you have on. Each item is merged on its own, and the newest change wins. Deleted items stay deleted.</p>" +
         "<p>Stays on each device: photos, the base map and other device settings, offline maps, and the hidden areas.</p>" +
@@ -736,6 +738,7 @@
     box.addEventListener("click", function (e) {
       var t = e.target;
       if (t === box || t.closest(".x")) { closeP(); return; }
+      if (t.closest("[data-sy-file]")) { closeP(); W.OSAP_MOVE.open(); return; }
       if (t.closest("[data-sy-new]")) { UI.made = newCode(); UI.msg = ""; render(); return; }
       if (t.closest("[data-sy-havecode]")) { UI.join = true; UI.msg = ""; render(); var i = box.querySelector("[data-sy-in]"); if (i) i.focus(); return; }
       if (t.closest("[data-sy-cancel]")) { UI.made = ""; UI.join = false; UI.msg = ""; render(); return; }

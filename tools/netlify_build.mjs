@@ -39,6 +39,10 @@ if (/^(1|true|yes|on)$/i.test(String(process.env.OSAP_COMMERCIAL || "").trim()))
   const hosts = soldHosts(process.env);
   if (!/window\.OSAP_SOLD_HOSTS = \{\};/.test(t)) throw new Error("netlify_build: assets/osap-sold.js has no hosts line");
   fs.writeFileSync(f, t.replace("window.OSAP_SOLD = false;", "window.OSAP_SOLD = true;").replace("window.OSAP_SOLD_HOSTS = {};", "window.OSAP_SOLD_HOSTS = " + JSON.stringify(hosts) + ";"));
+  // a tool index.html leaves out of the sold version is not saved for offline use either (the owner's page still loads it itself)
+  const w = path.join(OUT, "sw.js"), sw = fs.readFileSync(w, "utf8"), hid = '"assets/osap-seatransit.js",\n';
+  if (!sw.includes(hid)) throw new Error("netlify_build: sw.js does not list " + hid.trim());
+  fs.writeFileSync(w, sw.replace(hid, ""));
   console.log("netlify_build: sold version (OSAP_SOLD = true), own hosts: " + (Object.keys(hosts).join(", ") || "none"));
 }
 // not sold: the free version still gets the site's Esri key (2026-10-29), for the Esri maps that only the key opens (the
