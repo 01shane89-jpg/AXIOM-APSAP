@@ -135,7 +135,7 @@ ok(f.kind === "down" && /NASA flood map for \d{4}-\d\d-\d\d could not be read/.t
 f = await flood(await png(""), 9);
 ok(f.kind === "none" && /No flood water in this map view/.test(f.text), "flood map read and clear: looked and found nothing");
 f = await flood(await png("rgb(175,175,175)"), 9);
-ok(f.kind === "down" && /Cloud hid the ground/.test(f.text), "all cloud: couldn't look, not all clear (" + f.kind + " " + f.text + ")");
+ok(f.kind === "down" && /did not have enough data/.test(f.text), "all cloud: couldn't look, not all clear (" + f.kind + " " + f.text + ")");
 f = await flood(await png(""), 5);
 ok(f.kind === "down" && /too wide/.test(f.text), "a wide view does not claim there is no flood");
 f = await flood(await png("rgb(250,30,36)"), 9);

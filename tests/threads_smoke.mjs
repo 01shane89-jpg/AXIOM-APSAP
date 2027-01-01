@@ -158,6 +158,16 @@ async function open(opts) {
     if (SHOTS && tab === "check") await p.screenshot({ path: SHOTS + "/threads-phone-check.png" });
     if (SHOTS && tab === "conn") await p.screenshot({ path: SHOTS + "/threads-phone-connections.png" });
   }
+  // the headline, summary and buttons scroll away; Close and the tabs stay, and the story gets most of the screen
+  const roll = await p.evaluate(() => { const P = document.querySelector("#thv .thp"), box = (s) => document.querySelector("#thv " + s).getBoundingClientRect(); P.scrollTop = 1e6;
+    return { rolled: P.scrollTop, close: box(".thx").top, bar: box(".thbar").bottom, nav: box(".thnav").top, used: Math.round(box(".thnav").bottom), h2: box("h2").bottom, vh: innerHeight }; });
+  ok(roll.rolled > 200 && roll.close >= 0 && Math.abs(roll.nav - roll.bar) <= 1 && roll.h2 < roll.bar && roll.used < roll.vh * 0.2, `phone: scrolled down, only Close and the tabs stay at the top (${JSON.stringify(roll)})`);
+  await p.click('#thv [data-thtab="dev"]');
+  const start = await p.evaluate(() => Math.round(document.querySelector("#thv .thbody").getBoundingClientRect().top - document.querySelector("#thv .thnav").getBoundingClientRect().bottom));
+  ok(start >= -1, `phone: another tab opens at its beginning, not part-way down (${start} px below the tabs)`);
+  await p.click("#thv [data-findin]"); await p.waitForSelector("#thv .ofind");
+  const finds = await p.evaluate(() => [...document.querySelectorAll("#thv .ofind, #thv .ofind button")].filter((e) => e.offsetWidth).map((e) => Math.round(e.getBoundingClientRect().right)));
+  ok(finds.length > 2 && Math.max(...finds) <= 390, `phone: Find fits the screen, with its arrows and Close (right edges ${JSON.stringify(finds)})`);
   await p.click("#thv [data-thclose]");
   ok(await p.evaluate(() => !document.getElementById("thv")), "phone: × closes it");
   ok(!errors.length, "phone: no page errors" + (errors.length ? ": " + errors.join(" | ") : ""));

@@ -108,9 +108,8 @@
       it.ik = incKind(it); if (it.conflict && !INC_KEYS[it.ik]) it.ik = "clash";
       (INC_KEYS[it.ik] || (it.sev >= 3 && it.kind !== "open") ? inc : rep).push(it);
     });
-    /* the summary's gather tests open-data positions but does not keep them; read them back from the open-data list */
-    var od = {}; a.openData().forEach(function (i) { od["o:" + (i.u || i.t)] = i; });
-    g.items.forEach(function (it) { if (it.kind === "open" && od[it.id]) { it.lat = +od[it.id].la; it.lon = +od[it.id].lo; } });
+    /* an open-data item carries its own position: looking it up by link put every port of a list with one link where the last one is */
+    g.items.forEach(function (it) { if (it.kind === "open" && it.at) { it.lat = it.at[0]; it.lon = it.at[1]; } });
     function newest(x, y) { return (y.t || 0) - (x.t || 0); }
     inc.sort(newest); rep.sort(newest);
     var obj = objects(P).sort(function (x, y) { return x.group.localeCompare(y.group) || x.title.localeCompare(y.title); });

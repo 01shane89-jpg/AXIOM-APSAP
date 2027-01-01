@@ -74,12 +74,16 @@
     "#deskl #plc .plfsw{display:inline-block;width:20px;height:14px;margin-top:3px;border-radius:2px 3px 3px 3px;flex:none;position:relative}#deskl #plc .plfsw::before{content:'';position:absolute;left:0;top:-3px;width:9px;height:4px;border-radius:2px 2px 0 0;background:inherit}" +
     "#deskl #plc .plf.plopen>.plr{background:var(--accent-soft)}" +
     "#deskl #plc .plr .plk{display:none}#deskl #plc .plr .plk.plalso{display:inline}" +
-    /* with a mouse, a row's buttons and menu show when it is pointed at or has focus; a touch screen keeps them showing */
+    /* with a mouse, an item's buttons and menu show when it is pointed at or has focus; a touch screen keeps them showing.
+       A folder's options never do: they are behind its three dots, which are always there */
     "@media (hover:hover){#deskl #plc .plr>button,#deskl #plc .plr>select{display:none}#deskl #plc .plr:hover>button,#deskl #plc .plr:hover>select,#deskl #plc .plr:focus-within>button,#deskl #plc .plr:focus-within>select{display:inline-flex}}" +
-    /* All on / All off stays in view on the main folders; on the ones inside, it comes with the row's other buttons */
-    "#deskl #plc .pltree>ul>.plf>.plr>button.plsubs{display:inline-flex}" +
+    /* All on / All off stays in view on the main folders; on the ones inside, it is in the three-dot menu */
+    "#deskl #plc .pltree>ul>.plf>.plr>button.plsubs{display:inline-flex}#deskl #plc .pltree .plf .plf>.plr>button.plsubs{display:none}" +
     "#deskl #plc .plr>button.plfold{display:inline-flex;align-items:center;justify-content:center}#deskl #plc .pli>.plr.dim>.pln{opacity:.85}" +
     "#deskl #plc .plr>select{max-width:64px}#deskl #plc .plr>button{padding:1px 6px;font-size:11.5px;min-height:26px}" +
+    /* a folder is one line, its dots always at the right end; a long name wraps beside them */
+    "#deskl #plc .plf>.plr{flex-wrap:nowrap;gap:5px}#deskl #plc .plf>.plr>.pln{min-width:56px}#deskl #plc .plf>.plr>button.plsubs{flex:none;padding:1px 5px;white-space:nowrap}" +
+    "#deskl #plc .plf>.plr>button.pldots{display:inline-flex;width:26px;min-height:28px;padding:0;font-size:19px}" +
     "#deskl #plc .plempty{padding:4px 0 4px 26px}#deskl #plc .plempty button{border:0;background:none;padding:0;min-height:0;color:var(--accent);text-decoration:underline;font-size:12px}" +
     "#deskl #plc .plio{margin-top:14px;padding-top:8px;gap:4px 8px}#deskl #plc .plio button,#deskl #plc .plio .plimp{min-height:26px;padding:1px 8px;font-size:11.5px}" +
     "#deskl #ml-ds{border-bottom:0;padding-bottom:0}#deskl #ml-ds .dsbar{margin-top:0}#deskl #ml-ds .dscount{display:none}#deskl #ml-ds .dsbar button{min-height:30px;font-size:12.5px}" +
