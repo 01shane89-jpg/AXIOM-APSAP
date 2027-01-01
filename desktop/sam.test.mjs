@@ -4,7 +4,8 @@
 //  3. OSAP's text goes to her only when "Add what's open" is pressed, and selected words come first
 //  4. walls: OSAP's page can't see the panel, her page can reach nothing but her, no camera or microphone
 //  5. the map: she can go to a place and switch public layers, and nothing else
-//  6. Sam closing and opening again on another port
+//  6. the sandbox: its own storage, nothing saved or sent, wiped on every start, and the real OSAP left as it was
+//  7. Sam closing and opening again on another port
 import { _electron as electron } from "playwright-core";
 import http from "node:http";
 import fs from "node:fs";
@@ -28,7 +29,8 @@ const SITE = `<!doctype html><title>AXIOM OSAP · Japan</title><body style="marg
 <script>const went = []; const q = document.getElementById("srch-q"), list = document.getElementById("srch-list"), st = document.querySelector(".srch-st");
 q.addEventListener("input", () => { list.innerHTML = '<li data-i="0" data-g="tool"><b>Settings</b></li>'; st.textContent = "Searching"; setTimeout(() => { if (/nowhere/.test(q.value)) st.textContent = 'No places found for "x".'; else list.innerHTML += '<li data-i="1"><b>Naha</b><span>Okinawa, Japan</span></li>'; }, 300); });
 list.addEventListener("click", (e) => { went.push(e.target.closest("li").dataset.i + " " + q.value); srch.hidden = true; });</script></body>`;
-const site = http.createServer((q, r) => { r.writeHead(200, { "content-type": "text/html; charset=utf-8" }); r.end(SITE); });
+const posts = [];
+const site = http.createServer((q, r) => { if (q.method !== "GET") posts.push(`${q.method} ${q.url}`); r.writeHead(200, { "content-type": "text/html; charset=utf-8" }); r.end(SITE); });
 const url = `http://127.0.0.1:${await listen(site)}/`;
 const outside = http.createServer((q, r) => { hits++; r.writeHead(200, { "access-control-allow-origin": "*" }); r.end("x"); });
 let hits = 0;
@@ -121,7 +123,15 @@ try {
   const box = (sel) => page.evaluate((x) => document.querySelector(x).checked, sel);
   const req = createRequire(import.meta.url), { LAYERS } = req("./sam-map.js"), pub = req("../assets/osap-layersync.js");
   ok(Object.values(LAYERS).every((id) => pub.ok(id)), `every layer she may ask for is on OSAP's public list (${Object.keys(LAYERS).length})`);
-  ok(JSON.stringify(await her.evaluate(() => samMap.layers())) === JSON.stringify(Object.keys(LAYERS)), "she is told which layers there are");
+  ok((await her.evaluate(() => samMap.layers())).length === 0 && /only moves in the sandbox/.test((await move({ action: "show", layer: "ships" })).text) && !(await page.evaluate(() => document.querySelector("[data-trf=sea]").checked)), "outside the sandbox she is offered nothing, and the real map doesn't move");
+  await page.evaluate(() => { localStorage.setItem("osap-auth", "MINE"); localStorage.setItem("osap-places", "REAL"); });
+  const real = page;
+  await shell.click("#box");
+  const isBox = (w) => w !== real && w.url().startsWith(url) && !w.url().endsWith("/sw.js");
+  const sand = await until(async () => { const w = app.windows().find(isBox); return w && await w.evaluate(() => !!document.getElementById("ml-panel")) && w; });
+  ok(!!sand, "the sandbox opens");
+  page = sand;
+  ok(JSON.stringify(await her.evaluate(() => samMap.layers())) === JSON.stringify(Object.keys(LAYERS)), "in it she is told which layers there are");
   await page.evaluate(() => { document.getElementById("today").hidden = false; });
   let said = await move({ action: "go", place: " Naha,\n Japan " });
   ok(said.ok && said.text === "Moved the map to Naha, Okinawa, Japan." && await page.evaluate(() => went.join()) === "1 Naha, Japan" && await page.evaluate(() => today.hidden), `she goes to a place, past the Today page, and never to a tool with that name (${said.text})`);
@@ -137,6 +147,33 @@ try {
   ok(await page.evaluate(() => typeof window.samMap === "undefined") && await shell.evaluate(() => typeof window.samMap === "undefined"), "only her page has the map's two calls");
 
   // 6
+  const keys = () => page.evaluate(() => [localStorage.getItem("osap-auth"), localStorage.getItem("osap-places")]);
+  ok(JSON.stringify(await keys()) === "[null,null]", "the real OSAP's sign-in and places aren't in it");
+  const band = await at((u) => u.endsWith("/sandbox.html"));
+  ok(await app.evaluate(({ BaseWindow }) => BaseWindow.getAllWindows()[0].getTitle()) === "Sandbox · AXIOM OSAP · Japan", "the window says Sandbox");
+  const send = (method, to) => page.evaluate(([m, u]) => fetch(u, { method: m, ...(m === "POST" ? { body: "x" } : {}) }).then(() => "sent", () => "stopped"), [method, to]);
+  const tried = [];
+  for (const [m, u] of [["POST", "/api/osap-account"], ["PUT", "/.netlify/identity/user"], ["DELETE", "/api/osap-push"], ["POST", "/api/osap-cases"], ["POST", outsideUrl], ["POST", "/.netlify/identity/signup"]]) tried.push(await send(m, u));
+  ok(tried.every((t) => t === "stopped") && posts.length === 0 && hits === 0, `nothing can be saved, sent or shared from it (${tried.join()})`);
+  ok(await send("POST", "/.netlify/identity/token") === "sent" && await send("GET", "/data/x.json") === "sent", "signing in and reading still work");
+  ok(await page.evaluate(() => new Promise((r) => navigator.geolocation.getCurrentPosition(() => r(false), () => r(true)))) && await page.evaluate(() => window.open("/x") === null), "no location and no second window there");
+  await page.evaluate(() => { localStorage.setItem("osap-auth", "HERS"); localStorage.setItem("osap-places", "PRACTICE"); return new Promise((r) => { const q = indexedDB.open("practice"); q.onsuccess = () => { q.result.close(); r(); }; }); });
+  await band.click("#again");
+  ok(await until(async () => JSON.stringify(await keys()) === '["HERS",null]' && await page.evaluate(() => !!document.getElementById("ml-panel"))) && await page.evaluate(async () => (await indexedDB.databases()).length) === 0, "Start again wipes it and keeps its sign-in");
+  await page.evaluate(() => localStorage.setItem("osap-places", "PRACTICE"));
+  await band.click("#leave");
+  ok(await until(() => !app.windows().find(isBox)), "leaving closes it");
+  page = real;
+  ok(JSON.stringify(await keys()) === '["MINE","REAL"]' && !(await box("[data-trf=sea]")) && await page.evaluate(() => went.length) === 0, "the real OSAP is as it was: its sign-in, its places and its map");
+  ok((await her.evaluate(() => samMap.layers())).length === 0, "and she has no map again");
+  await shell.click("#box");
+  page = await until(async () => { const w = app.windows().find(isBox); return w && await w.evaluate(() => !!document.getElementById("ml-panel")) && w; });
+  ok(JSON.stringify(await keys()) === '["HERS",null]', "opened again it is empty, and still signed in");
+  await shell.click("#box");
+  await until(() => !app.windows().find(isBox));
+  page = real;
+
+  // 7
   await sam.close();
   ok(await until(() => shell.isVisible("#wait")), "she closes: the panel says so");
   sam = await openSam(home);
