@@ -601,20 +601,16 @@
       return ch;
     }
 
-    /* ---------- bringing the open workspace's changes in: reload now when that will not get in the way ---------- */
-    var shownAt = Date.now();
-    function quiet() {
-      var a = D.activeElement, tag = a && a.tagName;
-      if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || (a && a.isContentEditable)) return false;
-      return !D.querySelector('[role="dialog"]:not([hidden]):not(#syncdlg)');
-    }
+    /* ---------- bringing the open workspace's changes in ----------
+       They are saved on this device and written at the next start. OSAP used to load again by itself when they came within 20
+       seconds of opening, which took the page away just as it was being used (owner 2026-12-31: "It opens-then goes back to
+       loading"). Now Today's Refresh button says they are here and assets/osap-update.js brings them in once nobody is looking or
+       nothing can be lost; on the map the bar below offers them. */
+    var offered = 0, offer = null;
     function offerReload(ch) {
-      var lastAuto = 0; try { lastAuto = +(sessionStorage.getItem(AUTO) || 0); } catch (e) {}
-      if (Date.now() - shownAt < 20000 && quiet() && Date.now() - lastAuto > 120000 && D.visibilityState === "visible") {
-        try { sessionStorage.setItem(AUTO, String(Date.now())); sessionStorage.setItem(MSG, "Brought in " + ch.live + " change" + (ch.live > 1 ? "s" : "") + " from your other device"); } catch (e) {}
-        W.location.reload(); return;
-      }
-      bar(ch.live);
+      offered = ch.live; if (W.OSAP_UPDATE && W.OSAP_UPDATE.waiting) W.OSAP_UPDATE.waiting();
+      if (!offer) offer = setInterval(show, 1000); show();
+      function show() { if (W.OSAP_TODAY && W.OSAP_TODAY.isOpen()) return; clearInterval(offer); offer = null; bar(offered); }
     }
     function bar(n) {
       var b = D.getElementById("syncbar");
@@ -639,7 +635,7 @@
     function stop() { clearInterval(poll); poll = null; clearTimeout(timer); }
     D.addEventListener("visibilitychange", function () {
       if (!cfg()) return;
-      if (D.visibilityState === "visible") { shownAt = Date.now(); soon(800, "back"); }
+      if (D.visibilityState === "visible") soon(800, "back");
       else if (localSig() !== lastSig) syncNow("hide");
     });
 

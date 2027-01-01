@@ -6,20 +6,22 @@
    2. The news. Its files are read once, as the page loads. Every 5 minutes this asks for the small breaking-stories file; when
       that is newer, and the country's own news file is newer too, Today gets the newest files and starts again.
    Never while something would be lost or interrupted: a dialog or report open, words typed, a drawing or a pick on the map,
-   navigation, a download or export, sound or video (clear() below). Today waits for 2 minutes without a touch; the map for 30, or
-   for a return after 5 minutes away, and then opens where it was with the same map layers on. Until then Today's Refresh button
+   navigation, a download or export, sound or video (clear() below). Today waits for 2 minutes without a touch and stays on screen
+   while it starts again (OSAP_BOOT.still, index.html). The map waits for 30, or for a minute out of sight (a phone stops OSAP there, so
+   it happens on a computer), and opens where it was with the same map layers on. Coming back to OSAP is never itself a reason to start
+   again on the map, and the wait counts from the return (owner 2026-12-31: "It opens-then goes back to loading"). Until then Today's Refresh button
    says what is waiting. Work that cannot be put back by itself (a tool's result, a filter, a layer kept to a folder's area; held()
    below) makes it wait for a tap on that button or on Update beside the map's data badge, for up to 8 hours without a touch.
-   index.html's last script finds out that a new release has taken over and sends "osap-release"; it still reloads at once on a
-   fresh, untouched open. tests/self_update_smoke.mjs */
+   index.html's last script finds out that a new release has taken over and sends "osap-release". Changes another device
+   made (assets/osap-sync.js) come in the same way, OSAP_UPDATE.waiting(). tests/self_update_smoke.mjs, tests/open_once_smoke.mjs */
 (function () {
   "use strict";
   var W = window, D = document;
   if (W.OSAP_UPDATE || /[?&]watchscan=/.test(location.search)) return;
-  var T = { tick: 15e3, release: 10 * 60e3, news: 5 * 60e3, first: 30e3, idle: 2 * 60e3, mapIdle: 30 * 60e3, away: 5 * 60e3, gap: 10 * 60e3, held: 8 * 3600e3, lag: 25 * 60e3 };
+  var T = { tick: 15e3, release: 10 * 60e3, news: 5 * 60e3, first: 30e3, idle: 2 * 60e3, mapIdle: 30 * 60e3, unseen: 60e3, gap: 10 * 60e3, held: 8 * 3600e3, lag: 25 * 60e3 };
   Object.keys(W.OSAP_UPDATE_MS || {}).forEach(function (k) { T[k] = W.OSAP_UPDATE_MS[k]; });   /* shorter waits, for the tests */
   var KEEP = "osap-upd-place", TRIED = "osap-upd-tried";
-  var release = !!W.OSAP_RELEASED, news = "", lastIn = Date.now(), hidAt = 0, back = false, busyTill = 0, worked = false;
+  var release = !!W.OSAP_RELEASED, news = "", lastIn = Date.now(), hidAt = 0, backAt = 0, other = false, busyTill = 0, worked = false;
   var relAt = Date.now(), newsAt = Date.now() - T.news + T.first, typed = [];
   function ss(k, v) { try { if (v === undefined) return sessionStorage.getItem(k); if (v === null) sessionStorage.removeItem(k); else sessionStorage.setItem(k, v); } catch (e) { return null; } }
   function stamp(s) { var t = Date.parse(String(s || "").replace(" ", "T").replace(/^(.{16})Z$/, "$1:00Z")); return isFinite(t) ? t : 0; }
@@ -106,15 +108,15 @@
       return;
     }
     keep();
-    if (W.OSAP_BOOT && D.visibilityState !== "hidden") W.OSAP_BOOT.show();
+    if (W.OSAP_BOOT && !W.OSAP_BOOT.still() && D.visibilityState !== "hidden") W.OSAP_BOOT.show();
     location.reload();
   }
   function apply() {
-    var now = Date.now(), quiet = now - lastIn, hidden = D.visibilityState === "hidden";
-    if (!(release || news) || now < busyTill || navigator.onLine === false) return;
+    var now = Date.now(), quiet = now - Math.max(lastIn, backAt), due = release || other, hidden = D.visibilityState === "hidden";
+    if (!(due || news) || now < busyTill || navigator.onLine === false) return;
     var go = false;
-    if (today()) go = hidden ? release : quiet >= T.idle && (release || now - (+ss("osap-refreshed") || 0) >= T.gap);
-    else go = release && !hidden && (back || quiet >= T.mapIdle);
+    if (today()) go = hidden ? due : quiet >= T.idle && (due || now - (+ss("osap-refreshed") || 0) >= T.gap);
+    else go = due && (hidden ? hidAt && now - hidAt >= T.unseen : quiet >= T.mapIdle);
     if (go && clear() && !held()) start();
     button();
   }
@@ -187,13 +189,13 @@
     }
     apply();
   }
-  ["pointerdown", "pointermove", "keydown", "wheel", "touchstart", "touchmove"].forEach(function (k) { W.addEventListener(k, function () { lastIn = Date.now(); back = false; }, { capture: true, passive: true }); });
+  ["pointerdown", "pointermove", "keydown", "wheel", "touchstart", "touchmove"].forEach(function (k) { W.addEventListener(k, function () { lastIn = Date.now(); }, { capture: true, passive: true }); });
   D.addEventListener("input", function (e) {
     var t = e.target; if (t && e.isTrusted && (t.isContentEditable || t.tagName === "TEXTAREA" || (t.tagName === "INPUT" && !/^(checkbox|radio|range|button)$/.test(t.type))) && typed.indexOf(t) < 0) typed.push(t);
   }, true);
   D.addEventListener("visibilitychange", function () {
     if (D.visibilityState === "hidden") { hidAt = Date.now(); apply(); return; }
-    var gone = hidAt ? Date.now() - hidAt : 0; hidAt = 0; back = gone >= T.away;
+    var gone = hidAt ? Date.now() - hidAt : 0; hidAt = 0; backAt = Date.now();
     if (gone >= 60e3) askNews();   /* index.html asks for a release on every return */
     apply();
   });
@@ -202,7 +204,8 @@
   restore();
   W.OSAP_UPDATE = {
     /* what Today's Refresh button says (assets/osap-today.js) */
-    label: function () { return release ? "Update ready" : news ? "Show newer stories" : ""; },
+    label: function () { return release ? "Update ready" : other ? "Show synced changes" : news ? "Show newer stories" : ""; },
+    waiting: function () { other = true; tell(); },   /* another device's changes are saved here and show at the next start */
     keep: keep,   /* Refresh, whoever asked for it, starts again the same way (index.html, rvRefresh) */
     state: function () { return { release: release, news: news, clear: clear(), held: held() }; }
   };
