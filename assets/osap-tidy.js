@@ -136,6 +136,8 @@
     var h = hd("Display") + '<div class="tplbl">Map colors</div><div class="tptheme"></div>';
     if (A && A.posFmt) h += seg("fmt", "Grid format", [["mgrs", "MGRS"], ["dd", "Lat/long"], ["dms", "DMS"]], A.posFmt());
     if (M && M.prefs) h += seg("unit", "Distance units", [["km", "km"], ["mi", "miles"], ["nm", "nautical mi"]], M.prefs().unit);
+    /* the mouse pointer as the A from the Axiom logo (assets/osap-cursor.js), on a device with a mouse or touchpad */
+    if (W.OSAP_CURSOR) h += '<label class="tpchk"><input type="checkbox" data-tset="pointer"' + (W.OSAP_CURSOR.on() ? " checked" : "") + "> Axiom pointer<span>The mouse pointer is the A from the logo. Off shows your computer's own pointer</span></label>";
     if (LOC || W.OSAP_PROTECT) h += hd("Location and privacy");
     if (LOC) h += '<label class="tpchk"><input type="checkbox" data-tset="loc"' + (LOC.on() ? " checked" : "") + '> Use my location<span>Kept on this device only</span></label>';
     /* protected mode: the page contacts no outside service itself; maps, weather and search go through OSAP (assets/osap-protect.js) */
@@ -265,6 +267,7 @@
   });
   pop.addEventListener("change", function (e) {
     var c = e.target;
+    if (c.getAttribute("data-tset") === "pointer" && W.OSAP_CURSOR) { W.OSAP_CURSOR.set(c.checked); return; }
     if (c.getAttribute("data-tset") === "protect" && W.OSAP_PROTECT) { W.OSAP_PROTECT.set(c.checked); return; }
     if (c.getAttribute("data-tset") !== "loc" || !W.OSAP_LOC) return;
     if (c.checked) { popClose(); W.OSAP_LOC.use(); } else W.OSAP_LOC.off();
