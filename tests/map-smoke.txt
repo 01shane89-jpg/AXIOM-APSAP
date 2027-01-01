@@ -95,6 +95,8 @@ tests/points_declutter_smoke.mjs
 tests/photo_map_smoke.mjs
 tests/places_smoke.mjs
 tests/places_all_smoke.mjs
+# the three dots on every folder open its options (assets/osap-places.js)
+tests/places_dots_smoke.mjs
 # My places layer tree: one item in several folders, 20 deep, folder colours, KML/JSON tree out and in (assets/osap-places.js)
 tests/places_tree_smoke.mjs
 tests/places_storage_full_smoke.mjs
