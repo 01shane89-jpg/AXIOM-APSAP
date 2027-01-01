@@ -624,7 +624,7 @@ const PRECACHE = [
 "assets/osap-seenit.js",
 "assets/osap-picorigin.js",
 "assets/osap-skyline.js",
-"assets/osap-guide.js",
+"assets/osap-guide.js","assets/osap-guidepics.js",
 "assets/osap-tips.js",
 "assets/osap-help.js",
 "assets/osap-railfeat.js",
@@ -913,6 +913,12 @@ async function trim(name, max) {
   const c = await caches.open(name), ks = await c.keys();
   for (let i = 0; i < ks.length - max; i++) await c.delete(ks[i]);
 }
+// The newest pictures stay, up to MAX_GUIDE_PICS (about 12 MB); the guides' words (16 small pages) always stay.
+const GUIDES = "osap-guides", MAX_GUIDE_PICS = 200;
+async function trimGuides(c) {
+  const ks = (await c.keys()).filter((k) => /\/guides\/img\//.test(k.url));
+  for (let i = 0; i < ks.length - MAX_GUIDE_PICS; i++) await c.delete(ks[i]);
+}
 // The tile cache is trimmed once things go quiet, not after every tile: listing 1,500 saved tiles for each new one kept this
 // worker busy while a map was filling in, and every tile waits on it.
 let trimT = 0;
@@ -986,6 +992,16 @@ self.addEventListener("fetch", (e) => {
     // shows the host's answer
     e.waitUntil(kept.then((r) => r && fetch(home("index.html"), { method: "HEAD", cache: "no-store", credentials: "same-origin" })
       .then((h) => (h.status === 403 || h.status === 451) && own.then((c) => Promise.all([c.delete(home("./")), c.delete(home("index.html"))])))).catch(() => {}));
+    return;
+  }
+  // The website's guides with pictures (netlify.toml /guides/, assets/osap-guidepics.js): the network first, so a guide changed on the
+  // website is never hidden by an old copy; what was opened is kept for when there is no signal. Not part of the offline download.
+  if (url.href.startsWith(home("guides/"))) {
+    const key = url.origin + url.pathname, kept = () => caches.open(GUIDES).then((c) => c.match(key, { ignoreVary: true })).catch(() => null);
+    e.respondWith(fetch(req.url, { cache: "no-cache", credentials: "omit" }).then((res) => {
+      if (res.ok) { const copy = res.clone(); e.waitUntil(caches.open(GUIDES).then((c) => c.put(key, copy).then(() => trimGuides(c))).catch(() => {})); }
+      return broke(res) ? kept().then((r) => r || res) : res;
+    }, () => kept().then((r) => r || Response.error())));
     return;
   }
   if (url.origin === location.origin && FRESH.some((r) => r.test(url.pathname))) {

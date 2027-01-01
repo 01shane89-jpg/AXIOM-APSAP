@@ -22,6 +22,26 @@
   status = 200
   force = true
 
+# The website's step-by-step guides with pictures, read inside the User guide (assets/osap-guidepics.js). Public pages of the company
+# website, passed through OSAP's own address so Protected mode and the offline copy (sw.js) cover them. The website stays the one source.
+[[redirects]]
+  from = "/guides/list"
+  to = "https://axiom-intelligence-systems.com/osap.html"
+  status = 200
+  force = true
+
+[[redirects]]
+  from = "/guides/page/*"
+  to = "https://axiom-intelligence-systems.com/osap-guide/:splat"
+  status = 200
+  force = true
+
+[[redirects]]
+  from = "/guides/img/*"
+  to = "https://axiom-intelligence-systems.com/img/osap-guide/:splat"
+  status = 200
+  force = true
+
 # Basic browser protections on every response (16 Nov 2026 quality check: the site sent only HSTS). SAMEORIGIN keeps other
 # sites from framing a signed-in OSAP to trick taps (its own scan frames are same-origin; the desktop app and Android app load
 # it top-level); the referrer policy sends outside hosts only the origin, never the path. Not here yet: nosniff (the data gate
