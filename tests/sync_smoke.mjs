@@ -179,6 +179,8 @@ ok(JSON.stringify(bws) === JSON.stringify(["North OP"]), "A's new workspace and 
   await synced(A); await synced(B);
   ok(await until(B, "[data-bd=countries]", true) && await until(B, "[data-pwr=lines]", true), "layers turned on on A come on on B, with no reload");
   ok(await box(B, "[data-gnss]") === lockedWas && !lockedWas, "the locked layer stays off on B");
+  /* B's clock runs 5 s behind A's: its change must still replace what A posted (it was lost when both posted within a second, 31 Dec 2026) */
+  await B.p.evaluate(() => { const now = Date.now; Date.now = () => now() - 5000; });
   await tick(B, "[data-pwr=lines]");
   await synced(B); await synced(A);
   ok(await until(A, "[data-pwr=lines]", false) && await box(A, "[data-bd=countries]"), "one turned off on B goes off on A, the other stays on");

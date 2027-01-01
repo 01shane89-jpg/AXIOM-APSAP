@@ -71,10 +71,11 @@ for (const t of ["Coup attempt foiled in capital", "Two coups in three years", "
   "Terror plot foiled", "Prepare for state-sponsored terrorism"]) assert.equal(relevance(R, t), "strong", "should be strong: " + t);
 console.log("topics tests passed:", cfg.topics.length, "data sets");
 
-// a data set marked "relevance": "exempt" (the ET tab's UFO and UAP reports) is kept whatever the word lists say,
-// minus its own exclude words; everything else is unchanged
+// a data set marked "relevance": "exempt" is kept whatever the word lists say, minus its own exclude words; everything
+// else is unchanged. No live data set uses it since the UFO and UAP reports left OSAP (2026-12-31), so the test brings its own
 {
-  const RX = compileRelevance(JSON.parse(fs.readFileSync(new URL("../tools/relevance.json", import.meta.url), "utf8")), cfg.topics);
+  const own = [{ id: "uap", relevance: "exempt", words: ["ufo$", "uap$", "ovni$", "нло$", "ufo-sichtung", "未確認飛行物体"], exclude: ["ufo catcher"] }];
+  const RX = compileRelevance(JSON.parse(fs.readFileSync(new URL("../tools/relevance.json", import.meta.url), "utf8")), own);
   assert.equal(relevance(R, "Pilots report UFO over lake"), "none");                  // without the exemption it was left out
   assert.equal(relevance(RX, "Pilots report UFO over lake"), "strong");
   assert.equal(relevance(RX, "AARO releases new UAP case resolutions"), "strong");
@@ -84,8 +85,8 @@ console.log("topics tests passed:", cfg.topics.length, "data sets");
   assert.equal(relevance(RX, "Ufone launches new package"), "none");                    // "ufo$" is a whole word
   assert.equal(relevance(RX, "Court upholds UAPA charges"), relevance(R, "Court upholds UAPA charges")); // India's UAPA law is not "UAP"
   assert.equal(relevance(RX, "Footballer scores twice"), relevance(R, "Footballer scores twice"));
-  const U = compileTopics(cfg.topics.filter((t) => t.id === "uap"));
+  const U = compileTopics(own);
   assert.deepEqual(topicsOf(U, "UFO-Sichtung über Berlin", ["de"]), ["uap"]);
   assert.deepEqual(topicsOf(U, "未確認飛行物体の目撃情報", ["jp"]), ["uap"]);
 }
-console.log("uap exemption ok");
+console.log("exempt data set ok");

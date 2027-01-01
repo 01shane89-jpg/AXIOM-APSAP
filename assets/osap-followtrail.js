@@ -41,9 +41,9 @@
     own: "No chain of outlets: this is the source's own record, not a news story passed from one outlet to another.",
     nocc: "OSAP follows stories country by country, and this report is not filed under one country here. Open it on its country's page to see who else carried it.",
     unread: "OSAP could not read this country's story file just now, so it cannot say who else carried this report. That does not mean nobody did.",
-    old: "No trail kept: Go deeper covers the last 72 hours, and no claim ledger followed this report.",
+    old: "No trail kept: OSAP groups reports from the last 72 hours, and no claim ledger followed this report.",
     none: "No trail yet: this report is not part of a story OSAP follows. OSAP follows the most-carried stories in each country, so another outlet may still have it.",
-    plan: "No trail kept: Go deeper covers the last 72 hours. Claim ledgers, which follow a story for up to 30 days, are part of the Full plan."
+    plan: "No trail kept: OSAP groups reports from the last 72 hours. Claim ledgers, which follow a story for up to 30 days, are part of the Full plan."
   };
   var T = { keyOf: keyOf, ledgerOf: ledgerOf, state: state, SAY: SAY };
   if (typeof module === "object" && module.exports) module.exports = T;
@@ -97,9 +97,8 @@
       /* what this report's own headline shows: another outlet given as its source, or another report's wording */
       var rp = Q ? (t && Q.one(t, "thread", u)) || (l && Q.one(l, "ledger", u)) || "" : "";
       h += "<p>Part of a story " + (n > 1 ? (typeof window !== "undefined" && window.OSAP_SRCS && window.OSAP_SRCS.list() ? "several outlets carried" : n + " outlets carried") : "OSAP follows") + ": <b>" + esc(plain((t || l).t)) + "</b></p>" + (rp ? "<p>" + rp + "</p>" : "") +
-        (t ? '<button type="button" class="flwp" data-pkgdeepgo="' + esc(t.id) + '">Go deeper: the trail and connections</button>' : "") +
-        (l ? '<button type="button"' + (t ? "" : ' class="flwp"') + ' data-flwledger="' + esc(l.id) + '">Claim ledger: up to 30 days</button>' : "") +
-        (t && W.OSAP_TRAILMAP ? '<button type="button" data-flwmap="' + esc(t.id) + '">Play it on the map</button>' : "");
+        (t ? '<button type="button" class="flwp" data-pkgdeepgo="' + esc(t.id) + '">See the whole trail</button>' : "") +
+        (l && !t ? '<button type="button" class="flwp" data-flwledger="' + esc(l.id) + '">See its claim ledger, up to 30 days</button>' : "");
     } else h += '<p data-flwno="' + st + '">' + esc(SAY[st]) + "</p>" + (st === "plan" ? '<button type="button" data-flwplan>See plans</button>' : st === "unread" ? '<button type="button" data-flwagain>Try again</button>' : "");
     var S = W.OSAP_SOURCE, rd = S ? S.readings(x.key) : [];
     h += "<h5>" + (x.sheet ? "3. " : "") + "The document behind it</h5>" + (rd.length ? S.list(x.key) : "<p>" + (x.srcfail ? "Your saved documents could not be loaded just now." : "You have not read a source document for this report yet.") + "</p>") +
@@ -127,7 +126,6 @@
     var has = function (a) { return b.hasAttribute(a); }, get = function (a) { return b.getAttribute(a); }, cc = x.cc;
     if (has("data-pkgdeepgo")) { var tid = get("data-pkgdeepgo"); close(); W.OSAP_THREADSQ.open(cc, tid); lift("thv"); }
     else if (has("data-flwledger")) { var lid = get("data-flwledger"); close(); W.OSAP_LEDGERQ.open(cc, lid); lift("ldv"); }
-    else if (has("data-flwmap")) { var mid = get("data-flwmap"); close(); if (W.OSAP_TODAY && W.OSAP_TODAY.hide) W.OSAP_TODAY.hide(); W.OSAP_TRAILMAP.open(cc, mid); }
     else if (has("data-flwplan")) plans();
     else if (has("data-flwagain")) load(x);
     else if (has("data-flwlib")) library();

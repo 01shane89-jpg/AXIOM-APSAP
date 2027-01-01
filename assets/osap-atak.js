@@ -109,6 +109,8 @@
      buttons stay in the DOM, hidden by CSS (FOLDED below), so other modules that add or paint them, the paywall locks and the
      search keep working; the drop-downs press them.
      New map layers (power grid, communications towers) go in Overlays; area tools (a medical plan) go in the Area menu. */
+  /* the evacuation planner needs a road router: with none (assets/osap-sold.js OSAP_ROADS) its button and menu rows are left out */
+  var NOROADS = !!W.OSAP_ROADS && !W.OSAP_ROADS("car");
   var TOOLS = [
     ["today", "Today", I.home, "Back to Today: weather, alerts and top stories"],
     ["search", "Search", I.search, "Search places, or go to an MGRS, UTM or lat/long"],
@@ -124,7 +126,7 @@
        planning graphics kept on the map (assets/osap-draw.js) */
     ["draw", "Draw", I.pen, "Draw on the map for planning: lines, phase lines, boundaries, arrows, objectives, areas, range rings, sectors of fire, labels and control measure points"],
     /* every planning tool in one drop-down (owner 2026-11-01): medical, evacuation, flight, landing and drop zones, comms, terrain, weather */
-    ["plans", "Plans", I.plans, "Plans: medical plan, hospital assessment, evacuation, landing zones, comms, terrain analysis, weather brief"],
+    ["plans", "Plans", I.plans, "Plans: medical plan, hospital assessment, " + (NOROADS ? "" : "evacuation, ") + "landing zones, comms, terrain analysis"],
     /* its own button (owner 2026-10-02): the plan for the drawn area, or from the map centre when nothing is drawn */
     ["medplan", "Med plan", I.medic, "Medical plan: receiving hospitals, evacuation times and routes for the drawn area or the map center"],
     /* its own button next to Med plan (owner 2026-10-03, EPE decision 1): ways out from one point, with the analyst's P/A/C/E roles */
@@ -142,7 +144,7 @@
   bar.id = "atk-tools"; bar.className = "leaflet-control"; bar.setAttribute("role", "toolbar"); bar.setAttribute("aria-label", "Map tools"); bar.setAttribute("aria-orientation", "vertical");
   bar.innerHTML = '<button type="button" class="atk-fold" data-atk="fold" aria-expanded="true" title="Fold the toolbar away">' + I.fold + "</button>" +
     '<div class="atk-list">' + TOOLS.map(function (t) {
-      return '<button type="button" data-atk="' + t[0] + '" title="' + esc(t[3]) + '" aria-label="' + esc(t[1]) + '">' + t[2] + '<span class="atk-l">' + esc(t[1]) + "</span></button>";
+      return '<button type="button" data-atk="' + t[0] + '"' + (t[0] === "evac" && NOROADS ? " hidden" : "") + ' title="' + esc(t[3]) + '" aria-label="' + esc(t[1]) + '">' + t[2] + '<span class="atk-l">' + esc(t[1]) + "</span></button>";
     }).join("") + "</div>";
   L.DomEvent.disableClickPropagation(bar); L.DomEvent.disableScrollPropagation(bar);
   /* when the tools run past the bottom of the map (phones), a fade and a down arrow say there are more below */
@@ -194,6 +196,8 @@
         var on = ex.filter(function (x) { return x.id === cur; })[0];
         it.push(null, ["_esri", (on ? "Esri: " + on.name : "Esri maps (" + ex.length + ")") + " \u203a", !!on]);
       }
+      /* country borders over any base map (assets/osap-borders.js), where the plan has them */
+      var bd = q("#ml-bounds [data-bd]"); if (bd && !bd.disabled && !(W.OSAP_TIER && W.OSAP_TIER.on && W.OSAP_TIER.on() && !W.OSAP_TIER.allows("full"))) it.push(null, ["_borders", "Country borders", bd.checked]);
       /* maps OSAP may not show inside itself, opened at the map center in a new tab (assets/osap-mapkeys.js) */
       if (W.OSAP_MAPKEYS) it.push(null, ["_out", "Google, Yandex, Bing and more \u203a"]);
     }
@@ -310,13 +314,13 @@
   /* the Plans list: [id, label, shown?, on?]; the old doors (ring > Plans, Route, Area, Reports) stay as they were */
   /* planning tools: the plan each needs and which the menus leave out (tools/tiers.mjs TOOLS and MENU_HIDDEN, owner 2026-12-23) */
   function may(k) { return !(W.OSAP_TIER && W.OSAP_TIER.tool && !W.OSAP_TIER.tool(k)); }
-  function menuHid(k) { return !!(W.OSAP_TIER && W.OSAP_TIER.menuHidden && W.OSAP_TIER.menuHidden(k)); }
+  function menuHid(k) { return (k === "evac" && NOROADS) || !!(W.OSAP_TIER && W.OSAP_TIER.menuHidden && W.OSAP_TIER.menuHidden(k)); }
   function planList() {
     var mp = D.getElementById("medplan"), ep = D.getElementById("epe"), cb = bar.querySelector('[data-atk="comms"]');
     return [
       [null, "Medical"],
       ["medplan", "Medical plan", !!W.OSAP_MEDPLAN, !!(mp && !mp.hidden)],
-      ["hosp", "Hospital assessment", !!(W.OSAP_MEDPLAN && W.OSAP_MEDPLAN.hospital)],
+      ["hosp", "Medical plan: one hospital (Hospital assessment)", !!(W.OSAP_MEDPLAN && W.OSAP_MEDPLAN.hospital)],
       ["sea", "Sea transit medevac", !!(W.OSAP_SEATRANSIT && W.OSAP_SEATRANSIT.open)],
       ["dive", "Dive plan and dive medical plan (Navy tables)", true],
       [null, "Movement"],
@@ -329,8 +333,6 @@
       [null, "Comms and ground"],
       ["comms", "Comms planning", !!(cb && !cb.hidden), onView("comms")],
       ["terrain", "Terrain analysis (viewshed, line of sight)", !!W.OSAP_TERRAIN_ANALYSIS],
-      [null, "Weather"],
-      ["wxbrief", "Weather brief", !!(W.OSAP_WX && W.OSAP_WX.brief)],
       [null, "Map drawing"],
       ["draw", "Draw planning graphics (callout boxes, lines, areas, range rings, labels)", !!W.OSAP_DRAW, !!(W.OSAP_DRAW && W.OSAP_DRAW.isOpen())]
     ].filter(function (x) { return x[0] === null || (x[2] && !menuHid(x[0])); });
@@ -380,6 +382,7 @@
     else if (f === "outmap") { if (pll && W.OSAP_MAPKEYS) W.OSAP_MAPKEYS.openIn(k, pll.lat, pll.lng); }
     else if (f === "view") viewRun(k);
     else if (f === "basemap") {
+      if (k === "_borders") { press("#ml-bounds [data-bd]"); return; }
       if (k === "_out") { popOpen(bar.querySelector('[data-atk="basemap"]'), [["_back", "\u2039 Base maps"]].concat(outItems())); }
       else if (W.OSAP_MAPKEYS && W.OSAP_MAPKEYS.items.some(function (x) { return x[0] === k; })) W.OSAP_MAPKEYS.openIn(k);
       else if (k === "_esri" || k === "_back") basemapPop(bar.querySelector('[data-atk="basemap"]'), k === "_esri");

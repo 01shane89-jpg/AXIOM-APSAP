@@ -114,7 +114,9 @@
     status();
     return true;
   }
+  /* OpenAIP is for non-commercial use, so the sold version never has the data: no switch that cannot work (owner 2026-12-31) */
   function start(n) {
+    if (W.OSAP_SOLD) return;
     map = W.__asapMap;
     if (!map || !W.L || !mount()) { if (n < 80) setTimeout(function () { start(n + 1); }, 250); return; }
     var css = D.createElement("style");

@@ -33,7 +33,7 @@ Replayed day by day on 1,120 ended Yes/No markets about strikes, wars, ceasefire
 | Burst of new accounts | 210 (118) | 21% | 23% | +3, ±7: not shown |
 | Older account, $50,000 or more | 73 (23) | 24% | 27% | +4, ±20: not shown |
 
-So only the first kind has beaten the odds, and about half of those were still wrong. The screen says this beside every mark. The rules were chosen on the same markets, so the first row may flatter them: OSAP's own running count is the fair test. Leaving out every Cuba market gives the same picture for that row (26% against 47%).
+So only the first kind has beaten the odds, and about half of those were still wrong. The screen says this beside every mark. The rules were chosen on the same markets, so the first row may flatter them: OSAP's own running count is the fair test, from 31 Dec 2026 on: the first run read back 30 days, and some of those markets are in the test above. Leaving out every Cuba market gives the same picture for that row (26% against 47%).
 
 A burst was seen before the US strike on Cuba of 28 Dec 2026. It began on 26 Dec at 0725Z, after 102 matching reports in the 48 hours before it. The screen would have said "Yes, heavily" under "Was it already in the news?".
 

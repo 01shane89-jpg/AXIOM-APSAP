@@ -722,11 +722,5 @@
     ".nqalta,.nqaltw{display:block;padding:5px 0;color:var(--ink);text-decoration:none;overflow-wrap:anywhere}.nqalta:hover,.nqaltw:hover{text-decoration:underline}.nqaltw{color:var(--accent,var(--ink))}" +
     "@media (pointer:coarse){.nqalta,.nqaltw{padding:10px 0;min-height:40px;box-sizing:border-box}}";
   var st = document.createElement("style"); st.textContent = CSS; document.head.appendChild(st);
-  /* open a data set's headlines from elsewhere on Today (assets/osap-asiasec.js): where "all" searches every country */
-  function pick(topic, where) {
-    if (!S.el) return;
-    S.topic = String(topic || ""); if (where === "all" || where === "here") S.where = where; S.shown = PAGE;
-    drawChips(); ensure(); draw();
-  }
-  window.OSAP_NEWSQ = { mount: mount, pick: pick };
+  window.OSAP_NEWSQ = { mount: mount };
 })();

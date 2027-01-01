@@ -50,7 +50,7 @@ const closeIt = (p) => p.click('#brief [data-il="close"]');
   // from the Reports menu
   const sel = await p.evaluate(() => { const h = document.getElementById("tidy-rep"); return h && h.getBoundingClientRect().width > 0 ? "#tidy-rep" : "#tidy-reptool"; });
   await p.click(sel); await p.waitForTimeout(250);
-  const it = await p.evaluate(() => { const x = document.querySelector('#tidy-pop [data-tp="@rep:illum"]'); return x ? { off: x.classList.contains("tpoff"), name: x.querySelector("b").textContent } : null; });
+  const it = await p.evaluate(() => { const x = document.querySelector('#tidy-pop [data-tp="@rep:illum"]'); return x ? { off: x.classList.contains("tpvoff"), name: window.OSAP_REPORTS.list().find((r) => r.id === "illum").name } : null; });
   ok(it && !it.off && it.name === "Night illumination", "Reports menu lists Night illumination, ready");
   await p.click('#tidy-pop [data-tp="@rep:illum"]'); await p.waitForTimeout(500);
   let s = await page(p);
@@ -91,6 +91,7 @@ const closeIt = (p) => p.click('#brief [data-il="close"]');
   ok(!(await page(p)).open, "Escape closes it");
   // from Map overlays > Weather
   await p.click('#atk-tools [data-atk="weather"]'); await p.waitForTimeout(500);
+  await p.evaluate(() => { const d = document.querySelector("#ml-wx .wxreps"); if (d) d.open = true; });
   const wb = await p.$('#ml-wx [data-ilopen]');
   ok(!!wb, "Weather panel has a Night illumination button");
   if (wb) { await wb.click(); await p.waitForTimeout(400); ok((await page(p)).open, "opens from the Weather panel"); await closeIt(p); }

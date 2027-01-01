@@ -92,10 +92,10 @@ const inside = (a, b, pad = 6) => a && b && a.left <= b.left + pad && a.top <= b
   ok(ref.badWalk.length === 0, "every walkthrough is a guide section", ref.badWalk);
   ok(["map", "today", "after"].every((c) => ref.ctx.includes(c)), "tips for the map, Today and follow-ups", ref.ctx);
 
-  // Settings lists the switch (on) and the tour
+  // the tour and the tips switch are in the user guide; Settings lists the guide
   await p.evaluate(() => document.getElementById("tidy-set").click());
-  ok(await p.locator('#tidy-pop input[data-tset="tips"]').isChecked(), "Settings: Show tips is on by default");
-  ok(await p.locator('#tidy-pop [data-tp="@tour"]').count() === 1, "Settings: Take the tour is listed");
+  ok(await p.evaluate(() => window.OSAP_TIPS.on()), "tips are on by default");
+  ok(await p.locator('#tidy-pop [data-tp="@guide"]').count() === 1 && await p.locator('#tidy-pop [data-tp="@tour"], #tidy-pop [data-tset="tips"]').count() === 0, "Settings: one line for the user guide, with the tour and tips in it");
   await p.keyboard.press("Escape"); await p.evaluate(() => document.body.click());
   await p.waitForTimeout(200);
 
@@ -192,17 +192,16 @@ const inside = (a, b, pad = 6) => a && b && a.left <= b.left + pad && a.top <= b
   await p.waitForTimeout(300);
   await p.evaluate(() => { const c = document.getElementById("tipcard"); if (c) c.remove(); window.OSAP_TIPS.check(); });
   ok(await card(p) === null, "no tips once off");
-  await p.evaluate(() => document.getElementById("tidy-set").click());
-  const box = p.locator('#tidy-pop input[data-tset="tips"]');
-  ok(!(await box.isChecked()), "Settings shows Show tips off");
-  await box.check();
-  ok(await p.evaluate(() => window.OSAP_TIPS.on()), "ticking Show tips turns them back on");
-  await p.keyboard.press("Escape");
+  await p.evaluate(() => window.OSAP_GUIDE.open("tips"));
+  ok(/Turn tips on/.test(await p.locator("#guidedlg [data-gtips]").textContent()), "the guide shows tips are off");
+  await p.click("#guidedlg [data-gtips]");
+  ok(await p.evaluate(() => window.OSAP_TIPS.on()), "Turn tips on turns them back on");
+  await p.evaluate(() => window.OSAP_GUIDE.close());
   // closing a tip with its x turns tips off and they stay off (owner 6 Dec: "should turn off if the user closed out of it")
   await p.evaluate(() => window.OSAP_TIPS.show("search"));
   await p.click('#tipcard [data-tk="x"]');
   ok(await p.evaluate(() => !window.OSAP_TIPS.on() && JSON.parse(localStorage.getItem("osap-tips")).off === true), "closing a tip with x turns tips off and remembers it");
-  ok(await p.evaluate(() => { const c = document.getElementById("tipcard"); return !c || /Settings, Show tips/.test(c.textContent); }), "the note says where to turn them back on");
+  ok(await p.evaluate(() => { const c = document.getElementById("tipcard"); return !c || /Settings, User guide, Tips and the tour/.test(c.textContent); }), "the note says where to turn them back on");
   await p.evaluate(() => { const c = document.getElementById("tipcard"); if (c) c.remove(); window.OSAP_TIPS.check(); });
   ok(await card(p) === null, "no tips after closing one");
   // the guide's Tips and the tour section turns them back on ("they can turn it on if they want later")
@@ -215,8 +214,8 @@ const inside = (a, b, pad = 6) => a && b && a.left <= b.left + pad && a.top <= b
   await p.evaluate(() => window.OSAP_GUIDE.close());
   // Take the tour from Settings
   await p.evaluate(() => document.getElementById("tidy-set").click());
-  await p.click('#tidy-pop [data-tp="@tour"]');
-  ok(await p.evaluate(() => !!document.getElementById("tipcall")), "Settings, Take the tour starts the tour");
+  await p.click('#tidy-pop [data-tp="@guide"]'); await p.click('#guidedlg [data-gdoor="tour"]');
+  ok(await p.evaluate(() => !!document.getElementById("tipcall")), "User guide, Take the tour starts the tour");
   await p.keyboard.press("Escape");
   // a menu left open over the toolbar closes before the ring is drawn; every ring sits on its own button
   await p.evaluate(() => document.getElementById("tidy-set").click());
@@ -257,13 +256,11 @@ const inside = (a, b, pad = 6) => a && b && a.left <= b.left + pad && a.top <= b
   await p.waitForSelector("#tipcall");
   ok(await p.locator("#tipcall .tipn").textContent() === "10 of 12", "a step in the list starts the tour there");
   await p.keyboard.press("Escape");
-  // Settings says how far, and resumes
+  // Take the tour at the top of the guide resumes
   await p.evaluate(() => document.getElementById("tidy-set").click());
-  const ti = await p.locator('#tidy-pop [data-tp="@tour"]').textContent();
-  ok(/Seen 5 of 12\. Resumes at Overlays/.test(ti), "Settings: Take the tour says how far you got", ti);
-  await p.click('#tidy-pop [data-tp="@tour"]');
+  await p.click('#tidy-pop [data-tp="@guide"]'); await p.click('#guidedlg [data-gdoor="tour"]');
   await p.waitForSelector("#tipcall");
-  ok(await p.locator("#tipcall .tipn").textContent() === "5 of 12", "Settings: Take the tour resumes at the first step not seen");
+  ok(await p.locator("#tipcall .tipn").textContent() === "5 of 12", "User guide: Take the tour resumes at the first step not seen");
   for (let i = 0; i < 12 && await p.locator('#tipcall [data-tc="next"]').count(); i++) await p.click('#tipcall [data-tc="next"]');
   await p.click('#tipcall [data-tc="x"]');
   pr = await p.evaluate(() => window.OSAP_TIPS.progress());

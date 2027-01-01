@@ -317,6 +317,13 @@
     Object.keys(by).forEach(function (k) { var s = join(by[k], localStores[k]); if (s != null) out[k] = s; });
     return out;
   }
+  /* the date (whole seconds) for a bucket's new event. Relays keep the newest date, so it must be later than the one it replaces:
+     this device's last (mine) and the one just read (held), which another device may have dated in this same second or by a
+     clock a little ahead. held more than 10 minutes ahead is not followed: relays refuse events dated far in the future. */
+  function dateFor(now, mine, held) {
+    var at = Math.floor(now / 1000);
+    return Math.max(at, (mine || 0) + 1, Number.isInteger(held) && held <= at + 600 ? held + 1 : 0);
+  }
   /* buckets: which event carries a unit */
   var NB = 16;
   function bucketOf(uk, nb) { return fnv(uk) % (nb || NB); }
@@ -382,7 +389,7 @@
   function tagOf(e) { var t = (Array.isArray(e.tags) ? e.tags : []).filter(function (x) { return Array.isArray(x) && x[0] === "d"; })[0]; return t ? String(t[1]) : ""; }
 
   var core = { hex: hex, unhex: unhex, sign: sign, verify: verify, okPub: okPub, pubOf: pubOf, newCode: newCode, cleanCode: cleanCode, showCode: showCode, keys: keys, dtag: dtag, seal: seal, open: open, event: event, checkEvent: checkEvent,
-    split: split, join: join, unitsOf: unitsOf, parseUk: parseUk, stamp: stamp, merge: merge, newer: newer, storesFrom: storesFrom, buckets: buckets, fromBucket: fromBucket, trusted: trusted,
+    split: split, join: join, unitsOf: unitsOf, parseUk: parseUk, stamp: stamp, merge: merge, newer: newer, storesFrom: storesFrom, buckets: buckets, fromBucket: fromBucket, trusted: trusted, dateFor: dateFor,
     canon: canon, fp: fp, rand: rand, b2n: b2n, N: N, hidden: hidden, plain: plain, NOSYNC: NOSYNC, NB: NB, RELAYS: RELAYS, relayReq: relayReq, relayPub: relayPub, tagOf: tagOf };
 
   /* ================= the page ================= */
@@ -487,7 +494,7 @@
       return busy;
     }
     function run(c) {
-      var K, tags = [], devTag, st, R = {}, fetched = {}, now = Date.now(), reached = 0, devices = [];
+      var K, tags = [], devTag, st, R = {}, fetched = {}, held = {}, now = Date.now(), reached = 0, devices = [];
       return keys(c.code).then(function (k) {
         K = k; var all = []; for (var i = 0; i < NB; i++) all.push(dtag(K, "bucket/" + i));
         all.push(dtag(K, "device/" + c.dev));
@@ -502,7 +509,7 @@
         return Promise.all(Object.keys(newest).map(function (d) {
           return open(K, d, newest[d].content).then(function (p) {
             if (!plain(p)) return;
-            if (p.type === "bucket" && tags.indexOf(d) >= 0) { fetched[d] = fp(canon(p.u || {})); var S = trusted(fromBucket(p.u)); Object.keys(S).forEach(function (uk) { if (newer(S[uk], R[uk])) R[uk] = S[uk]; }); }
+            if (p.type === "bucket" && tags.indexOf(d) >= 0) { fetched[d] = fp(canon(p.u || {})); held[d] = newest[d].created_at; var S = trusted(fromBucket(p.u)); Object.keys(S).forEach(function (uk) { if (newer(S[uk], R[uk])) R[uk] = S[uk]; }); }
             else if (p.type === "device" && d !== devTag && typeof p.name === "string") devices.push({ name: p.name.slice(0, 60), at: +p.at || 0 });
           });
         }));
@@ -530,7 +537,7 @@
         var B = buckets(M), out = [], at = Math.floor(now / 1000), sizes = 0, big = 0;
         return Promise.all(B.map(function (b, i) {
           if (fetched[tags[i]] === fp(canon(b)) || (!Object.keys(b).length && !(tags[i] in fetched))) return null;
-          return seal(K, tags[i], { type: "bucket", v: 1, u: b }).then(function (s) { if (s.length > MAX_EVENT) { big++; return null; } sizes += s.length; return event(K, tags[i], s, Math.max(at, (sentAt[tags[i]] || 0) + 1)); });
+          return seal(K, tags[i], { type: "bucket", v: 1, u: b }).then(function (s) { if (s.length > MAX_EVENT) { big++; return null; } sizes += s.length; return event(K, tags[i], s, dateFor(now, sentAt[tags[i]], held[tags[i]])); });
         })).then(function (evs) {
           out = evs.filter(Boolean);
           if (!out.length && now - devAt < 600000) return null;
@@ -704,6 +711,8 @@
         (UI.msg ? '<p class="mvwarn" role="alert">' + esc(UI.msg) + "</p>" : "") + h +
         /* Team workspace (assets/osap-team.js) lists this device's teams here */
         (W.OSAP_TEAM && W.OSAP_TEAM.syncHtml ? W.OSAP_TEAM.syncHtml() : "") +
+        /* the same saved work in one locked file, for a move or a backup with no relays (assets/osap-move.js) */
+        (W.OSAP_MOVE ? '<div class="mvbtns"><button type="button" data-sy-file>Move or back up with a file</button></div>' : "") +
         '<details class="mvnote"><summary>What syncs, and how it is protected</summary>' +
         "<p>Syncs: every workspace with its map points, My places folders, drawn areas and shapes, NAI/TAI, routes, rulers, imported shapes, viewsheds, drop zones, flight plans, site surveys, keyword watches, saved reports and notes, medical, evacuation and comms plans, and which map layers you have on. Each item is merged on its own, and the newest change wins. Deleted items stay deleted.</p>" +
         "<p>Stays on each device: photos, the base map and other device settings, offline maps, and the hidden areas.</p>" +
@@ -733,6 +742,7 @@
     box.addEventListener("click", function (e) {
       var t = e.target;
       if (t === box || t.closest(".x")) { closeP(); return; }
+      if (t.closest("[data-sy-file]")) { closeP(); W.OSAP_MOVE.open(); return; }
       if (t.closest("[data-sy-new]")) { UI.made = newCode(); UI.msg = ""; render(); return; }
       if (t.closest("[data-sy-havecode]")) { UI.join = true; UI.msg = ""; render(); var i = box.querySelector("[data-sy-in]"); if (i) i.focus(); return; }
       if (t.closest("[data-sy-cancel]")) { UI.made = ""; UI.join = false; UI.msg = ""; render(); return; }

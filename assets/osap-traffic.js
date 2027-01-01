@@ -29,13 +29,16 @@
   // live positions for the area on screen, asked through OSAP's own server (netlify/edge-functions/osap-air.js) every 15 s
   var LIVE = "/api/air", LIVE_EVERY = 15e3, LIVE_NM = 250, LIVE_OLD = 90e3;
   var EVERY = 60e3, AIR_STALE = 20 * 60e3, SEA_STALE = 6 * 3600e3, MAX_CELLS = 40, SEA_BOX = 10, MAX_BOXES = 8, LSK = "osap-traffic";
+  /* ships are left out of the sold version until there is a commercial plan with the provider (owner 2026-12-31): the switch only
+     ever said they were off. When there is one, set OSAP_SHIPS=on for the build (tools/netlify_build.mjs soldHosts) */
+  var NOSHIPS = !!(W.OSAP_SOLD || W.OSAP_OWNER_FREE) && (W.OSAP_SOLD_HOSTS || {}).ships !== true;
   var KINDS = [
     ["cargo", "Cargo", "#2e7d32"], ["tanker", "Tankers", "#c62828"], ["pass", "Passenger and ferries", "#1565c0"],
     ["gov", "Military and law enforcement", "#4a148c"], ["fish", "Fishing", "#ef6c00"], ["service", "Tugs, pilots, rescue, other service", "#00838f"],
     ["fast", "High-speed craft", "#f9a825"], ["leisure", "Sailing and pleasure craft", "#ad1457"], ["other", "Other or not stated", "#757575"]];
   var KC = {}; KINDS.forEach(function (k) { KC[k[0]] = k[2]; });
   var S = lsGet() || {};
-  S.air = !!S.air; S.ground = !!S.ground; S.sea = !!S.sea; S.trail = S.trail !== false; S.k = S.k || {};
+  S.air = !!S.air; S.ground = !!S.ground; S.sea = !NOSHIPS && !!S.sea; S.trail = S.trail !== false; S.k = S.k || {};
   KINDS.forEach(function (k) { if (S.k[k[0]] == null) S.k[k[0]] = true; });
   var map = null, renAir = null, renSea = null, renSel = null, gAir = null, gSea = null, timer = null, mvT = null, tick = 0;
   var A = { idx: null, cells: {}, err: "", busy: false, note: "", shown: 0, live: null, lerr: "", lbusy: false, loff: false, lnote: "" };
@@ -551,6 +554,9 @@
       V.busy = false;
       if (errs.length < boxes.length) { V.list = got; V.trunc = trunc; V.attr = attr; V.at = Date.now(); }
       V.err = errs.length ? errs[0] : "";
+      // the legend starts folded on a phone, so the person who just switched ships on is told once
+      if (V.told && V.soff && !V.at && S.sea && W.OSAP_ATAK && W.OSAP_ATAK.toast) W.OSAP_ATAK.toast("Ship positions are off in the paid version for now, so none will show.", true);
+      V.told = false;
       seaDraw();
       if (V.again) seaLoad();
     });
@@ -590,9 +596,20 @@
       [["#0277bd", "Aircraft"], ["#33691e", "Military (aggregator database)"], ["#d50000", "Emergency squawk"]].concat(S.ground ? [["#9e9e9e", "On the ground"]] : [])
         .map(function (r) { return '<p class="mlkey" style="margin:2px 0"><span style="background:' + r[0] + '"></span>' + r[1] + "</p>"; }).join("") +
       '<p class="mlkey" style="margin:2px 0">Pointed to the heading.' + (S.trail ? " Line behind: positions seen in the last 10 min." : "") + "</p>" + selLegend("air") + airAge() : "");
-    W.OSAP_LEGEND.set("traffic-sea", S.sea ? "<h3>Ships (AIS)</h3>" +
+    var why = S.sea ? seaWhy() : "";
+    W.OSAP_LEGEND.set("traffic-sea", why ? '<h3>Ships (AIS)</h3><div class="trs-why" style="margin:2px 0">' + why + "</div>" : S.sea ? "<h3>Ships (AIS)</h3>" +
       KINDS.filter(function (k) { return S.k[k[0]]; }).map(function (k) { return '<p class="mlkey" style="margin:2px 0"><span style="background:' + k[2] + '"></span>' + esc(k[1]) + "</p>"; }).join("") +
       '<p class="mlkey" style="margin:2px 0">Pointed to the heading when moving; small dot when stopped.' + (S.trail ? " Line behind: positions seen in the last hour." : "") + "</p>" + selLegend("sea") : "");
+  }
+  /* why the ships switch is on and no ship is drawn, for the legend on the map itself: a color key alone looked like a layer that
+     had failed to draw (QA note, 30 Dec 2026). "" while ships are drawn or still loading */
+  function seaWhy() {
+    var E = W.OSAP_EMPTY; if (!E) return "";
+    if (V.note === "zoom") return "Zoom in to see ships.";
+    if (V.soff && !V.at) return E.why({ cant: "Ship positions are off in the paid version for now, so none will show." });
+    if (V.err && !V.at) return E.why({ topic: "Ships", src: [{ name: "Open Waters AIS", ok: false }] });
+    if (V.at && !V.err && !Object.keys(V.list).length) return E.why({ what: "ship heard in this area", src: [{ name: "Open Waters AIS", asof: V.at }], note: "A ship no receiver hears is not shown." });
+    return "";
   }
   function selLegend(kind) {
     if (!SEL || SEL.kind !== kind || SEL.pts.length < 2) return "";
@@ -659,6 +676,9 @@
     if (a) a.innerHTML = airStatus();
     if (em) em.innerHTML = emergList();
     if (s) s.innerHTML = seaStatus();
+    // nothing to pick from while ships are off in the paid version: the reason then sits right under the switch
+    var off = S.sea && V.soff && !V.at;
+    Array.prototype.forEach.call(D.querySelectorAll("#ml-sea .trkinds, #ml-sea .trsub"), function (e) { e.style.display = off ? "none" : ""; });
   }
   function mount() {
     var air = D.getElementById("ml-air");
@@ -667,14 +687,15 @@
       var d = D.createElement("div"); d.id = "ml-trair";
       d.innerHTML = '<label class="mlrow"><input type="checkbox" data-trf="air"' + (S.air ? " checked" : "") + '><span><b>All air traffic</b><i>Every aircraft broadcasting ADS-B, from adsb.fi, adsb.lol and OpenSky. Zoomed in, positions come live for the area on screen every 15 seconds; zoomed out, from OSAP&#39;s world sweep (5 to 15 minutes old). Each pop-up gives its age</i></span></label>' +
         '<label class="mlrow trsub"><input type="checkbox" data-trf="ground"' + (S.ground ? " checked" : "") + '><span><b>Include aircraft on the ground</b></span></label>' +
-        '<label class="mlrow trsub"><input type="checkbox" data-trf="trail"' + (S.trail ? " checked" : "") + '><span><b>Trails behind aircraft and ships</b><i>The last 10 minutes (aircraft) or hour (ships) of positions seen while the map is open. Tap one for its whole path</i></span></label>' +
+        '<label class="mlrow trsub"><input type="checkbox" data-trf="trail"' + (S.trail ? " checked" : "") + '><span><b>' + (NOSHIPS ? "Trails behind aircraft</b><i>The last 10 minutes of positions seen while the map is open. Tap one for its whole path" : "Trails behind aircraft and ships</b><i>The last 10 minutes (aircraft) or hour (ships) of positions seen while the map is open. Tap one for its whole path") + '</i></span></label>' +
         '<p class="mlkey" id="tra-st"></p><div id="tra-em"></div>';
       d.style.cssText = "border-top:1px solid var(--line,#ddd);margin-top:6px;padding-top:4px";
       air.appendChild(d); // after the drone switches and their notes
     }
     if (!D.getElementById("ml-sea")) {
       var s = D.createElement("div"); s.id = "ml-sea";
-      s.innerHTML = '<div class="mlh">Ships</div>' +
+      /* the box stays with ships left out: the sea and airspace warnings (assets/osap-warngeo.js) sit in it */
+      s.innerHTML = NOSHIPS ? '<div class="mlh">Sea and air warnings</div>' : '<div class="mlh">Ships</div>' +
         '<label class="mlrow"><input type="checkbox" data-trf="sea"' + (S.sea ? " checked" : "") + '><span><b>Ships (AIS)</b><i>Ships broadcasting AIS, from Open Waters AIS (AISHub, Norway, Finland and volunteer receivers). Asked for the area on screen; refreshed every minute</i></span></label>' +
         '<div class="trkinds">' + KINDS.map(function (k) {
           return '<label><input type="checkbox" data-trk="' + k[0] + '"' + (S.k[k[0]] ? " checked" : "") + '><span class="trsw" style="background:' + k[2] + '"></span>' + esc(k[1]) + "</label>";
@@ -733,6 +754,7 @@
       var t = e.target, k = t.dataset && t.dataset.trf, kk = t.dataset && t.dataset.trk;
       if (k) {
         S[k] = t.checked; lsSet();
+        if (k === "sea") V.told = S.sea;
         if (k === "trail") Array.prototype.forEach.call(D.querySelectorAll('[data-trf="trail"]'), function (x) { x.checked = S.trail; });
         run();
       }

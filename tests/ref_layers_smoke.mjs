@@ -67,7 +67,7 @@ const pick = (p, id, v) => p.evaluate(([id, v]) => { const s = document.getEleme
   await load(p);
   const rows = await p.evaluate(() => [...document.querySelectorAll("#ml-ref input[data-rl]")].map((i) => i.dataset.rl + (i.checked ? "+" : "")));
   ok(rows.join() === "night,marble,land,sea", "the section lists night lights by date, 2016, land cover and seamarks, all off: " + rows.join());
-  ok(await p.evaluate(() => { const s = document.getElementById("ml-sat"), r = document.getElementById("ml-ref"); return !s || s.nextElementSibling === r; }), "it sits right after Satellite imagery");
+  ok(await p.evaluate(() => { const s = document.getElementById("ml-sat"), r = document.getElementById("ml-ref"); return !s || r.parentNode === s; }), "it is a part of Satellite imagery");
   ok(!asked.night.length && !asked.marble && !asked.land.length && !asked.sea.length && !asked.gebco.length, "nothing is asked before a row is switched on");
   await p.evaluate(() => window.__asapMap.setView([13.75, 100.5], 7, { animate: false }));
   await tick(p, "night", true); await p.waitForTimeout(1500);

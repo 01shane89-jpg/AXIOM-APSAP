@@ -45,6 +45,7 @@ async function open(cc, opts, fixture = true) {
   await p.goto(base + (cc === "th" ? "#th/timeline" : `#${cc}/timeline`), { waitUntil: "domcontentloaded" });
   await p.waitForFunction(() => window.OSAP_TODAY && window.OSAP_HVAQ && window.TSAP, null, { timeout: 60000 });
   await p.evaluate(() => { if (!window.OSAP_TODAY.isOpen()) window.OSAP_TODAY.show(); });
+  await p.waitForSelector("#td-cover [data-cvview=hva]", { timeout: 30000 }); await p.click("#td-cover [data-cvview=hva]"); // a view of Story coverage
   await p.waitForFunction(() => { const e = document.getElementById("td-hva"); return e && !e.hidden && e.querySelector(".hvpick"); }, null, { timeout: 30000 });
   return { p, ctx, errors };
 }

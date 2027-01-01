@@ -1,5 +1,5 @@
 /* AXIOM OSAP: a shorter Map overlays panel (owner 2026-11-01, thread "Make hidden features easier to find": the panel had 19
-   sections and more than 100 controls, about eight screens of scrolling, so Ships or Country sides were a long way down).
+   sections and more than 100 controls, about eight screens of scrolling, so Ships was a long way down).
    On the toolbar's Overlays panel (#atk-om[data-mode=overlays], the page's #ml-panel moved into it by assets/osap-atak.js):
    - a bar at the top: a "Find a layer" box that narrows the panel to the sections and rows whose words match, and one chip per
      section (with how many of its switches are on) that scrolls straight to it;
@@ -154,7 +154,7 @@
     if (i.type !== "checkbox" || i.disabled || i.closest("[hidden]")) return false;
     var sec = null, el;
     for (el = i; el && el !== pan; el = el.parentElement) if (el.parentElement === pan) sec = el;
-    if (!sec || sec.classList.contains("mlnav") || (NOT_LAYERS[sec.id] && !(off && sec.id === "ml-extra"))) return false;
+    if (!sec || sec.classList.contains("mlnav") || (NOT_LAYERS[sec.id] && !i.closest("[data-mlin]") && !(off && sec.id === "ml-extra"))) return false;
     try { if (i.closest(lockedSel())) return false; } catch (e) { if (i.closest(LOCKED_ROWS)) return false; }
     if (q && sec.classList.contains("mlfx-none")) return false;
     for (el = i.parentElement; el && el !== sec; el = el.parentElement) {

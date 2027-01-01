@@ -6,6 +6,7 @@
 // committee money" is tapped; then the reports that name the bill (each linked to lda.gov) and the sponsor's and cosponsors'
 // committee money show, with what each does not say. Run from the repo root: node tests/bills_smoke.mjs   (playwright + Chromium; OUT=dir saves screenshots)
 import { createServer } from "node:http";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import { extname, join, normalize } from "node:path";
 import { chromium } from "playwright";
@@ -26,14 +27,19 @@ const shown = (p, s) => p.evaluate((s) => { const e = document.querySelector(s);
 const rows = (p) => p.evaluate(() => [...document.querySelectorAll("#srch-list [data-i]")].map((li) => ({ g: li.getAttribute("data-g") || "place", t: li.querySelector("b").textContent, s: (li.querySelector("span") || {}).textContent || "" })));
 const heads = (p) => p.evaluate(() => [...document.querySelectorAll("#srch-list .srch-h")].map((h) => h.textContent));
 
+// the newest Congress with a full bill list and its lobbying file; a newer one that is still filling up (a new Congress meets on
+// 3 January of an odd year) is left out, so the app reads this one, as it does before the new list exists
+const congs = readdirSync("data/live/congress").filter((d) => /^\d+$/.test(d)).sort((a, b) => a - b);
+const cong = congs.filter((d) => existsSync(`data/live/congress/${d}/lobby.json`) && existsSync(`data/live/congress/${d}/index.js`) && readFileSync(`data/live/congress/${d}/index.js`, "utf8").split("\n").length > 1000).pop();
 async function open(opts) {
   const ctx = await browser.newContext({ serviceWorkers: "block", ...opts });
   const errors = [], hits = { ix: 0, chunk: 0 };
   await ctx.route(/^https:\/\/photon\.komoot\.io\//, (r) => r.fulfill({ status: 200, contentType: "application/json", headers: { "access-control-allow-origin": "*" }, body: '{"features":[]}' }));
   await ctx.route(/^https?:\/\/(?!127\.0\.0\.1|photon\.komoot\.io)/, (r) => r.abort());
   await ctx.addInitScript(() => { try { if (!sessionStorage.getItem("t-init")) { sessionStorage.setItem("t-init", "1"); localStorage.setItem("osap-home", "map"); } } catch (e) {} });
+  await ctx.route((u) => { const m = /\/data\/live\/congress\/(\d+)\/index\.js$/.exec(u.pathname); return !!m && +m[1] > +cong; }, (r) => r.fulfill({ status: 404, body: "" }));
   const p = await ctx.newPage(); p.on("pageerror", (e) => errors.push(e.message)); p.on("dialog", (d) => d.accept());
-  p.on("request", (r) => { const u = r.url(); if (/\/data\/live\/congress\/\d+\/index\.js/.test(u)) hits.ix++; if (/\/data\/live\/congress\/\d+\/[a-z]+-\d+\.json/.test(u)) hits.chunk++; });
+  p.on("request", (r) => { const u = r.url(); if (u.includes(`/data/live/congress/${cong}/index.js`)) hits.ix++; if (/\/data\/live\/congress\/\d+\/[a-z]+-\d+\.json/.test(u)) hits.chunk++; });
   await p.goto(base, { waitUntil: "domcontentloaded" });
   await p.waitForFunction(() => window.TSAP && window.OSAP_ATAK && window.OSAP_FINDALL && window.OSAP_BILLS, null, { timeout: 60000 }); await p.waitForTimeout(3500);
   await p.evaluate(() => { if (window.OSAP_TODAY && window.OSAP_TODAY.isOpen()) window.OSAP_TODAY.hide(); }); await p.waitForTimeout(300);
@@ -110,7 +116,6 @@ async function type(p, text) { await openBox(p); await p.fill("#srch-q", ""); aw
 
 // ---------- the money trail (phone) ----------
 {
-  const cong = (await readFile("data/live/congress/money.json", "utf8")) && (await import("node:fs")).readdirSync("data/live/congress").filter((d) => /^\d+$/.test(d)).sort().pop();
   const LB = JSON.parse(await readFile(`data/live/congress/${cong}/lobby.json`, "utf8")), MN = JSON.parse(await readFile("data/live/congress/money.json", "utf8"));
   const id = Object.keys(LB.bills).filter((k) => LB.bills[k].nf > 1).sort((a, b) => LB.bills[b].nf - LB.bills[a].nf)[0];
   // give this record a fixed sponsor and two cosponsors from the money file, one of each party, plus one id with no money,

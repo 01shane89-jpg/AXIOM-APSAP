@@ -698,7 +698,7 @@ select.mini{
 #ml-ds .dsclear,#ml-ds .dsshowall{font:inherit;font-size:13px;font-weight:600;min-height:34px;padding:4px 12px;border-radius:6px;cursor:pointer;border:1px solid var(--line);background:var(--surface);color:var(--ink)}
 #ml-ds .dsclear{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}#ml-ds .dsclear[disabled]{background:var(--surface);border-color:var(--line);color:var(--muted);cursor:default;opacity:.7}#ml-ds .dsshowall{font-weight:500}
 #ml-ds .dsgrp{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin:12px 0 2px;padding-top:8px;border-top:1px solid var(--line)}
-#ml-ds .dsrow{display:flex;align-items:stretch;gap:2px;min-height:38px}
+#ml-ds .dsrow{display:flex;align-items:stretch;gap:2px;min-height:38px}#ml-ds .dspart{margin-left:26px;border-left:2px solid var(--line);padding-left:4px}#ml-ds .dspart .dsname{font-weight:400}
 #ml-ds .dstick,#ml-ds .dsnobox{flex:none;width:38px;display:flex;align-items:center;justify-content:center;cursor:pointer}#ml-ds .dstick input{width:18px;height:18px;margin:0;cursor:pointer}
 #ml-ds .dsname{flex:1;min-width:0;display:flex;align-items:center;gap:8px;text-align:left;font:inherit;font-size:14px;font-weight:600;padding:4px 8px;border:0;border-radius:6px;background:none;color:var(--ink);cursor:pointer}
 #ml-ds .dsname span{flex:1;min-width:0}#ml-ds .dsname::after{content:"\203A";color:var(--muted);font-size:18px;line-height:1}#ml-ds .dsname:hover{background:var(--line)}
@@ -706,7 +706,7 @@ select.mini{
 .mlopen{display:block;width:100%;text-align:left;font:inherit;padding:6px 8px;margin:2px 0;border:1px solid var(--line);border-radius:6px;background:var(--surface);color:var(--ink);cursor:pointer}.mlopen b{display:block;font-weight:600}.mlopen i{display:block;font-style:normal;color:var(--muted);font-size:11.5px}
 #ml-ds .dsfeeds{display:block;margin:14px 0 2px;padding:4px 8px;font:inherit;font-size:12.5px;color:var(--accent);background:none;border:0;text-decoration:underline;cursor:pointer}#ml-ds .dsfeeds[aria-pressed=true]{font-weight:700}
 #ml-ds .dsname i{font-style:normal;font-weight:400;font-size:12px;opacity:.75}
-#ml-infra>div>.mlh,#ml-infra>#ml-roads>.mlh{text-transform:none;letter-spacing:0;font-size:13px;font-weight:600;color:var(--ink);margin:8px 0 2px}
+[data-mlin]{border-top:1px solid var(--line);margin-top:8px;padding-top:2px}#ml-infra>div>.mlh,#ml-infra>#ml-roads>.mlh,[data-mlin]>.mlh{text-transform:none;letter-spacing:0;font-size:13px;font-weight:600;color:var(--ink);margin:8px 0 2px}
 #ml-ds .dsxname{cursor:pointer}#ml-ds .dsxname::after{content:none}#ml-ds .dsxname i{display:block;font-size:11.5px;color:var(--muted);opacity:1;font-weight:400}#ml-ds .dsxop{margin:2px 0 6px 40px}#ml-ds .dsall-rep{width:100%;min-height:38px;border:1px solid var(--line)}
 html:not(.phone) .shell.rv-split #tl-list,html:not(.phone) .shell.rv-list #tl-list{display:none}
 /* the data sets note sits at the top of the Details panel (the list sheet on a phone), never over the map (owner, 18 Dec 2026:
@@ -731,7 +731,9 @@ html:not(.phone) .shell.rv-split #tl-list,html:not(.phone) .shell.rv-list #tl-li
    (.pophead, set by the popupopen hook below); scrolling the box never pans or zooms the map (Leaflet stops the wheel on the
    content, overscroll-behavior stops scroll chaining). Leaflet places the box from its capped height, so autopan still fits it. */
 .leaflet-popup-content{max-height:min(60vh,560px);max-width:min(440px,calc(100vw - 48px));overflow-y:auto;overflow-x:auto;overscroll-behavior:contain;touch-action:pan-x pan-y;scrollbar-width:thin;scrollbar-color:var(--line) transparent}
-.leaflet-popup-content .pophead{position:sticky;top:0;z-index:2;background:var(--surface);padding:0 18px 3px 0;margin-bottom:2px}
+/* the pinned title's background is a one-color gradient, not a plain color, on purpose: where Chrome draws without the graphics card,
+   a plain one was drawn a second time over the vector map, upside down, as an empty bar across it (owner, 31 Dec 2026) */
+.leaflet-popup-content .pophead{position:sticky;top:0;z-index:2;background:linear-gradient(var(--surface),var(--surface));padding:0 18px 3px 0;margin-bottom:2px}
 .leaflet-popup-content.popscroll .pophead{box-shadow:0 1px 0 var(--line)}
 .leaflet-popup-content .pophead.unpin{position:static;box-shadow:none}
 /* the info box of a tapped map item docks in a panel along the bottom of the map, so it no longer covers the map round the
@@ -4507,7 +4509,6 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
     { id: "bets", name: "Betting markets", title: "Betting markets", sof: true, live: true, noMap: true },
     { id: "sanctions", name: "Sanctions", title: "Sanctions", sof: true, live: true },
     { id: "opendata", name: "Open data", title: "Open data: every public feed", sof: true, live: true },
-    { id: "et", name: "UFO and UAP reports", title: "UFO and UAP reports", sof: true, live: true },
     { id: "route", name: "Route", title: "Route planning", sof: true, live: true },
     { id: "comms", name: "Comms planning", title: "Comms planning: PACE, coverage, links, networks, power and status", sof: true, live: true });
   var LBY = {}; LAYERS.forEach(function (l) { LBY[l.id] = l; });
@@ -8148,14 +8149,7 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
     });
   }
   if (window.OSAP_XF && xMine()) {} else if (/^https?:$/.test(location.protocol)) { if (document.readyState === "complete") xLoad(); else window.addEventListener("load", xLoad); } else xLoadFailed = true;
-  function showSof(v) { if (v === "presence") showPresence(); else if (v === "rupresence" || v === "irpresence") showActorPresence(v); else if (v === "crisis") showCrisis(); else if (v === "hazards") showHazards(); else if (v === "news") showNews(); else if (v === "social") showSocial(); else if (v === "security") showSecurity(); else if (v === "maritime") showMaritime(); else if (v === "cyber") showCyber(); else if (v === "bets") showBets(); else if (v === "sanctions") showSanctions(); else if (v === "opendata") showOpenData(); else if (v === "et") showEt(); else if (v === "route") showRoute(); else if (v === "comms") showComms(); else showPartners(); }
-  /* ET: UFO and UAP reports (assets/osap-et.js, data/live/et.js); reported claims, never verified events */
-  function showEt() {
-    sofLayer.clearLayers(); sofM = {};
-    if (!window.OSAP_ETTAB) { window.OSAP_ET_WAIT = showEt; railO.innerHTML = '<div class="sec"><p class="obs">Loading…</p></div>'; return; }
-    window.OSAP_ETTAB.show({ rail: railO, layer: sofLayer, map: map, cc: CC, name: C.name, bounds: cBounds, esc: esc, inPeriod: inPeriodDate, periodLabel: periodLabel,
-      put: function (k, m) { sofM[k] = m; } });
-  }
+  function showSof(v) { if (v === "presence") showPresence(); else if (v === "rupresence" || v === "irpresence") showActorPresence(v); else if (v === "crisis") showCrisis(); else if (v === "hazards") showHazards(); else if (v === "news") showNews(); else if (v === "social") showSocial(); else if (v === "security") showSecurity(); else if (v === "maritime") showMaritime(); else if (v === "cyber") showCyber(); else if (v === "bets") showBets(); else if (v === "sanctions") showSanctions(); else if (v === "opendata") showOpenData(); else if (v === "route") showRoute(); else if (v === "comms") showComms(); else showPartners(); }
   /* Route: route planning (assets/osap-route.js, loaded the first time the tab opens). The analyst's own plan, kept in this
      browser; never a record. The Measure tool's "Plan route" hands its points over through OSAP_ROUTE_SEED. */
   var routeSeed = null, routeAppend = false, routeLoading = false;
@@ -8373,6 +8367,9 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
     /* Route is a map tool (its own toolbar button) and Weather sits with the map overlays, so neither is listed here
        (owner 2026-09-30: data sets are only the topics and areas that filter reporting) */
     var notDs = { timeline: 1, route: 1, weather: 1, opendata: 1, comms: 1 };
+    /* a part of a wider topic sits under it, not among the topics (31 Dec 2026): scam centers under organized crime, the history
+       of violence under conflict events */
+    var IN = { scam: "crime", vh: "security" }, held = {};
     var rows = tabs.filter(cfv).concat(list.filter(function (x) { return !notDs[x.id]; }), tabs.filter(function (x) { return !notDs[x.id] && !cfv(x); })), grp = DS_GROUPS.map(function (g) { return [g[0], []]; });
     grp.push(["More topics", []]);
     /* the satellite layers are map pictures, not reports: a tick and a name with what it shows, no list to open */
@@ -8380,8 +8377,22 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
       return '<label class="dsrow dsx"><span class="dstick"><input type="checkbox" data-fx="' + esc(x.id) + '"' + (x.on ? " checked" : "") + '></span>' +
         '<span class="dsname dsxname" title="' + esc(x.note) + '"><span>' + esc(x.name) + "<i>" + esc(x.short || x.note) + "</i></span></span></label>" + (x.on && x.why ? '<div class="dswhy">' + x.why + "</div>" : "");
     }).join("") + (dx.some(function (x) { return x.on; }) ? '<label class="mlop dsxop">Opacity <input type="range" min="0.1" max="1" step="0.05" value="' + DX.opacity() + '" id="ml-op"><output id="ml-opv">' + Math.round(DX.opacity() * 100) + "%</output></label>" : "");
-    rows.forEach(function (x) { grp[dsGroupOf(x.id)][1].push(x); });
+    rows.forEach(function (x) { held[x.id] = 1; });
+    var under = function (x) { return IN[x.id] && held[IN[x.id]]; };
+    rows.forEach(function (x) { if (!under(x)) grp[dsGroupOf(x.id)][1].push(x); });
+    var partsOf = function (id) { return rows.filter(function (y) { return under(y) && IN[y.id] === id; }).map(function (y) { return rowOf(y, 1); }).join("") + xs.filter(function (y) { return under(y) && IN[y.id] === id; }).map(function (y) { return xRow(y, 1); }).join(""); };
     var tl = tabs.filter(function (x) { return x.id === "timeline"; })[0];
+    function rowOf(x, part) {
+      var box = x.view ? '<span class="dsnobox" title="A view of its own, not a map data set"></span>' :
+        '<label class="dstick" title="Show ' + esc(x.name) + ' on the map"><input type="checkbox" data-ds="' + esc(x.id) + '"' + (DS[x.id] ? " checked" : "") + ' aria-label="Show ' + esc(x.name) + ' on the map"></label>';
+      return '<div class="dsrow' + (part ? " dspart" : "") + '">' + box + '<button type="button" class="dsname" data-dsopen="' + esc(x.id) + '" aria-pressed="' + (x.id === openId) + '" title="Open ' + esc(x.name) + '">' +
+        "<span>" + esc(x.name) + "</span></button></div>";
+    }
+    /* a view other modules add to a group (History of violence): its map tick and its name, which opens its window */
+    function xRow(x, part) {
+      return '<div class="dsrow' + (part ? " dspart" : "") + '"><label class="dstick" title="Show ' + esc(x.name) + ' on the map"><input type="checkbox" data-dsx="' + esc(x.id) + '"' + (x.on() ? " checked" : "") + ' aria-label="Show ' + esc(x.name) + ' on the map"></label>' +
+        '<button type="button" class="dsname dsxname" data-dsxopen="' + esc(x.id) + '" title="' + esc(x.note || "") + '"><span>' + esc(x.name) + (x.short ? "<i>" + esc(x.short) + "</i>" : "") + "</span></button></div>";
+    }
     dsBox.innerHTML =
       '<div class="dsbar"><span class="dscount">' + (n ? "<b>" + n + "</b> on the map" : "Nothing on the map") + "</span>" +
         '<button type="button" class="dsclear" data-dsall="0"' + (n ? "" : " disabled") + ' title="Take every data set off the map">Clear map</button>' +
@@ -8391,15 +8402,8 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
         /* Natural disasters: the flood reports, then the satellite pictures (flooding now, flood history, fires now), then the rest */
         var nat = g[0] === DS_NAT, fi = nat ? g[1].map(function (x) { return x.id; }).indexOf("flood") + 1 : 0;
         return '<div class="dsgrp">' + esc(g[0]) + "</div>" + g[1].map(function (x, i) {
-          var box = x.view ? '<span class="dsnobox" title="A view of its own, not a map data set"></span>' :
-            '<label class="dstick" title="Show ' + esc(x.name) + ' on the map"><input type="checkbox" data-ds="' + esc(x.id) + '"' + (DS[x.id] ? " checked" : "") + ' aria-label="Show ' + esc(x.name) + ' on the map"></label>';
-          return (nat && i === fi ? dxRows : "") + '<div class="dsrow">' + box + '<button type="button" class="dsname" data-dsopen="' + esc(x.id) + '" aria-pressed="' + (x.id === openId) + '" title="Open ' + esc(x.name) + '">' +
-            "<span>" + esc(x.name) + "</span></button></div>";
-        }).join("") + (nat && fi >= g[1].length ? dxRows : "") + xs.filter(function (x) { return x.group === g[0]; }).map(function (x) {
-          /* a view other modules add to a group (History of violence): its map tick and its name, which opens its window */
-          return '<div class="dsrow"><label class="dstick" title="Show ' + esc(x.name) + ' on the map"><input type="checkbox" data-dsx="' + esc(x.id) + '"' + (x.on() ? " checked" : "") + ' aria-label="Show ' + esc(x.name) + ' on the map"></label>' +
-            '<button type="button" class="dsname dsxname" data-dsxopen="' + esc(x.id) + '" title="' + esc(x.note || "") + '"><span>' + esc(x.name) + (x.short ? "<i>" + esc(x.short) + "</i>" : "") + "</span></button></div>";
-        }).join("");
+          return (nat && i === fi ? dxRows : "") + rowOf(x) + partsOf(x.id);
+        }).join("") + (nat && fi >= g[1].length ? dxRows : "") + xs.filter(function (x) { return x.group === g[0] && !under(x); }).map(function (x) { return xRow(x); }).join("");
       }).join("") +
       /* Open data is the list of every public feed, not a topic: a link at the foot, not a row */
       (LBY.opendata ? '<button type="button" class="dsfeeds" data-dsopen="opendata" aria-pressed="' + (openId === "opendata") + '">Every public feed for ' + esc(C.name) + "</button>" : "");
@@ -8421,7 +8425,10 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
      it is intuitive): infrastructure first (communications, power: owner could not find them lower down), then terrain, roads and movement, aircraft, then your own marking (country sides,
      boundaries), then display options. Sections not named here stay where their module put them. */
   var ML_ORDER = [["#ml-infra"], [null, /embass|evacuat/i], ["#ml-cams"], ["#ml-elev"], [null, /^Terrain/], ["#ml-pop"], ["#ml-sat"], ["#ml-ref"], ["#ml-quake"], ["#mob-sec", /^Ground movement/], ["#ml-air", /^Live aircraft/], [null, /^Ships|^Shipping|^Live ships/], ["#ml-warn", /^Airspace and sea warnings/], ["#ml-asp", /^Restricted airspace/],
-    [null, /boundar/i], ["#ml-sides", /^Country sides/], ["#ml-heat", /^Dense points/], ["#ml-disp", /^Map display/]];
+    [null, /boundar/i], ["#ml-heat", /^Dense points/], ["#ml-disp", /^Map display/]];
+  /* one section a subject (31 Dec 2026): these sections move inside another as parts of it, keeping their own rows and switches.
+     data-mlin marks a part, so its heading is a sub-heading and its layers count under the section it is in (assets/osap-places.js) */
+  var ML_IN = [["#ml-elev", [null, /^Terrain/]], ["#ml-elev", ["#mob-sec"]], ["#ml-sat", ["#ml-ref"]], ["#ml-sea", ["#ml-warn"]], ["#ml-sea", ["#ml-asp"]], ["#ml-disp", ["#ml-bounds"]], ["#ml-disp", ["#ml-heat"]]];
   function mlArrange() {
     var pan = document.getElementById("ml-panel"), base = pan && pan.querySelector(".mlbase"), ex = document.getElementById("ml-extra");
     if (!base) return;
@@ -8430,6 +8437,14 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
     if (infra && roads && (roads.parentNode !== infra || roads.nextElementSibling)) infra.appendChild(roads);
     var pool = Array.prototype.slice.call(pan.children).concat(ex ? Array.prototype.slice.call(ex.children) : []).filter(function (c) { return c.id !== "ml-wx" && c.id !== "ml-extra" && c.id !== "ml-ds"; });
     var head = function (c) { var h = c.matches(".mlh") ? c : c.querySelector(".mlh"); return h ? h.textContent.trim() : ""; };
+    ML_IN.forEach(function (n, rank) {
+      var to = pan.querySelector(n[0]); if (!to) return;
+      pool = pool.filter(function (c) {
+        if (c === to || !((n[1][0] && c.matches(n[1][0])) || (n[1][1] && n[1][1].test(head(c))))) return true;
+        c.setAttribute("data-mlin", rank); // parts keep the list's order whichever loads first
+        to.insertBefore(c, Array.prototype.filter.call(to.children, function (o) { return +o.getAttribute("data-mlin") > rank; })[0] || null); return false;
+      });
+    });
     var want = [];
     ML_ORDER.forEach(function (o) { pool.forEach(function (c) { if (want.indexOf(c) < 0 && ((o[0] && c.matches(o[0])) || (o[1] && o[1].test(head(c))))) want.push(c); }); });
     for (var i = 0, a = base; i < want.length; a = want[i], i++) if (a.nextElementSibling !== want[i]) break;
@@ -11715,7 +11730,6 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
 <!-- in-app reader for open-licence articles (The Conversation, GOV.UK), data/live/fulltext/ from tools/refresh_fulltext.mjs -->
 <script src="assets/osap-reader.js"></script>
 <script src="assets/osap-coverage.js"></script>
-<script src="assets/osap-asiasec.js"></script>
 <script src="assets/osap-ask.js"></script>
 <script src="assets/osap-spikes.js"></script>
 <!-- What the news is missing (assets/osap-attention.js, rules attn-v1): before Today, which mounts its card -->
@@ -11753,7 +11767,6 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
 <script src="assets/osap-clock.js"></script>
 <script src="assets/osap-ds-review.js"></script>
 <script src="assets/osap-heat.js"></script>
-<script src="assets/osap-sides.js"></script>
 <script src="assets/osap-space.js"></script>
 <script src="assets/osap-conflicts.js"></script>
 <script src="assets/osap-cf-iran.js"></script>
@@ -11774,7 +11787,6 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
 <script src="assets/osap-aoi.js"></script>
 <script src="assets/osap-mobility.js"></script>
 <script src="assets/osap-viewrep.js"></script>
-<script src="assets/osap-et.js"></script>
 <script src="assets/osap-socialstats.js"></script>
 <script src="assets/osap-geo.js"></script>
 <script src="assets/osap-measure.js"></script>
@@ -11869,7 +11881,7 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
 <script src="assets/osap-medplan-model.js"></script>
 <script src="assets/osap-medplan.js"></script>
 <script src="assets/osap-medslide.js"></script>
-<script src="assets/osap-seatransit.js"></script>
+<script>if (!window.OSAP_SOLD) document.write('<script src="assets/osap-seatransit.js"><\/script>');/* left out of customers' menus (tools/tiers.mjs MENU_HIDDEN), so they do not download it */</script>
 <script src="assets/osap-intelbrief.js"></script>
 <script src="assets/osap-osir.js"></script>
 <script src="assets/osap-reports.js"></script>

@@ -76,11 +76,11 @@ async function open(opts) {
   const { p, ctx, errors } = await open({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
   const sx = await p.evaluate(() => { const t = document.getElementById("today"); return t.scrollWidth - t.clientWidth; });
   ok(sx <= 1, `phone: nothing scrolls sideways (${sx} px)`);
-  // Most covered / Blindspots sit side by side inside the card, and the selected one is readable in every theme
+  // Most covered, Blindspots, Since when? and Claim ledgers sit two a row inside the card, no name cut short, and the selected one is readable in every theme
   // (it was white text on the light Grey/Dark accent, about 1.8:1)
-  const seg = await p.evaluate(() => { const c = document.getElementById("td-cover").getBoundingClientRect(), bs = [...document.querySelectorAll('#td-cover [data-cvview]')].map((b) => b.getBoundingClientRect());
-    return { row: bs.length === 2 && Math.abs(bs[0].top - bs[1].top) < 1, inside: bs.every((r) => r.left >= c.left && r.right <= c.right + 0.5) }; });
-  ok(seg.row && seg.inside, `phone: the coverage toggle is one row inside the card (${JSON.stringify(seg)})`);
+  const seg = await p.evaluate(() => { const c = document.getElementById("td-cover").getBoundingClientRect(), all = [...document.querySelectorAll('#td-cover .cvtabs:not(.cvkinds) button')], bs = all.map((b) => b.getBoundingClientRect());
+    return { row: bs.length >= 3 && Math.abs(bs[0].top - bs[1].top) < 1, cut: all.filter((b) => b.scrollWidth > b.clientWidth + 1).map((b) => b.textContent), inside: bs.every((r) => r.left >= c.left && r.right <= c.right + 0.5) }; });
+  ok(seg.row && seg.inside && !seg.cut.length, `phone: the coverage views sit inside the card with their full names (${JSON.stringify(seg)})`);
   for (const theme of ["light", "grey", "dark"]) {
     const cr = await p.evaluate((t) => { document.documentElement.setAttribute("data-map", t);
       const b = document.querySelector('#td-cover [data-cvview][aria-pressed="true"]'), s = getComputedStyle(b);
@@ -102,11 +102,11 @@ async function open(opts) {
     await p.click('#td-cover [data-cvview="blind"]'); await p.click('#td-cover [data-cvview="top"]');
     ok((await ph())[0] === n0, "phone: switching views starts again at 4");
   }
-  // Seen it before? keeps its title and button on one row on a phone (assets/osap-seenit.js), the note full width below them
+  // the photo card's two buttons share one row on a phone (assets/osap-seenit.js), the note full width below them
   // (no pixel height here: the note wraps to 2 or 3 lines depending on the fonts installed)
-  const sn = await p.evaluate(() => { const c = document.getElementById("td-seen"); if (!c || c.hidden) return null; const h = c.querySelector("h2").getBoundingClientRect(), b = c.querySelector("[data-snbq]").getBoundingClientRect(), n = c.querySelector(".snbq-row p").getBoundingClientRect(), r = c.getBoundingClientRect();
-    return { row: Math.abs((h.top + h.bottom) / 2 - (b.top + b.bottom) / 2) < 8, inside: b.right <= r.right + 0.5, noteBelow: n.top >= b.bottom - 0.5 && n.width > r.width * 0.7 }; });
-  ok(!sn || (sn.row && sn.inside && sn.noteBelow), `phone: Seen it before? title and button share one row, the note below (${JSON.stringify(sn)})`);
+  const sn = await p.evaluate(() => { const c = document.getElementById("td-seen"); if (!c || c.hidden) return null; const h = c.querySelector("[data-snbpc]").getBoundingClientRect(), b = c.querySelector("[data-snbq]").getBoundingClientRect(), n = c.querySelector(".snbq-row p").getBoundingClientRect(), r = c.getBoundingClientRect();
+    return { row: Math.abs((h.top + h.bottom) / 2 - (b.top + b.bottom) / 2) < 8, inside: h.right <= r.right + 0.5, noteBelow: n.top >= b.bottom - 0.5 && n.width > r.width * 0.7 }; });
+  ok(!sn || (sn.row && sn.inside && sn.noteBelow), `phone: the photo card's two buttons share one row, the note below (${JSON.stringify(sn)})`);
   await p.locator("#td-cover").scrollIntoViewIfNeeded();
   if (SHOTS) await p.screenshot({ path: SHOTS + "/coverage-phone.png" });
   ok(!errors.length, "phone: no page errors" + (errors.length ? ": " + errors.join(" | ") : ""));

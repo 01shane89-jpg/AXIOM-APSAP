@@ -105,4 +105,10 @@ const k1 = Object.keys(MB).find((k) => !MB[k].d), bb = { [k1]: [MB[k1].t, MB[k1]
 ok(!Object.keys(C.trusted(C.fromBucket(bb))).length, "a unit that does not match its fingerprint is dropped");
 ok(!Object.keys(C.fromBucket({ "X|bad": [1, "h", 1], ["S|" + "x".repeat(700)]: [1, "h", 1] })).length, "malformed unit names are dropped");
 
+// a bucket's new event is always dated after the one it replaces, whoever posted that and whatever their clock says
+ok(C.dateFor(100900) === 100, "nothing to replace: the time now");
+ok(C.dateFor(100900, 100) === 101, "after this device's own last one");
+ok(C.dateFor(100900, 90, 100) === 101 && C.dateFor(100900, 0, 105) === 106, "after another device's, in the same second or by a faster clock");
+ok(C.dateFor(100900, 0, 100 + 601) === 100, "a date far in the future is not followed");
+
 console.log(fails ? fails + " FAILED" : "all passed"); process.exit(fails ? 1 : 0);
