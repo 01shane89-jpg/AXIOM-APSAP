@@ -73,7 +73,7 @@
 ["n1701709192",48.45427,18.91747,"sk",{"name":"Všeobecná nemocnica Banská Štiavnica","amenity":"hospital","contact:website":"https://www.procare.sk/nemocnica/nemocnica-banska-stiavnica/"}],
 ["n170971605",48.21081,19.35024,"sk",{"name":"Nemocnica s poliklinikou","amenity":"hospital","emergency":"yes"}],
 ["n1744562482",49.79313,18.45232,"cz",{"name":"Zdravotní středisko","healthcare":"clinic","addr:housenumber":"991/20b","addr:street":"Budovatelů","addr:postcode":"73564"}],
-["n1756492755",49.57466,18.76466,"cz",{"amenity":"hospital","healthcare":"hospital"}],
+["n1756492755",49.57466,18.76466,"cz",{"name":"Obvodní lékaři","amenity":"hospital","healthcare":"hospital"}],
 ["n177449866",48.26511,19.82408,"sk",{"name":"Pohotovostná služba","amenity":"hospital","healthcare":"hospital","emergency":"yes"}],
 ["n1794673216",49.94714,18.57199,"pl",{"name":"Wojewódzki Szpital Rehabilitacyjny dla Dzieci","amenity":"hospital","healthcare":"hospital","addr:housenumber":"14","addr:street":"Tadeusza Kościuszki","addr:city":"Jastrzębie-Zdrój"}],
 ["n1859502200",49.09293,18.63872,"sk",{"name":"Poliklinika","amenity":"clinic","healthcare":"clinic","addr:housenumber":"201/48","addr:street":"Hollého","addr:city":"Rajec","addr:postcode":"01501"}],

@@ -76,7 +76,7 @@
 ["n9975717218",11.00879,-74.8155,"co",{"name":"Cesac Mutualser norte","amenity":"clinic","addr:housenumber":"84-96","addr:street":"Carrera 55","opening_hours":"Mo-Su 06:00-18:00"}],
 ["r9679016",11.01904,-74.80346,"co",{"name":"Hospital El Divino Niño","amenity":"hospital","healthcare":"hospital"}],
 ["w1000352179",10.94742,-74.77208,"co",{"name":"PASO - PASADENA","amenity":"hospital","healthcare":"hospital","operator":"Mi RED IPS","addr:housenumber":"12A-46","addr:street":"Carrera 7C","addr:city":"Barranquilla"}],
-["w100101180",10.44151,-75.51291,"co",{"name":"Aeropuerto Internacional Rafael Núñez","name:en":"Rafael Nuñez International Airport","operator":"Sacsa","aeroway":"aerodrome","icao":"SKCG","iata":"CTG","aerodrome:type":"international","wikidata":"Q2670003"}],
+["w100101180",10.44151,-75.51259,"co",{"name":"Aeropuerto Internacional Rafael Núñez","name:en":"Rafael Nuñez International Airport","operator":"Sacsa","aeroway":"aerodrome","icao":"SKCG","iata":"CTG","aerodrome:type":"international","wikidata":"Q2670003"}],
 ["w1007856061",10.78392,-74.75467,"co",{"emergency":"ambulance_station"}],
 ["w1019881046",11.11646,-74.23162,"co",{"aeroway":"helipad"}],
 ["w1029876811",10.39292,-75.53564,"co",{"aeroway":"helipad"}],

@@ -33,7 +33,7 @@
 ["w1321841380",8.19227,-5.0726,"ci",{"amenity":"clinic","healthcare":"clinic"}],
 ["w1376624029",8.14516,-5.03552,"ci",{"healthcare":"hospital"}],
 ["w1394028608",8.6646,-5.28224,"ci",{"name":"Hopital Général","amenity":"hospital","healthcare":"hospital"}],
-["w1394029968",8.78212,-5.30917,"ci",{"amenity":"clinic","healthcare":"clinic"}],
+["w1394029968",8.78191,-5.30909,"ci",{"amenity":"clinic","healthcare":"clinic"}],
 ["w1468093698",9.39147,-5.51789,"ci",{"name":"Centre de sante urbain de Karakoro","amenity":"clinic","healthcare":"clinic"}],
 ["w385347670",9.38668,-5.55909,"ci",{"name":"Aéroport de Korhogo","name:en":"Korhogo Airport","operator":"SODEXAM","aeroway":"aerodrome","icao":"DIKO","iata":"HGO","wikidata":"Q2875845"}],
 ["w392672749",9.07019,-5.1558,"ci",{"name":"Centre Sante Urbain (CSU)  Tafiré","amenity":"hospital","healthcare":"hospital","addr:city":"Tafiré"}],
