@@ -1,4 +1,4 @@
-{"cc":"bj","at":"2026-12-03T04:23:43Z","base":"2026-12-03T04:21:36Z","m":[
+{"cc":"bj","at":"2027-01-01T03:50:44Z","base":"2027-01-01T03:48:34Z","m":[
 ["n10587164244",7.87016,1.82166,{"man_made":"tower","tower:type":"communication"}],
 ["n10889916373",12.293,2.92203,{"man_made":"tower","tower:type":"communication"}],
 ["n12565968207",6.44823,2.18073,{"man_made":"mast","tower:construction":"lattice","tower:type":"communication"}],
@@ -21,6 +21,8 @@
 ["n14345129224",6.37065,2.27927,{"communication:mobile":"yes","man_made":"mast","tower:type":"communication"}],
 ["n14345638258",6.39251,2.31102,{"communication:mobile":"yes","man_made":"mast","tower:type":"communication"}],
 ["n14412481664",6.3201,2.0689,{"man_made":"tower","tower:type":"communication"}],
+["n14507608021",8.05479,2.50754,{"communication:mobile_phone":"yes","man_made":"mast","tower:type":"communication"}],
+["n14507608035",8.05517,2.50693,{"communication:mobile_phone":"yes","man_made":"mast","tower:type":"communication"}],
 ["n2499580590",6.42698,2.3488,{"man_made":"tower","name":"Station relais ORTB","tower:type":"communication"}],
 ["n2547923358",11.56211,3.12735,{"man_made":"tower","tower:type":"communication"}],
 ["n2547923359",11.56296,3.12799,{"man_made":"tower","tower:type":"communication"}],

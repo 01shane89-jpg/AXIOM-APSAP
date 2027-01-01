@@ -114,6 +114,7 @@ tests/photocheck_smoke.mjs
 tests/phototext_smoke.mjs
 tests/skyline_smoke.mjs
 # Find the place in a photo: drop, search, verdict, no upload, war zone stop, not there for others (owner 2026-12-28)
+tests/photoplace_ground_smoke.mjs
 tests/photoplace_slant_smoke.mjs
 tests/photoplace_smoke.mjs
 tests/3d_smoke.mjs
@@ -255,6 +256,8 @@ tests/railfeat_smoke.mjs
 # the phone's drag-up sheet follows the last tool used (the Area card), and the data sets note is never over the map (owner 2026-12-18)
 tests/sheet_last_tool_smoke.mjs
 tests/guide_smoke.mjs
+# the Easter egg hunt on a computer and a phone: hidden before 15 January 2027, never opens by itself, each clue's tool opens and solves it (owner 2027-01-01)
+tests/hunt_smoke.mjs
 # tips, the tour and Show me in the app: Settings switch, follow-ups, never over a window, fits a phone (assets/osap-tips.js)
 tests/tips_smoke.mjs
 tests/lang_smoke.mjs
@@ -522,6 +525,8 @@ tests/tidy_leftovers_smoke.mjs
 tests/layers_pane_smoke.mjs
 # the picture layer stack: each picture in its own pane under the shapes and pins, order and opacity from the Layers pane, kept (owner 2026-12-21)
 tests/layer_stack_smoke.mjs
+# On the map, over the Legend: what is showing and why, with a switch to turn each off; remembered and synced layers say so
+tests/onmap_smoke.mjs
 # imagery date in the readout strip: Esri capture date, NASA day, 2016 mosaic, plainly unknown (owner 2026-12-13)
 tests/imgdate_smoke.mjs
 # Master timeline Layer, Record and Source lists built from the records, sources grouped by source type (owner 2026-12-14)
@@ -559,6 +564,8 @@ tests/my_alerts_smoke.mjs
 tests/stepup_smoke.mjs
 # A sign-in that ran out is renewed before the app starts, so OSAP starts once and on the last country (owner 2026-12-28)
 tests/renew_first_smoke.mjs
+# Opening is never interrupted: a new release, newer news and synced changes come in without the loading screen (owner 2026-12-31)
+tests/open_once_smoke.mjs
 # Breaking stories lead Today's Top stories, on World and on a country (owner 2026-12-28)
 tests/today_breaking_smoke.mjs
 # a Top story's headline, picture and reports are of one event, and breaking stories lead for Free and Mid accounts (owner 2026-12-28)

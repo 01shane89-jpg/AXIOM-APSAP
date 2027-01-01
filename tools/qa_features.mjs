@@ -774,6 +774,14 @@ export const QA_FEATURES = {
    "check": "Takes every data set off the map at once; nothing stays stuck on the map."
   },
   {
+   "id": "ov-onmap",
+   "area": "Overlays",
+   "name": "On the map: what is showing, with an off switch",
+   "tier": "free",
+   "where": "Map > On the map (over the Legend)",
+   "check": "Lists every layer and data set that is on and why; Turn off takes it off the map; the button goes when nothing is on."
+  },
+  {
    "id": "tool-measure",
    "area": "Map tools",
    "name": "Measure distance, bearing and area",

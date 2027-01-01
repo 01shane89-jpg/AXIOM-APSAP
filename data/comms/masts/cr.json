@@ -1,4 +1,4 @@
-{"cc":"cr","at":"2026-12-03T04:25:06Z","base":"2026-12-03T04:23:36Z","m":[
+{"cc":"cr","at":"2027-01-01T03:51:01Z","base":"2027-01-01T03:49:27Z","m":[
 ["n10007540043",10.08186,-84.1904,{"man_made":"tower","tower:type":"communication"}],
 ["n10007540044",10.0763,-84.21572,{"man_made":"tower","tower:type":"communication"}],
 ["n10021520231",9.20482,-83.57483,{"communication:mobile_phone":"yes","man_made":"mast","tower:type":"communication"}],
@@ -435,6 +435,12 @@
 ["n14408432584",9.92614,-84.00093,{"man_made":"tower","tower:construction":"lattice","tower:type":"communication"}],
 ["n14408432586",9.9273,-83.99849,{"man_made":"tower","tower:construction":"lattice","tower:type":"communication"}],
 ["n14410817917",10.39727,-83.96764,{"man_made":"tower","tower:construction":"lattice","tower:type":"communication"}],
+["n14455959808",10.2692,-84.18367,{"man_made":"tower","tower:type":"communication"}],
+["n14459424183",9.53448,-84.27965,{"man_made":"tower","tower:type":"communication"}],
+["n14461453145",9.95621,-83.92298,{"communication:radio":"yes","height":"30","man_made":"tower","name":"REYCOM SOCOLA","tower:type":"communication"}],
+["n14504552484",9.91968,-84.12852,{"man_made":"tower","tower:type":"communication"}],
+["n14517234680",9.98338,-84.14069,{"man_made":"tower","tower:type":"communication"}],
+["n14517258836",9.97887,-84.1416,{"man_made":"tower","tower:type":"communication"}],
 ["n1671402988",9.97631,-83.85438,{"man_made":"tower","tower:type":"communication"}],
 ["n1671402999",9.97921,-83.84295,{"man_made":"tower","tower:type":"communication"}],
 ["n1833745721",9.94493,-84.0529,{"man_made":"tower","name":"ICE Guadalupe Centro","operator":"ICE","tower:type":"communication"}],
