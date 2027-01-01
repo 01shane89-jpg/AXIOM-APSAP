@@ -20,6 +20,8 @@ const LEDGER = { schema: "osap-ledger/1", rules: "ledger-v1", asof: DAY + " 10:0
   n: 2, r: 2, k: { state: 0, public: 0, other: 2 }, countries: 1, nd: 0, no: 1, dn: 1, days: [[DAY, 2, 2, 1, 0]], rows: [0, 1, 7].map((i) => ["Outlet " + i, "other", "us", DAY + "T01:18", U(i), HEADS[i] || "Older headline kept by the ledger", 0, "f"]), figs: [], sensor: [], lin: LIN, fp: "0".repeat(64) }] };
 const THREADS = { schema: "osap-threads/1", asof: DAY + " 10:00Z", method: "fixture", cc: "us", hours: 72, threads: [{ id: TID, t: HEADS[0], u: U(0), s: "Outlet 0", d0: DAY + "T01:18", d: DAY + "T03:13", n: 2, r: 2, k: { state: 0, public: 0, other: 2 }, o: { dom: 2, out: 0, unk: 0 }, w: ["megaspe"], fp: "0".repeat(64),
   rows: HEADS.map((h, i) => ["Outlet " + i, "other", "dom", "us", DAY + "T01:18", U(i), h, 0, 0]), parts: [], dev: [], names: [], links: [], lin: LIN }] };
+/* the United States page's top story on 1 Jan 2027: OSAP holds its trail under Cuba */
+const CU = "World leaders condemn Trump's strike on Cuba", CUBA = { ...THREADS, cc: "cu", threads: [{ ...THREADS.threads[0], id: "c0ba00000001", t: "World powers urge no fresh US attacks on Cuba", rows: [["CBS News", "other", "out", "us", DAY + "T01:18", U("cbs"), CU, 0, 0], ["Outlet 1", "other", "dom", "cu", DAY + "T02:18", U("cu1"), "World powers urge no fresh US attacks on Cuba", 0, 0]], lin: undefined }] };
 const PAPERS = { us: { schema: "osap-papers/1", rules: "paper-v1", cc: "us", p: { [LID]: [["us-congress", "vote record", "Hearing <img src=x onerror=window.__xss=1> on chip exports", DOCU, DAY + "T12:00", 0, ["chip"], [], 1]] } } };
 const TYPES = { ".html": "text/html", ".js": "text/javascript", ".json": "application/json", ".png": "image/png", ".svg": "image/svg+xml", ".webp": "image/webp" };
 const server = createServer(async (req, res) => {
@@ -32,7 +34,7 @@ async function start(opts, bad) {
   const ctx = await browser.newContext({ serviceWorkers: "block", ...opts });
   await ctx.route(/^https?:\/\/(?!127\.0\.0\.1)/, (r) => r.abort());
   const js = (re, name, o) => ctx.route(re, (r) => (bad ? r.fulfill({ status: 500, body: "" }) : r.fulfill({ contentType: "text/javascript", body: "window." + name + "=" + JSON.stringify(o) + ";" })));
-  await js(/\/data\/live\/ledger\/us\.js/, "OSAP_LEDGER", LEDGER); await js(/\/data\/live\/threads\/us\.js/, "OSAP_THREADS", THREADS); await js(/\/data\/live\/papers\/us\.js/, "OSAP_PAPERS", PAPERS);
+  await js(/\/data\/live\/ledger\/us\.js/, "OSAP_LEDGER", LEDGER); await js(/\/data\/live\/threads\/us\.js/, "OSAP_THREADS", THREADS); await js(/\/data\/live\/threads\/cu\.js/, "OSAP_THREADS", CUBA); await js(/\/data\/live\/papers\/us\.js/, "OSAP_PAPERS", PAPERS);
   await ctx.addInitScript(() => { try { localStorage.setItem("osap-home", "map"); } catch (e) {} });
   const p = await ctx.newPage(), errors = []; p.on("pageerror", (e) => errors.push(e.message));
   await p.goto(base + "#us/news", { waitUntil: "domcontentloaded" });
@@ -59,6 +61,13 @@ const SEC = "#tl-pkg [data-pkgdeep]";
   await open(p, { u: "https://usgs.example.gov/q", t: "M 5.1", s: "USGS", d: DAY, c: "us", own: 1 }); ok(await until(p, "the source's own record", "#flwv"), "a source's own record says it has no chain of outlets"); await p.keyboard.press("Escape");
   await open(p, { u: "", t: "No link", c: "us" }); ok(await until(p, "published no web link", "#flwv") && await p.evaluate(() => !document.querySelector("#flwv .flwa")), "a report without a link says so"); await p.keyboard.press("Escape");
   await open(p, { u: U(3), t: "World story", c: "ww" }); ok(await until(p, "country by country", "#flwv"), "a report under no country says so"); await p.keyboard.press("Escape");
+  // a story OSAP files under another country, and a card whose outlets no story holds
+  await open(p, { u: U("cbs"), t: CU, s: "CBS News", d: DAY + "T01:18", c: "us" });
+  ok(await until(p, "2 outlets carried[\\s\\S]*World powers urge[\\s\\S]*files this story under.*Cuba", "#flwv") && !/No trail/.test(await text(p, "#flwv")), "a story OSAP files under another country is found from this one"); await shot(p, "1b-other-country");
+  await p.click("#flwv [data-pkgdeepgo]"); ok(await until(p, "World powers urge no fresh US attacks", "#thv"), "its whole trail opens"); await p.keyboard.press("Escape");
+  await open(p, { u: U("cbs"), t: CU, d: DAY, c: "ww" }); ok(await until(p, "2 outlets carried", "#flwv"), "and from the World page"); await p.keyboard.press("Escape");
+  await open(p, { u: "https://a.example.com/1", t: "Three outlets, no story", d: DAY, c: "us", l: ["https://a.example.com/1", "https://www.b.example.com/2", "https://c.example.com/3"] });
+  ok(await until(p, "Other outlets on this story[\\s\\S]*b\\.example\\.com[\\s\\S]*c\\.example\\.com[\\s\\S]*can be wrong", "#flwv") && !/No trail/.test(await text(p, "#flwv")), "a card with three outlets lists them and never says no trail"); await shot(p, "1c-card"); await p.keyboard.press("Escape");
   // a followed story
   await reading(p, "rp:" + U(1), { v: "diff", u: DOCU, t: "Hearing transcript", d: DAY, c: HEADS[1], q: "We <b>ended</b> the contract", n: "Differs on who acted", at: DAY + "T09:00:00Z", rep: { c: "us", u: U(1), t: HEADS[1], s: "Outlet 1", d: DAY } });
   await open(p, { u: U(1), t: HEADS[1], s: "Outlet 1", d: DAY + "T01:18", c: "us" });

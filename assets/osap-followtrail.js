@@ -12,6 +12,9 @@
    nothing here changes a record. No locked feature is read or named. Every value is text.
    A report is { u: link, t: headline, s: outlet, d: date (ISO), c: country code, own: 1 for a source's own record, k: a readings key,
    l: links of the same story at other outlets, when the caller holds them }.
+   OSAP files a story under one country, often the one it is about ("World leaders condemn Trump's strike on Cuba" under Cuba), so a
+   report its page's country does not hold is looked for, by the same link, in the countries its headline names (owner 2027-01-01).
+   Failing that, the other outlets on the caller's own card are listed: a card that names three outlets never says "No trail".
    API: window.OSAP_FOLLOW { btn(rep, cls), fill(el, rep), open(rep), close(), isOpen(), library(), keyOf(rep), _t } */
 (function () {
   "use strict";
@@ -26,9 +29,32 @@
     for (var i = 0; i < (list || []).length; i++) if ((list[i].rows || []).some(function (r) { return r[4] === u; })) return list[i];
     return null;
   }
-  /** what can be said about who else carried the report. x: { cc, u, own, d, thread, ledger, locked, held (the country's story file was read), now } */
+  /** the countries a headline names, at most three, without `not`. list: [{ id, name }]. Only says where to look: a story still has to hold the report's link */
+  var ALSO = [["US", "us"], ["U.S.", "us"], ["USA", "us"], ["UK", "gb"], ["Britain", "gb"], ["UAE", "ae"]];
+  function named(t, list, not) {
+    var s = " " + plain(t) + " ", out = [];
+    (list || []).map(function (c) { return [c.name, c.id]; }).concat(ALSO).filter(function (c) { return c[0]; }).sort(function (a, b) { return b[0].length - a[0].length; }).forEach(function (c) {
+      for (var i = s.indexOf(c[0]); i > 0; i = s.indexOf(c[0], i + 1)) if (!/[\p{L}\p{N}]/u.test(s.charAt(i - 1)) && !/[\p{L}\p{N}]/u.test(s.charAt(i + c[0].length))) {
+        s = s.slice(0, i) + new Array(c[0].length + 1).join("_") + s.slice(i + c[0].length);   /* "South Sudan" is not also Sudan */
+        if (c[1] !== not && c[1] !== "ww" && out.indexOf(c[1]) < 0) out.push(c[1]);
+      }
+    });
+    return out.slice(0, 3);
+  }
+  function host(u) { var m = /^https?:\/\/(?:www\.)?([^/:?#]+)/i.exec(String(u || "")); return m ? m[1].toLowerCase() : ""; }
+  /** the other outlets' reports among a card's links, one an outlet, earliest first. rowOf(link) -> [outlet, time] or null */
+  function others(u, links, rowOf) {
+    var me = rowOf(u), seen = {}, out = []; seen[host(u)] = 1; if (me && me[0]) seen[me[0].toLowerCase()] = 1;
+    (links || []).forEach(function (l) {
+      var h = host(l), w = h && rowOf(l), n = (w && plain(w[0])) || h; if (!h || seen[w && w[0] ? n.toLowerCase() : h]) return;
+      seen[h] = seen[n.toLowerCase()] = 1; out.push({ u: l, s: n, d: (w && w[1]) || "" });
+    });
+    return out.sort(function (a, b) { return a.d && b.d ? (a.d < b.d ? -1 : a.d > b.d ? 1 : 0) : a.d ? -1 : b.d ? 1 : 0; });
+  }
+  /** what can be said about who else carried the report. x: { cc, u, own, d, thread, ledger, others, locked, held (the country's story file was read), now } */
   function state(x) {
     if (x.thread || x.ledger) return "story";
+    if (x.others && x.others.length) return "card";
     if (!x.u) return "nolink";
     if (x.own) return "own";
     if (!x.cc || x.cc === "ww") return "nocc";
@@ -45,7 +71,7 @@
     none: "No trail yet: this report is not part of a story OSAP follows. OSAP follows the most-carried stories in each country, so another outlet may still have it.",
     plan: "No trail kept: OSAP groups reports from the last 72 hours. Claim ledgers, which follow a story for up to 30 days, are part of the Full plan."
   };
-  var T = { keyOf: keyOf, ledgerOf: ledgerOf, state: state, SAY: SAY };
+  var T = { keyOf: keyOf, ledgerOf: ledgerOf, state: state, SAY: SAY, named: named, others: others };
   if (typeof module === "object" && module.exports) module.exports = T;
   if (typeof window === "undefined") return;
 
@@ -79,13 +105,22 @@
     var Q = W.OSAP_THREADSQ, L = W.OSAP_LEDGERQ, r = x.rep, u = safeUrl(r.u), us = [u].concat(r.l || []).filter(Boolean);
     x.thread = Q && x.cc ? (/^th:/.test(r.k || "") && Q.find(x.cc, r.k.slice(3))) || (us.length && Q.ofLinks(x.cc, us)) || null : null;
     x.ledger = L && x.cc ? (LEDGER.test(r.k || "") && L.find(x.cc, r.k)) || (x.thread && L.forThread(x.cc, x.thread.id)) || ledgerOf(L.list(x.cc), u) : null;
+    x.tcc = x.cc;
+    if (Q && !x.thread && !x.ledger && us.length) (x.more || []).forEach(function (cc) { var t = Q.ofLinks(cc, us); if (t && (!x.thread || t.n > x.thread.n)) { x.thread = t; x.tcc = cc; } });
+    x.others = x.thread || x.ledger || !u ? [] : others(u, r.l, rowOf);
     x.key = x.ledger ? x.ledger.id : x.thread ? "th:" + x.thread.id : keyOf(r);
     if (W.OSAP_SOURCE) { var own = "rp:" + (u || plain(r.t)).slice(0, 400); W.OSAP_SOURCE.adopt(own, x.key); if (x.thread) W.OSAP_SOURCE.adopt("th:" + x.thread.id, x.key); }
+  }
+  /* the outlet and time of a report this page holds */
+  function rowOf(u) {
+    var R = (W.TSAP && W.TSAP.records) || [];
+    for (var i = 0; i < R.length; i++) if (R[i].url === u) return [plain(R[i].src && R[i].src.name), String(R[i].ts || "")];
+    return null;
   }
   function draw(x) {
     if (!x.el.isConnected) return;
     var r = x.rep, u = safeUrl(r.u), t = x.thread, l = x.ledger, lock = fullLocked(), h = "";
-    var st = x.busy ? "" : state({ cc: x.cc, u: u, own: r.own, d: r.d, thread: t, ledger: l, locked: lock, held: x.held, now: Date.now() });
+    var st = x.busy ? "" : state({ cc: x.cc, u: u, own: r.own, d: r.d, thread: t, ledger: l, others: x.others, locked: lock, held: x.held, now: Date.now() });
     var full = '<span class="flwmid">Full</span>';
     if (x.sheet) h += "<h5>1. The report</h5><p><b>" + esc(plain(r.t)) + '</b></p><p class="flwm">' + esc([plain(r.s), when(r.d)].filter(Boolean).join(" · ")) + "</p>" +
       (u ? '<a class="flwa flwp" href="' + esc(u) + '" target="_blank" rel="noopener noreferrer">Open the original <span aria-hidden="true">&nbsp;↗</span></a>' : "<p>This source published no web link.</p>");
@@ -96,10 +131,13 @@
       var n = +((t || l).n) || 0, Q = W.OSAP_LINEAGE;
       /* what this report's own headline shows: another outlet given as its source, or another report's wording */
       var rp = Q ? (t && Q.one(t, "thread", u)) || (l && Q.one(l, "ledger", u)) || "" : "";
-      h += "<p>Part of a story " + (n > 1 ? (typeof window !== "undefined" && window.OSAP_SRCS && window.OSAP_SRCS.list() ? "several outlets carried" : n + " outlets carried") : "OSAP follows") + ": <b>" + esc(plain((t || l).t)) + "</b></p>" + (rp ? "<p>" + rp + "</p>" : "") +
+      h += "<p>Part of a story " + (n > 1 ? (typeof window !== "undefined" && window.OSAP_SRCS && window.OSAP_SRCS.list() ? "several outlets carried" : n + " outlets carried") : "OSAP follows") + ": <b>" + esc(plain((t || l).t)) + "</b></p>" + (t && x.tcc !== x.cc ? '<p class="flwm" data-flwcc="' + esc(x.tcc) + '">OSAP files this story under ' + esc(cName(x.tcc)) + ".</p>" : "") + (rp ? "<p>" + rp + "</p>" : "") +
         (t ? '<button type="button" class="flwp" data-pkgdeepgo="' + esc(t.id) + '">See the whole trail</button>' : "") +
         (l && !t ? '<button type="button" class="flwp" data-flwledger="' + esc(l.id) + '">See its claim ledger, up to 30 days</button>' : "");
-    } else h += '<p data-flwno="' + st + '">' + esc(SAY[st]) + "</p>" + (st === "plan" ? '<button type="button" data-flwplan>See plans</button>' : st === "unread" ? '<button type="button" data-flwagain>Try again</button>' : "");
+    } else if (st === "card") h += '<p data-flwcard>Other outlets on this story, earliest first as OSAP holds them:</p><ul>' + x.others.map(function (o) {
+      return '<li><a href="' + esc(o.u) + '" target="_blank" rel="noopener noreferrer">' + esc(o.s) + "</a>" + (o.d ? ' <span class="flwm">' + esc(when(o.d)) + "</span>" : "") + "</li>"; }).join("") +
+      '</ul><p class="flwm">Put together by shared words, place and time, by machine. Read each one: a match can be wrong, and another outlet may also have it.</p>';
+    else h += '<p data-flwno="' + st + '">' + esc(SAY[st]) + "</p>" + (st === "plan" ? '<button type="button" data-flwplan>See plans</button>' : st === "unread" ? '<button type="button" data-flwagain>Try again</button>' : "");
     var S = W.OSAP_SOURCE, rd = S ? S.readings(x.key) : [];
     h += "<h5>" + (x.sheet ? "3. " : "") + "The document behind it</h5>" + (rd.length ? S.list(x.key) : "<p>" + (x.srcfail ? "Your saved documents could not be loaded just now." : "You have not read a source document for this report yet.") + "</p>") +
       '<button type="button" class="flwp" data-flwsrc>Follow it to the source' + (fullLocked() ? full : "") + '</button><button type="button" data-flwlib>All source documents</button>';
@@ -107,8 +145,16 @@
   }
   function load(x) {
     var Q = W.OSAP_THREADSQ, L = W.OSAP_LEDGERQ, left = 1, r = x.rep;
-    function one() { if (--left) return; x.busy = false; x.held = !!(Q && Q.get(x.cc)); find(x); draw(x); }
-    x.busy = true; x.held = false;
+    function one() {
+      if (--left) return; x.held = !!(Q && Q.get(x.cc)); find(x);
+      /* not under the page's country: the countries the headline names, fetched only now */
+      if (Q && !x.more && !x.thread && !x.ledger && !r.own && (safeUrl(r.u) || (r.l || []).length)) {
+        x.more = named(r.t, W.OSAP_COUNTRIES, x.cc); left = x.more.length;
+        if (left) { x.more.forEach(function (cc) { Q.load(cc, one); }); return; }
+      }
+      x.busy = false; draw(x);
+    }
+    x.busy = true; x.held = false; x.more = null;
     if (x.cc && x.cc !== "ww") { if (Q) { left++; Q.load(x.cc, one); } if (L) { left++; L.load(x.cc, one); } }
     if (L && L.source) { left++; L.source(function (ok) { x.srcfail = !ok; one(); }); }
     x.key = keyOf(r); draw(x); one();
@@ -124,7 +170,7 @@
   function click(e, x) {
     var b = e.target.closest && e.target.closest("button"); if (!b) return;
     var has = function (a) { return b.hasAttribute(a); }, get = function (a) { return b.getAttribute(a); }, cc = x.cc;
-    if (has("data-pkgdeepgo")) { var tid = get("data-pkgdeepgo"); close(); W.OSAP_THREADSQ.open(cc, tid); lift("thv"); }
+    if (has("data-pkgdeepgo")) { var tid = get("data-pkgdeepgo"); close(); W.OSAP_THREADSQ.open(x.tcc || cc, tid); lift("thv"); }
     else if (has("data-flwledger")) { var lid = get("data-flwledger"); close(); W.OSAP_LEDGERQ.open(cc, lid); lift("ldv"); }
     else if (has("data-flwplan")) plans();
     else if (has("data-flwagain")) load(x);
