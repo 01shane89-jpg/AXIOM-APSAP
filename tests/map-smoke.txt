@@ -270,6 +270,7 @@ tests/search_all_smoke.mjs
 tests/bills_smoke.mjs
 # news search on Today skips misdated days after tomorrow and still covers today and the two days before (2026-11-18)
 tests/news_search_smoke.mjs
+tests/news_clear_smoke.mjs
 tests/news_wide_smoke.mjs
 tests/news_near_smoke.mjs
 tests/news_own_smoke.mjs
