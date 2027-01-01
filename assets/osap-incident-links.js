@@ -83,14 +83,12 @@
       " as the source gives it. " + esc(r.vessel && r.vessel.name ? "Ship named by the source." : "The source names no ship.") + " " + (safeUrl(r.link) ? '<a href="' + esc(r.link) + '" target="_blank" rel="noopener noreferrer">Source</a>. ' : "") +
       esc(r.lic || "") + (r.nc ? " (non-commercial)" : "") + ' <span title="SHA-256 of the record as OSAP holds it">Record ' + esc(String(r.fp || "").slice(0, 12)) + "…</span></p></details>";
   }
-  /* only the owner links: everyone else reads the proposals and the links made, with no controls */
-  function mine() { return !!(W.OSAP_TIER && W.OSAP_TIER.owner && W.OSAP_TIER.owner()); }
   function propHtml(cc, l, c, p) {
     var k = cc + ":" + l.id + ":" + c.row[4] + ":" + p.inc.id, isSent = sent()[k];
     var why = [hrs(p.hours), p.unlocated ? "the claim names no place" : "place: " + esc(p.place) + ", " + p.km + " km from the record's position",
       p.type === "agree" ? "ship type agrees" : p.type === "one side" ? "only one side names a ship type" : "neither names a ship type"].join(" · ");
     return '<div class="cil-p"><span class="cil-tag ml">Machine proposal</span>' + incLine(p.inc) + '<span class="cil-s">' + why + (p.hints.length ? "<br>" + esc(p.hints.join(" · ")) : "") + "</span>" +
-      recHtml(p.inc) + (!mine() ? "" : isSent ? '<span class="cil-tag">Decision sent</span>' :
+      recHtml(p.inc) + (isSent ? '<span class="cil-tag">Decision sent</span>' :
         '<button type="button" class="ldbtn" data-cil="link_incident" data-cc="' + esc(cc) + '" data-ldg="' + esc(l.id) + '" data-row="' + c.i + '" data-inc="' + esc(p.inc.id) + '" title="This claim and this record are about one incident. Opens a GitHub issue to add your reason and submit">Same incident</button>' +
         '<button type="button" class="ldbtn" data-cil="reject_incident_link" data-cc="' + esc(cc) + '" data-ldg="' + esc(l.id) + '" data-row="' + c.i + '" data-inc="' + esc(p.inc.id) + '" title="Not the same incident. Opens a GitHub issue; the proposal is not shown again">Not the same</button>') + "</div>";
   }
@@ -100,7 +98,7 @@
       '<span class="cil-s">' + esc(r[0]) + (r[1] === "state" ? " (state media: a claim)" : "") + " · " + esc(when(r[3])) + (r[6] ? " · machine translated" : "") + "</span>" +
       c.links.map(function (x) {
         return '<div class="cil-p"><span class="cil-tag ok">Linked by the analyst</span>' + incLine(x.inc) + (x.d.r ? '<span class="cil-s">Reason: ' + esc(x.d.r) + "</span>" : "") + recHtml(x.inc) +
-          (mine() ? '<button type="button" class="ldbtn" data-cil="unlink_incident" data-cc="' + esc(cc) + '" data-ldg="' + esc(l.id) + '" data-row="' + c.i + '" data-inc="' + esc(x.id) + '" title="Take this link back. Opens a GitHub issue to add your reason and submit">Take back</button>' : "") + "</div>";
+          '<button type="button" class="ldbtn" data-cil="unlink_incident" data-cc="' + esc(cc) + '" data-ldg="' + esc(l.id) + '" data-row="' + c.i + '" data-inc="' + esc(x.id) + '" title="Take this link back. Opens a GitHub issue to add your reason and submit">Take back</button></div>';
       }).join("") + c.props.map(function (p) { return propHtml(cc, l, c, p); }).join("") + "</div>";
   }
   /* the ledger's section; "" when no claim in it is about shipping or nothing is proposed or linked */
@@ -134,7 +132,7 @@
       return "<li>" + incLine(r) + recHtml(r) + (b.linked.length ? '<div class="cil-p"><span class="cil-tag ok">Claims linked by the analyst</span>' +
         b.linked.map(function (x) { return '<span class="cil-s">' + esc(x.row[5]) + " · " + esc(x.row[0]) + " · " + esc(when(x.row[3])) + "</span>"; }).join("") + "</div>" : "") +
         (b.proposed.length ? '<div class="cil-p"><span class="cil-tag ml">' + b.proposed.length + " claim" + (b.proposed.length > 1 ? "s" : "") + " proposed</span> " +
-          '<button type="button" class="ldbtn cil-b" data-cilopen="' + esc(b.proposed[0].cc + ":" + b.proposed[0].ledger) + '">' + (mine() ? "Review" : "See it") + ' in the claim ledger</button></div>' : "") + "</li>";
+          '<button type="button" class="ldbtn cil-b" data-cilopen="' + esc(b.proposed[0].cc + ":" + b.proposed[0].ledger) + '">Review in the claim ledger</button></div>' : "") + "</li>";
     }).join("") + "</ul>";
     /* each reporting list says whether its last read worked, so one that failed is named */
     if (!list.length) h = none({ what: "incident record in these waters in the last " + (opts.days || 30) + " days", src: (R.lists || []).length ? R.lists.map(function (l) { return { name: l.source, ok: l.ok, asof: R.lists_asof || R.asof }; }) : [{ name: "The incident records", asof: R.asof }] });

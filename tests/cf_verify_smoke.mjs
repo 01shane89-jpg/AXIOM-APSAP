@@ -48,8 +48,6 @@ await ctx.route(/data\/live\/conflicts\/suggest\.js/, (r) => r.fulfill({ content
 await ctx.route(/data\/live\/conflicts\/verified\.js/, (r) => r.fulfill({ contentType: "text/javascript", body: "window.OSAP_CF_VERIFIED=" + JSON.stringify(FIX) + ";" }));
 await ctx.addInitScript(() => {
   try { localStorage.setItem("osap-home", "map"); localStorage.setItem("asap-period", JSON.stringify({ p: "all" })); } catch (e) {}
-  // the decision controls are the owner's alone: this page is opened as the owner
-  let T; Object.defineProperty(window, "OSAP_TIER", { configurable: true, get: () => T, set: (v) => { T = v; if (v) { const was = v.owner; v.owner = () => (window.__notOwner ? was.call(v) : true); } } });
   window.__opened = []; window.open = function (u) { window.__opened.push(String(u)); return null; };
 });
 const p = await ctx.newPage(); const errors = []; p.on("pageerror", (e) => errors.push(e.message));
@@ -148,10 +146,6 @@ const ring = await p.evaluate(() => {
 ok(/^1 of 1$/.test(ring), "the confirmed list's one pin carries the green ring (" + ring + ")");
 ok(await p.evaluate(() => /Analyst confirmed/.test((document.querySelector("#legend") || document.body).innerHTML)), "the legend explains the confirmed ring");
 if (OUT) await p.screenshot({ path: OUT + "/cf-verify.png" });
-// a customer: the review queue reads, with no controls and no internal wording
-await p.evaluate(() => { window.__notOwner = true; }); await p.selectOption('#cf-rail select[data-cff="vs"]', "review"); await p.waitForTimeout(600);
-const seen = await p.evaluate(() => ({ n: document.querySelectorAll("#cf-list ol.cfl > li").length, ctl: document.querySelectorAll("#cf-list [data-cfv],#cf-list [data-cfcode],#cf-list [data-cflk]").length, gh: /GitHub/.test(document.querySelector("#cf-list").innerHTML) }));
-ok(seen.n > 0 && !seen.ctl && !seen.gh, "a customer sees the incidents with no decision controls or GitHub wording " + JSON.stringify(seen));
 ok(!errors.length, "no page errors" + (errors.length ? ": " + errors.join(" | ") : ""));
 await browser.close(); server.close();
 if (fails) { console.log(fails + " check(s) failed"); process.exit(1); }

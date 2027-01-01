@@ -54,8 +54,6 @@ await ctx.route(/\/data\/live\/incidents\/maritime\.js(\?|$)/, (r) => r.fulfill(
 await ctx.route(/\/data\/live\/incidents\/links\.js(\?|$)/, (r) => r.fulfill({ contentType: "text/javascript", body: LINKS }));
 await ctx.addInitScript(() => {
   try { localStorage.setItem("osap-home", "map"); localStorage.setItem("asap-period", JSON.stringify({ p: "all" })); localStorage.removeItem("osap-cil-sent"); } catch (e) {}
-  // the decision controls are the owner's alone: this page is opened as the owner
-  let T; Object.defineProperty(window, "OSAP_TIER", { configurable: true, get: () => T, set: (v) => { T = v; if (v) { const was = v.owner; v.owner = () => (window.__notOwner ? was.call(v) : true); } } });
   window.__opened = []; window.open = function (u) { window.__opened.push(String(u)); return null; };
 });
 const p = await ctx.newPage(); const errors = []; p.on("pageerror", (e) => errors.push(e.message));
