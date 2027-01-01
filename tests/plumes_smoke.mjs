@@ -31,6 +31,7 @@ let log;
 async function context(opts) {
   log = { dd: [], tiles: [], legend: [] };
   const ctx = await browser.newContext({ serviceWorkers: "block", ...opts });
+  await ctx.addInitScript(() => { try { sessionStorage.setItem("osap-mlfold-open", '{"*":1}'); } catch (e) {} }); // Map overlays starts folded: this test works inside its sections
   await ctx.route(/^https?:\/\/(?!127\.0\.0\.1)/, (r) => {
     const u = r.request().url();
     if (/^https:\/\/gibs\.earthdata\.nasa\.gov\/wmts\/epsg3857\/best\/1\.0\.0\/TROPOMI_.*\.xml$/.test(u)) { log.dd.push(u); return r.fulfill({ status: 200, contentType: "text/xml", headers: CORS, body: DD }); }
@@ -109,6 +110,7 @@ async function open(p) {
 // ---------- GIBS DescribeDomains down: falls back, still draws ----------
 {
   const ctx = await browser.newContext({ serviceWorkers: "block", viewport: { width: 1360, height: 860 } });
+  await ctx.addInitScript(() => { try { sessionStorage.setItem("osap-mlfold-open", '{"*":1}'); } catch (e) {} }); // Map overlays starts folded: this test works inside its sections
   let tiles = 0;
   await ctx.route(/^https?:\/\/(?!127\.0\.0\.1)/, (r) => { const u = r.request().url(); if (/\.xml$/.test(u)) return r.fulfill({ status: 503, headers: CORS, body: "down" }); if (/TROPOMI_/.test(u)) { tiles++; return r.fulfill({ status: 200, contentType: "image/png", headers: CORS, body: PNG }); } return r.abort(); });
   await ctx.addInitScript(() => { try { localStorage.setItem("osap-home", "map"); localStorage.setItem("osap-plume", JSON.stringify({ on: true, gas: "no2" })); } catch (e) {} });

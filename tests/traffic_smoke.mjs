@@ -52,6 +52,7 @@ const SHIPS = { type: "FeatureCollection", attribution: { aishub: "Open Waters A
 
 async function open(opts, mode = {}) {
   const ctx = await browser.newContext({ serviceWorkers: "block", ...opts });
+  await ctx.addInitScript(() => { try { sessionStorage.setItem("osap-mlfold-open", '{"*":1}'); } catch (e) {} }); // Map overlays starts folded: this test works inside its sections
   /* the classic layout: the zoom-in thresholds here are measured on the map at full width; the desktop layout's left column
      (assets/osap-desk.js) has its own test, tests/desk_layout_smoke.mjs */
   await ctx.addInitScript(() => { try { localStorage.setItem("osap-desk", "off"); } catch (e) {} });

@@ -37,6 +37,7 @@ const shown = (p, s) => p.evaluate((s) => { const e = document.querySelector(s);
 let got = [];
 async function context(opts) {
   const ctx = await browser.newContext({ serviceWorkers: "block", ...opts });
+  await ctx.addInitScript(() => { try { sessionStorage.setItem("osap-mlfold-open", '{"*":1}'); } catch (e) {} }); // Map overlays starts folded: this test works inside its sections
   await ctx.route(/^https?:\/\/(?!127\.0\.0\.1)/, (r) => {
     const u = r.request().url();
     if (/gibs\.earthdata\.nasa\.gov\/wmts\/epsg3857\/best\/GPW_Population_Density_/.test(u)) { got.push(u.match(/Density_(\d{4})/)[1]); return r.fulfill({ status: 200, contentType: "image/png", headers: { "access-control-allow-origin": "*" }, body: TILE }); }

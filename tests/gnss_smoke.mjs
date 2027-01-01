@@ -31,6 +31,7 @@ const DAY = file({ day: "2026-10-18", from: "2026-10-18T00:00:00Z", to: "2026-10
 
 async function open(opts, mode = {}) {
   const ctx = await browser.newContext({ serviceWorkers: "block", ...opts });
+  await ctx.addInitScript(() => { try { sessionStorage.setItem("osap-mlfold-open", '{"*":1}'); } catch (e) {} }); // Map overlays starts folded: this test works inside its sections
   const errors = [], got = [];
   await ctx.route(/\/data\/live\/gnss\//, (r) => {
     const u = r.request().url(); got.push(u.replace(/.*gnss\//, ""));

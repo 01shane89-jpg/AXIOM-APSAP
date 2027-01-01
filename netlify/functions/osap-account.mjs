@@ -24,7 +24,7 @@ export default async (req, context) => {
     const b = await req.clone().json().catch(() => ({}));
     return b && b.trial ? startTrial(req, b.trial) : b && b.offer ? answerOffer(req, b.offer) : accept(req);
   }
-  let tier = "free", email = null, uid = null, signedIn = false, owner = false, beta = null, testerOver = null, staff = null, qa = null, seat = null, notice = null, offer = null, step = null, terms = { version: TERMS_VERSION, accepted: false, at: null };
+  let tier = "free", email = null, uid = null, signedIn = false, owner = false, beta = null, testerOver = null, staff = null, qa = null, hunt = false, seat = null, notice = null, offer = null, step = null, terms = { version: TERMS_VERSION, accepted: false, at: null };
   const early = earlyAccess((k) => Netlify.env.get(k));
   const trials = { on: trialOn((k) => Netlify.env.get(k)), early, paused: checkoutPaused((k) => Netlify.env.get(k)) };
   let trial = trialView(null, "free", trials);
@@ -41,6 +41,7 @@ export default async (req, context) => {
       if (isOwner(raw, get("OSAP_OWNERS")) && (stepOn(get) || stepReady(get))) step = { on: stepOn(get), held: !owner, ready: stepReady(get) };
       staff = staffRole(u, Netlify.env.get("OSAP_OWNERS")); // shows the Support button only; every support call is checked again
       qa = qaRole(u, Netlify.env.get("OSAP_OWNERS")); // shows the QA note button only; netlify/functions/osap-qa.mjs checks every call
+      hunt = owner || isOwner(u, get("OSAP_HUNT_TESTERS")); // shows the Easter egg hunt before its day only; netlify/functions/osap-hunt.mjs checks every call
       if (betaActive(u.app_metadata)) beta = { until: u.app_metadata.osap_beta.until || null };
       // a beta tester: when the code runs out unless a QA note comes in, or that it already has
       if (testerActive(u.app_metadata)) beta = { ...beta, tester: true, runsOut: new Date(testerEnds(u.app_metadata.osap_beta)).toISOString(), lastNote: u.app_metadata.osap_beta.qaAt || null };
@@ -74,7 +75,7 @@ export default async (req, context) => {
   // the way to pay (tools/stripe.mjs): which plans it sells, never a key
   const st = stripeEnv((k) => Netlify.env.get(k));
   return Response.json({
-    gate: true, signedIn, uid, email, tier, owner, staff, qa, beta, testerOver, early, trial, seat, notice, offer, step, terms, rules: { ...rulesForPage(), course: courseForPage() },
+    gate: true, signedIn, uid, email, tier, owner, staff, qa, hunt, beta, testerOver, early, trial, seat, notice, offer, step, terms, rules: { ...rulesForPage(), course: courseForPage() },
     stripe: st.ok ? { test: st.test, prices: { full: !!st.prices.full }, yearly: { full: st.all.full.length > 1 } } : null,
   }, { headers: { "cache-control": "no-store" } });
 };

@@ -50,13 +50,13 @@
         cv.width = Math.max(1, Math.round(im.naturalWidth * k)); cv.height = Math.max(1, Math.round(im.naturalHeight * k));
         cv.getContext("2d").drawImage(im, 0, 0, cv.width, cv.height);
         S.photo = { url: url, name: String(f.name || "photo").slice(0, 120), sha: r[0], cv: cv, w: cv.width, h: cv.height, gps: meta && meta.gps && isFinite(meta.gps.lat) && isFinite(meta.gps.lon) ? meta.gps : null };
-        S.cam = camNew(meta && meta.f35);
+        S.cam = camNew(meta && meta.f35); S.photo.lens = S.cam.from ? meta.f35 * Math.hypot(cv.width, cv.height) / 43.27 : 0;
         S.stage = ""; if (Math.min(cv.width, cv.height) < 120) S.err = "This picture is very small. A match needs at least about 200 pixels across.";
         paint(); return true;
       });
     }).catch(function (e) { if (run !== S.run) return false; S.stage = ""; S.err = "Could not read the photo: " + (e && e.message || e); paint(); return false; });
   }
-  function wipe() { if (S.photo && S.photo.url) try { URL.revokeObjectURL(S.photo.url); } catch (e) {} S.photo = null; S.covers = []; S.res = null; S.sel = 0; S.err = ""; S.note = ""; S.cam = camNew(); S.line = false; S.flat = null; eyeReset(); lay.clearLayers(); }
+  function wipe() { if (S.photo && S.photo.url) try { URL.revokeObjectURL(S.photo.url); } catch (e) {} S.photo = null; S.covers = []; S.res = null; S.sel = 0; S.err = ""; S.note = ""; S.cam = camNew(); S.line = false; S.flat = null; eyeReset(); sgReset(); lay.clearLayers(); }
   function grey(cv) {
     var d = cv.getContext("2d", { willReadFrequently: true }).getImageData(0, 0, cv.width, cv.height).data, o = new Float32Array(cv.width * cv.height);
     for (var i = 0; i < o.length; i++) o[i] = 0.299 * d[i * 4] + 0.587 * d[i * 4 + 1] + 0.114 * d[i * 4 + 2];
@@ -266,6 +266,10 @@
   /* ---------- match by eye ---------- */
   var E = null, CLUE = { q: "", list: null, msg: "", seq: 0 };
   var KNOWN = [["car", "Car", 4.6], ["truck", "Army truck", 8], ["bus", "Bus or large truck", 12], ["c20", "20 ft container", 6.1], ["c40", "40 ft container", 12.2], ["lane", "Road, two lanes wide", 7], ["track", "Railway track gauge", 1.44]];
+  var SG = null;                                                                     /* suggestions read in for this photo */
+  function sgReset() { SG = { text: "", err: "", got: null, at: -1, out: [] }; }
+  sgReset();
+  function onGround() { return S.view === "ground"; }
   function eyeReset() { E = { width: 60, rot: 0, X: null, Y: null, M: null, load: false, err: "", pairs: [], pend: null, tool: "mark", known: "car", over: 0, fit: null, seq: E ? E.seq + 1 : 1 }; }
   eyeReset();
   function M0(lat) { return 40075016.686 * Math.cos(lat * RAD); }                         /* metres round the Earth at that latitude */
@@ -279,14 +283,28 @@
   }
   function eyeNear() { if (!E.M || E.load) return; var M = E.M, k = M.n, far = Math.max(Math.abs(E.X * k - M.x0 - M.size / 2), Math.abs(E.Y * k - M.y0 - M.size / 2)); if (far > M.size * 0.36 || E.width > E.km * 500 || (E.width < E.km * 120 && M.z < 19 && E.km > 0.4)) eyeLoad(); }
   function eyeFit() {
-    E.fit = null; S.note = ""; if (E.pairs.length < 2) return; var o = E.pairs[0].b, k = M0(latOf(o[1], 1)), p = eyePic();
-    var f = LB.eye(E.pairs.map(function (q) { return { a: [q.a[0] * p.w, q.a[1] * p.h], b: [(q.b[0] - o[0]) * k, (q.b[1] - o[1]) * k] }; }), p.w, p.h);
-    if (!f.centre) return; function ll(q) { return [latOf(o[1] + q[1] / k, 1), lonOf(o[0] + q[0] / k, 1)]; }
+    E.fit = null; S.note = ""; if (SG.out[SG.at]) SG.out[SG.at].said = ""; if (E.pairs.length < 2) return; var o = E.pairs[0].b, k = M0(latOf(o[1], 1)), p = eyePic();
+    var ps = E.pairs.map(function (q) { return { a: [q.a[0] * p.w, q.a[1] * p.h], b: [(q.b[0] - o[0]) * k, (q.b[1] - o[1]) * k] }; }), f = onGround() ? LB.stand(ps, p.w, p.h, p.lens) : LB.eye(ps, p.w, p.h);
+    if (onGround()) {
+      E.fit = f; if (!f.at) return; f.X = o[0] + f.at[0] / k; f.Y = o[1] + f.at[1] / k; f.lat = +latOf(f.Y, 1).toFixed(6); f.lon = +lonOf(f.X, 1).toFixed(6); f.near = Math.max(3, Math.ceil(f.off * 1.5));
+      f.ring = [[f.lat, f.lon]].concat([-0.5, 0.5].map(function (e) { var a = (f.rot + e * f.view) * RAD, d = f.far * 1.4; return ll([f.at[0] + Math.sin(a) * d, f.at[1] - Math.cos(a) * d]); })); return;
+    }
+    if (!f.centre) return;
+    function ll(q) { return [latOf(o[1] + q[1] / k, 1), lonOf(o[0] + q[0] / k, 1)]; }
     f.X = o[0] + f.centre[0] / k; f.Y = o[1] + f.centre[1] / k; f.lat = +latOf(f.Y, 1).toFixed(6); f.lon = +lonOf(f.X, 1).toFixed(6);
     f.ring = [[0, 0], [p.w, 0], [p.w, p.h], [0, p.h]].map(function (q) { return ll(f.at(q)); }); E.fit = f;
   }
   function eyeText(f) {
-    var n = E.pairs.length;
+    var n = E.pairs.length, ST = LB.STAND;
+    if (onGround()) {
+      if (!f || f.why === "few") return "<b>Not enough yet.</b> " + (n ? n + " marked. " : "") + "Mark at least " + ST.few + " upright edges, spread across the photo; " + ST.many + " or more is better.";
+      if (f.why === "miss") return "<b>The marks do not fit together.</b> " + (f.worst < 1e4 ? "The worst is " + f.worst.toFixed(1) + " m to the side of where the others put it; the limit is " + f.limit.toFixed(1) + " m. " : "") + "Either a mark is off, or this is not the place.";
+      if (f.why === "narrow") return "<b>The marks are too close together.</b> Add edges nearer the left and right sides of the photo.";
+      if (f.why === "two") return "<b>Two different spots fit these marks.</b> Mark another edge, nearer or farther away than the rest.";
+      if (f.why === "loose") return "<b>The marks fit, but they do not pin the spot down.</b> It moves by up to " + Math.round(f.off) + " m when one mark is left out. Add edges at different distances.";
+      if (f.why === "alike") return "<b>Possible.</b> The camera stood within about " + f.near + " m of this spot, if this is the right street. But OSAP moved the corners about, as if the houses were wider or narrower, and " + Math.round(f.alike * 100) + " percent of those made-up streets fit as well. So the fit does not prove the street. Check house fronts, signs and roofs, or mark corners off the street line, such as a side street.";
+      return (f.why === "good" ? "<b>Good lead.</b> " : "<b>Possible.</b> ") + "The camera stood within about " + f.near + " m of this spot, if the marks are right. " + f.n + " edges fit within " + f.worst.toFixed(1) + " m. " + (f.why === "good" ? "" : ST.many + " or more would make it firmer. ") + "Check that no nearby street has the same layout.";
+    }
     if (!f || f.why === "few") return "<b>Not enough yet.</b> " + (n ? n + " marked. " : "") + "Mark at least " + LB.EYE.few + " features, spread over the photo; " + LB.EYE.many + " or more is better.";
     if (f.why === "miss") return "<b>The marks do not fit together.</b> The worst is " + f.worst.toFixed(1) + " m from where the others put it; the limit is " + f.limit.toFixed(1) + " m. Either a mark is off, or this is not the place.";
     if (f.why === "narrow") return "<b>The marks are too close together.</b> Add features near the other edges of the photo.";
@@ -294,11 +312,16 @@
   }
   function eyeRecord() {
     var f = E.fit, p = S.photo; if (!f) return null;
+    var g = SG.got && SG.got.places[SG.at], so = SG.out[SG.at], from = E.pairs.filter(function (q) { return q.from; }).length;
+    var sug = g ? { rules: LB.SUGGEST.format, by: SG.got.by, place: g.name, why: g.why, how_sure_it_said: g.sure, position_it_gave: { lat: g.lat, lon: g.lon, within_m: g.within }, analyst: so.said || "not decided" } : undefined, who = from ? "marks suggested by " + SG.got.by + (from < E.pairs.length ? ", others by the analyst" : "") + ", fit measured by OSAP" : "analyst, by eye";
+    var feats = E.pairs.map(function (q, i) { return { n: i + 1, what: q.name || "", photo_x: +q.a[0].toFixed(4), photo_y: +q.a[1].toFixed(4), lat: +latOf(q.b[1], 1).toFixed(7), lon: +lonOf(q.b[0], 1).toFixed(7), miss_m: f.miss[i] == null || !isFinite(f.miss[i]) ? null : +f.miss[i].toFixed(2), marked_by: q.from ? SG.got.by : "analyst" }; });
+    if (onGround()) return { rules: LB.STAND.rules, made: new Date().toISOString(), photo: { name: p.name, sha256: p.sha, position_in_file: p.gps ? { lat: p.gps.lat, lon: p.gps.lon } : null }, clue_typed: CLUE.q || null, lens: p.lens ? "from the file" : "not in the file, worked out from the marks", imagery: E.M ? "Esri World Imagery, zoom " + E.M.z + " (" + E.M.mpp.toFixed(2) + " m a pixel); its date is in Image date" : "",
+      answer: f.why === "good" ? "good lead" : f.why === "some" || f.why === "alike" ? "possible" : "not shown", why: f.why, camera_spot: f.grade === "none" ? null : { lat: f.lat, lon: f.lon, mgrs: mgrs(f.lat, f.lon), within_about_m: f.near, looking_deg: Math.round(f.rot), view_deg: Math.round(f.view) }, worst_miss_m: f.worst == null || !isFinite(f.worst) ? null : +f.worst.toFixed(2), limit_m: f.limit == null ? null : +f.limit.toFixed(2), other_layouts_that_fit: f.alike == null ? null : +f.alike.toFixed(2), features: feats, suggestion: sug, matched_by: who, status: "proposal, not verified" };
     return { rules: LB.EYE.rules, made: new Date().toISOString(), photo: { name: p.name, sha256: p.sha, position_in_file: p.gps ? { lat: p.gps.lat, lon: p.gps.lon } : null }, clue_typed: CLUE.q || null, laid_flat_with: slant() ? { tilt_below_level_deg: S.cam.tilt, lean_deg: S.cam.roll, view_deg: S.cam.fov } : undefined,
-      imagery: E.M ? "Esri World Imagery, zoom " + E.M.z + " (" + E.M.mpp.toFixed(2) + " m a pixel); its date is in Image date" : "", answer: f.why === "good" ? "good lead" : f.why === "some" ? "possible" : "not shown", why: f.why,
+      imagery: E.M ? "Esri World Imagery, zoom " + E.M.z + " (" + E.M.mpp.toFixed(2) + " m a pixel); its date is in Image date" : "", answer: f.why === "good" ? "good lead" : f.why === "some" || f.why === "alike" ? "possible" : "not shown", why: f.why,
       place: f.grade === "none" ? null : { lat: f.lat, lon: f.lon, mgrs: mgrs(f.lat, f.lon), top_of_photo_points_deg: Math.round(f.rot * 10) / 10, ground_width_m: Math.round(f.width * 10) / 10 },
       worst_miss_m: f.worst == null ? null : +f.worst.toFixed(2), limit_m: +f.limit.toFixed(2),
-      features: E.pairs.map(function (q, i) { return { n: i + 1, what: q.name || "", photo_x: +q.a[0].toFixed(4), photo_y: +q.a[1].toFixed(4), lat: +latOf(q.b[1], 1).toFixed(7), lon: +lonOf(q.b[0], 1).toFixed(7), miss_m: f.miss[i] == null ? null : +f.miss[i].toFixed(2) }; }), matched_by: "analyst, by eye", status: "proposal, not verified" };
+      features: feats, suggestion: sug, matched_by: who, status: "proposal, not verified" };
   }
   /* view <-> ground: the view is as wide as E.width metres and turned so that its top points E.rot degrees */
   function vk(cv) { return cv.width / E.width * M0(eLat()); }
@@ -313,14 +336,18 @@
     g = B.getContext("2d"); g.fillStyle = "#cfd6d9"; g.fillRect(0, 0, w, h);
     if (E.M) { var M = E.M, k = vk(B) / M.n; g.save(); g.translate(w / 2, h / 2); g.rotate(-E.rot * RAD); g.scale(k, k); g.imageSmoothingQuality = "high"; g.drawImage(M.cv, M.x0 - E.X * M.n, M.y0 - E.Y * M.n); g.restore(); }
     else { g.fillStyle = "#333"; g.font = 15 * z + "px sans-serif"; g.textAlign = "center"; g.fillText(E.load ? "Loading satellite pictures…" : "No satellite picture yet", w / 2, h / 2); }
-    if (E.over > 0) { var f = E.fit && E.fit.n >= 2 ? E.fit : { X: E.X, Y: E.Y, rot: E.rot, width: E.width }, c = toView(B, [f.X, f.Y]), q = f.width / E.width * w / p.w; g.save(); g.globalAlpha = E.over / 100; g.translate(c[0], c[1]); g.rotate((f.rot - E.rot) * RAD); g.scale(q, q); g.drawImage(p.cv, -p.w / 2, -p.h / 2); g.restore(); }
+    if (onGround() && E.fit && E.fit.grade !== "none") {
+      var cs = toView(B, [E.fit.X, E.fit.Y]); g.save(); g.lineWidth = 2 * z; g.strokeStyle = "#d9480f"; g.fillStyle = "rgba(217,72,15,.12)"; g.beginPath(); g.moveTo(cs[0], cs[1]); E.fit.ring.slice(1).forEach(function (q) { var v = toView(B, [wx(q[1], 1), wy(q[0], 1)]); g.lineTo(v[0], v[1]); }); g.closePath(); g.fill(); g.stroke();
+      g.beginPath(); g.arc(cs[0], cs[1], 7 * z, 0, 7); g.fillStyle = "#d9480f"; g.fill(); g.strokeStyle = "#fff"; g.stroke(); g.restore();
+    }
+    if (E.over > 0 && !onGround()) { var f = E.fit && E.fit.n >= 2 ? E.fit : { X: E.X, Y: E.Y, rot: E.rot, width: E.width }, c = toView(B, [f.X, f.Y]), q = f.width / E.width * w / p.w; g.save(); g.globalAlpha = E.over / 100; g.translate(c[0], c[1]); g.rotate((f.rot - E.rot) * RAD); g.scale(q, q); g.drawImage(p.cv, -p.w / 2, -p.h / 2); g.restore(); }
     E.pairs.forEach(function (q, i) { var v = toView(B, q.b); dot(g, v[0], v[1], i + 1, bad(i) ? "#ff8787" : "#ffd400", z); });
     function bad(i) { return E.fit && E.fit.miss[i] != null && E.fit.miss[i] > E.fit.limit; }
   }
   function eyeMark(which, v) {
     if (which === "photo") { E.pend = v; paint(); return true; }
     if (!E.pend || !E.M || E.pairs.length >= 20) return false;
-    E.pairs.push({ a: E.pend, b: v, name: "" }); E.pend = null; eyeFit(); paint(); drawMap(); return true;
+    E.pairs.push({ a: E.pend, b: v, name: "", from: 0 }); E.pend = null; eyeFit(); paint(); drawMap(); return true;
   }
   /* clue: place search (the same host as the magnifying glass; GeoNames towns when it does not answer) */
   function getJ(u) { return fetch(u, W.AbortSignal && AbortSignal.timeout ? { signal: AbortSignal.timeout(12000) } : {}).then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); }); }
@@ -344,23 +371,47 @@
         .filter(function (x) { var k = x.name + (+x.lat).toFixed(3); if (seen[k]) return false; seen[k] = 1; return true; }).sort(function (a, b) { return b.hit - a.hit || b.mil - a.mil; }), "OpenStreetMap has no named sites within 3 km of the middle of the map.");
     }, function () { return got(id, [], "OpenStreetMap did not answer. Try again in a minute, or move the map yourself."); });
   }
+  /* ---------- suggestions pasted in from Claude or Sam: places to look at and marks to test, never answers ---------- */
+  function sgRead(text) {
+    SG.text = String(text || ""); SG.err = ""; var g = LB.suggest(SG.text, S.photo && S.photo.sha); if (g.err) { SG.err = g.err; paint(); return false; }
+    stop(); if (S.view !== g.view) { S.view = g.view; S.line = false; camSet(); } S.mode = "eye"; eyeReset(); SG.got = g; SG.at = -1; SG.text = ""; SG.out = g.places.map(function () { return { said: "", fit: "" }; });
+    var c = map.getCenter(); eyeAt(c.lat, Lf.Util.wrapNum(c.lng, [-180, 180], true)); return true;
+  }
+  function sgGo(i) {
+    var q = SG.got.places[i]; SG.at = i; E.pend = null; E.tool = "mark";
+    E.pairs = slant() ? [] : q.marks.map(function (m) { return { a: [m.x, m.y], b: [wx(m.lon, 1), wy(m.lat, 1)], name: m.what, from: 1 }; });
+    var said = SG.out[i].said; eyeFit(); SG.out[i].said = said; if (E.fit) SG.out[i].fit = E.fit.why;
+    if (q.within > LB.SUGGEST.wide) map.fitBounds(Lf.latLng(q.lat, q.lon).toBounds(Math.min(q.within * 2, 4e6)), { animate: false }); else map.setView([q.lat, q.lon], Math.max(map.getZoom(), 16), { animate: false });
+    drawMap(); var f = E.fit, on = f && f.grade !== "none"; var mid = on && onGround() ? [f.ring[0][0] * 0.5 + (f.ring[1][0] + f.ring[2][0]) * 0.25, f.ring[0][1] * 0.5 + (f.ring[1][1] + f.ring[2][1]) * 0.25] : on ? [f.lat, f.lon] : [q.lat, q.lon]; return eyeAt(mid[0], mid[1], { width: Math.max(onGround() ? 150 : 60, Math.min(1000, on && onGround() ? f.far * 3 : q.within <= 500 ? q.within * 2 : 400)) });
+  }
+  function sgHtml() {
+    var g = SG.got, h = '<details class="sg"' + (SG.err || SG.text ? " open" : "") + '><summary>Suggestions from Claude or Sam</summary><p class="mut">Paste what Claude or Sam wrote about this photo. OSAP checks that it is for this file and measures the marks itself. Nothing counts until you accept it.</p><textarea rows="4" data-pp="sgtext" spellcheck="false" aria-label="Suggestions from Claude or Sam">' + esc(SG.text) + '</textarea><div class="row"><button type="button" data-pp="sgread">Read the suggestions</button></div>' + (SG.err ? '<p class="err" role="alert">' + esc(SG.err) + "</p>" : "") + "</details>";
+    if (!g) return h;
+    h += '<div class="sgl"><p><b>Suggested by ' + esc(g.by) + ".</b> Not checked." + (g.places.length ? "" : " It named no place.") + "</p>" + (g.clues.length ? '<p class="mut">What it saw: ' + g.clues.map(esc).join("; ") + "</p>" : "");
+    g.places.forEach(function (q, i) {
+      var o = SG.out[i], km = q.within >= 1000 ? Math.round(q.within / 1000) + " km" : q.within + " m", left = q.left + (slant() ? q.marks.length : 0);
+      h += '<div class="sgp' + (i === SG.at ? " on" : "") + '"><b>' + esc(q.name) + '</b> <span class="mut">' + (q.within > LB.SUGGEST.wide ? "somewhere around here, within " : "within ") + km + "; it said its confidence is " + q.sure + "</span>" + (q.why ? "<br>" + esc(q.why) : "") + "<br>" + (slant() && q.marks.length ? "Marks on a slanted photo cannot be used yet. " : q.marks.length ? q.marks.length + " marks to test. " : "No marks: look for yourself. ") + (q.left ? q.left + " marks have no position and were left out. " : "") + (o.said ? "<b>You " + o.said + " it.</b>" : "") +
+        '<div class="row"><button type="button" data-pp="sg:' + i + '" aria-pressed="' + (i === SG.at) + '">' + (q.marks.length && !slant() ? "Look and measure" : "Look here") + '</button>' + (o.said === "rejected" ? "" : '<button type="button" data-pp="sgno:' + i + '">Reject</button>') + "</div></div>";
+    });
+    return h + "</div>";
+  }
   function eyeHtml() {
-    var f = E.fit, p = eyePic(), h = '<h3>1. Narrow it down</h3><p class="mut">Start with what the photo or the news says: a caption, a town, a base, a shipyard.</p><div class="row"><input type="search" data-pp="clue" value="' + esc(CLUE.q) + '" placeholder="Name on the photo or in the news" aria-label="Name on the photo or in the news"><button type="button" data-pp="look">Look it up</button><button type="button" data-pp="sites">Named sites near the middle of the map</button></div>';
+    var f = E.fit, p = eyePic(), h = '<h3>1. Narrow it down</h3><p class="mut">Start with what the photo or the news says: a caption, a town, a base, a shipyard.</p><div class="row"><input type="search" data-pp="clue" value="' + esc(CLUE.q) + '" placeholder="Name on the photo or in the news" aria-label="Name on the photo or in the news"><button type="button" data-pp="look">Look it up</button><button type="button" data-pp="sites">Named sites near the middle of the map</button></div>' + sgHtml();
     if (CLUE.msg) h += '<p class="mut" role="status">' + esc(CLUE.msg) + "</p>";
     if (CLUE.list && CLUE.list.length) h += '<div class="sites" role="group" aria-label="Places to look at">' + CLUE.list.map(function (x, i) { return '<button type="button" data-pp="go:' + i + '"><b>' + esc(x.name) + "</b>" + (x.sub ? " <span>" + esc(x.sub) + "</span>" : "") + "</button>"; }).join("") + "</div>";
     h += '<div class="row"><button type="button" data-pp="mid">Use the middle of the map</button></div>';
-    h += '<h3>2. Turn, size and move the satellite picture until it looks like the photo</h3>';
-    h += '<div class="row"><label>Something you know in the photo <select data-pp="known">' + KNOWN.map(function (k) { return '<option value="' + k[0] + '"' + (k[0] === E.known ? " selected" : "") + ">" + k[1] + " (" + k[2] + " m)</option>"; }).join("") + '</select></label><button type="button" data-pp="size" aria-pressed="' + (E.tool === "size") + '">' + (E.tool === "size" ? "Now drag along it on the photo" : "Size the photo from it") + "</button></div>";
-    h += '<div class="row"><label class="sl">Turn <input type="range" min="0" max="359" step="1" value="' + Math.round(E.rot) % 360 + '" data-pp="rot"><output>' + Math.round(E.rot) % 360 + '°</output></label><label class="sl">Ground across <input type="range" min="0" max="100" step="1" value="' + Math.round(Math.log(E.width / 15) / Math.log(1000 / 15) * 100) + '" data-pp="ew"><output>' + Math.round(E.width) + ' m</output></label><label class="sl">Photo laid over <input type="range" min="0" max="100" step="5" value="' + E.over + '" data-pp="over"><output>' + E.over + "%</output></label></div>";
+    h += onGround() ? "<h3>2. Turn and move the satellite picture to the street or yard in the photo</h3>" : '<h3>2. Turn, size and move the satellite picture until it looks like the photo</h3>';
+    if (!onGround()) h += '<div class="row"><label>Something you know in the photo <select data-pp="known">' + KNOWN.map(function (k) { return '<option value="' + k[0] + '"' + (k[0] === E.known ? " selected" : "") + ">" + k[1] + " (" + k[2] + " m)</option>"; }).join("") + '</select></label><button type="button" data-pp="size" aria-pressed="' + (E.tool === "size") + '">' + (E.tool === "size" ? "Now drag along it on the photo" : "Size the photo from it") + "</button></div>";
+    h += '<div class="row"><label class="sl">Turn <input type="range" min="0" max="359" step="1" value="' + Math.round(E.rot) % 360 + '" data-pp="rot"><output>' + Math.round(E.rot) % 360 + '°</output></label><label class="sl">Ground across <input type="range" min="0" max="100" step="1" value="' + Math.round(Math.log(E.width / 15) / Math.log(1000 / 15) * 100) + '" data-pp="ew"><output>' + Math.round(E.width) + ' m</output></label>' + (onGround() ? "" : '<label class="sl">Photo laid over <input type="range" min="0" max="100" step="5" value="' + E.over + '" data-pp="over"><output>' + E.over + "%</output></label>") + "</div>";
     var H = Math.round(900 * p.h / p.w);
     h += '<div class="eye"><figure><canvas width="900" height="' + H + '" data-eye="photo" role="img" aria-label="The photo, with the marked features numbered"></canvas><figcaption>' + (slant() ? "The photo, laid flat with the camera set above" : "The photo") + '</figcaption></figure><figure><canvas width="900" height="' + H + '" data-eye="sat" role="img" aria-label="Satellite picture, with the same features numbered"></canvas><figcaption>Satellite, drag to move. Imagery © Esri and its suppliers' + (E.load ? ". Loading…" : "") + "</figcaption></figure></div>";
     if (E.err) h += '<p class="err" role="alert">' + esc(E.err) + "</p>";
-    h += '<h3>3. Mark the same features on both</h3><p role="status">' + (E.tool === "size" ? "Drag from one end of it to the other on the photo." : E.pend ? "<b>Now click the same feature " + (E.pairs.length + 1) + " on the satellite picture.</b>" : "Click a feature on the photo: a roof corner, the end of a wall, a curb, a road corner. Leave out things that move, such as vehicles.") + "</p>";
-    if (E.pairs.length) h += '<ol class="marks">' + E.pairs.map(function (q, i) { var m = f && f.miss[i], b = m != null && m > f.limit; return "<li" + (b ? ' class="err"' : "") + '><input type="text" maxlength="60" data-pp="nm:' + i + '" value="' + esc(q.name) + '" placeholder="What is it?" aria-label="What feature ' + (i + 1) + ' is"><span>' + (m == null ? "" : m.toFixed(1) + " m off") + '</span><button type="button" data-pp="rm:' + i + '" aria-label="Remove feature ' + (i + 1) + '">Remove</button></li>'; }).join("") + "</ol>";
-    if (f) h += '<div class="row"><button type="button" data-pp="line">Turn and size the satellite picture from the marks</button></div>';
-    h += '<h3>4. Does it fit?</h3><div class="verd ' + (f && f.why === "good" ? "strong" : f && f.why === "some" ? "possible" : "") + '" role="status">' + eyeText(f) + "</div>";
-    if (f && f.grade !== "none") h += "<p><b>" + f.lat.toFixed(5) + ", " + f.lon.toFixed(5) + "</b>" + (mgrs(f.lat, f.lon) ? " · " + esc(mgrs(f.lat, f.lon)) : "") + "<br>The photo covers about " + Math.round(f.width) + " m of ground. Its top edge points " + ("00" + Math.round(f.rot) % 360).slice(-3) + '°.</p><div class="row"><button type="button" data-pp="show">Show it on the map</button><button type="button" data-pp="point">Save as a point</button><button type="button" data-pp="copy">Copy the record</button>' + (S.note ? '<span role="status">' + esc(S.note) + "</span>" : "") + "</div><p>This shows where the photo was taken. It does not show when, who took it, or what happened there.</p>";
-    return h + '<div class="note">The photo stays on this device. The name you type goes to the place search, and the map host and OpenStreetMap see which area you look at. The satellite picture may be years older than the photo.</div>';
+    h += '<h3>3. Mark the same features on both</h3><p role="status">' + (E.tool === "size" ? "Drag from one end of it to the other on the photo." : E.pend ? "<b>Now click the same feature " + (E.pairs.length + 1) + " on the satellite picture.</b>" : onGround() ? "Click an upright edge on the photo: a building corner, a pole, a tower, the end of a wall. Then click the foot of it on the satellite picture. If the edge leans in the photo, click it at eye level, where the horizon would be. The photo should have been taken with the camera held about level." : "Click a feature on the photo: a roof corner, the end of a wall, a curb, a road corner. Leave out things that move, such as vehicles.") + "</p>";
+    if (E.pairs.length) h += '<ol class="marks">' + E.pairs.map(function (q, i) { var m = f && f.miss[i], b = m != null && m > f.limit; return "<li" + (b ? ' class="err"' : "") + '><input type="text" maxlength="60" data-pp="nm:' + i + '" value="' + esc(q.name) + '" placeholder="What is it?" aria-label="What feature ' + (i + 1) + ' is"><span>' + (m == null ? "" : m < 1e4 ? m.toFixed(1) + " m off" : "does not fit") + '</span><button type="button" data-pp="rm:' + i + '" aria-label="Remove feature ' + (i + 1) + '">Remove</button></li>'; }).join("") + "</ol>";
+    if (f && !onGround()) h += '<div class="row"><button type="button" data-pp="line">Turn and size the satellite picture from the marks</button></div>';
+    h += '<h3>4. Does it fit?</h3><div class="verd ' + (f && f.why === "good" ? "strong" : f && (f.why === "some" || f.why === "alike") ? "possible" : "") + '" role="status">' + eyeText(f) + "</div>";
+    if (f && f.grade !== "none") h += "<p><b>" + f.lat.toFixed(5) + ", " + f.lon.toFixed(5) + "</b>" + (mgrs(f.lat, f.lon) ? " · " + esc(mgrs(f.lat, f.lon)) : "") + "<br>" + (onGround() ? "The camera stood here, looking " + ("00" + Math.round(f.rot) % 360).slice(-3) + "°, with a view " + Math.round(f.view) + "° wide." : "The photo covers about " + Math.round(f.width) + " m of ground. Its top edge points " + ("00" + Math.round(f.rot) % 360).slice(-3) + "°.") + "</p>" + (SG.out[SG.at] && SG.out[SG.at].said !== "accepted" ? '<div class="row"><button type="button" class="pri" data-pp="sgyes">Accept this place</button></div>' : "") + '<div class="row"><button type="button" data-pp="show">Show it on the map</button><button type="button" data-pp="point">Save as a point</button><button type="button" data-pp="copy">Copy the record</button>' + (S.note ? '<span role="status">' + esc(S.note) + "</span>" : "") + "</div><p>This shows where the photo was taken. It does not show when, who took it, or what happened there.</p>";
+    return h + '<div class="note">OSAP does not send the photo anywhere. If you gave it to Claude or Sam yourself, that copy went where they send it. The name you type goes to the place search, and the map host and OpenStreetMap see which area you look at. The satellite picture may be years older than the photo.</div>';
   }
 
   /* ---------- on the map ---------- */
@@ -371,7 +422,7 @@
     Lf.rectangle([[c.lat - a, c.lng - b], [c.lat + a, c.lng + b]], { color: NCOLOR, weight: 2, dashArray: "6 5", fill: false, interactive: false, pane: PANE }).addTo(boxLay);
   }
   function drawMap(go) {
-    lay.clearLayers(); boxLay.clearLayers(); if (S.mode === "eye") { var f = E.fit; if (f && f.grade !== "none") { if (!map.hasLayer(lay)) lay.addTo(map); Lf.polygon(f.ring, { color: "#d9480f", weight: 3, fillOpacity: 0.05, interactive: false, pane: PANE }).addTo(lay); Lf.circleMarker([f.lat, f.lon], { radius: 6, color: "#fff", weight: 2, fillColor: "#d9480f", fillOpacity: 1, pane: PANE }).bindTooltip("Matched by eye: where the photo was taken, not verified").addTo(lay); if (go) map.setView([f.lat, f.lon], Math.max(map.getZoom(), 18)); } return; }
+    lay.clearLayers(); boxLay.clearLayers(); if (S.mode === "eye") { var f = E.fit; if (f && f.grade !== "none") { if (!map.hasLayer(lay)) lay.addTo(map); Lf.polygon(f.ring, { color: "#d9480f", weight: 3, fillOpacity: 0.05, interactive: false, pane: PANE }).addTo(lay); Lf.circleMarker([f.lat, f.lon], { radius: 6, color: "#fff", weight: 2, fillColor: "#d9480f", fillOpacity: 1, pane: PANE }).bindTooltip(onGround() ? "Where the camera stood, from the marks, not verified" : "Matched by eye: where the photo was taken, not verified").addTo(lay); if (go) map.setView([f.lat, f.lon], Math.max(map.getZoom(), 18)); } return; }
     var r = S.res; if (!r || !r.shown.length) return; if (!map.hasLayer(lay)) lay.addTo(map);
     r.shown.forEach(function (q, i) {
       var on = i === S.sel, col = on ? "#d9480f" : "#5c7cfa";
@@ -409,6 +460,7 @@
   /* ---------- the window ---------- */
   var CSS = "#pplace{position:fixed;inset:0;z-index:100000;overflow:auto;background:rgba(0,0,0,.45);padding:16px}#pplace[hidden]{display:none}" +
     "#pplace .cbox{max-width:820px;margin:0 auto;background:var(--surface,#fff);color:var(--ink,#111);border-radius:8px;padding:10px 16px 72px;font-size:13px;line-height:1.45;box-shadow:0 6px 24px rgba(0,0,0,.3)}" +
+    "#pplace .sg{margin:8px 0}#pplace .sg summary{cursor:pointer;min-height:32px;font-weight:600}#pplace .sg textarea{width:100%;box-sizing:border-box;font:12px/1.4 monospace;border:1px solid var(--line,#bbb);border-radius:6px;padding:6px;background:var(--surface,#fff);color:inherit}#pplace .sgl{border:1px solid var(--line,#ccc);border-radius:6px;padding:4px 10px;margin:8px 0}#pplace .sgp{border-top:1px solid var(--line,#ddd);padding:6px 0 6px 8px;border-left:3px solid transparent}#pplace .sgp.on{border-left-color:#d9480f}#pplace .sgp .row{margin:4px 0}" +
     "#pplace.wide .cbox{max-width:1240px}#pplace .chead{display:flex;align-items:center;gap:8px;position:sticky;top:-16px;background:var(--surface,#fff);padding:6px 0;z-index:1}#pplace .chead h2{margin:0;font-size:16px;flex:1}" +
     "#pplace button,#pplace select{font:inherit;font-size:13px;min-height:40px;border:1px solid var(--line,#bbb);background:var(--surface,#fff);color:inherit;border-radius:6px;padding:4px 10px}#pplace button{cursor:pointer}" +
     "#pplace h3{font-size:14px;margin:14px 0 2px}#pplace input[type=search],#pplace input[type=text]{font:inherit;min-height:40px;border:1px solid var(--line,#bbb);border-radius:6px;padding:4px 10px;background:var(--surface,#fff);color:inherit;flex:1 1 220px;min-width:0}#pplace .sites{display:flex;flex-direction:column;gap:4px;max-height:200px;overflow:auto;margin:6px 0}#pplace .sites button{text-align:left}#pplace .sites span{color:var(--muted,#555)}" +
@@ -433,6 +485,8 @@
       else if (k === "line") { E.X = E.fit.X; E.Y = E.fit.Y; E.rot = E.fit.rot; E.width = Math.max(15, Math.min(1000, E.fit.width)); paint(); eyeNear(); } else if (k === "show") drawMap(true);
       else if ((m = /^go:(\d+)$/.exec(k))) { var gs = CLUE.list[+m[1]]; map.setView([gs.lat, gs.lon], Math.max(map.getZoom(), 16), { animate: false }); eyeAt(gs.lat, gs.lon); }
       else if ((m = /^rm:(\d+)$/.exec(k))) { E.pairs.splice(+m[1], 1); eyeFit(); paint(); drawMap(); }
+      else if (k === "sgread") sgRead(el.querySelector('[data-pp="sgtext"]').value); else if ((m = /^sg:(\d)$/.exec(k))) sgGo(+m[1]); else if ((m = /^sgno:(\d)$/.exec(k))) { SG.out[+m[1]].said = "rejected"; if (+m[1] === SG.at) { E.pairs = []; E.fit = null; drawMap(); } paint(); }
+      else if (k === "sgyes") { if (SG.out[SG.at] && E.fit && E.fit.grade !== "none") SG.out[SG.at].said = "accepted"; paint(); }
       else if ((m = /^lead:(\d)$/.exec(k))) { var ld = S.res.leads[+m[1]]; eyeMode("eye", ld); }
       else if (/^draw:(lasso|poly|rect)$/.test(k)) draw(k.slice(5)); else if (k === "usearea" || k === "usebox") { S.area = k === "usearea"; S.res = null; S.err = ""; lay.clearLayers(); paint(); }
       else if (k === "only") { P.width = (plan() || {}).only || 600; save(); S.err = ""; paint(); }
@@ -446,7 +500,7 @@
     el.addEventListener("change", function (e) {
       var k = e.target.getAttribute("data-pp"), v = +e.target.value;
       if (k === "file") { if (e.target.files && e.target.files[0]) setFile(e.target.files[0]); return; }
-      if (k === "known") { E.known = e.target.value; return; } if (k === "rot" || k === "ew") { eyeNear(); return; } if (/^cam:/.test(k || "")) { paint(); return; } if (/^(clue|over|nm:)/.test(k || "")) return;
+      if (k === "known") { E.known = e.target.value; return; } if (k === "rot" || k === "ew") { eyeNear(); return; } if (/^cam:/.test(k || "")) { paint(); return; } if (/^(clue|over|nm:|sgtext)/.test(k || "")) return;
       if (k === "width" && (v === 0 || WIDTHS.indexOf(v) >= 0)) P.width = v; else if (k === "height" && (v === 0 || HEIGHTS.indexOf(v) >= 0)) P.height = v; else if (k === "box" && BOXES.indexOf(v) >= 0) P.box = v; else return;
       save(); S.res = null; S.err = ""; lay.clearLayers(); paint();
     });
@@ -455,7 +509,7 @@
       var k = e.target.getAttribute("data-pp") || "", v = +e.target.value, o = e.target.nextElementSibling, m;
       if ((m = /^cam:(tilt|roll|fov)$/.exec(k))) { S.cam[m[1]] = v; S.cam.how = ""; if (m[1] === "fov") S.cam.from = ""; o.textContent = camText(m[1]); if (S.res || E.pairs.length) { camSet(); } camDraw(); return; }
       if (k === "rot") { E.rot = v; o.textContent = v + "°"; } else if (k === "ew") { E.width = 15 * Math.pow(1000 / 15, v / 100); o.textContent = Math.round(E.width) + " m"; } else if (k === "over") { E.over = v; o.textContent = v + "%"; }
-      else if (k === "clue") { CLUE.q = e.target.value; return; } else if ((m = /^nm:(\d+)$/.exec(k))) { E.pairs[+m[1]].name = e.target.value.slice(0, 60); return; } else return; eyeDraw();
+      else if (k === "clue") { CLUE.q = e.target.value; return; } else if (k === "sgtext") { SG.text = e.target.value; return; } else if ((m = /^nm:(\d+)$/.exec(k))) { E.pairs[+m[1]].name = e.target.value.slice(0, 60); return; } else return; eyeDraw();
     });
     el.addEventListener("keydown", function (e) { if (e.key === "Enter" && e.target.getAttribute("data-pp") === "clue") lookup(e.target.value); });
     var ed = null; function cpos(e, c) { if (!c.isConnected) c = el.querySelector('[data-eye="' + c.getAttribute("data-eye") + '"]') || c; var r = c.getBoundingClientRect(); return [(e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height]; }
@@ -492,7 +546,7 @@
   }
   function eyeMode(k, at) {
     stop(); S.mode = k; S.note = ""; var c = map.getCenter(); lay.clearLayers(); boxLay.clearLayers(); paint(); drawMap();
-    if (k === "eye" && at) { E.pairs = []; E.pend = null; E.fit = null; eyeAt(at.lat, at.lon, { width: Math.max(15, at.width), rot: at.rot }); } else if (k === "eye" && E.X == null) eyeAt(c.lat, Lf.Util.wrapNum(c.lng, [-180, 180], true));
+    if (k === "eye" && at) { E.pairs = []; E.pend = null; E.fit = null; eyeAt(at.lat, at.lon, { width: Math.max(15, at.width), rot: at.rot }); } else if (k === "eye" && E.X == null) eyeAt(c.lat, Lf.Util.wrapNum(c.lng, [-180, 180], true), onGround() ? { width: 150 } : null);
   }
   /* the horizon on the photo: the drawn one while it is dragged, else where the tilt puts it */
   function camLine(x1, y1, x2, y2) { var g = el && el.querySelector(".pic svg line"); if (!g) return; [["x1", x1], ["y1", y1], ["x2", x2], ["y2", y2]].forEach(function (a) { g.setAttribute(a[0], a[1] * 100 + "%"); }); }
@@ -540,10 +594,11 @@
       h += '<div class="row"><span>' + esc(p.name) + '</span><button type="button" data-pp="new">Use another photo</button></div>';
       if (p.gps) h += '<div class="verd strong"><b>The camera saved a position in this file:</b> ' + p.gps.lat.toFixed(5) + ", " + p.gps.lon.toFixed(5) + (mgrs(p.gps.lat, p.gps.lon) ? " (" + esc(mgrs(p.gps.lat, p.gps.lon)) + ")" : "") + '. It can be edited, so check it. <button type="button" data-pp="gps">Go there</button></div>';
       h += '<div class="row" role="group" aria-label="How the photo was taken"><button type="button" data-pp="above" aria-pressed="' + (S.view === "above") + '">Straight down</button><button type="button" data-pp="slant" aria-pressed="' + slant() + '">From the air, at a slant</button><button type="button" data-pp="ground" aria-pressed="' + (S.view === "ground") + '">From the ground</button></div>';
-      if (S.view !== "ground") h += '<div class="row" role="group" aria-label="How to match it"><button type="button" data-pp="auto" aria-pressed="' + (S.mode === "auto") + '">OSAP searches</button><button type="button" data-pp="eye" aria-pressed="' + (S.mode === "eye") + '">Match by eye</button><span class="mut">' + (S.mode === "eye" ? "For close-ups: you compare, OSAP measures." : slant() ? "For drone and aircraft photos of mostly flat ground." : "For photos covering about 300 m or more.") + "</span></div>";
+      if (onGround()) h += '<div class="row" role="group" aria-label="How to match it"><button type="button" data-pp="auto" aria-pressed="' + (S.mode === "auto") + '">Hills on the skyline</button><button type="button" data-pp="eye" aria-pressed="' + (S.mode === "eye") + '">Mark building corners</button><span class="mut">' + (S.mode === "eye" ? "You mark corners and poles, OSAP works out where the camera stood." : "") + "</span></div>";
+      else h += '<div class="row" role="group" aria-label="How to match it"><button type="button" data-pp="auto" aria-pressed="' + (S.mode === "auto") + '">OSAP searches</button><button type="button" data-pp="eye" aria-pressed="' + (S.mode === "eye") + '">Match by eye</button><span class="mut">' + (S.mode === "eye" ? "For close-ups: you compare, OSAP measures." : slant() ? "For drone and aircraft photos of mostly flat ground." : "For photos covering about 300 m or more.") + "</span></div>";
       var pich = '<div class="pic"><img alt="' + esc(p.name) + '" src="' + esc(p.url) + '" draggable="false"></div>'; if (slant()) h += camHtml(pich);
-      if (S.view !== "ground" && S.mode === "eye") h += eyeHtml(); else if (!slant()) h += pich;
-      if (S.view === "ground") h += "<p>OSAP cannot match a street or room by itself: satellite pictures show roofs, not walls. If hills or mountains show behind the scene, Skyline match can search the map area for the spot.</p>" + (W.OSAP_SKYLINE ? '<div class="row"><button type="button" class="pri" data-pp="sky">Open Skyline match with this photo</button></div>' : "");
+      if (S.mode === "eye") h += eyeHtml(); else if (!slant()) h += pich;
+      if (onGround() && S.mode !== "eye") h += "<p>OSAP cannot match a street or room by itself: satellite pictures show roofs, not walls. If you know the town or the street, press Mark building corners. If hills or mountains show behind the scene, Skyline match can search the map area for the spot.</p>" + (W.OSAP_SKYLINE ? '<div class="row"><button type="button" class="pri" data-pp="sky">Open Skyline match with this photo</button></div>' : "");
       else if (S.mode !== "eye") {
         h += '<div class="row"><span class="mut">Drag over labels, arrows or logos to leave them out.</span>' + (S.covers.length ? '<button type="button" data-pp="uncover">Remove the last cover</button>' : "") + "</div>";
         h += '<div class="row">' + (slant() ? '<label>Camera height above the ground <select data-pp="height"' + (S.busy ? " disabled" : "") + '><option value="0">Not sure</option>' + HEIGHTS.map(function (v) { return '<option value="' + v + '"' + (v === P.height ? " selected" : "") + ">about " + v + " m</option>"; }).join("") + "</select></label>" : '<label>Ground across the photo <select data-pp="width"' + (S.busy ? " disabled" : "") + '><option value="0">Not sure</option>' + WIDTHS.map(function (v) { return '<option value="' + v + '"' + (v === P.width ? " selected" : "") + ">about " + v + " m</option>"; }).join("") + "</select></label>") +
@@ -564,7 +619,7 @@
       }
     }
     if (S.err) h += '<p class="err" role="alert">' + esc(S.err) + "</p>";
-    el.firstElementChild.innerHTML = h; el.classList.toggle("wide", !!p && S.view !== "ground" && S.mode === "eye");
+    el.firstElementChild.innerHTML = h; el.classList.toggle("wide", !!p && S.mode === "eye");
     /* the same picture element stays through every repaint: a new one has no size until it loads, and a drag under way would lose it */
     var pic = el.querySelector(".pic"), im = pic && pic.querySelector("img"); if (im) { if (shot && shot.src === im.src) pic.replaceChild(shot, im); else shot = im; }
     if (pic) S.covers.forEach(function (b) { var n = D.createElement("i"); cover(n, b); pic.appendChild(n); });
@@ -580,6 +635,6 @@
   });
 
   W.OSAP_PHOTOPLACE = { open: open, close: close, isOpen: isOpen, setFile: setFile, run: run, camera: function (o) { if (o) { ["tilt", "roll", "fov"].forEach(function (k) { if (o[k] != null) S.cam[k] = o[k]; }); if (o.height != null) P.height = o.height; camSet(); paint(); } return S.cam; }, set: function (o) { if (o.width != null) P.width = o.width; if (o.box) P.box = o.box; paint(); }, result: function () { return S.res ? S.res.record : null; },
-    eye: { at: eyeAt, mark: eyeMark, lookup: lookup, sites: sites, record: eyeRecord, state: function () { return { mode: S.mode, ready: !!E.M && !E.load, err: E.err, width: E.width, rot: E.rot, lat: E.Y == null ? null : eLat(), lon: E.X == null ? null : lonOf(E.X, 1), pairs: E.pairs.length, pend: !!E.pend, why: E.fit ? E.fit.why : "", found: CLUE.list ? CLUE.list.map(function (x) { return x.name; }) : [], msg: CLUE.msg }; } },
+    eye: { suggest: sgRead, suggestions: function () { return SG.got && { by: SG.got.by, at: SG.at, said: SG.out.map(function (o) { return o.said; }), places: SG.got.places }; }, at: eyeAt, mark: eyeMark, lookup: lookup, sites: sites, record: eyeRecord, state: function () { return { mode: S.mode, ready: !!E.M && !E.load, err: E.err, width: E.width, rot: E.rot, lat: E.Y == null ? null : eLat(), lon: E.X == null ? null : lonOf(E.X, 1), pairs: E.pairs.length, pend: !!E.pend, why: E.fit ? E.fit.why : "", found: CLUE.list ? CLUE.list.map(function (x) { return x.name; }) : [], msg: CLUE.msg }; } },
     state: function () { return { busy: S.busy, stage: S.stage, err: S.err, photo: !!S.photo, view: S.view, covers: S.covers.length, grade: S.res ? S.res.grade : "", secs: S.res ? S.res.secs : 0, onMap: lay.getLayers().length, area: S.area, drawing: S.drawing, pieces: S.res && S.res.area ? S.res.area.pieces : 0, per: S.per }; }, plan: function () { var p = plan(); return p && { km2: p.km2, n: p.n, big: p.big, secs: p.secs }; } };
 })();
