@@ -171,8 +171,32 @@ picture. OSAP works out where the camera stood and which way it looked.
 - Five edges are at most "possible", seven or more can be a "good lead". No answer when the marks do not fit, span under a fifth of the photo,
   fit two different spots, or do not pin the spot down.
 - "Within about" is one and a half times the farthest the spot moves when one edge is left out, and at least 3 m. It assumes the marks are right.
+- A fit is not proof of the street. Along a straight street the corners line up, and another street's corners often fit too. So OSAP moves the
+  marks along the look direction by up to 30 percent of their distance, 24 times, as if the houses had other widths. When more than 10 percent
+  of those fit, the answer is "possible" at most and says so.
+- When an edge leans in the photo, mark it where it crosses eye level.
 - Limits: a camera tilted well up or down, a cropped photo and a very wide lens bend the directions. Satellite roofs lean away from the
   camera above, so mark the foot of an edge, not the roof. Streets with the same layout fit the same.
+
+### Tested on real street photos
+
+Panoramax street photos from Amiens, Nantes and Nancy with positions good to about 2 m, 95 degree lens. Claude marked corners by eye on open
+aerial pictures from IGN France, without seeing the position. The area shown was 220 m across, so this tests the measuring and not the finding of a town.
+
+| Set | Photos looked at | Enough corners to mark | Placed | Error | Refused |
+|---|---|---|---|---|---|
+| Practice | 3 | 2 | 2 | 1.0 and 5.5 m | 1 (five marks, right spot) |
+| Set aside, scored once | 16 | 5 | 3 | 1.0, 1.1 and 2.7 m | 2 (one or two bad marks each) |
+
+- The other 11 had too few corners: trees, a bare road, or rows of equal houses. Most street photos will not work.
+- The "other streets fit too" test was added after this score, because of what the next test showed. It changes none of the spots. Of the three
+  placed set-aside photos one stays a "good lead" and two, on straight streets, are now "possible". In practice one of each.
+- Made-up streets, eight marks. Wrong street, corners paired side by side and in order (the hardest case): before, 88 of 150 passed as a good
+  lead; now 6 of 110 do, 69 are "possible" and 35 are refused. Right street: 7 good leads, 98 "possible", 5 refused.
+- Made-up places with corners well spread: right place, 97 of 110 a good lead; wrong place, 7 of 110 a good lead and 103 refused.
+  So a good lead still needs a look at the house fronts.
+- Marks of one real photo put on another photo's place: 168 tries, 2 "possible", no good lead.
+- Few photos, all French towns, one camera type. A phone photo may do worse.
 
 ## Suggestions from Claude or Sam (photoplace-suggest-v1, owner, 1 January 2027)
 

@@ -415,8 +415,11 @@
      lens's focal length in photo pixels from the file, or 0. For a camera held about level, an upright edge's column in the photo gives its
      direction from the camera, whatever its height. The spot, the way it looked and the lens (kept near the file's, or near a phone's) are
      set so the directions fit. Each edge is then tested against the spot the OTHER edges give, as in eye(), in metres sideways. The spread of
-     those spots says how exact the answer is. */
-  var STAND = { rules: "photoplace-stand-v1", few: 5, many: 7, floor: 3, share: 0.06, loose: 0.25, wide: 0.2 };
+     those spots says how exact the answer is.
+     A fit is not proof of the place: along a straight street the house corners line up, and another street's corners can fit as well. So
+     the marks on the map are moved at random along the way the camera looked, by up to 30 percent of their distance, as if the houses had
+     other widths, and fitted again. When more than 10 percent of those made-up layouts fit too, the answer is at most "possible" (why: "alike"). */
+  var STAND = { rules: "photoplace-stand-v1", few: 5, many: 7, floor: 3, share: 0.06, loose: 0.25, wide: 0.2, tries: 24, move: 0.3, near: 0.8, alike: 0.1 };
   function gauss(A, b) {
     var n = b.length, M = A.map(function (r, i) { return r.concat(b[i]); });
     for (var i = 0; i < n; i++) {
@@ -445,6 +448,16 @@
     }
     return best.sort(function (x, y) { return x.c - y.c; });
   }
+  /* the share of made-up layouts, moved along the look direction, that fit about as well as these marks do */
+  function alike(ps, pr, q, known) {
+    function rms(qs, v) { var k = Math.max(1, qs.length - (known ? 3 : 4)); return Math.sqrt(qs.reduce(function (a, p) { var t = sight(v, p.b), d = (t[0] - p.u) * t[1] / Math.exp(v[3]); return a + d * d; }, 0) / k); }
+    var lim = Math.max(STAND.near, rms(ps, q)), y = 9, hit = 0; function rnd() { y = y * 16807 % 2147483647; return y / 2147483647; }
+    for (var i = 0; i < STAND.tries; i++) {
+      var qs = ps.map(function (p) { var d = STAND.move * Math.max(8, sight(q, p.b)[1]) * (2 * rnd() - 1); return { u: p.u, b: [p.b[0] + d * Math.sin(q[2]), p.b[1] - d * Math.cos(q[2])] }; }), g = stand1(qs, pr)[0];
+      if (g && rms(qs, g.q) <= lim) hit++;
+    }
+    return hit / STAND.tries;
+  }
   function stand(pairs, w, h, lens) {
     var n = pairs.length, ps = pairs.map(function (p) { return { u: p.a[0] / w - 0.5, b: p.b }; }), pr = lens > 0 ? [Math.log(lens / w), 0.05] : [Math.log(0.85 * Math.max(w, h) / w), 0.3];
     if (n < 4) return { rules: STAND.rules, grade: "none", why: "few", n: n, miss: ps.map(function () { return null; }) };
@@ -457,8 +470,9 @@
     /* a second spot, well away from the first, that fits about as well */
     var rms = Math.sqrt(f.c / n), two = all.some(function (o) { return Math.sqrt(o.c / n) < Math.max(0.006, rms * 1.5) && Math.hypot(o.q[0] - q[0], o.q[1] - q[1]) > Math.max(15, 2 * off); });
     var us = ps.map(function (p) { return p.u; }), sp = Math.max.apply(null, us) - Math.min.apply(null, us), worst = Math.max.apply(null, miss);
-    var why = n < STAND.few ? "few" : worst > lim ? "miss" : sp < STAND.wide ? "narrow" : two ? "two" : off > Math.max(10, STAND.loose * dist) ? "loose" : n < STAND.many ? "some" : "good", hd = (q[2] / R % 360 + 360) % 360, view = 2 * Math.atan(0.5 / Math.exp(q[3])) / R;
-    return { rules: STAND.rules, grade: why === "good" ? "good" : why === "some" ? "possible" : "none", why: why, n: n, at: [q[0], q[1]], rot: hd, view: view, far: dist, off: off, miss: miss, worst: worst, limit: lim };
+    var why = n < STAND.few ? "few" : worst > lim ? "miss" : sp < STAND.wide ? "narrow" : two ? "two" : off > Math.max(10, STAND.loose * dist) ? "loose" : n < STAND.many ? "some" : "good", like = why === "good" ? alike(ps, pr, q, lens > 0) : null, hd = (q[2] / R % 360 + 360) % 360, view = 2 * Math.atan(0.5 / Math.exp(q[3])) / R;
+    if (like > STAND.alike) why = "alike";
+    return { rules: STAND.rules, grade: why === "good" ? "good" : why === "some" || why === "alike" ? "possible" : "none", why: why, n: n, at: [q[0], q[1]], rot: hd, view: view, far: dist, off: off, miss: miss, worst: worst, limit: lim, alike: like };
   }
 
   /* ---------- suggestions from Claude or Sam (photoplace-suggest-v1) ----------

@@ -91,6 +91,9 @@ const at = [140, -95], rot = 247, photo = render(town, 1, 400, 300, at[0], at[1]
   const wob = [[0.5, -0.4], [-0.6, 0.3], [0.3, 0.5], [-0.2, -0.6], [0.4, 0.5], [-0.5, 0.1], [0.2, 0.4]], w = (b, i) => [b[0] + wob[i][0], b[1] + wob[i][1]], t = L.stand(mk(7, w), W, H, f), u = L.stand(mk(7, w), W, H, 0);
   ok(t.grade === "good" && off(t) < 4 && Math.abs(t.rot - hd) < 3, `ground photo: seven edges half a meter off, lens known: ${off(t).toFixed(1)} m from the camera, looking ${t.rot.toFixed(0)}`);
   ok(u.at && off(u) < 12, `and with the lens not known: ${u.why}, ${off(u).toFixed(1)} m`);
+  // two rows of houses along a straight street: the spot is right, but other streets would fit too, so it is never a good lead
+  const row = [[-5, 7], [-5.3, 14], [-4.8, 24], [-5.1, 33], [5.5, 8], [5.2, 17], [5.6, 28], [5.4, 40]], st = L.stand(row.map(([x, y]) => ({ a: [W / 2 + f * x / y, 500], b: [x, -y] })), W, H, f);
+  ok(st.why === "alike" && st.grade === "possible" && st.alike > L.STAND.alike && Math.hypot(...st.at) < 2, `ground photo: on a straight street ${Math.round(st.alike * 100)} percent of made-up streets fit as well, so only possible`);
   ok(L.stand(mk(5), W, H, f).grade === "possible" && L.stand(mk(4), W, H, f).grade === "none" && L.stand([], W, H, f).grade === "none", "ground photo: five edges are only possible, four are no answer");
   ok(L.stand(mk(7, (b) => [-b[0], b[1]]), W, H, f).grade === "none", "ground photo: a mirror image does not fit");
   ok(L.stand(mk(7, (b, i) => (i === 3 ? [b[0] + 25, b[1]] : b)), W, H, f).grade === "none", "ground photo: one edge 25 m off does not fit");
