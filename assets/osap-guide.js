@@ -441,10 +441,27 @@
         "<b>Where did the data come from?</b> Settings, " + b("Credits and data sources") + "."]) }
   ];
   if (!ROADS) S = S.filter(function (x) { return x.id !== "evac"; });
+  /* the Easter egg hunt (assets/osap-hunt.js, loaded only when opened). Out of sight until its opening day, 9 AM in Tokyo on 15 January
+     2027; the owner and the testers see it before then (OSAP_TIER.hunt()), and ?hunt=preview shows the card earlier in that visit. It never opens by itself: only from here, Search or a ?hunt=1 link */
+  var HUNT = (function () {
+    var q = /[?&]hunt=(1|preview)(&|$)/.exec(location.search || ""), early = false, was = false;
+    try { if (q && q[1] === "preview") sessionStorage.setItem("osap-hunt-early", "1"); early = sessionStorage.getItem("osap-hunt-early") === "1"; was = sessionStorage.getItem("osap-hunt-open") === "1"; } catch (e) { early = !!q && q[1] === "preview"; }
+    return { on: early || Date.now() >= Date.UTC(2027, 0, 15), asked: !!q || was };
+  })();
+  var HUNTSEC = { id: "hunt", t: "Easter egg hunt", h:
+    "<p>Five new eggs every Friday, each one a real case. You work out who, what, when and where from evidence anyone can open. Every tool you need is in the Free plan. Nothing in OSAP was added or changed for the game.</p>" +
+      '<p><button type="button" class="gshow" data-ghunt>See the eggs</button></p>' +
+      "<ul><li>Clicking an egg starts its clock. Old eggs stay open.</li><li>A solved case gives up to 100 points: 50 for the answers, 25 for speed and 25 for using the right tools. Each hint costs 5.</li><li>Your score and badges are kept on your account. Only you see them.</li><li>It stays in a small card while you work.</li></ul>" };
+  function hunt() {
+    if (!HUNT.on) return;
+    if (W.OSAP_HUNT) { W.OSAP_HUNT.open(); return; }
+    var s = D.createElement("script"); s.src = "assets/osap-hunt.js"; s.onload = function () { if (W.OSAP_HUNT) W.OSAP_HUNT.open(); }; D.head.appendChild(s);
+  }
 
   /* ---------- the page ---------- */
   var box = null, lastFocus = null;
   function build() {
+    var SH = HUNT.on ? [S[0], HUNTSEC].concat(S.slice(1)) : S;
     box = D.createElement("div"); box.id = "guidedlg"; box.hidden = true;
     box.setAttribute("role", "dialog"); box.setAttribute("aria-modal", "true"); box.setAttribute("aria-labelledby", "guide-h");
     box.innerHTML =
@@ -455,9 +472,9 @@
       '<div class="gtbtns gdoors">' + [["tour", "Take the tour", W.OSAP_TIPS], ["safe", "Staying hidden online", W.OSAP_SAFETY], ["reviews", "Reviews", W.OSAP_REVIEWS && W.OSAP_REVIEWS.on()]].map(function (d) {
         return d[2] ? '<button type="button" class="gshow" data-gdoor="' + d[0] + '">' + d[1] + "</button>" : ""; }).join("") + "</div>" +
       '<input type="search" class="gfind" placeholder="Find in the guide" aria-label="Find in the guide">' +
-      '<nav class="gtoc" aria-label="Contents">' + S.map(function (s) { return '<a href="#" data-gto="' + s.id + '">' + esc(s.t) + "</a>"; }).join("") + "</nav>" +
+      '<nav class="gtoc" aria-label="Contents">' + SH.map(function (s) { return '<a href="#" data-gto="' + s.id + '">' + esc(s.t) + "</a>"; }).join("") + "</nav>" +
       '<p class="gnone" hidden>Nothing in the guide matches that.</p>' +
-      S.map(function (s) {
+      SH.map(function (s) {
         /* "Show me in the app": the tips' ring walks through this feature's buttons (assets/osap-tips.js) */
         var walk = W.OSAP_TIPS && W.OSAP_TIPS.hasWalk(s.id) ? '<button type="button" class="gshow" data-gwalk="' + s.id + '"><span class="gtxt">Show me in the app</span></button>' : "";
         return '<section class="gsec" data-gsec="' + s.id + '"><h2>' + esc(s.t) + "</h2>" + walk + s.h + '<a href="#" class="gtop" data-gto="top">Back to contents</a></section>'; }).join("") +
@@ -466,8 +483,9 @@
     /* a picture that has not been saved yet is left out rather than shown broken */
     Array.prototype.forEach.call(box.querySelectorAll(".gfig img"), function (im) { im.addEventListener("error", function () { var f = im.closest("figure"); if (f) f.hidden = true; }); });
     box.addEventListener("click", function (e) {
-      var t = e.target.closest && e.target.closest("[data-g],[data-gto],[data-gwalk],[data-gtgo],[data-gtips],[data-gplans],[data-gdoor]"); if (!t) return;
+      var t = e.target.closest && e.target.closest("[data-g],[data-gto],[data-gwalk],[data-gtgo],[data-gtips],[data-gplans],[data-gdoor],[data-ghunt]"); if (!t) return;
       e.preventDefault();
+      if (t.hasAttribute("data-ghunt")) { close(); hunt(); return; }
       if (t.hasAttribute("data-gplans")) { if (W.OSAP_TIER && W.OSAP_TIER.open) { close(); W.OSAP_TIER.open(); } return; }
       var dr = t.getAttribute("data-gdoor");
       if (dr) { if (dr === "tour") W.OSAP_TIPS.tour("resume"); else { close(); (dr === "safe" ? W.OSAP_SAFETY : W.OSAP_REVIEWS).open(); } return; }
@@ -617,7 +635,20 @@
     D.head.appendChild(css);
   }
 
-  W.OSAP_GUIDE = { open: open, close: close, isOpen: function () { return !!box && !box.hidden; }, sections: function () { return S.map(function (s) { return { id: s.id, title: s.t }; }); },
+  W.OSAP_GUIDE = { open: open, close: close, hunt: HUNT.on ? hunt : null, isOpen: function () { return !!box && !box.hidden; }, sections: function () { return S.map(function (s) { return { id: s.id, title: s.t }; }); },
     /* the sections with their text, read by tools/build_help_kb.mjs to build the help chat's guide extracts (tools/help_kb.json) */
     content: function () { return S.map(function (s) { return { id: s.id, title: s.t, html: s.h }; }); } };
+  /* a ?hunt=1 link, or a page opened again while the hunt was on screen */
+  function resume() { if (HUNT.on && HUNT.asked) (function wait(n) { if (W.TSAP && W.__asapMap) hunt(); else if (n < 120) setTimeout(function () { wait(n + 1); }, 500); })(0); }
+  resume();
+  if (!HUNT.on && W.setTimeout) (function tier(n) {
+    var T = W.OSAP_TIER;
+    if (!T || !T.ready) { if (n < 60) setTimeout(function () { tier(n + 1); }, 500); return; }
+    T.ready.then(function () {
+      if (HUNT.on || !T.hunt || !T.hunt()) return;
+      HUNT.on = true; W.OSAP_GUIDE.hunt = hunt;
+      if (box && box.hidden) { box.remove(); box = null; } /* made before the account was known: made again, with the hunt in it, when next opened */
+      resume();
+    });
+  })(0);
 })();
