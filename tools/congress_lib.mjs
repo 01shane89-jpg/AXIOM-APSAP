@@ -15,6 +15,10 @@ const PATH = { hr: "house-bill", s: "senate-bill", hjres: "house-joint-resolutio
   sconres: "senate-concurrent-resolution", hres: "house-resolution", sres: "senate-resolution" };
 export const billUrl = (congress, type, n) => "https://www.congress.gov/bill/" + congress + "th-congress/" + PATH[type] + "/" + n;
 export const chunkOf = (type, n) => type + "-" + Math.floor(n / 100);
+// the year whose Congress is sitting: a new Congress meets on 3 January of an odd year (20th Amendment), so 1 and 2 January still
+// belong to the one before. The app works it out the same way (assets/osap-bills.js, sitting)
+export const sittingYear = (d) => d.getUTCFullYear() - (d.getUTCFullYear() % 2 === 1 && d.getUTCMonth() === 0 && d.getUTCDate() < 3 ? 1 : 0);
+export const sitting = (d) => Math.floor((sittingYear(d) - 1789) / 2) + 1;
 // the record layout's version: a record of an older layout makes tools/refresh_congress.mjs reload that type from its zip
 export const REC_V = 2;
 

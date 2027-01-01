@@ -6,7 +6,9 @@ import { createRequire } from "node:module";
 const { core } = createRequire(import.meta.url)("../assets/osap-bills.js");
 let fails = 0;
 function ok(c, m, x) { console.log((c ? "PASS " : "FAIL ") + m + (x === undefined ? "" : " " + JSON.stringify(x))); if (!c) fails++; }
-const cong = readdirSync("data/live/congress").filter((d) => /^\d+$/.test(d)).sort().pop();
+// the newest Congress with a full bill list: a new one (3 January of an odd year) has none at first, then only a few bills
+const full = (d) => { try { return readFileSync(`data/live/congress/${d}/index.js`, "utf8").split("\n").length > 1000; } catch { return false; } };
+const cong = readdirSync("data/live/congress").filter((d) => /^\d+$/.test(d) && full(d)).sort((a, b) => a - b).pop();
 const X = (() => { const w = {}; new Function("window", readFileSync(`data/live/congress/${cong}/index.js`, "utf8"))(w); return w.OSAP_BILLS_IX; })();
 const ix = core.prep(X);
 ok(ix.length > 1000, "the index has the Congress's bills", ix.length);
