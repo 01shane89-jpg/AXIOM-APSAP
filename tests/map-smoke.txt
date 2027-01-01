@@ -588,3 +588,5 @@ tests/toolbar_panel_scroll_smoke.mjs
 tests/loadbox_smoke.mjs
 # the mouse pointer is the A from the Axiom logo; crosshair, resize, text and drag pointers stay (owner 1 Jan 2027)
 tests/cursor_smoke.mjs
+# the community chat board, on its own and inside another site's page (owner 2 Jan 2027)
+tests/board_smoke.mjs
