@@ -42,7 +42,7 @@ const W = await import("../standby/worker.mjs"), worker = W.default;
 const mem = () => { const m = new Map(); return { get: async (k) => m.get(k), put: async (k, v) => { m.set(k, v); }, delete: async (k) => m.delete(k) }; };
 const objs = new Map(), COUNTER = { idFromName: (n) => n, get: (n) => { if (!objs.has(n)) objs.set(n, new W.Counter({ storage: mem() }, {})); return objs.get(n); } };
 const env = { STANDBY_OPEN: "on", STANDBY_SECRET: SECRET, STANDBY_LIST_KEY: LIST.priv, OSAP_TIER_KEY: TIER.priv, OSAP_DATA_ORIGIN: "https://data.test", STRIPE_READ_KEY: "rk_live_x", STRIPE_PRICE_MID: "price_mid", STRIPE_PRICE_FULL: "price_full",
-  OSAP_MAIL_USER: "support@test.example", OSAP_MAIL_PASS: "x", OSAP_OWNERS: "p7@test.example", OSAP_LOCKED_GRANTS: "p8@test.example: radar", COUNTER, LIST: { get: async (k) => (listed[k] ? { text: async () => listed[k] } : null) },
+  OSAP_MAIL_USER: "owner@test.example", OSAP_MAIL_PASS: "x", OSAP_MAIL_FROM: "support@test.example", OSAP_OWNERS: "p7@test.example", OSAP_LOCKED_GRANTS: "p8@test.example: radar", COUNTER, LIST: { get: async (k) => (listed[k] ? { text: async () => listed[k] } : null) },
   ASSETS: { fetch: async (r) => new Response("ASSET " + new URL(r.url).pathname) } };
 let later = []; const ctx = { waitUntil: (p) => later.push(p) };
 const go = (path, { cookie, geo = { country: "US" }, ...o } = {}, e = env) => { const r = new Request(H + path, { ...o, headers: { ...(o.headers || {}) } }); if (cookie) r.headers.set("cookie", cookie); Object.defineProperty(r, "cf", { value: geo }); return worker.fetch(r, e, ctx); };
@@ -88,7 +88,7 @@ ok(asked.every(([m]) => m === "GET"), "nothing outside was ever written to");
 const post = (p, b, h = {}) => go(p, { method: "POST", headers: { origin: H, "content-type": "application/json", "cf-connecting-ip": h.ip || "1.1.1.1", ...h }, body: JSON.stringify(b) });
 const settle = async () => { await Promise.all(later); later = []; }, lastCode = () => /\b(\d{8})\b/.exec(__mails.at(-1).text)[1];
 r = await post("/standby/code", { email: " P3@test.example" }); const known = await r.text(); await settle();
-ok(r.status === 200 && __mails.length === 1 && __mails[0].to === "p3@test.example", "a code goes to the account's address");
+ok(r.status === 200 && __mails.length === 1 && __mails[0].to === "p3@test.example" && __mails[0].from === "AXIOM OSAP <support@test.example>", "a code goes to the account's address, from support@");
 r = await post("/standby/code", { email: "nobody@test.example" }); await settle(); const r2 = await post("/standby/code", { email: "p9@test.example" }); await settle();
 ok((await r.text()) === known && r2.status === 200 && __mails.length === 1, "no account, or an unconfirmed one: the same answer and no email");
 r = await post("/standby/enter", { email: "p3@test.example", code: lastCode() }); const sc = r.headers.get("set-cookie") || "";

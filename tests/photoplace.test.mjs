@@ -1,4 +1,4 @@
-// Find the place in a photo, the matcher (assets/osap-photoplace-lib.js, rules photoplace-v1). Run: node tests/photoplace.test.mjs
+// Find the place in a photo, the matcher (assets/osap-photoplace-lib.js, rules photoplace-v2). Run: node tests/photoplace.test.mjs
 // A made-up town seen by a satellite, and a photo of one part of it: turned, another size than the estimate, other light and
 // repainted roofs, with noise. The matcher must place it; a photo of another town, and a blank one, must get "none".
 import { createRequire } from "node:module";
@@ -6,6 +6,18 @@ import fs from "node:fs";
 import { scene, render, renderSlant } from "./photoplace_scene.mjs";
 const L = createRequire(import.meta.url)("../assets/osap-photoplace-lib.js");
 let fails = 0; const ok = (c, m) => { console.log((c ? "PASS " : "FAIL ") + m); if (!c) fails++; };
+// the bright side of an edge counts: the same outlines with every dark and bright swapped fit less well, and still fit best at the right place.
+// The half turn is read from the same transform as the plain turn, so both must find their photo
+{
+  const w = 260, h = 240, m = { d: new Float32Array(w * h), w, h }; let z = 7; const u = () => (z = (z * 16807) % 2147483647) / 2147483647;
+  for (let k = 0; k < 160; k++) { const x = u() * w | 0, y = u() * h | 0, bw = 3 + u() * 22 | 0, bh = 3 + u() * 22 | 0, v = u() * 220; for (let j = y; j < Math.min(h, y + bh); j++) for (let i = x; i < Math.min(w, x + bw); i++) m.d[j * w + i] = v; }
+  const r = [20, 200].map((rot) => [0, 1].map((neg) => {
+    const a = rot * Math.PI / 180, p = { d: new Float32Array(160 * 120), w: 160, h: 120 };
+    for (let y = 0; y < 120; y++) for (let x = 0; x < 160; x++) { const X = (x - 79.5) * 0.6, Y = (y - 59.5) * 0.6, v = m.d[Math.round(110 + X * Math.sin(a) + Y * Math.cos(a)) * w + Math.round(140 + X * Math.cos(a) - Y * Math.sin(a))] || 0; p.d[y * 160 + x] = neg ? 220 - v : v; }
+    return L.coarse({ map: m, photo: p, mpp: 1, width: 96, turns: [20], scales: [1] })[0];
+  }));
+  ok(r.every((q, i) => q.every((c) => c.rot === [20, 200][i] && Math.hypot(c.x - 140, c.y - 110) < 2) && q[1].s < q[0].s * 0.6), "bright side: both turns found, dark and bright swapped fits less: " + r.map((q) => q.map((c) => c.s.toFixed(2)).join(" and ")).join(", "));
+}
 // the Fourier transform undoes itself and moves a spike the right way
 {
   const n = 32, re = new Float32Array(n * n), im = new Float32Array(n * n); re[3 * n + 5] = 1; re[9 * n + 20] = 2;
@@ -68,6 +80,8 @@ const at = [140, -95], rot = 247, photo = render(town, 1, 400, 300, at[0], at[1]
   }
   const big = L.cells([[10, 100], [10, 100.2], [10.2, 100.2], [10.2, 100]], 3000, 500).length, thin = L.cells([[10, 100], [10.2, 100.2], [10.2, 100.201], [10, 100.001]], 3000, 500).length; ok(thin * 2 < big, `a thin diagonal line needs fewer pieces than its square: ${thin} and ${big}`);
   const c = [{ x: 0, y: 0, s: 1, odds: 5 }]; ok(L.rank(c, 1).grade === "strong" && L.rank(c, 1, 1).grade === "possible" && L.rank(c, 1, 2.5).grade === "none", "the bar rises with the ground searched");
+  const two = (s2) => L.rank([{ x: 0, y: 0, s: 0.3, odds: 2 }, { x: 500, y: 0, s: s2, odds: 0.5 }], 20), lone = two(0.15), close = two(0.29);
+  ok(lone.grade === "strong" && close.grade === "none", `seven agreeing pieces are enough only when the whole photo fits far better than anywhere else: ${lone.grade}, ${close.grade}`);
 }
 // matching by eye: marks at known places on a photo turned 100 degrees, 40 m across 1000 px
 {

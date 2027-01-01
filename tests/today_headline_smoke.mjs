@@ -119,5 +119,6 @@ await Promise.all([["free", "#us/timeline"], ["free", "#ww/timeline"], ["mid", "
   await ctx.close();
 }));
 await browser.close(); server.close();
-if (fails) { console.log(fails + " FAILED"); process.exit(1); }
-console.log("all passed");
+console.log(fails ? fails + " FAILED" : "all passed");
+// end here: a page closed above can leave the gate mid-request, and its next fetch would find this server gone and fail the run
+process.exit(fails ? 1 : 0);
