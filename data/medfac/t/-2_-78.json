@@ -91,7 +91,6 @@
 ["w672690184",-1.91828,-76.6249,"ec",{"aeroway":"aerodrome"}],
 ["w684468682",-0.45713,-76.9901,"ec",{"name":"Francisco de Orellana Airport","aeroway":"aerodrome","icao":"SECO","iata":"OCC","wikidata":"Q2232556"}],
 ["w704907910",-0.11946,-76.34202,"ec",{"aeroway":"helipad"}],
-["w753050603",-1.29855,-76.15446,"ec",{"aeroway":"aerodrome"}],
 ["w823675807",-0.99242,-77.8162,"ec",{"name":"Centro de Salud Satelital","amenity":"hospital","healthcare":"hospital","operator":"Ministerio de Salud del Ecuador"}],
 ["w918808809",-0.99309,-77.80906,"ec",{"name":"Subcentro Paushiyacu","amenity":"clinic","healthcare":"clinic","healthcare:speciality":"general","operator":"Ministerio de Salud Pública","operator:type":"government","addr:street":"Francisco de Orellana","addr:city":"Tena"}],
 ["w945611413",-1.48482,-77.99703,"ec",{"name":"Cruz Roja Ecuatoriana","amenity":"hospital","healthcare":"hospital"}],

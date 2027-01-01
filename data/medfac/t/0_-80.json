@@ -42,7 +42,7 @@
 ["n4467264391",0.14178,-78.76715,"ec",{"name":"Centro de Salud","amenity":"hospital","healthcare":"hospital"}],
 ["n4501325290",0.22904,-78.26123,"ec",{"name":"Cemplaf","name:en":"Cemoplaf","amenity":"clinic","phone":"062923105","addr:housenumber":"62923105","addr:street":"Bolivar","addr:postcode":"100201","opening_hours":"Mo-Su 20:00-05:00"}],
 ["n4516462689",0.08538,-79.05492,"ec",{"name":"Centro de Salud PVM","amenity":"hospital","addr:street":"Avenida Elías Escobar"}],
-["n4557258991",0.03557,-78.15007,"ec",{"name":"Dirección distrital 17D10 Cayambe ","amenity":"hospital","phone":"022202734"}],
+["n4557258991",0.03557,-78.15007,"ec",{"name":"Oficina Técnica  Cayambe Cangagua MSP","amenity":"hospital","operator":"Ministerio Salud Publica Ecuador","phone":"022202734","addr:street":"Avenida Manuel Cordova Galarza y Quiroga"}],
 ["n4577248924",0.22996,-78.25991,"ec",{"amenity":"hospital"}],
 ["n4588328584",0.3436,-78.1223,"ec",{"name":"Colegio de Nutricionistas de la Provincia de Imbabura","amenity":"hospital","healthcare":"hospital","emergency":"yes"}],
 ["n4598290892",0.35752,-78.24949,"ec",{"name":"Centro de Salud Imantag","amenity":"hospital"}],
