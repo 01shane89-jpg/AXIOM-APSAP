@@ -1,4 +1,4 @@
-{"cc":"ba","at":"2026-12-03T03:57:26Z","base":"2026-12-03T03:55:56Z","m":[
+{"cc":"ba","at":"2027-01-01T03:46:54Z","base":"2027-01-01T03:45:35Z","m":[
 ["n10009449222",43.72114,17.09857,{"man_made":"tower","tower:type":"communication"}],
 ["n10108853466",43.73229,18.56304,{"man_made":"tower","tower:construction":"lattice","tower:type":"communication"}],
 ["n10594226187",44.99976,17.24303,{"communication:mobile_phone":"yes","man_made":"mast","tower:construction":"general","tower:type":"communication"}],
@@ -106,7 +106,6 @@
 ["n3521817434",44.78558,15.88294,{"man_made":"tower","name":"Odašiljač","tower:type":"communication"}],
 ["n3621510749",44.69021,17.18694,{"communication:3g":"yes","communication:4g":"yes","communication:gsm":"yes","communication:mobile_phone":"yes","height":"20","man_made":"tower","name":"M:TEL","tower:construction":"mast","tower:type":"communication"}],
 ["n3780584241",44.0431,16.84989,{"man_made":"mast","tower:type":"communication"}],
-["n3824906048",44.52294,18.89422,{"man_made":"tower","name":"Toranj Stolice","tower:type":"communication"}],
 ["n3982717525",43.83388,18.39614,{"man_made":"tower","tower:type":"communication"}],
 ["n4012365815",43.77382,17.14947,{"communication:microwave":"yes","communication:mobile_phone":"yes","communication:radio":"fm","man_made":"mast","name":"Ivovik","tower:construction":"lattice","tower:type":"communication"}],
 ["n4159489202",43.70021,17.90021,{"man_made":"tower","tower:type":"communication"}],

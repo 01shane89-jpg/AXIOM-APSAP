@@ -28,7 +28,7 @@
 ["w1188470676",21.96742,-79.42976,"cu",{"name":"Hospital Especializado SIDA","amenity":"hospital","healthcare":"hospital","operator":"MINSAP","operator:type":"public"}],
 ["w1189534254",21.67909,-79.07417,"cu",{"name":"Aeródromo Agrícola Reyes","aeroway":"aerodrome","aerodrome:type":"airfield"}],
 ["w1189534255",21.65829,-79.33875,"cu",{"name":"Aeródromo Agrícola Las Ovas","aeroway":"aerodrome","aerodrome:type":"airfield"}],
-["w1189707707",21.73998,-79.77904,"cu",{"name":"Aeródromo San Pedro","aeroway":"aerodrome"}],
+["w1189707707",21.73998,-79.77904,"cu",{"name":"Aeródromo San Pedro","aeroway":"aerodrome","icao":"CU-0007","iata":"none"}],
 ["w1189858329",21.81837,-79.03338,"cu",{"name":"Aeródromo Agrícola Las Trozas","aeroway":"aerodrome","aerodrome:type":"airfield"}],
 ["w1189858330",21.17595,-78.36849,"cu",{"name":"Aeródromo Agrícola Cabrera","aeroway":"aerodrome","aerodrome:type":"airfield"}],
 ["w1194735023",21.7036,-78.46127,"cu",{"name":"Aeródromo Agrícola Corojo","aeroway":"aerodrome","aerodrome:type":"airfield"}],
