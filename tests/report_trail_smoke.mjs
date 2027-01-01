@@ -6,7 +6,7 @@
 // Runs on the United States with the stored files, at 390 px (phone) and 1400 px. The page throws nothing. External hosts are blocked.
 // Run from the repo root: node tests/report_trail_smoke.mjs   (needs playwright and Chromium)
 import { createServer } from "node:http";
-import { readFile } from "node:fs/promises";
+import { readFile, readdir } from "node:fs/promises";
 import { extname, join, normalize } from "node:path";
 import { chromium } from "playwright";
 const TYPES = { ".html": "text/html", ".js": "text/javascript", ".json": "application/json", ".png": "image/png", ".svg": "image/svg+xml", ".webp": "image/webp" };
@@ -25,6 +25,14 @@ const want = await readFile(join(root, `data/live/threads/${CC}.js`), "utf8").th
 if (!want.threads.length) { console.log("SKIP no thread in the stored file"); process.exit(0); }
 const inThread = {};
 want.threads.forEach((t) => t.rows.forEach((row) => { if (!inThread[row[5]]) inThread[row[5]] = t; }));
+// the stories of every other country: a US report on Cuba is often filed there (owner 1 Jan 2027, the day's top US story), and then it is in a story
+const inOther = {};
+for (const f of (await readdir(join(root, "data/live/threads"))).filter((f) => /^[a-z]{2,3}\.js$/.test(f) && f !== CC + ".js")) {
+  const w = {}; new Function("window", await readFile(join(root, "data/live/threads", f), "utf8"))(w);
+  ((w.OSAP_THREADS || {}).threads || []).forEach((t) => t.rows.forEach((row) => { (inOther[row[5]] = inOther[row[5]] || []).push([f.slice(0, -3), t.id]); }));
+}
+// a claim ledger follows a story for 30 days, longer than its thread, so its reports are in a story too (this country's ledgers; none stored = none)
+const led = await readFile(join(root, `data/live/ledger/${CC}.js`), "utf8").catch(() => "");
 
 for (const opts of [{ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true }, { viewport: { width: 1400, height: 900 } }]) {
   const w = opts.viewport.width;
@@ -35,11 +43,13 @@ for (const opts of [{ viewport: { width: 390, height: 844 }, isMobile: true, has
   await p.goto(base + "#" + CC + "/news", { waitUntil: "domcontentloaded" });
   await p.waitForFunction(() => window.TSAP && window.TSAP.select && window.OSAP_THREADSQ && window.TSAP.records.some((r) => r.news), null, { timeout: 90000 });
   await p.evaluate(() => { if (window.OSAP_TODAY && window.OSAP_TODAY.isOpen()) window.OSAP_TODAY.hide(); });
-  const ids = await p.evaluate((links) => {
+  const ids = await p.evaluate(({ links, other, led }) => {
     const R = window.TSAP.records.filter((r) => r.news);
-    const hit = R.find((r) => links.includes(r.url)), miss = R.find((r) => !links.includes(r.url));
-    return { hit: hit && { id: hit.id, url: hit.url }, miss: miss && miss.url };
-  }, Object.keys(inThread));
+    const hit = R.find((r) => links.includes(r.url)), miss = R.find((r) => !links.includes(r.url) && !other.includes(r.url) && !led.includes(r.url));
+    // filed only under a country its own headline names, which is where the page looks
+    const named = R.find((r) => !links.includes(r.url) && other.includes(r.url) && /\bCuba\b|\bIran\b|\bChina\b|\bUkraine\b|\bVenezuela\b|\bCanada\b/.test(r.title));
+    return { hit: hit && { id: hit.id, url: hit.url }, miss: miss && miss.url, named: named && { url: named.url, title: named.title } };
+  }, { links: Object.keys(inThread), other: Object.keys(inOther), led });
   ok(!!ids.hit, `${w}px: a news report that is one of a grouped story's reports is on the page`);
   if (ids.hit) {
     const t = inThread[ids.hit.url];
@@ -65,9 +75,18 @@ for (const opts of [{ viewport: { width: 390, height: 844 }, isMobile: true, has
   }
   if (ids.miss) {
     await p.evaluate((u) => { const r = window.TSAP.records.find((x) => x.news && x.url === u); if (r) window.TSAP.select(r.id, true); }, ids.miss);
-    await p.waitForSelector("[data-pkgdeep] [data-flwno]", { timeout: 15000 }).catch(() => {});
-    const no = await p.evaluate(() => { const e = [...document.querySelectorAll("[data-pkgdeep]")].find((x) => x.getClientRects().length); return e && { why: (e.querySelector("[data-flwno]") || {}).textContent || "", all: e.textContent, steps: e.querySelectorAll("[data-flwsteps] li").length, go: !!e.querySelector("[data-pkgdeepgo]"), src: !!e.querySelector("[data-flwsrc]") }; });
-    ok(no && no.why && no.steps > 0 && !/No trail/i.test(no.all) && !no.go && no.src, `${w}px: a report in no grouped story still shows its own trail, never no trail, and offers the source document (${no ? no.why.slice(0, 70) : "none"})`);
+    await p.waitForSelector("[data-pkgdeep] [data-flwno], [data-pkgdeep] [data-flwcard]", { timeout: 15000 }).catch(() => {});
+    const no = await p.evaluate(() => { const e = [...document.querySelectorAll("[data-pkgdeep]")].find((x) => x.getClientRects().length); return e && { why: (e.querySelector("[data-flwno]") || {}).textContent || "", all: e.textContent, steps: e.querySelectorAll("[data-flwsteps] li").length, card: e.querySelectorAll("[data-flwcard] + ul li").length, go: !!e.querySelector("[data-pkgdeepgo]"), src: !!e.querySelector("[data-flwsrc]") }; });
+    ok(no && ((no.why && no.steps > 0) || no.card > 0) && !/No trail/i.test(no.all) && !no.go && no.src, `${w}px: a report in no grouped story still shows its own trail, never no trail, and offers the source document (${no ? (no.why || no.all).slice(0, 70) : "none"})`);
+  }
+  if (ids.named) {
+    const cc = { Cuba: "cu", Iran: "ir", China: "cn", Ukraine: "ua", Venezuela: "ve", Canada: "ca" }, at = inOther[ids.named.url].filter((x) => Object.keys(cc).some((n) => cc[n] === x[0] && new RegExp("\\b" + n + "\\b").test(ids.named.title)));
+    if (at.length) {
+      await p.evaluate((u) => { const r = window.TSAP.records.find((x) => x.news && x.url === u); if (r) window.TSAP.select(r.id, true); }, ids.named.url);
+      await p.waitForSelector("[data-pkgdeep] [data-flwcc]", { timeout: 20000 }).catch(() => {});
+      const o = await p.evaluate(() => { const e = [...document.querySelectorAll("[data-pkgdeep]")].find((x) => x.getClientRects().length), c = e && e.querySelector("[data-flwcc]"), b = e && e.querySelector("[data-pkgdeepgo]"); return e && { cc: c ? c.getAttribute("data-flwcc") : "", id: b ? b.getAttribute("data-pkgdeepgo") : "", all: e.textContent }; });
+      ok(o && at.some((x) => x[0] === o.cc && x[1] === o.id), `${w}px: a report whose story is filed under another country it names shows that story's trail (${o ? o.cc + ", " + o.all.slice(0, 110) : "none"})`);
+    }
   }
   ok(errors.length === 0, `${w}px: no page errors` + (errors.length ? ": " + errors.join(" | ") : ""));
   await ctx.close();
