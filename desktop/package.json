@@ -27,6 +27,9 @@
     "files": [
       "main.js",
       "update.js",
+      "sam.js",
+      "sam-preload.js",
+      "sam.html",
       "offline.html",
       "build/icon.png"
     ],
