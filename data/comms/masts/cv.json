@@ -1,10 +1,12 @@
-{"cc":"cv","at":"2026-12-03T03:58:11Z","base":"2026-12-03T03:55:56Z","m":[
+{"cc":"cv","at":"2027-01-01T03:47:12Z","base":"2027-01-01T03:45:35Z","m":[
 ["n11412612820",16.7582,-22.98286,{"communication:mobile_phone":"yes","man_made":"mast","tower:type":"communication"}],
 ["n11429369342",16.6214,-24.35478,{"man_made":"mast","tower:type":"communication"}],
 ["n11435496360",16.64399,-24.39852,{"man_made":"mast","tower:type":"communication"}],
 ["n12344572251",16.59313,-22.91921,{"man_made":"mast","tower:construction":"freestanding","tower:type":"communication"}],
 ["n12344595622",16.59322,-22.91914,{"man_made":"mast","tower:construction":"freestanding","tower:type":"communication"}],
 ["n12848561006",16.88928,-24.98319,{"man_made":"mast","tower:type":"communication"}],
+["n14521095501",16.65312,-22.94821,{"man_made":"communications_tower"}],
+["n14521095502",16.65314,-22.94821,{"man_made":"communications_tower"}],
 ["n1960669840",15.01388,-23.51971,{"man_made":"tower","name":"Doze Vintéens","tower:type":"communication"}],
 ["n1960679475",15.23599,-23.64626,{"man_made":"tower","tower:type":"communication"}],
 ["n2612402861",16.6766,-22.93458,{"height":"20","man_made":"tower","tower:type":"communication"}],

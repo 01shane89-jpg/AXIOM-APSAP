@@ -410,7 +410,97 @@
     return { rules: EYE.rules, grade: why === "good" ? "good" : why === "some" ? "possible" : "none", why: why, n: n, rot: ((Math.atan2(f.b, f.a) / R) % 360 + 360) % 360, width: width, centre: f.at([w / 2, h / 2]), at: f.at, miss: miss, worst: worst, limit: lim, spread: sp };
   }
 
-  var api = { CAM: CAM, reach: reach, flatten: flatten, horizon: horizon, pieceOf: pieceOf, cells: cells, inside: inside, EYE: EYE, eye: eye, RULES: RULES, GRADE: GRADE, WORK: WORK, SCALES: SCALES, MAXN: MAXN, turns: turns, coarse: coarse, fine: fine, rank: rank, merge: merge, resize: resize, template: template, _: { fwd: fwd, inv: inv, tail: tail, lines: lines } };
+  /* ---------- where a ground photo was taken (photoplace-stand-v1) ----------
+     pairs [{ a: [u, v] photo pixels, b: [e, s] metres east and south of any fixed point }] of upright edges: building corners, poles. lens: the
+     lens's focal length in photo pixels from the file, or 0. For a camera held about level, an upright edge's column in the photo gives its
+     direction from the camera, whatever its height. The spot, the way it looked and the lens (kept near the file's, or near a phone's) are
+     set so the directions fit. Each edge is then tested against the spot the OTHER edges give, as in eye(), in metres sideways. The spread of
+     those spots says how exact the answer is.
+     A fit is not proof of the place: along a straight street the house corners line up, and another street's corners can fit as well. So
+     the marks on the map are moved at random along the way the camera looked, by up to 30 percent of their distance, as if the houses had
+     other widths, and fitted again. When more than 10 percent of those made-up layouts fit too, the answer is at most "possible" (why: "alike"). */
+  var STAND = { rules: "photoplace-stand-v1", few: 5, many: 7, floor: 3, share: 0.06, loose: 0.25, wide: 0.2, tries: 24, move: 0.3, near: 0.8, alike: 0.1 };
+  function gauss(A, b) {
+    var n = b.length, M = A.map(function (r, i) { return r.concat(b[i]); });
+    for (var i = 0; i < n; i++) {
+      var p = i, j, c; for (j = i + 1; j < n; j++) if (Math.abs(M[j][i]) > Math.abs(M[p][i])) p = j; if (!(Math.abs(M[p][i]) > 1e-16)) return null;
+      var t = M[i]; M[i] = M[p]; M[p] = t; for (j = 0; j < n; j++) if (j !== i) { var k = M[j][i] / M[i][i]; for (c = i; c <= n; c++) M[j][c] -= k * M[i][c]; }
+    }
+    return M.map(function (r, i) { return r[n] / r[i]; });
+  }
+  /* q: [east, south, heading, log of the lens in photo widths]; the answer is [share of the width right of the middle, metres ahead] */
+  function sight(q, b) { var x = b[0] - q[0], n = q[1] - b[1], s = Math.sin(q[2]), c = Math.cos(q[2]), z = x * s + n * c; return [Math.exp(q[3]) * (x * c - n * s) / z, z]; }
+  function stand1(ps, lens) {
+    function miss(q) { var r = []; for (var i = 0; i < ps.length; i++) { var t = sight(q, ps[i].b); if (!(t[1] > 0.5)) return null; r.push(t[0] - ps[i].u); } r.push((q[3] - lens[0]) / lens[1] * 0.004); return r; }
+    function sq(r) { return r.reduce(function (a, v) { return a + v * v; }, 0); }
+    var n = ps.length, mx = 0, my = 0, far = 5, best = [], d, a; ps.forEach(function (p) { mx += p.b[0] / n; my += p.b[1] / n; }); ps.forEach(function (p) { far = Math.max(far, Math.hypot(p.b[0] - mx, p.b[1] - my)); });
+    for (d = 0.3; d < 7; d *= 2) for (a = 0; a < 360; a += 20) {
+      var q = [mx + Math.sin(a * R) * far * d, my + Math.cos(a * R) * far * d, 0, lens[0]]; q[2] = Math.atan2(mx - q[0], q[1] - my); var r = miss(q); if (!r) continue;
+      for (var it = 0, L = 1e-3, c = sq(r), ok = 1; it < 40 && ok; it++) {
+        var J = [0.01, 0.01, 1e-5, 1e-5].map(function (e, k) { var t = q.slice(); t[k] += e; t = miss(t); return t && t.map(function (v, i) { return (v - r[i]) / e; }); }); if (J.some(function (j) { return !j; })) break;
+        var A = J.map(function (u) { return J.map(function (v) { return u.reduce(function (t, w, k) { return t + w * v[k]; }, 0); }); }), g = J.map(function (u) { return -u.reduce(function (t, w, k) { return t + w * r[k]; }, 0); }); ok = 0;
+        for (var tr = 0; tr < 6; tr++) {
+          var st = gauss(A.map(function (u, i) { return u.map(function (v, j) { return i === j ? v * (1 + L) + 1e-15 : v; }); }), g), nq = st && q.map(function (v, i) { return v + st[i]; }), nr = nq && miss(nq), nc = nr ? sq(nr) : Infinity;
+          if (nc < c) { ok = c - nc > 1e-12; q = nq; r = nr; c = nc; L = Math.max(1e-9, L / 8); break; } L *= 8;
+        }
+      }
+      best.push({ q: q, c: c });
+    }
+    return best.sort(function (x, y) { return x.c - y.c; });
+  }
+  /* the share of made-up layouts, moved along the look direction, that fit about as well as these marks do */
+  function alike(ps, pr, q, known) {
+    function rms(qs, v) { var k = Math.max(1, qs.length - (known ? 3 : 4)); return Math.sqrt(qs.reduce(function (a, p) { var t = sight(v, p.b), d = (t[0] - p.u) * t[1] / Math.exp(v[3]); return a + d * d; }, 0) / k); }
+    var lim = Math.max(STAND.near, rms(ps, q)), y = 9, hit = 0; function rnd() { y = y * 16807 % 2147483647; return y / 2147483647; }
+    for (var i = 0; i < STAND.tries; i++) {
+      var qs = ps.map(function (p) { var d = STAND.move * Math.max(8, sight(q, p.b)[1]) * (2 * rnd() - 1); return { u: p.u, b: [p.b[0] + d * Math.sin(q[2]), p.b[1] - d * Math.cos(q[2])] }; }), g = stand1(qs, pr)[0];
+      if (g && rms(qs, g.q) <= lim) hit++;
+    }
+    return hit / STAND.tries;
+  }
+  function stand(pairs, w, h, lens) {
+    var n = pairs.length, ps = pairs.map(function (p) { return { u: p.a[0] / w - 0.5, b: p.b }; }), pr = lens > 0 ? [Math.log(lens / w), 0.05] : [Math.log(0.85 * Math.max(w, h) / w), 0.3];
+    if (n < 4) return { rules: STAND.rules, grade: "none", why: "few", n: n, miss: ps.map(function () { return null; }) };
+    var all = stand1(ps, pr), f = all[0]; if (!f) return { rules: STAND.rules, grade: "none", why: "miss", n: n, miss: ps.map(function () { return null; }), worst: null, limit: STAND.floor };
+    var q = f.q, dist = ps.reduce(function (a, p) { return a + sight(q, p.b)[1]; }, 0) / n, lim = Math.max(STAND.floor, STAND.share * dist), off = 0;
+    var miss = ps.map(function (p, i) {
+      var g = stand1(ps.filter(function (_, j) { return j !== i; }), pr)[0]; if (!g) return Infinity; off = Math.max(off, Math.hypot(g.q[0] - q[0], g.q[1] - q[1]));
+      var t = sight(g.q, p.b); return t[1] > 0 ? Math.abs(t[0] - p.u) * t[1] / Math.exp(g.q[3]) : Infinity;
+    });
+    /* a second spot, well away from the first, that fits about as well */
+    var rms = Math.sqrt(f.c / n), two = all.some(function (o) { return Math.sqrt(o.c / n) < Math.max(0.006, rms * 1.5) && Math.hypot(o.q[0] - q[0], o.q[1] - q[1]) > Math.max(15, 2 * off); });
+    var us = ps.map(function (p) { return p.u; }), sp = Math.max.apply(null, us) - Math.min.apply(null, us), worst = Math.max.apply(null, miss);
+    var why = n < STAND.few ? "few" : worst > lim ? "miss" : sp < STAND.wide ? "narrow" : two ? "two" : off > Math.max(10, STAND.loose * dist) ? "loose" : n < STAND.many ? "some" : "good", like = why === "good" ? alike(ps, pr, q, lens > 0) : null, hd = (q[2] / R % 360 + 360) % 360, view = 2 * Math.atan(0.5 / Math.exp(q[3])) / R;
+    if (like > STAND.alike) why = "alike";
+    return { rules: STAND.rules, grade: why === "good" ? "good" : why === "some" || why === "alike" ? "possible" : "none", why: why, n: n, at: [q[0], q[1]], rot: hd, view: view, far: dist, off: off, miss: miss, worst: worst, limit: lim, alike: like };
+  }
+
+  /* ---------- suggestions from Claude or Sam (photoplace-suggest-v1) ----------
+     Text the analyst pastes in. It is data: read field by field, checked, never run, never an answer. Returns { err } or { by, view, clues, places }. */
+  var SUGGEST = { format: "photoplace-suggest-v1", bytes: 65536, places: 5, marks: 20, clues: 20, wide: 2000 };
+  function suggest(text, sha) {
+    function bad(m) { return { err: m }; } function str(v, n) { return typeof v === "string" ? v.replace(/[\u0000-\u001f\u007f\u200b-\u200f\u202a-\u202e\u2060-\u2069]+/g, " ").trim().slice(0, n) : ""; } function num(v, a, b) { return typeof v === "number" && v >= a && v <= b; }
+    text = String(text || "").trim().replace(/^```[a-z]*\s*|\s*```$/g, ""); if (!text) return bad("Paste the suggestions first."); if (text.length > SUGGEST.bytes) return bad("That text is too long to be suggestions for one photo.");
+    var j; try { j = JSON.parse(text); } catch (e) { return bad("That is not a set of suggestions. Copy the whole text again, from the first { to the last }."); }
+    if (!j || typeof j !== "object" || j.format !== SUGGEST.format) return bad("That is not in the form this tool reads (" + SUGGEST.format + ").");
+    if (!/^[0-9a-f]{64}$/i.test(j.photo_sha256 || "")) return bad("The suggestions do not say which photo they are for."); if (!sha) return bad("This browser could not work out the photo's hash, so OSAP cannot tell if the suggestions are for it."); if (j.photo_sha256.toLowerCase() !== sha) return bad("These suggestions are for a different file. Drop the same original file here and there.");
+    if (["above", "slant", "ground"].indexOf(j.view) < 0) return bad("The suggestions do not say how the photo was taken."); if (!Array.isArray(j.places) || j.places.length > SUGGEST.places) return bad("The suggestions must list up to " + SUGGEST.places + " places.");
+    var out = { by: str(j.by, 80) || "not said", made: str(j.made, 40), view: j.view, clues: (Array.isArray(j.clues) ? j.clues : []).slice(0, SUGGEST.clues).map(function (c) { return str(c, 200); }).filter(Boolean), places: [] };
+    for (var i = 0; i < j.places.length; i++) {
+      var p = j.places[i] || {}, at = "Place " + (i + 1), m = p.marks == null ? [] : p.marks, left = 0;
+      if (!num(p.lat, -85, 85) || !num(p.lon, -180, 180) || (p.lat === 0 && p.lon === 0)) return bad(at + " has no usable position."); if (!num(p.within_m, 1, 1e6)) return bad(at + " does not say how near the spot should be."); if (!Array.isArray(m) || m.length > SUGGEST.marks) return bad(at + " has too many marks.");
+      var q = { name: str(p.name, 120) || at, why: str(p.why, 400), lat: p.lat, lon: p.lon, within: Math.round(p.within_m), sure: ["low", "medium", "high"].indexOf(p.sure) >= 0 ? p.sure : "low", marks: [] };
+      for (var k = 0; k < m.length; k++) {
+        var t = m[k] || {}; if (!num(t.x, 0, 1) || !num(t.y, 0, 1)) return bad(at + ", mark " + (k + 1) + " is outside the photo."); if (t.lat == null && t.lon == null) { left++; continue; }
+        if (!num(t.lat, -85, 85) || !num(t.lon, -180, 180)) return bad(at + ", mark " + (k + 1) + " has no usable position."); if (Math.hypot((t.lat - p.lat) * 111195, (((t.lon - p.lon + 540) % 360 + 360) % 360 - 180) * 111195 * Math.cos(p.lat * R)) > Math.max(5000, 2 * q.within)) return bad(at + ", mark " + (k + 1) + " is far away from the place itself.");
+        q.marks.push({ x: t.x, y: t.y, lat: t.lat, lon: t.lon, what: str(t.what, 60) });
+      }
+      q.left = left; out.places.push(q);
+    }
+    return out;
+  }
+
+  var api = { STAND: STAND, stand: stand, SUGGEST: SUGGEST, suggest: suggest, CAM: CAM, reach: reach, flatten: flatten, horizon: horizon, pieceOf: pieceOf, cells: cells, inside: inside, EYE: EYE, eye: eye, RULES: RULES, GRADE: GRADE, WORK: WORK, SCALES: SCALES, MAXN: MAXN, turns: turns, coarse: coarse, fine: fine, rank: rank, merge: merge, resize: resize, template: template, _: { fwd: fwd, inv: inv, tail: tail, lines: lines } };
   root.OSAP_PHOTOPLACE_LIB = api;
   if (typeof module !== "undefined" && module.exports) module.exports = api;
 })(typeof self !== "undefined" ? self : globalThis);
