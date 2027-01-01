@@ -26,6 +26,12 @@ ok((await sendInvite(env, " New@Team.org ", "https://osap.test", S, { transport:
 ok(S.keys().every((k) => /^mailed\/[0-9a-f]{64}$/.test(k)), "the store keeps a hash of the address, never the address");
 ok((await sendInvite(env, "new@team.org", "", S, { transport: tr, now: T0 + 3600e3 })) === "recent" && sent.length === 1, "again within 6 hours: not sent");
 ok((await sendInvite(env, "new@team.org", "", S, { transport: tr, now: T0 + 7 * 3600e3 })) === "sent" && sent.length === 2, "after 6 hours it may go again");
+// support@ is an alias: the account behind it signs in, and people see and answer support@
+const own = { OSAP_MAIL_USER: "owner@axiom.test", OSAP_MAIL_PASS: "p" }, two = mailEnv((k) => ({ ...own, OSAP_MAIL_FROM: " support@axiom.test " })[k]), alias = [];
+ok((await sendInvite(two, "e@f.org", "", memoryStore(), { transport: () => ({ sendMail: async (x) => { alias.push(x); } }) })) === "sent" && alias[0].from === "Axiom Support <support@axiom.test>" && alias[0].replyTo === "support@axiom.test", "a separate From: people see and answer support@");
+ok(smtpOptions(two).auth.user === "owner@axiom.test" && !JSON.stringify(alias[0]).includes("owner@axiom.test"), "the account behind it signs in, and its address is nowhere in the email");
+ok(mailEnv((k) => own[k]).from === "owner@axiom.test" && env.from === env.user, "no From set: the account's own address, as before");
+ok(["support", "a@b.org, c@d.org", "a@b.org>\r\nBcc: c@d.org"].every((f) => !mailEnv((k) => ({ ...own, OSAP_MAIL_FROM: f })[k]).ok), "a From that is not one address: mail is off, never sent from the account's own address");
 const broken = () => ({ sendMail: async () => { const e = new Error("Invalid login"); e.responseCode = 535; throw e; } });
 ok((await sendInvite(env, "c@d.org", "", S, { transport: broken, now: T0 })) === "failed", "the mail server refusing gives failed, never a throw");
 ok((await sendInvite(env, "c@d.org", "", S, { transport: tr, now: T0 + 60e3 })) === "sent", "a failed send is not counted as sent: the next try goes");

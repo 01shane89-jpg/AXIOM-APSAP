@@ -1,4 +1,4 @@
-# Find the place in a photo (photoplace-v1, at a slant: photoplace-slant-v1, by eye: photoplace-eye-v1)
+# Find the place in a photo (photoplace-v2, at a slant: photoplace-slant-v1, by eye: photoplace-eye-v1)
 
 Drop a photo in, move the map to the rough area, press "Find this place". OSAP looks for the spot in satellite imagery whose lines fit
 the photo. Owner only (docs/LOCKED_FEATURES.md, id `photoplace`). Code: `assets/osap-photoplace.js` (the panel),
@@ -17,10 +17,12 @@ photo was taken, not what happened there.
    the bars below stand 0.3 higher.
 4. OSAP gets satellite tiles for a box of 1, 2 or 4 km round the middle of the map, or for an area the analyst draws by hand (see below).
 5. It turns both pictures into the direction of their edges (roofs, roads, quays), so a dark roof in one and a bright roof in the other
-   still agree. It tries 72 turns and 6 sizes at every spot in the box and keeps the best places.
+   still agree. Which side of each edge is brighter counts too, for less: it usually holds from one picture to another, and it tells
+   apart places whose roads and roofs merely run the same way. It tries 72 turns and 6 sizes at every spot in the box and keeps the best places.
 6. It looks at those places again at twice the detail.
 7. The check: the photo is cut into 24 pieces and each piece looks for itself around the place. A piece agrees when its own best fit lands
-   where the whole photo says it should. The panel works out how likely that many would agree by luck.
+   where the whole photo says it should. The panel works out how likely that many would agree by luck, and adds how far
+   the whole photo's fit stands above the next best place.
 8. The answer is strong, possible or none, with the two pictures side by side and the agreeing pieces numbered, so the analyst can check
    them by eye.
 
@@ -59,6 +61,10 @@ used while the method was built; the other half was set aside and scored once, w
 | Simulated slant, 25 degrees from straight down | not run on the final version | 20 of 34 found | 0 |
 | Simulated slant, 45 degrees from straight down | 26 of 34 found | 26 of 34 found | 0 |
 
+Since photoplace-v2 (1 January 2027) the slanted search also uses the bright side of edges, with the same bars. On the practice halves it finds
+16 of 32 real photos (13 before) and 28 of 34 at a simulated 45 degrees (26 before), none wrong, and "no match" for 32 of 32 searched in another
+city. The set-aside real photos, already scored once with version 1, give 14 of 32 (10 before), none wrong.
+
 The straight-down search alone, on the same 32 real photos set aside, found 2.
 
 What these numbers do not show:
@@ -83,11 +89,11 @@ area that is already drawn can be used. OSAP cuts it into squares of about 1.4 k
 middle outward. All pieces of one photo width are searched before an answer, because a second place that fits just as well matters.
 
 - One search covers at most 150 pieces. That is roughly 200 km² for a photo 150 m across, 750 km² at 300 m and 1,400 km² at 600 m. Beyond
-  that the panel says the area is too big and asks for no pictures. A piece took 37 seconds on a slow four-core test machine (faster with more
+  that the panel says the area is too big and asks for no pictures. A piece took 37 seconds on a slow four-core test machine with version 1, and version 2 takes about half as long again (faster with more
   cores, up to eight are used), so the largest areas can take over an hour. The panel shows the time left, and the first press of Stop
   ends after the piece in hand with the best so far, never graded above possible because the rest was not looked at.
 - More ground gives luck more chances. The grades were tested on boxes of up to 4 km a side, so past 16 km² both bars rise by the log of how
-  many times bigger the area is: 160 km² needs 4 for possible and 5.5 for strong. The record says which bar was used.
+  many times bigger the area is: 160 km² needs 4.7 for possible and 6 for strong. The record says which bar was used.
 - A place counts only if the middle of the photo is inside the line or within half a photo of it.
 - A drawn area does not make a ground photo easier. The limits below stay as they are.
 
@@ -95,13 +101,37 @@ middle outward. All pieces of one photo width are searched before an answer, bec
 
 | Grade | Rule |
 |---|---|
-| Strong | odds of luck under 1 in about 30,000 (4.5 on the log scale) and a clear lead of 1.5 over the next place |
-| Possible | odds under 1 in 1,000 (3), or strong odds without the clear lead |
+| Strong | a score of 5 or more, and a clear lead of 1.5 over the next place |
+| Possible | a score of 3.7 or more without the above |
 | None | anything else |
 
-The odds are for one spot; many spots are tried, which is why the bar is high and the lead is needed too. They were fixed before the runs below and not changed after them.
+The score (photoplace-v2, 1 January 2027) is the log of the odds that so many pieces agree by luck, plus 15 times the log of the ratio
+between the whole photo's fit here and at the next best place. Eight pieces of 24 and a fit 1.4 times the next best make about 4.5. At a wrong place the best fit is hardly better than the second best, so the second part stays near zero there. Until version 1 only the
+pieces counted (bars 3 and 4.5), and many right places were turned away. A slanted photo keeps its own bars (see above).
 
-## What was measured, 28 December 2026
+## What was measured, 1 January 2027 (photoplace-v2)
+
+New test photos: aerial pictures of France from 2006 to 2010, 150 m and 300 m across, at a random turn, searched in today's picture of the
+same town (about 1 to 1.7 km a side, width guess wrong by up to 20%). 48 towns picked at random; both sets are IGN pictures under an open
+license. Half the towns were used to build the method, the other half was set aside and scored once. Found means possible or strong, within 25 m.
+
+| Photos | Version 1 found | Version 2 found | Wrong place given |
+|---|---|---|---|
+| Set aside, 300 m | 15 of 24 | 18 of 24 | 0 |
+| Set aside, 150 m | 4 of 24 | 9 of 24 | 0 |
+| Set aside, searched in the wrong town | not run | "no match" 48 of 48 | 0 |
+| Practice, same kind | 25 of 48 | 39 of 48 | 0 |
+| Practice, flat drone pictures from around the world, 150 and 300 m | 41 of 68 | 48 of 68 | 0 |
+| Practice, searched in the wrong place | not run | "no match" 116 of 116 | 0 |
+
+- The set-aside half did worse than the practice half, as it should: believe the set-aside numbers.
+- One wrong town in the set-aside half scored 3.46 when the bar for possible was 3.5. The bar was raised to 3.7 after that run, which
+  changed none of the set-aside answers. So the 3.7 bar itself has not been tested on photos nobody had seen.
+- Both French pictures come from the same agency and were taken from straight above. Photos from a phone or a drone will do worse.
+- A 150 m photo of fields, woods or rebuilt ground is still mostly "no match".
+- The search was run on prepared pictures of the town, not on the live imagery the tool fetches.
+
+## What was measured, 28 December 2026 (version 1)
 
 Ten US cities (Boise, Denver, Fresno, Gary, Houston, Mobile, Norfolk, Reno, Savannah, Tulsa). The "photo" was a crop of a 2014 satellite
 picture at a random turn; the search used today's picture, a 2 km box and a width guess wrong by up to 20%. Each photo was also searched
