@@ -2513,7 +2513,7 @@ if (window.OSAP_SYM) Array.prototype.forEach.call(document.querySelectorAll("[da
     setOpacity: function (v) { if (window.OSAP_HEATDATES) window.OSAP_HEATDATES.setOpacity(v); }
   });
   var FLOODX = {
-    now: { name: "Flooding now", short: "Satellite flood map, last 3 days", note: "NASA VIIRS flood map, 3 days to yesterday, worldwide. Red = flood water, amber = seasonal flood. Satellite-derived and approximate (about 250 m); faint gray = cloud hid the ground all 3 days, so flooding there is not seen.",
+    now: { name: "Flooding now", short: "Satellite flood map, last 3 days", note: "NASA VIIRS flood map, 3 days to yesterday, worldwide. Red = flood water, amber = seasonal flood. Satellite-derived and approximate (about 250 m); faint gray = NASA did not have enough data there, often because of cloud, so flooding would not show.",
       layer: function () { return new KeyedTiles(floodUrl(new Date(Date.now() - 864e5).toISOString().slice(0, 10)),
         { pane: "fldpane", rekey: FLD_KEY.now, maxNativeZoom: 9, maxZoom: 13, opacity: fldOp("now"), attribution: "NASA LANCE VIIRS flood product (VCDWD) via GIBS" }); } },
     hist: { name: "Flood history", short: "How often each place has flooded, 1984 to 2021", note: "How often each spot was under water, 1984 to 2021 (JRC Global Surface Water, 30 m Landsat). Pale violet = rarely under water, deeper violet = often; rivers and lakes that are always wet are kept faint.",
@@ -2542,8 +2542,8 @@ if (window.OSAP_SYM) Array.prototype.forEach.call(document.querySelectorAll("[da
       else if (n && bad) { o.src = [{ name: "the rest of this view", asof: y }, { name: bad + " of " + n + " map squares did not load", ok: false }]; if (fire) o.what = "complete heat picture"; }
       else if (good && !fire && !wet && !blind) {
         if (map.getZoom() < 8) o.cant = "This view is too wide for the flood map to show a small flood. Zoom in to check a place.";
-        else if (cloud / good > 0.95) o.cant = "Cloud hid the ground in this whole view on all three days the flood map covers, so flooding here would not be seen.";
-        else o.src = [{ name: name, asof: y }].concat(cloud / good > 0.05 ? [{ name: Math.round(cloud / good * 100) + "% of this view, hidden by cloud", ok: false }] : []);
+        else if (cloud / good > 0.95) o.cant = "NASA did not have enough data for this view on the three days the flood map covers, often because of cloud, so flooding here would not show.";
+        else o.src = [{ name: name, asof: y }].concat(cloud / good > 0.05 ? [{ name: Math.round(cloud / good * 100) + "% of this view, not enough data (often cloud)", ok: false }] : []);
       }
       if (o.src || o.cant) h = E.why(o);
     }
@@ -10691,9 +10691,10 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
   }
   /* no hits: which watches were checked, and up to when; a paused or never-checked watch has looked at nothing */
   function wNoHits() {
+    if (!WATCHES.length) return '<p class="obs" data-w-empty>Alerts show up here once you have set one.</p>';   /* nothing was asked for yet: not a failed look */
     var on = WATCHES.filter(function (w) { return w.on !== false; });
     return window.OSAP_EMPTY.why({ what: "alert", topic: "Your alerts", maxMin: 1440, src: on.map(function (w) { return { name: w.name, ok: !!w.checked && !wLeft(w).length, asof: wAsOf(w) }; }),
-      cant: !WATCHES.length ? "No alert is saved yet, so nothing can arrive." : !on.length ? "Every alert is paused, so nothing is being checked." : on.some(function (w) { return w.checked; }) ? "" : "Your alerts have not been checked yet. Each is checked when its country is opened." });
+      cant: !on.length ? "Every alert is paused, so nothing is being checked." : on.some(function (w) { return w.checked; }) ? "" : "Your alerts have not been checked yet. Each is checked when its country is opened." });
   }
   /* an alert this device was sent, as it was shown on the lock screen */
   function wPushRow(h) {
