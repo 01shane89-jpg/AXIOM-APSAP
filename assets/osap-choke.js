@@ -84,7 +84,7 @@
     if (!DATA) return "Loading…";
     var s = DATA.sources || {}, pw = s.portwatch || {}, b = Date.parse(DATA.built), old = Date.now() - b > STALE;
     if (!hasShips()) return (old ? '<b style="color:#c62828">Stale: not refreshed since ' + esc(DATA.built) + ".</b> " : "") +
-      "Ship counts are not part of this version of OSAP; world prices only." +
+      (W.OSAP_SOLD ? "" : "Ship counts are not part of this version of OSAP; world prices only.") +
       (s.pinksheet && s.pinksheet.ok === false ? " Latest price read failed; showing the previous one." : "");
     return (old ? '<b style="color:#c62828">Stale: not refreshed since ' + esc(DATA.built) + ".</b> " : "") +
       (pw.latest ? "Ship counts to " + esc(pw.latest) + " (PortWatch publishes a few days late)." : "") +
@@ -102,7 +102,7 @@
   function panel() {
     var s = D.getElementById("ck-st"), l = D.getElementById("ck-list"), p = D.getElementById("ck-prices"), n = D.getElementById("ck-pwnote");
     if (s) s.innerHTML = st.on ? status() : "";
-    if (n) n.hidden = !!(DATA && !hasShips());
+    if (n) n.hidden = DATA ? !hasShips() : !!W.OSAP_SOLD;
     var d = D.getElementById("ck-desc");
     if (d && DATA && !hasShips()) d.textContent = "World oil, gas, fertilizer and food prices. Updated daily";
     if (l) l.innerHTML = list();
@@ -112,14 +112,15 @@
         .map(function (r) { return '<p class="mlkey" style="margin:2px 0"><span style="background:' + r[0] + '"></span>' + esc(r[1]) + "</p>"; }).join("") +
       '<p class="mlkey">Tracked (AIS) ships a day, last 7 days against the previous year\'s average. IMF PortWatch, NC.</p>' : "");
   }
+  var waits = [];
   function load(force) {
-    if (busy || !st.on) return; busy = true;
+    if (busy || (!st.on && !waits.length)) return; busy = true;
     fetch(URL_, { cache: force ? "no-store" : "no-cache" }).then(function (r) {
       if (!r.ok) throw new Error(r.status === 404 ? "not published yet" : "HTTP " + r.status); return r.json();
     }).then(function (j) {
       if (!j || j.schema !== "osap-choke/1" || !Array.isArray(j.choke)) throw new Error("unexpected file");
       DATA = j; ERR = "";
-    }).catch(function (e) { ERR = String((e && e.message) || e); }).then(function () { busy = false; draw(); panel(); });
+    }).catch(function (e) { ERR = String((e && e.message) || e); }).then(function () { busy = false; draw(); panel(); waits.splice(0).forEach(function (f) { f(); }); });
   }
   function run() {
     if (st.on) { if (!map.hasLayer(grp)) grp.addTo(map); if (!DATA) load(); }
@@ -129,12 +130,13 @@
   function mount() {
     var sea = D.getElementById("ml-sea");
     if (!sea) return false;
+    if (W.OSAP_SOLD) return true; // no ship counts in the version sold: its prices are on Today's Economy card (assets/osap-econ.js)
     if (D.getElementById("ml-choke")) return true;
     var d = D.createElement("div"); d.id = "ml-choke";
     d.style.cssText = "border-top:1px solid var(--line,#ddd);margin-top:6px;padding-top:4px";
-    d.innerHTML = '<label class="mlrow"><input type="checkbox" data-choke="on"' + (st.on ? " checked" : "") + '><span><b>Shipping chokepoints: traffic against last year</b><i id="ck-desc">Tracked ships a day at 28 straits and canals against last year\'s average, plus world oil, gas, fertilizer and food prices. Updated daily</i></span></label>' +
+    d.innerHTML = '<label class="mlrow"><input type="checkbox" data-choke="on"' + (st.on ? " checked" : "") + '><span><b id="ck-name">' + ("Shipping chokepoints: traffic against last year</b><i id=\"ck-desc\">Tracked ships a day at 28 straits and canals against last year's average, plus world oil, gas, fertilizer and food prices. Updated daily") + '</i></span></label>' +
       '<p class="mlkey" id="ck-st"></p><div id="ck-list"></div><div id="ck-prices"></div>' +
-      '<p class="mlkey" id="ck-pwnote">Ships are counted from AIS signals by the IMF. A ship with its transponder off is not counted, so a low number means few tracked ships, not that none passed. Source: IMF PortWatch (NC).</p>';
+      '<p class="mlkey" id="ck-pwnote"' + (W.OSAP_SOLD ? " hidden" : "") + '>Ships are counted from AIS signals by the IMF. A ship with its transponder off is not counted, so a low number means few tracked ships, not that none passed. Source: IMF PortWatch (NC).</p>';
     sea.appendChild(d);
     d.addEventListener("change", function (e) { var t = e.target; if (t.dataset && t.dataset.choke === "on") { st.on = t.checked; save(); run(); } });
     d.addEventListener("click", function (e) {
@@ -169,6 +171,8 @@
     data: function () { return DATA; },
     layer: function () { return grp; },
     load: function () { load(true); },
+    /* the world price table for Today's Economy card (assets/osap-econ.js): what is held now, or asked for, then cb */
+    prices: function (cb) { if (DATA || ERR) return DATA ? prices() : '<p class="mlkey">Could not load: ' + esc(ERR) + ".</p>"; if (cb) { waits.push(cb); load(); } return '<p class="mlkey">Loading…</p>'; },
   };
   start(0);
 })();

@@ -22,7 +22,7 @@ export const PRICE = { in: 0.1, out: 0.5 };
 export const LABEL_AI = "AI generated", LABEL_GUIDE = "From the user guide";
 const rank = (t) => Math.max(0, TIERS.indexOf(t));
 export const allowsTier = (plan, need) => rank(plan) >= rank(need || "free");
-const NAMES = { free: "Free", mid: "Mid", full: "Full" };
+const NAMES = { free: "Free", full: "Full" };
 
 // The plan each guide section needs (tools/tiers.mjs TOOLS and FEATURES). A section about a whole screen is Free even when it names
 // paid tools: the app shows those with a lock. tools/build_help_kb.mjs refuses to build when a guide section is missing here.
@@ -92,7 +92,7 @@ export function buildKb(sections, features) {
     const text = f.name + ". Where: " + f.where + ".";
     if (mentionsLocked(text)) { droppedLocked++; continue; }
     const tools = Object.keys(TOOL_TIER).filter((n) => new RegExp("(^|[^\\w])" + n + "([^\\w]|$)").test(f.where));
-    chunks.push({ id: "f:" + f.id, src: "feature", title: f.name, area: f.area, tier: TIERS.includes(f.tier) ? f.tier : "mid", tools, text });
+    chunks.push({ id: "f:" + f.id, src: "feature", title: f.name, area: f.area, tier: TIERS.includes(f.tier) ? f.tier : "full", tools, text });
   }
   return { schema: "osap-help-kb/1", prompt: PROMPT_V, chunks, droppedLocked };
 }

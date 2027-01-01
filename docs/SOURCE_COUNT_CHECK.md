@@ -7,7 +7,7 @@ the page if too many are wrong.
 ## The rule
 
 - Ten events a night, picked at random from those with a report in the last 24 hours and two or more sources: five from the page's own
-  grouping (`data/live/evsum.js`, "N sources") and five from Story coverage (`data/live/stories/`, "N outlets").
+  grouping (`data/live/evsum.js` and `data/live/evsum/`, "N sources") and five from Story coverage (`data/live/stories/`, "N outlets").
 - One question for each: **are these reports about the same event?** The reader is a Claude session with no part in the grouping.
 - `same`: every report listed is about the one event. A reaction to it, or a later stage of it, counts as the event.
   `mixed`: at least one report is about something else; `strays` is how many of its sources those are. `cant_tell`: the reports could not be read well enough.

@@ -42,8 +42,7 @@
     ".ofx .ofk-state{color:#7c2d12;background:#fde7d6;border-color:#f3b58b}.ofx .ofk-public{color:#1e3a8a;background:#dbeafe;border-color:#93c5fd}" +
     ".ofx dl{margin:4px 0 2px 10px;padding-left:8px;border-left:2px solid var(--line,#ccc);display:grid;grid-template-columns:max-content 1fr;gap:2px 10px}" +
     ".ofx dt{color:var(--muted,#555)}.ofx dd{margin:0;overflow-wrap:anywhere}.ofx .ofn{color:var(--muted,#555);margin:3px 0 0 10px}" +
-    "@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .ofx .ofk-state{color:#fed7aa;background:#4a2412;border-color:#9a3412}:root:not([data-theme=light]) .ofx .ofk-public{color:#bfdbfe;background:#1e3a5f;border-color:#3b82f6}}" +
-    ":root[data-theme=dark] .ofx .ofk-state{color:#fed7aa;background:#4a2412;border-color:#9a3412}:root[data-theme=dark] .ofx .ofk-public{color:#bfdbfe;background:#1e3a5f;border-color:#3b82f6}";
+    ":root[data-map=grey] .ofx .ofk-state,:root[data-map=dark] .ofx .ofk-state{color:#fed7aa;background:#4a2412;border-color:#9a3412}:root[data-map=grey] .ofx .ofk-public,:root[data-map=dark] .ofx .ofk-public{color:#bfdbfe;background:#1e3a5f;border-color:#3b82f6}";
   function css() { if (!D.getElementById("ofx-css")) { var s = D.createElement("style"); s.id = "ofx-css"; s.textContent = CSS; D.head.appendChild(s); } }
   function q(x) { return '<a href="https://www.wikidata.org/wiki/' + encodeURIComponent(x[1]) + '" target="_blank" rel="noopener noreferrer">' + esc(x[0]) + "</a>"; }
   function cName(id) {

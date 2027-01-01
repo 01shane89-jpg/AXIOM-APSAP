@@ -13,7 +13,7 @@ import { stripeEnv, retireOtherPlan } from "../../tools/stripe.mjs";
 import { staffRole } from "../../tools/support.mjs";
 import { qaRole } from "../../tools/qa_notes.mjs";
 import { TERMS_VERSION, termsAccepted, termsFromSignup, termsRecord } from "../../tools/terms.mjs";
-import { newTrial, trialOn, trialRefusal, trialView } from "../../tools/trial.mjs";
+import { checkoutPaused, newTrial, trialOn, trialRefusal, trialView } from "../../tools/trial.mjs";
 import { embargoed, embargoResponse } from "../../tools/embargo.mjs";
 
 export default async (req, context) => {
@@ -26,7 +26,7 @@ export default async (req, context) => {
   }
   let tier = "free", email = null, uid = null, signedIn = false, owner = false, beta = null, testerOver = null, staff = null, qa = null, seat = null, notice = null, offer = null, step = null, terms = { version: TERMS_VERSION, accepted: false, at: null };
   const early = earlyAccess((k) => Netlify.env.get(k));
-  const trials = { on: trialOn((k) => Netlify.env.get(k)), early };
+  const trials = { on: trialOn((k) => Netlify.env.get(k)), early, paused: checkoutPaused((k) => Netlify.env.get(k)) };
   let trial = trialView(null, "free", trials);
   const auth = req.headers.get("authorization");
   if (auth && /^Bearer\s+\S+$/.test(auth)) {
@@ -75,7 +75,7 @@ export default async (req, context) => {
   const st = stripeEnv((k) => Netlify.env.get(k));
   return Response.json({
     gate: true, signedIn, uid, email, tier, owner, staff, qa, beta, testerOver, early, trial, seat, notice, offer, step, terms, rules: { ...rulesForPage(), course: courseForPage() },
-    stripe: st.ok ? { test: st.test, prices: { mid: !!st.prices.mid, full: !!st.prices.full }, yearly: { mid: st.all.mid.length > 1, full: st.all.full.length > 1 } } : null,
+    stripe: st.ok ? { test: st.test, prices: { full: !!st.prices.full }, yearly: { full: st.all.full.length > 1 } } : null,
   }, { headers: { "cache-control": "no-store" } });
 };
 

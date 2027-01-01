@@ -25,7 +25,7 @@
     st.textContent = "#tierdlg .tmalist{list-style:none;margin:6px 0 8px;padding:0}#tierdlg .tmalist>li{border:1px solid var(--line,#c5ced8);border-radius:6px;padding:8px 12px;margin:0 0 8px;overflow-wrap:anywhere}" +
       "#tierdlg .tmarow{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:6px}#tierdlg .tmarow .refresh{min-height:44px;font-size:14px;padding:8px 14px;border-radius:6px}" +
       "#tierdlg .tmarow label.trcheck{min-height:44px;align-items:center;margin:0}#tierdlg .tmarow label.trcheck input{margin-top:0}#tierdlg .tmarow .tmadel{margin-left:auto;color:#b42318}" +
-      "#tierdlg .tmalist .tmamsg{margin:6px 0 0}#tierdlg .tmaproof:empty{display:none}#tierdlg .tmabad{color:#b42318}:root[data-theme=dark] #tierdlg .tmabad{color:#fda29b}@media (prefers-color-scheme:dark){:root:not([data-theme=light]) #tierdlg .tmabad{color:#fda29b}}:root[data-theme=dark] #tierdlg .tmarow .tmadel{color:#fda29b}@media (prefers-color-scheme:dark){:root:not([data-theme=light]) #tierdlg .tmarow .tmadel{color:#fda29b}}";
+      "#tierdlg .tmalist .tmamsg{margin:6px 0 0}#tierdlg .tmaproof:empty{display:none}#tierdlg .tmabad{color:#b42318}:root[data-map=grey] #tierdlg .tmabad,:root[data-map=dark] #tierdlg .tmabad{color:#fda29b}:root[data-map=grey] #tierdlg .tmarow .tmadel,:root[data-map=dark] #tierdlg .tmarow .tmadel{color:#fda29b}";
     D.head.appendChild(st);
   }
   /* the status line: in the row it is about when that row is on screen, else under the block's heading */
@@ -107,7 +107,7 @@
     var cl = d.claims || [];
     var h = "<h3>Team claim watch</h3><p>Claims your team follows from a claim ledger. Switch on alerts to hear when a new official line, a dispute, a changed figure or a quiet spell shows up. Every alert is the sources' claims, never a verdict.</p>";
     h += '<p class="obs tmaproof" role="status">' + proofLine() + "</p>";
-    if (!cl.length) return h + why('No claim is followed yet, so nothing is being looked for. Open a claim ledger (Go deeper > Claim ledger, or Today > Story coverage > Claim ledgers) and press "Follow this claim with my team".');
+    if (!cl.length) return h + why('No claim is followed yet, so nothing is being looked for. Open a claim ledger (Follow the trail > Claim ledger, or Today > Story coverage > Claim ledgers) and press "Follow this claim with my team".');
     return h + '<ul class="tmalist">' + cl.map(function (x) {
       var on = mine.indexOf(x.id) >= 0;
       return "<li><b>" + esc(x.title) + "</b> <span class=\"obs\">" + esc(cName(x.cc)) + (x.by ? ". Pinned by " + esc(x.by) : "") + (d.role === "admin" && x.on != null ? ". Alerts on for " + x.on + (x.on === 1 ? " person" : " people") : "") + ".</span>" +

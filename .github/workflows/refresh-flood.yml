@@ -13,7 +13,7 @@ on:
   workflow_dispatch:
     inputs:
       only:
-        description: "Run one step only (flood, feeds, warnings, warngeo, congress, billmoney, billlobby, openaip, news, topics, et, health-test, osm, deepsouth, social, more, transcripts, storms, roads, dense, fulltext, people, evsum, push, push-test, probe-models, probe, probe-roads, probe-dense, probe-news, probe-cap, probe-deepsouth, probe-placement, probe-refdata, probe-leads, probe-et, probe-mt, probe-mt-conf, probe-mt-th); empty runs all"
+        description: "Run one step only (flood, feeds, warnings, warngeo, congress, billmoney, billlobby, openaip, news, topics, health-test, osm, deepsouth, social, more, transcripts, storms, roads, dense, fulltext, people, evsum, push, push-test, probe-models, probe, probe-roads, probe-dense, probe-news, probe-cap, probe-deepsouth, probe-placement, probe-refdata, probe-leads, probe-mt, probe-mt-conf, probe-mt-th); empty runs all"
         required: false
         default: ""
       lane:
@@ -184,7 +184,7 @@ jobs:
         continue-on-error: true
       - name: Pull data-set searches and build the news search index
         id: newsindex
-        if: ${{ (!inputs.only && inputs.lane != 'fast') || inputs.only == 'news' || inputs.only == 'topics' || inputs.only == 'et' }}
+        if: ${{ (!inputs.only && inputs.lane != 'fast') || inputs.only == 'news' || inputs.only == 'topics' }}
         # 12 minutes: the index build went from about 2 to over 5 minutes on 2026-11-20 (1.1 million headlines, 331 MB), so a
         # 6-minute limit stopped it before it wrote anything and News search, Story coverage and Reporting spikes stayed frozen
         # from 09:07Z; each script prints how long it took, so the next slowdown names its cause
@@ -210,7 +210,7 @@ jobs:
         continue-on-error: true
       - name: Build reporting spikes, home vs abroad, layer feed, story coverage and World pictures
         id: newsbuilt
-        if: ${{ (!inputs.only && inputs.lane != 'fast') || inputs.only == 'news' || inputs.only == 'topics' || inputs.only == 'et' }}
+        if: ${{ (!inputs.only && inputs.lane != 'fast') || inputs.only == 'news' || inputs.only == 'topics' }}
         timeout-minutes: 6
         run: |
           for s in news_spikes home_abroad since refresh_layerfeed news_stories world_pictures; do
@@ -292,16 +292,9 @@ jobs:
       # Real searches on the index just built, read the way the app reads it (tools/news_search_check.mjs): an error annotation on
       # this run when a first search would come back empty or the index holds days after tomorrow. The data is still committed.
       - name: Check news search on the real index
-        if: ${{ (!inputs.only && inputs.lane != 'fast') || inputs.only == 'news' || inputs.only == 'topics' || inputs.only == 'et' }}
+        if: ${{ (!inputs.only && inputs.lane != 'fast') || inputs.only == 'news' || inputs.only == 'topics' }}
         timeout-minutes: 3
         run: node tools/news_search_check.mjs
-        continue-on-error: true
-      # The ET tab (UFO and UAP reports): the news pool's "uap" data set pinned on the map, official releases and the
-      # notable cases in tools/et_cases.json, into data/live/et.js (tools/refresh_et.mjs).
-      - name: Build the ET tab's data
-        if: ${{ (!inputs.only && inputs.lane != 'fast') || inputs.only == 'news' || inputs.only == 'topics' || inputs.only == 'et' }}
-        timeout-minutes: 6
-        run: node tools/refresh_et.mjs
         continue-on-error: true
       # Deep South and social run in a lane of their own, "people" (lane=people, only=people; refresh-keeper.yml), not in the news lane
       # (28 Dec 2026, the US strike on Havana): they stood between the stories built above and the commit, 3 to 15 minutes in each of
@@ -528,11 +521,6 @@ jobs:
         timeout-minutes: 24
         run: CCS="us gb ca de fr mx br it es ru ua pl nl ar co ve ht cu ie se no ch at be pt gr ro cz hu fi dk cl pe ec bo py uy gt hn sv ni cr pa do jm tt bs bb rs ba hr si sk bg md by al mk me xk lt lv ee is lu mt cy ad li mc sm bz gy sr ag dm gd kn lc vc" SET=${{ vars.LEADS_SET || '2' }} node tools/probe_leads.mjs
         continue-on-error: true
-      - name: Probe candidate UFO/UAP sighting sources for the ET tab (diagnostic, writes probe-out/ only)
-        if: ${{ inputs.only == 'probe-et' }}
-        timeout-minutes: 10
-        run: SET=${{ vars.ET_SET || '2' }} node tools/probe_et.mjs
-        continue-on-error: true
       - name: Probe candidate open-data feeds (diagnostic, writes nothing to the repo)
         if: ${{ inputs.only == 'probe-dense' }}
         run: node tools/probe_dense.mjs
@@ -549,7 +537,7 @@ jobs:
       # A test run of the dense feeds on a feature branch parks its output on a throwaway branch (never on the feature branch or main),
       # so the result (and raw feed samples) can be checked without committing data to the branch under review.
       - name: Park dense test output on a preview-data branch
-        if: ${{ (inputs.only == 'dense' || inputs.only == 'warngeo' || inputs.only == 'deepsouth' || inputs.only == 'news' || inputs.only == 'topics' || inputs.only == 'et' || inputs.only == 'social' || inputs.only == 'warnings' || inputs.only == 'probe-news' || inputs.only == 'probe-cap' || inputs.only == 'probe-refdata' || inputs.only == 'probe-leads' || inputs.only == 'probe-et') && github.ref != 'refs/heads/main' }}
+        if: ${{ (inputs.only == 'dense' || inputs.only == 'warngeo' || inputs.only == 'deepsouth' || inputs.only == 'news' || inputs.only == 'topics' || inputs.only == 'social' || inputs.only == 'warnings' || inputs.only == 'probe-news' || inputs.only == 'probe-cap' || inputs.only == 'probe-refdata' || inputs.only == 'probe-leads') && github.ref != 'refs/heads/main' }}
         env:
           ONLY: ${{ inputs.only }}
         run: |
@@ -559,7 +547,7 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git checkout -q --orphan dense-preview-data
           git rm -rqf --cached .
-          for p in data/live/x data/live/news.js data/live/news data/live/news-pics.json data/live/news-dates.json data/live/topics.js data/live/news-index.js data/live/news-index data/live/layerfeed data/live/stories.js data/live/stories data/live/trail-day.js data/live/breaking.js data/live/ledger-state.json data/live/papers data/live/figmove.js data/live/figmove-state.json data/live/ledger-x data/live/ledger-x-usage.json data/live/spikes.js data/live/homeabroad.js data/live/since.js data/live/et.js data/live/social.js data/live/social data/live/replies data/live/warnings.js data/live/deepsouth.js data/live/ds-incidents.json data/captures data/claims data/decisions data/live/translation-cache.json data/live/translation-cache-fast.json data/live/translation-cache-news.json data/live/warnings-geo.json probe-out; do git add -f "$p" 2>/dev/null || true; done
+          for p in data/live/x data/live/news.js data/live/news data/live/news-pics.json data/live/news-dates.json data/live/topics.js data/live/news-index.js data/live/news-index data/live/layerfeed data/live/stories.js data/live/stories data/live/trail-day.js data/live/breaking.js data/live/ledger-state.json data/live/papers data/live/figmove.js data/live/figmove-state.json data/live/ledger-x data/live/ledger-x-usage.json data/live/spikes.js data/live/homeabroad.js data/live/since.js data/live/social.js data/live/social data/live/replies data/live/warnings.js data/live/deepsouth.js data/live/ds-incidents.json data/captures data/claims data/decisions data/live/translation-cache.json data/live/translation-cache-fast.json data/live/translation-cache-news.json data/live/warnings-geo.json probe-out; do git add -f "$p" 2>/dev/null || true; done
           git commit -qm "Test output ($ONLY) $(date -u +'%Y-%m-%d %H:%MZ')"
           git push -qf origin "HEAD:refs/heads/claude/dense-preview-data$([ "$ONLY" = dense ] || echo "-$ONLY")"
         continue-on-error: true
@@ -602,7 +590,7 @@ jobs:
       # Only main commits snapshots; a run on a feature branch is a test and must not add data to the branch.
       - name: Commit if a snapshot changed
         id: commit
-        if: ${{ inputs.only != 'probe' && inputs.only != 'probe-roads' && inputs.only != 'probe-dense' && inputs.only != 'probe-news' && inputs.only != 'probe-cap' && inputs.only != 'probe-deepsouth' && inputs.only != 'probe-placement' && inputs.only != 'probe-refdata' && inputs.only != 'probe-leads' && inputs.only != 'probe-et' && inputs.only != 'probe-mt' && github.ref == 'refs/heads/main' }}
+        if: ${{ inputs.only != 'probe' && inputs.only != 'probe-roads' && inputs.only != 'probe-dense' && inputs.only != 'probe-news' && inputs.only != 'probe-cap' && inputs.only != 'probe-deepsouth' && inputs.only != 'probe-placement' && inputs.only != 'probe-refdata' && inputs.only != 'probe-leads' && inputs.only != 'probe-mt' && github.ref == 'refs/heads/main' }}
         env:
           LANE: ${{ inputs.lane }}
         run: |
@@ -686,7 +674,7 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git checkout -q --orphan evsum-preview-data
           git rm -rqf --cached .
-          for p in data/live/evsum.js data/live/aiwatch.js; do git add -f "$p" 2>/dev/null || true; done
+          for p in data/live/evsum.js data/live/evsum data/live/aiwatch.js; do git add -f "$p" 2>/dev/null || true; done
           git commit -qm "Test output (evsum) $(date -u +'%Y-%m-%d %H:%MZ')"
           git push -qf origin HEAD:refs/heads/claude/dense-preview-data-evsum
         continue-on-error: true
@@ -695,11 +683,11 @@ jobs:
         run: |
           node tools/seal_hidden.mjs  # hidden areas (tools/hidden-areas.json) are sealed before anything is committed
           node tools/seal_tier.mjs  # paid-plan files (TIER_SEALED in tools/tiers.mjs), once the key is in place
-          git add -N data/live/evsum.js data/live/aiwatch.js 2>/dev/null || true
-          if git diff --quiet -- data/live/evsum.js data/live/aiwatch.js; then echo "no change"; exit 0; fi
+          git add -N data/live/evsum.js data/live/evsum data/live/aiwatch.js 2>/dev/null || true
+          if git diff --quiet -- data/live/evsum.js data/live/evsum data/live/aiwatch.js; then echo "no change"; exit 0; fi
           git config user.name "asap-flood-refresh[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data/live/evsum.js data/live/aiwatch.js
+          git add -A data/live/evsum.js data/live/evsum data/live/aiwatch.js
           git commit -m "Refresh event summaries $(date -u +'%Y-%m-%d %H:%MZ')"
           bash tools/push_rebase.sh main theirs 3 && exit 0
           exit 1

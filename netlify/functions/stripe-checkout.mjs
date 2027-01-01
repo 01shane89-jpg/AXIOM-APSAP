@@ -1,6 +1,7 @@
-// Opens a Stripe Checkout page for one personal plan (Mid or Full), OSAP's only checkout (assets/osap-tier.js buy()). An account
-// that already pays is never sent to a second checkout (2026-12-08): Mid to Full changes the plan it has (asked first, the
-// difference charged now), and a move down goes to the customer portal (tools/stripe.mjs planChange).
+// Opens a Stripe Checkout page for the personal plan (Full), OSAP's only checkout (assets/osap-tier.js buy()). An account
+// that already pays is never sent to a second checkout (2026-12-08): an old Mid plan moving to Full changes the plan it has (asked
+// first, the difference charged now; tools/stripe.mjs planChange). Mid itself is no longer sold (2026-12-30): a page kept on a
+// device from before may still ask for it, and is refused, never sold another plan in its place.
 // The signed-in user's Identity id rides on the subscription, so
 // the webhook (netlify/functions/stripe-webhook.mjs) knows whose plan to switch on. Card details never reach OSAP.
 import { stripeEnv, sessionBody, checkoutPrice, form, MANAGED_API_VERSION, livePersonal, planChange, searchQuery, upgradeBody } from "../../tools/stripe.mjs";
@@ -23,7 +24,8 @@ export default async (req, context) => {
   if (!termsAccepted(u)) return Response.json({ error: "Agree to the Terms first: reload OSAP and tick the box. Nothing was charged." }, { status: 403 });
   const b = await req.json().catch(() => ({}));
   const t = String(b.tier || "");
-  if (!["mid", "full"].includes(t) || !env.prices[t]) return Response.json({ error: "That plan cannot be bought here." }, { status: 400 });
+  if (t === "mid") return Response.json({ error: "The Mid plan is no longer sold, so nothing was opened and nobody was charged. Reload OSAP to see the plans." }, { status: 410 });
+  if (t !== "full" || !env.prices[t]) return Response.json({ error: "That plan cannot be bought here." }, { status: 400 });
   const headers = { authorization: "Bearer " + env.key, "content-type": "application/x-www-form-urlencoded", ...(env.managed ? { "stripe-version": MANAGED_API_VERSION } : {}) };
 
   // An account that already pays never gets a second subscription (2026-12-08): find its live personal subscription first.

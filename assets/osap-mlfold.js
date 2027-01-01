@@ -1,5 +1,5 @@
 /* AXIOM OSAP: a shorter Map overlays panel (owner 2026-11-01, thread "Make hidden features easier to find": the panel had 19
-   sections and more than 100 controls, about eight screens of scrolling, so Ships or Country sides were a long way down).
+   sections and more than 100 controls, about eight screens of scrolling, so Ships was a long way down).
    On the toolbar's Overlays panel (#atk-om[data-mode=overlays], the page's #ml-panel moved into it by assets/osap-atak.js):
    - a bar at the top: a "Find a layer" box that narrows the panel to the sections and rows whose words match, and one chip per
      section (with how many of its switches are on) that scrolls straight to it;
@@ -154,7 +154,7 @@
     if (i.type !== "checkbox" || i.disabled || i.closest("[hidden]")) return false;
     var sec = null, el;
     for (el = i; el && el !== pan; el = el.parentElement) if (el.parentElement === pan) sec = el;
-    if (!sec || sec.classList.contains("mlnav") || (NOT_LAYERS[sec.id] && !(off && sec.id === "ml-extra"))) return false;
+    if (!sec || sec.classList.contains("mlnav") || (NOT_LAYERS[sec.id] && !i.closest("[data-mlin]") && !(off && sec.id === "ml-extra"))) return false;
     try { if (i.closest(lockedSel())) return false; } catch (e) { if (i.closest(LOCKED_ROWS)) return false; }
     if (q && sec.classList.contains("mlfx-none")) return false;
     for (el = i.parentElement; el && el !== sec; el = el.parentElement) {
@@ -249,7 +249,8 @@
 
   var css = D.createElement("style");
   css.textContent =
-    ".mlnav{display:none}#atk-om[data-mode=overlays] .mlnav{display:flex;flex-wrap:wrap;gap:4px;position:sticky;top:0;z-index:2;background:var(--surface,#fff);padding:6px 0 8px;margin:0 0 4px;border-bottom:1px solid var(--line,#dde3e8)}" +
+    /* scrolls away with the list: with every section's chip it is taller than a phone's sheet, so held at the top it would hide the layers */
+    ".mlnav{display:none}#atk-om[data-mode=overlays] .mlnav{display:flex;flex-wrap:wrap;gap:4px;background:var(--surface,#fff);padding:6px 0 8px;margin:0 0 4px;border-bottom:1px solid var(--line,#dde3e8)}" +
     ".mlnav .mlfind{flex:1 1 100%;box-sizing:border-box;font:inherit;font-size:14px;padding:7px 9px;border:1px solid var(--line,#c9d1d8);border-radius:6px;background:var(--paper,#fff);color:var(--ink,#222)}.mlnav .mlfind::placeholder{color:var(--muted,#6b7780);opacity:1}" +
     ".mlnav .mlchips{display:flex;flex-wrap:wrap;gap:4px;flex:1 1 100%}" +
     ".mlnav .mlchips button,.mlnav .mlfoldall{font:500 12px/1.2 system-ui,-apple-system,sans-serif;padding:4px 8px;border:1px solid var(--line,#c9d1d8);border-radius:12px;background:var(--surface2,transparent);color:var(--ink,#222);cursor:pointer}" +

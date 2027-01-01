@@ -22,31 +22,36 @@ ok(tierOfPath("data/live/news.js") === "free", "headline news is free");
 ok(tierOfPath("/data/live/wx-forecast.js") === "free", "weather is free");
 ok(tierOfPath("data/basemap/x.json") === "free", "the base map is free");
 ok(tierOfPath("data/live/news/th.js") === "free", "per-country news is free");
-ok(tierOfPath("data/infra/th/power.js") === "mid", "infrastructure needs Mid");
-ok(tierOfPath("data/live/ucdp.js") === "mid", "conflict events need Mid");
-ok(tierOfPath("data/something-new/x.js") === "mid", "a data path no rule names needs Mid (closed by default)");
+ok(tierOfPath("data/infra/th/power.js") === "full", "infrastructure needs Full");
+ok(tierOfPath("data/live/ucdp.js") === "full", "conflict events need Full");
+ok(tierOfPath("data/something-new/x.js") === "full", "a data path no rule names needs Full (closed by default)");
+// two plans (owner 30 Dec 2026): the trail behind each story and the dates ahead are on every plan; what is built from them is Full
+ok(["data/live/threads/us.js", "data/live/threads/ww.js", "data/outlet-facts.js", "data/live/keydates/th.json"].every((p) => tierOfPath(p) === "free"), "each story's trail, the outlet facts and key dates are free");
+ok(["data/live/threads/trail-day.js", "data/live/threads/us.json", "data/live/threads/x/us.js", "data/live/stories/us.js", "data/live/ledger/us.js", "data/live/since.js", "data/outlet-facts/x.js"].every((p) => tierOfPath(p) === "full"), "files beside them, Story coverage, claim ledgers and Since when? are Full");
+ok(TIERS.join() === "free,full" && !("mid" in PRICES), "two plans are sold: Free and Full");
 ok(tierOfPath("data/claims/th.json") === "full", "claims need Full");
 ok(tierOfPath("data/live/evsum.js") === "full", "AI event summaries need Full");
+ok(tierOfPath("data/live/evsum/th.js") === "full", "one country's event summaries need Full");
 ok(tierOfPath("data/live/evsum_ai.js") === "full", "AI event summaries drafted on the runner need Full");
 ok(tierOfPath("data/live/daily/th.js") === "full", "AI daily briefs need Full");
 ok(tierOfPath("data/axiom/osap-bundle.ndjson") === "full", "the AXIOM bundle needs Full");
 ok(tierOfPath("assets/osap-news.js") === null, "app files are not data");
 ok(tierOfRoles(["owner"]) === "full", "the owner's account has everything");
-ok(tierOfRoles(["mid"]) === "mid" && tierOfRoles(["mid", "full"]) === "full" && tierOfRoles([]) === "free" && tierOfRoles(undefined) === "free", "roles map to the highest plan");
-ok(allows("full", "mid") && allows("mid", "free") && !allows("free", "mid") && !allows("mid", "full"), "plans rank free < mid < full");
-ok(SETS.flood === "free" && SETS.news === "free" && !SETS.border && SETS_DEFAULT === "mid", "data sets: News, Alerts, Flood and Hazards free, the rest Mid");
-ok(/US\$50 a year/.test(PRICES.mid) && /US\$100 a year/.test(PRICES.full), "the plans sheet shows Full at US$100 a year and Mid at US$50");
-ok(TOOLS.overlays === "mid" && TOOLS.mine === "full" && !TOOLS.today && !TOOLS.weather, "toolbar: Today and Weather free, Overlays Mid, My work Full");
+ok(tierOfRoles(["mid"]) === "full" && tierOfRoles(["mid", "full"]) === "full" && tierOfRoles([]) === "free" && tierOfRoles(undefined) === "free", "roles map to the highest plan, and an old Mid role has Full");
+ok(allows("full", "free") && !allows("free", "full") && allows("mid", "full") && !allows("free", "mid") && !allows("full", "platinum") && !allows("", "full") && !allows(undefined, "full"), "plans rank free < full; an old Mid counts as Full; a plan nobody knows opens nothing");
+ok(SETS.flood === "free" && SETS.news === "free" && !SETS.border && SETS_DEFAULT === "full", "data sets: News, Alerts, Flood and Hazards free, the rest Full");
+ok(/US\$100 a year/.test(PRICES.full) && /US\$10 a month/.test(PRICES.full), "the plans sheet shows Full at US$100 a year or US$10 a month");
+ok(TOOLS.overlays === "full" && TOOLS.mine === "full" && !TOOLS.today && !TOOLS.weather, "toolbar: Today and Weather free, Overlays and My work Full");
 ok(TOOLS.rbuild === "full" && TOOLS.osir === "full" && rulesForPage().tools.rbuild === "full" && rulesForPage().tools.osir === "full", "the Report builder (SITREP) and OSIR are Full, and the page is told so");
 ok(["dive", "flight", "dzso", "survey", "sea", "lz", "terrain"].every((k) => TOOLS[k] === "full"), "every planning tool is Full (owner 23 Dec 2026)");
 ok(rulesForPage().menuHidden.length === 5 && rulesForPage().menuHidden.every((k) => TOOLS[k] === "full") && !["lz", "terrain", "medplan", "evac", "comms"].some((k) => rulesForPage().menuHidden.includes(k)), "five field tools are left out of the menus; landing zones, terrain, Med plan, Evac and Comms stay");
-ok(["route", "area", "point", "watch", "3d"].every((k) => TOOLS[k] === "mid") && ["medplan", "evac", "comms"].every((k) => TOOLS[k] === "full"), "Mid sees and maps; Med plan, Evac and Comms planning are Full");
-ok(PUSH.free === 0 && PUSH.mid === 0 && PUSH.full > 0, "push alerts are Full only");
+ok(["route", "area", "point", "watch", "3d"].every((k) => TOOLS[k] === "full") && ["medplan", "evac", "comms"].every((k) => TOOLS[k] === "full"), "mapping, watching, Med plan, Evac and Comms planning are Full");
+ok(PUSH.free === 0 && PUSH.full > 0, "push alerts are Full only");
 
 /* ---------- the page's copy of the data rules (rulesForPage().data, read by assets/osap-datagate.js) ---------- */
 {
   const R = rulesForPage();
-  ok(JSON.parse(JSON.stringify(R)).data.every((r) => typeof r[0] === "string" && TIERS.includes(r[1])) && R.dataDefault === "mid", "the page gets the data rules as plain strings");
+  ok(JSON.parse(JSON.stringify(R)).data.every((r) => typeof r[0] === "string" && TIERS.includes(r[1])) && R.dataDefault === "full", "the page gets the data rules as plain strings");
   // the page's own code, run here with a signed-in Free plan kept on the device (a site served from /AXIOM-APSAP/, as Pages does)
   const store = { "osap-auth": "{}", "osap-tier-plan": JSON.stringify({ tier: "free", data: R.data, dataDefault: R.dataDefault }) };
   const ctx = { URL, location: { origin: "https://x.test", pathname: "/AXIOM-APSAP/" }, localStorage: { getItem: (k) => store[k] ?? null, setItem: () => {}, removeItem: () => {} } };
@@ -57,7 +62,7 @@ ok(PUSH.free === 0 && PUSH.mid === 0 && PUSH.full > 0, "push alerts are Full onl
   const bad = paths.filter((u) => G.need(u) !== tierOfPath(u.split("?")[0]));
   ok(paths.length > 100 && !bad.length, "the page reads each of " + paths.length + " data paths as tierOfPath does " + bad.slice(0, 5).join(", "));
   ok(G.plan().tier === "free" && !G.ok("data/live/ucdp.js") && G.ok("data/live/news.js") && G.ok("/AXIOM-APSAP/data/basemap/x.js") && !G.ok("https://x.test/AXIOM-APSAP/data/sof/th.js") && G.ok("https://other.test/data/sof/th.js") && G.ok("assets/logo.png"),
-    "Free kept: Mid and Full files are left out, Free files, other sites and app files are not");
+    "Free kept: Full files are left out, Free files, other sites and app files are not");
   store["osap-auth"] = undefined;
   const run = (loc, extra = {}) => { const st = { ...store, ...extra }, c = { ...ctx, location: loc, localStorage: { getItem: (k) => st[k] ?? null, setItem: (k, v) => { st[k] = v; }, removeItem: () => {} }, document: { baseURI: loc.origin + loc.pathname, write() {} } }; c.window = c; vm.runInNewContext(fs.readFileSync("assets/osap-datagate.js", "utf8"), c); return c.OSAP_DATA; };
   const pages = { origin: "https://01shane89-jpg.github.io", protocol: "https:", hostname: "01shane89-jpg.github.io", pathname: "/AXIOM-APSAP/" };
@@ -78,7 +83,7 @@ ok(PUSH.free === 0 && PUSH.mid === 0 && PUSH.full > 0, "push alerts are Full onl
   // the service worker's warm-up leaves out the same files, given the plan the page sends it
   const locked = new Function("TIERS", fs.readFileSync("sw.js", "utf8").match(/function locked\(u, plan\) \{[\s\S]*?\n\}/)[0] + "; return locked;")(TIERS);
   const plan = (tier) => ({ tier, data: R.data, dataDefault: R.dataDefault });
-  const wrong = ["free", "mid", "full"].flatMap((t) => paths.filter((u) => locked(u.split("?")[0], plan(t)) !== (tierOfPath(u.split("?")[0]) !== null && !allows(t, tierOfPath(u.split("?")[0])))).map((u) => t + ":" + u));
+  const wrong = ["free", "full"].flatMap((t) => paths.filter((u) => locked(u.split("?")[0], plan(t)) !== (tierOfPath(u.split("?")[0]) !== null && !allows(t, tierOfPath(u.split("?")[0])))).map((u) => t + ":" + u));
   ok(!wrong.length && !locked("data/sof/th.js", null), "the service worker's warm-up skips exactly what each plan cannot open, and nothing without a plan " + wrong.slice(0, 5).join(", "));
 }
 
@@ -134,20 +139,22 @@ ok(r && r.status === 401, "signed out: even free data is refused with 401 (an ac
 ok(/^\/\* osap-locked/.test(await r.text()), "the refusal runs nothing when loaded as a script");
 ok((await ask("/data/live/news.js", "tok-free")) === undefined, "signed in on Free: free data goes on to the plain proxy");
 r = await ask("/data/infra/th/power.js");
-ok(r.status === 401, "signed out: Mid data is refused with 401");
+ok(r.status === 401, "signed out: paid data is refused with 401");
 r = await ask("/data/infra/th/power.js", "tok-free");
-ok(r.status === 402, "Free plan: Mid data is refused");
-// one full trail a day (tools/trail_day.mjs): Free gets that one file; every country's trails, coverage and ledgers are refused
+ok(r.status === 402, "Free plan: paid data is refused");
+// Free gets every country's trails (tests/paid_branch.test.mjs reads them off the sealed branch); coverage and ledgers are refused
 ok((await ask("/data/live/trail-day.js", "tok-free")) === undefined, "Free plan: the day's one trail goes on to the plain proxy");
 ok((await ask("/data/live/breaking.js", "tok-free")) === undefined, "Free plan: the stories breaking now go on to the plain proxy (they lead Today on every plan)");
 ok((await ask("/data/live/trail-day.js")).status === 401, "signed out: the day's trail is refused with 401");
-for (const p of ["threads/us.js", "threads/rs.js", "stories/ww.js", "ledger/us.js"]) ok((await ask("/data/live/" + p, "tok-free")).status === 402, "Free plan: data/live/" + p + " is still refused");
+for (const p of ["since.js", "threads/us.json", "stories/ww.js", "ledger/us.js"]) ok((await ask("/data/live/" + p, "tok-free")).status === 402, "Free plan: data/live/" + p + " is still refused");
 r = await ask("/data/infra/th/power.js", "forged.jwt.token");
 ok(r.status === 401, "a token Identity does not accept is treated as signed out");
 r = await ask("/data/infra/th/power.js", "tok-mid");
-ok(r.status === 200 && (await r.text()) === "window.POWER=1;", "Mid plan: Mid data arrives, opened from its sealed copy");
+ok(r.status === 200 && (await r.text()) === "window.POWER=1;", "an old Mid account: paid data arrives, opened from its sealed copy");
 r = await ask("/data/claims/th.json", "tok-mid");
-ok(r.status === 402 && r.headers.get("x-osap-tier-needed") === "full", "Mid plan: Full data is refused");
+ok(r.status === 200, "an old Mid account: has all of Full");
+r = await ask("/data/claims/th.json", "tok-free");
+ok(r.status === 402 && r.headers.get("x-osap-tier-needed") === "full", "Free plan: refused, and told it needs Full");
 r = await ask("/data/claims/th.json", "tok-full");
 ok(r.status === 200 && (await r.text()) === '{"claims":[]}', "Full plan: Full data arrives (plain file passed through)");
 r = await ask("/data/layers/us/x.js", "tok-full");
@@ -173,7 +180,7 @@ ok(planOf({ email: "owner@X", confirmed_at: "2026-10-18T00:00:00Z", app_metadata
   ok(planOf(null, "", tierOfRoles, true) === "free", "early access: signed out stays Free (the gate still asks for an account)");
   ok(userRow(free, tierOfRoles, "").tier === "free", "early access: the owner's Users list shows each account's own plan");
 }
-ok(planOf({ email: "a@x", app_metadata: { roles: ["owner"] } }, "", tierOfRoles) === "full" && planOf({ email: "b@x", confirmed_at: "x", app_metadata: { roles: ["mid"] } }, "owner@x", tierOfRoles) === "mid" && planOf(null, "owner@x", tierOfRoles) === "free", "everyone else has what their roles give");
+ok(planOf({ email: "a@x", app_metadata: { roles: ["owner"] } }, "", tierOfRoles) === "full" && planOf({ email: "b@x", confirmed_at: "x", app_metadata: { roles: ["mid"] } }, "owner@x", tierOfRoles) === "full" && planOf(null, "owner@x", tierOfRoles) === "free", "everyone else has what their roles give");
 ok(userRow({ email: "owner@x", confirmedAt: "x", appMetadata: { roles: [] } }, tierOfRoles, "owner@x").tier === "full" && userRow({ email: "owner@x", confirmedAt: "x", appMetadata: { roles: [] } }, tierOfRoles, "owner@x").owner, "the Users list shows the OSAP_OWNERS owner as owner on Full");
 ok(userRow({ email: "t@x", confirmedAt: "x", appMetadata: { roles: [], osap_seat: { team: "T1", until: "2999-01-01T00:00:00Z" } } }, tierOfRoles, "").team === true && userRow({ email: "t@x", confirmedAt: "x", appMetadata: { roles: [], osap_seat: { team: "T1", until: "2000-01-01T00:00:00Z" } } }, tierOfRoles, "").team === false, "the Users list marks an open team seat as Team, and a lapsed one not");
 /* ---------- the Terms (tools/terms.mjs): a ticked box, recorded by the server ---------- */
@@ -186,7 +193,7 @@ ok(rec.version === TERMS_VERSION && rec.at === "2026-12-07T01:00:00.000Z" && rec
 ok(userRow({ email: "t@x", confirmedAt: "x", appMetadata: { roles: [], osap_terms: rec } }, tierOfRoles, "").terms === rec.at, "the Users list shows when each account agreed");
 const row = userRow({ id: "u1", email: "b@x", createdAt: "2026-10-01T00:00:00Z", confirmedAt: "2026-10-01T00:05:00Z", lastSignInAt: "2026-10-18T01:00:00Z",
   appMetadata: { roles: ["mid"], osap_seen: "2026-10-18T02:00:00Z", osap_plan: { sub: "sub_1" } }, userMetadata: { full_name: "B" } }, tierOfRoles);
-ok(JSON.stringify(Object.keys(row).sort()) === '["confirmed","email","joined","lastSeen","lastSignIn","owner","team","terms","tier","trial"]' && row.tier === "mid" && row.team === false && row.terms === null && row.lastSeen === "2026-10-18T02:00:00Z",
+ok(JSON.stringify(Object.keys(row).sort()) === '["confirmed","email","joined","lastSeen","lastSignIn","owner","team","terms","tier","trial","trialHeld"]' && row.tier === "full" && row.team === false && row.terms === null && row.lastSeen === "2026-10-18T02:00:00Z",
   "a Users row holds only email, times, plan, the team-seat mark, a trial's end, the Terms date and the owner mark (no ids, names or payment details)");
 // last sign-in: Identity never saves last_sign_in_at, so OSAP's own osap_signin is used; empty stays null ("not recorded")
 ok(lastSignInOf({ appMetadata: { osap_signin: "2026-12-13T04:00:00.000Z" } }) === "2026-12-13T04:00:00.000Z" && lastSignInOf({ app_metadata: {} }) === null && lastSignInOf({}) === null,

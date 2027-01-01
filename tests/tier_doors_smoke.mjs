@@ -2,7 +2,7 @@
 // only, so other ways into a paid tool opened it without the plan: the long-press ring (Route, Point, NAI/TAI, Watch, Medical
 // plan, Evacuate), Reports > Medical plan, the Route panel's Plan an evacuation, Overlays > Communications infrastructure and the
 // left column's folder tree (Map overlays switches). Each door now asks OSAP_TIER.tool() first (assets/osap-tier.js).
-// This test gives the page a Free, then a Mid, then a Full account (api/osap-account answered by the real function's rules) and
+// This test gives the page a Free, then a Full account (api/osap-account answered by the real function's rules) and
 // presses each door: a plan without the tool must see the plans sheet and not the tool; a plan with it must see the tool.
 // Run from the repo root: node tests/tier_doors_smoke.mjs   (needs the playwright package and Chromium)
 import { createServer } from "node:http";
@@ -53,15 +53,15 @@ async function report(p, label) { await p.locator("#tidy-rep").click(); await p.
 
 // [door, the plan its tool needs, how to press it, what shows when the tool opened]
 const DOORS = [
-  ["ring > Route", "mid", (p) => ring(p, "Route"), "#rail-sof #rt-modes"],
-  ["ring > Point", "mid", (p) => ring(p, "Point"), "#pt-ed"],
-  ["ring > NAI/TAI", "mid", (p) => ring(p, "NAI/TAI"), "#area-ctl, #rail-feat"],
-  ["ring > Watch", "mid", (p) => ring(p, "Watch"), "#watchdlg"],
+  ["ring > Route", "full", (p) => ring(p, "Route"), "#rail-sof #rt-modes"],
+  ["ring > Point", "full", (p) => ring(p, "Point"), "#pt-ed"],
+  ["ring > NAI/TAI", "full", (p) => ring(p, "NAI/TAI"), "#area-ctl, #rail-feat"],
+  ["ring > Watch", "full", (p) => ring(p, "Watch"), "#watchdlg"],
   ["ring > Plans > Med plan", "full", (p) => ringPlans(p, "medplan"), "#medplan"],
   ["ring > Plans > Evacuate", "full", (p) => ringPlans(p, "evac"), "#epe"],
   ["Reports > Medical plan", "full", (p) => report(p, "Medical plan"), "#medplan"],
   // finished products are Full (owner 21 Dec 2026, plan tier review)
-  ["Reports > Report builder", "full", (p) => report(p, "Report builder"), "#brief .rb, #brief[class*=rb], #brief [data-rb]"],
+  ["Reports > Report builder", "full", (p) => report(p, "Build a SITREP"), "#brief .rb, #brief[class*=rb], #brief [data-rb]"],
   ["Reports > OSIR", "full", async (p) => { await p.waitForFunction(() => window.OSAP_TLREPORT && window.OSAP_TLREPORT.data, null, { timeout: 30000 }); await report(p, "OSIR"); }, "#osirdlg"],
   ["Reports > Situation report", "full", (p) => report(p, "Situation report"), "#wk"],
   ["Overlays > Communications infrastructure", "full", async (p) => { await p.locator('#atk-tools [data-atk="overlays"]').click(); await p.locator("[data-infra-comms]").click({ timeout: 5000 }); }, "html[data-view=comms] #hdr-title"],
@@ -73,8 +73,8 @@ const DOORS = [
   ["Plans > Terrain analysis", "full", (p) => plans(p, "terrain"), "#terrain"],
   ["Route panel > Plan an evacuation", "full", async (p) => { await p.locator('#atk-tools [data-atk="route"]').click(); await p.locator('[data-rt="epe"]').click({ timeout: 5000 }); }, "#epe"],
 ];
-const RANK = { free: 0, mid: 1, full: 2 };
-for (const tier of ["free", "mid", "full"]) {
+const RANK = { free: 0, full: 1 };
+for (const tier of ["free", "full"]) {
   for (const [door, need, press, toolSel] of DOORS) {
     // a door that sits inside a tool this plan lacks cannot be reached at all (the Overlays and Route panels for Free)
     if (tier === "free" && /^(Overlays|Route panel) /.test(door)) continue;
@@ -92,7 +92,7 @@ for (const tier of ["free", "mid", "full"]) {
 
 // the Report builder's other doors, called as the page calls them: snip to report, Send to report on a saved report, and the
 // Export tab of My work. A plan without them makes no clip, no report and no export; What's new stays open to every plan
-for (const tier of ["free", "mid"]) {
+for (const tier of ["free"]) {
   const t = await open(tier);
   const r = await t.p.evaluate(async () => {
     const before = JSON.stringify(window.OSAP_RB.store());
@@ -108,8 +108,8 @@ for (const tier of ["free", "mid"]) {
   await t.ctx.close();
 }
 
-// the left column's folder tree turns on a Map overlays switch only for a plan with Overlays (Mid); Weather stays free
-for (const tier of ["free", "mid"]) {
+// the left column's folder tree turns on a Map overlays switch only for a plan with Overlays (Full); Weather stays free
+for (const tier of ["free", "full"]) {
   const t = await open(tier);
   const r = await t.p.evaluate(() => {
     const P = window.OSAP_PLACES; if (!P || !P.layers || !P.setLayer) return { missing: true };
@@ -124,12 +124,12 @@ for (const tier of ["free", "mid"]) {
   const s = await sheet(t.p);
   if (r.missing || r.none) ok(false, `${tier}: folder tree has a Map overlays switch to try (${JSON.stringify(r)})`);
   else if (tier === "free") ok(!r.on && s, `free: folder tree does not turn on ${r.key} and shows the plans sheet`);
-  else ok(r.on && !s, `mid: folder tree turns on ${r.key}`);
+  else ok(r.on && !s, `full: folder tree turns on ${r.key}`);
   await t.ctx.close();
 }
 
-// the left column's tree card: Free and Mid see only its heading and one line to the plans; nothing the tree hid stays hidden
-for (const tier of ["free", "mid", "full"]) {
+// the left column's tree card: Free sees only its heading and one line to the plans; nothing the tree hid stays hidden
+for (const tier of ["free", "full"]) {
   const t = await open(tier);
   await t.p.evaluate(() => { const s = JSON.parse(localStorage.getItem("osap-places") || "{}"); s.hide = Object.assign(s.hide || {}, { "pt:test": 1 }); localStorage.setItem("osap-places", JSON.stringify(s)); });
   const r = await t.p.evaluate(() => ({ lock: !!document.querySelector("#deskl .dktree.dklock"), tree: [...document.querySelectorAll("#deskl #desk-tree, #deskl [data-dk=newf]")].some((e) => e.getClientRects().length), hid: !window.OSAP_PLACES.shown("pt:test") }));
@@ -142,9 +142,9 @@ for (const tier of ["free", "mid", "full"]) {
   await t.ctx.close();
 }
 // the five field planning tools: in no menu for anyone but the owner, still opened by a saved plan on Full, and refused by the
-// tool itself on Mid (owner 23 Dec 2026: hide them, keep them for me)
+// tool itself on Free (owner 23 Dec 2026: hide them, keep them for me)
 const FIVE = ["dive", "flight", "dzso", "survey", "sea"];
-for (const [who, tier, owner] of [["mid", "mid", false], ["full", "full", false], ["owner", "full", true]]) {
+for (const [who, tier, owner] of [["free", "free", false], ["full", "full", false], ["owner", "full", true]]) {
   const t = await open(tier, owner);
   const r = await t.p.evaluate((five) => {
     const labels = { dive: /dive plan/i, flight: /flight plan/i, dzso: /dzso/i, survey: /site survey/i, sea: /sea transit/i };
@@ -156,7 +156,7 @@ for (const [who, tier, owner] of [["mid", "mid", false], ["full", "full", false]
   if (owner) ok(r.plans.length === 5 && r.reports && inRing.length === 3, "owner: all five field tools are still in Plans, Reports and the ring " + JSON.stringify([r, rg]));
   else ok(!r.plans.length && !r.reports && !inRing.length && rg.includes("evac"), `${who}: the five field tools are in no menu ` + JSON.stringify([r, rg]));
   await t.p.evaluate(() => window.OSAP_SEATRANSIT.open()); await t.p.waitForTimeout(800);
-  ok((await sheet(t.p)) === (who === "mid"), who === "mid" ? "mid: sea transit opened directly shows the plans sheet" : `${who}: sea transit opened directly works`);
+  ok((await sheet(t.p)) === (who === "free"), who === "free" ? "free: sea transit opened directly shows the plans sheet" : `${who}: sea transit opened directly works`);
   ok(!t.errors.length, `${who}: no page errors ${t.errors.join("; ")}`);
   await t.ctx.close();
 }

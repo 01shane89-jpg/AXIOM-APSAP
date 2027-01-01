@@ -30,7 +30,7 @@
 
   /* one badge in the map header (after the OSAP name) and one on the Today screen (after its date line); Today is drawn by
      assets/osap-today.js and can be redrawn, so mount() runs again on every redraw of the badge */
-  var panel = null, panelOf = "", H = null, EV = null, readAt = 0, qOpen = false, saved = false, retryT = 0, retries = 0;
+  var panel = null, panelOf = "", H = null, EV = null, readAt = 0, qOpen = false, saved = false, hostErr = false, retryT = 0, retries = 0;
   function makeBadge(id) {
     var w = document.createElement("span"); w.className = "ohw"; w.id = id;
     w.innerHTML = '<button type="button" class="ohb" aria-expanded="false" aria-haspopup="dialog"><i aria-hidden="true"></i><span>Data …</span></button>';
@@ -128,9 +128,10 @@
       title = EV.line + " Tap for details.";
       /* the network failed and this device's saved copy answered (sw.js savedCopy): its age says when this device last
          checked, not that OSAP stopped, so it is not shown red as a stall; load() tries the network again shortly */
-      if (saved && EV.stall) {
-        EV.state = "amber"; EV.short = "offline copy";
-        EV.line = "Could not reach OSAP. Showing the copy this device saved " + ago(now - EV.at) + " ago; checking again.";
+      /* the host answering with an error is said at once, however fresh the copy is: nothing newer can arrive (sw.js broke) */
+      if (saved && (EV.stall || hostErr)) {
+        EV.state = "amber"; EV.short = hostErr ? "saved copy" : "offline copy";
+        EV.line = (hostErr ? "OSAP's server is having trouble. Showing" : "Could not reach OSAP. Showing") + " the copy this device saved, last refreshed " + ago(now - EV.at) + " ago; checking again.";
         lab = "Data " + ago(now - EV.at) + " old"; title = EV.line + " Tap for details.";
       }
     }
@@ -154,7 +155,7 @@
     if (!EV) h += '<p>The data health file could not be read' + (navigator.onLine === false ? " (offline)." : ".") + "</p>";
     else {
       h += "<p>Last refresh " + esc(when(EV.at)) + " (" + ago(now - EV.at) + " ago). Refreshes run about every 15 to 25 minutes.</p>";
-      if (EV.stall && saved) h += '<p class="ha"><strong>' + esc(EV.line) + "</strong> Everything below is at least that old.</p>";
+      if (saved && (EV.stall || hostErr)) h += '<p class="ha"><strong>' + esc(EV.line) + "</strong> Everything below is at least that old.</p>";
       else if (EV.stall) h += '<p class="hk"><strong>No new data for ' + ago(now - EV.at) + ".</strong> Everything below is at least that old.</p>";
       else h += '<p class="ohl ' + EV.state + '"><strong>' + esc(EV.line) + "</strong></p>";
       var fp = EV.probs.filter(function (p) { return !p.job; });
@@ -235,7 +236,8 @@
   }
   function load() {
     readAt = Date.now();
-    var done = function (j, fromSaved) {
+    var done = function (j, fromSaved, why) {
+      if (j || !fromSaved) hostErr = why === "host-error";
       if (j && typeof j === "object" && j.asof && !(H && parseStamp(H.asof) > parseStamp(j.asof))) { H = j; saved = !!fromSaved; }
       else if (!fromSaved && j) saved = false;
       clearTimeout(retryT);
@@ -250,7 +252,7 @@
       .then(function (r) {
         if (!r.ok) throw new Error(r.status);
         var sv = r.headers && r.headers.get("x-osap-saved-copy") === "1";
-        return r.json().then(function (j) { done(j, sv); });
+        return r.json().then(function (j) { done(j, sv, sv ? r.headers.get("x-osap-saved-why") : ""); });
       })
       .catch(function () { done(null, true); })
       .then(function () { if (t) clearTimeout(t); });

@@ -16,7 +16,8 @@ import { execFileSync } from "node:child_process";
 import { pathToFileURL } from "node:url";
 
 export const SERVED = [".well-known", "index.html", "favicon.ico", "reset.html", "sw.js", "manifest.webmanifest", "assets", "LICENSE", "NOTICE.md", "terms.html",
-  "privacy.html", "refunds.html", "netlify", "netlify.toml", "tools/netlify_build.mjs", "tools/netlify_ignore.mjs"];
+  "privacy.html", "refunds.html", "netlify", "netlify.toml", "tools/netlify_build.mjs", "tools/netlify_ignore.mjs",
+  "tools/build_gov_sources.mjs", "tools/gov_sources.json"];
 export const BLOCK_HOURS = 8;
 export const FORCE = /\[deploy now\]/i;
 

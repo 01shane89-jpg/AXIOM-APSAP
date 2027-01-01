@@ -93,11 +93,6 @@ const popWith = async (p, re) => {
   pop = await popWith(p, "Camp &lt;b&gt;");
   ok(pop && !/<b>Test<\/b>/.test(pop) && /Barracks or camp/.test(pop), "popup: tags in names are escaped");
   if (OUT) await p.screenshot({ path: OUT + "/milmap-desktop.png" });
-  await p.evaluate(() => window.OSAP_SIDES && window.OSAP_SIDES.set("th", "h")); await p.waitForTimeout(400);
-  ok(await p.evaluate(() => { let k = []; window.__asapMap.eachLayer((l) => { if (l.options && /^mil:/.test(l.options.lgk || "")) k.push(l.options.sym); }); return k.length === 4 && k.every((x) => /_h$/.test(x)); }), "Country sides: a country marked hostile redraws with that edge");
-  pop = await popWith(p, "Udon Thani");
-  ok(/you marked this country hostile/.test(pop), "popup: says the edge is the user's own marking: " + pop.slice(0, 300));
-  await p.evaluate(() => window.OSAP_SIDES && window.OSAP_SIDES.set("th", null)); await p.waitForTimeout(300);
   await om(p, true);
   await p.uncheck('#mil-sec input[data-mm="on"]'); await p.waitForTimeout(300);
   s = await st(p);

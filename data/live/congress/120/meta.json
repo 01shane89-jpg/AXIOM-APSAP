@@ -1,0 +1,33 @@
+{
+ "asof": "2027-01-01 00:28Z",
+ "types": {
+  "hr": {
+   "error": "HTTP 404"
+  },
+  "s": {
+   "error": "HTTP 404"
+  },
+  "hjres": {
+   "error": "HTTP 404"
+  },
+  "sjres": {
+   "error": "HTTP 404"
+  },
+  "hconres": {
+   "error": "HTTP 404"
+  },
+  "sconres": {
+   "error": "HTTP 404"
+  },
+  "hres": {
+   "error": "HTTP 404"
+  },
+  "sres": {
+   "error": "HTTP 404"
+  }
+ },
+ "congress": 120,
+ "n": 0,
+ "stages": {},
+ "note": "hr: failed (HTTP 404); s: failed (HTTP 404); hjres: failed (HTTP 404); sjres: failed (HTTP 404); hconres: failed (HTTP 404); sconres: failed (HTTP 404); hres: failed (HTTP 404); sres: failed (HTTP 404)"
+}

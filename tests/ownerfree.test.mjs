@@ -77,7 +77,7 @@ sold.OSAP_SOLD = true;
 ok(sold.OSAP_HOST("topo") === "" && sold.OSAP_ESRI("World_Imagery") === "", "and with it on (everyone else), still none");
 /* what stays as in the paid version on the owner's account */
 ok(/if \(W\.OSAP_SOLD \|\| W\.OSAP_OWNER_FREE\) \{/.test(read("assets/osap-traffic.js")), "ships (Open Waters): the owner's account goes through the relay only, as the paid version does, never straight to Open Waters (switched off 20 Dec 2026, no written OK)");
-ok(/if \(W\.OSAP_SOLD\) \{ S\.covErr = COV_SOLD/.test(read("assets/osap-comms.js")) && !/OSAP_OWNER_FREE\)/.test(read("assets/osap-comms.js")), "measured coverage: the owner's account asks (the server serves its sealed copy)");
+ok(/if \(W\.OSAP_SOLD\) return Promise\.reject/.test(read("assets/osap-comms.js")) && !/OSAP_OWNER_FREE\)/.test(read("assets/osap-comms.js")), "measured coverage: the owner's account asks (the server serves its sealed copy)");
 ok(/^\(function \(\) \{\n  if \(!window\.OSAP_SOLD \|\| !window\.fetch\) return;/m.test(read("assets/osap-sold.js")), "the Open-Meteo relay is installed before the switch flips, so the owner keeps the commercial key");
 
 /* ---------- the docs list it ---------- */

@@ -1,6 +1,6 @@
 // Headless check of the paywall on a stand-in for the Netlify site (assets/osap-tier.js, netlify/): the page with no gate
 // (GitHub Pages) is unchanged; signed out it shows a sign-in screen that cannot be closed and every data file is refused;
-// signing in there with a Mid plan reloads with Mid tools and data but not Full; a Free account has locks on Mid and Full
+// signing in there with a paid plan (an old Mid account, which has Full) reloads with its tools and data; a Free account has locks on every paid tool
 // tools, and a locked tool opens Plan and sign-in; a Full plan opens everything; only the owner's account has Settings > Users.
 // Then each sign-in step: wrong password, used email, new account, Forgot password, the reset link (signed out, reloaded,
 // expired), Change password, sign out, renewing with no connection or a refused token, and the move from GitHub Pages.
@@ -170,27 +170,28 @@ gate = true;
   ok(!!(await wall(p)), "signed out: clicking outside or Escape does not close it");
   ok(await p.evaluate(() => { const d = document.getElementById("tierdlg"), b = d.querySelector(".cbox").getBoundingClientRect(); return !!d.querySelector(".trbrand img") && b.top > 16 && getComputedStyle(d).backgroundColor !== "rgb(11, 18, 32)"; }), "the sign-in screen shows the logo, in the middle, on the theme's page colour");
   ok(refused.some((u) => /^401 data\//.test(u)) && (await get(p, "data/live/news.js")) === 401 && (await get(p, "data/basemap/world-countries.js")) === 401, "signed out: free data (news, base map) refused with 401");
-  ok((await p.evaluate(() => Array.prototype.map.call(document.querySelectorAll("#tierdlg .trlegal a"), (a) => a.getAttribute("href")).join())) === "terms.html,privacy.html,refunds.html", "the sign-in screen links the terms, privacy and refund pages");
+  ok((await p.evaluate(() => Array.prototype.map.call(document.querySelectorAll("#tierdlg .trlegal:not(.trgov) a"), (a) => a.getAttribute("href")).join())) === "terms.html,privacy.html,refunds.html", "the sign-in screen links the terms, privacy and refund pages");
+  ok(await p.evaluate(() => { const g = document.querySelector("#tierdlg .trgov"); return !!g && /not a government app/.test(g.textContent) && !!g.querySelector('a[href="sources.html"]'); }), "the sign-in screen says it is not a government app and links the Government sources page (Google Play policy)");
   ok(errors.length === 0, "signed out: no page errors " + errors.join(" | "));
   errors.length = 0;
   await p.screenshot({ path: process.env.SHOT_DIR ? process.env.SHOT_DIR + "/tier-signin.png" : "/dev/null" }).catch(() => {});
   await p.click('#tierdlg [data-tr="signup"]');
   ok(/Create account/.test((await wall(p) || {}).text || ""), "the sign-in screen offers a new account");
   await p.click('#tierdlg [data-tr="signin"]');
-  // sign in with a Mid plan on the sign-in screen: the page starts again, signed in
+  // sign in with a paid plan (an old Mid account: all of Full, tools/tiers.mjs LEGACY) on the sign-in screen: the page starts again, signed in
   await p.fill('#tierdlg input[name="email"]', "mid@test"); await p.fill('#tierdlg input[name="password"]', "password1");
   await Promise.all([p.waitForEvent("load", { timeout: 15000 }).catch(() => null), p.click('#tierdlg button[type="submit"]')]);
   await p.waitForTimeout(6000);
   const s2 = await state(p);
   ok(!(await wall(p)), "after sign-in: the sign-in screen is gone");
-  ok(s2.tier === "mid" && !s2.locked.includes("overlays") && s2.locked.includes("mine"), "after sign-in (Mid): Overlays open, My work still locked " + JSON.stringify(s2));
-  ok((await get(p, "data/live/news.js")) === 200 && (await get(p, "data/live/ucdp.js")) === 200 && (await get(p, "data/claims/th.json")) === 402, "Mid: news and conflict events 200, claims 402");
+  ok(s2.tier === "full" && !s2.locked.length, "after sign-in (old Mid): Full, nothing locked " + JSON.stringify(s2));
+  ok((await get(p, "data/live/news.js")) === 200 && (await get(p, "data/live/ucdp.js")) === 200 && (await get(p, "data/live/evsum.js")) === 200, "old Mid: news, conflict events and event summaries 200");
   ok(!(await p.evaluate(() => window.OSAP_TIER.owner())), "Mid: not the owner");
   ok(meta[uid(2)].osap_seen && meta[uid(2)].roles.join() === "mid", "Mid: last seen recorded, plan kept " + JSON.stringify(meta[uid(2)]));
   ok(Date.now() - Date.parse(meta[uid(2)].osap_signin || 0) < 120e3, "Mid: the sign-in on the sign-in screen is recorded as the last sign-in " + JSON.stringify(meta[uid(2)].osap_signin));
-  await p.evaluate(() => document.querySelector('#atk-tools [data-atk="mine"]').click()); await p.waitForTimeout(400);
+  await p.evaluate(() => window.OSAP_TIER.open()); await p.waitForTimeout(400);
   const dlg = await wall(p);
-  ok(dlg && /Plan and sign-in/.test(dlg.text) && /needs the Full plan/.test(dlg.text) && dlg.x, "a locked tool opens Plan and sign-in, which can be closed: " + (dlg ? dlg.text.slice(0, 90) : ""));
+  ok(dlg && /Plan and sign-in/.test(dlg.text) && !/\bMid\b/.test(dlg.text) && dlg.x, "an old Mid account's Plan and sign-in shows Full, never Mid, and can be closed: " + (dlg ? dlg.text.slice(0, 90) : ""));
   await p.click("#tierdlg .x");
   ok(!(await wall(p)), "Plan and sign-in closes");
   ok(errors.length === 0, "Mid: no page errors " + errors.join(" | "));
@@ -227,14 +228,14 @@ gate = true;
   const s = await state(p);
   ok(!(await wall(p)) && s.on && s.tier === "free", "Free account: no sign-in screen, Free plan " + JSON.stringify(s));
   ok(["overlays", "route", "area", "evac", "comms", "3d", "mine"].every((k) => s.locked.includes(k)) && !s.locked.includes("today") && !s.locked.includes("weather") && !s.locked.includes("search"),
-    "Free: Mid and Full tools locked, Today, Search and Weather open: " + s.locked.join(","));
+    "Free: paid tools locked, Today, Search and Weather open: " + s.locked.join(","));
   ok((await get(p, "data/live/news.js")) === 200 && (await get(p, "data/live/ucdp.js")) === 402, "Free: news 200, conflict events 402");
   await p.evaluate(() => document.querySelector('#atk-tools [data-atk="overlays"]').click()); await p.waitForTimeout(400);
   const dlg = await wall(p);
-  ok(dlg && /needs the Mid plan/.test(dlg.text) && /US\$50 a year/.test(dlg.text) && /Paid plans open soon/.test(dlg.text) && /nobody is charged/.test(dlg.text) && !/14 days free/.test(dlg.text),
+  ok(dlg && /needs the Full plan/.test(dlg.text) && /US\$100 a year/.test(dlg.text) && !/\bMid\b/.test(dlg.text) && /Paid plans open soon/.test(dlg.text) && /nobody is charged/.test(dlg.text) && !/14 days free/.test(dlg.text),
     "Free, no payments set up: a locked tool opens the plans with prices and says paid plans open soon, with no trial offered");
   const btns = await p.evaluate(() => [...document.querySelectorAll("#tierdlg .trplan button")].map((b) => b.textContent + (b.disabled ? ":off" : "") + (b.hasAttribute("data-tr-buy") ? ":buy" : "")));
-  ok(btns.length === 2 && btns.every((b) => b === "Opens soon:off"), "Free, no payments set up: Mid and Full show a turned-off Opens soon button, not a buy button " + JSON.stringify(btns));
+  ok(btns.length === 1 && btns.every((b) => b === "Opens soon:off"), "Free, no payments set up: Full shows a turned-off Opens soon button, not a buy button " + JSON.stringify(btns));
   ok(await p.evaluate(() => !!document.querySelector('#tierdlg .trsoon a[href^="mailto:support@axiom-intelligence-systems.com"]')), "Free, no payments set up: an email link to hear when paid plans open");
   ok(!(await p.evaluate(() => !!document.querySelector("script[src*='paddle']"))), "Free, no payments set up: no outside checkout script is loaded");
   const om = await p.evaluate(() => { const o = document.getElementById("atk-om"); return !!(o && !o.hidden && o.offsetParent); });
@@ -267,7 +268,7 @@ for (const [tok, vp, tag] of [["tok-free", { width: 1400, height: 900 }, "deskto
   if (process.env.SHOT_DIR) await p.screenshot({ path: process.env.SHOT_DIR + "/today-acct-" + tag + ".png" });
   await p.click("#today [data-acct]"); await p.waitForTimeout(300);
   const dlg = await wall(p);
-  ok(dlg && /Plan and sign-in/.test(dlg.text) && (free ? /Mid/.test(dlg.text) && /Full/.test(dlg.text) : true), tag + " Today: tapping the chip opens Plan and sign-in with the plans");
+  ok(dlg && /Plan and sign-in/.test(dlg.text) && (free ? !/\bMid\b/.test(dlg.text) && /Full/.test(dlg.text) : true), tag + " Today: tapping the chip opens Plan and sign-in with the plans");
   await p.click("#tierdlg .x"); await p.waitForTimeout(200);
   ok(!(await wall(p)) && (await p.evaluate(() => !document.getElementById("today").hidden)), tag + " Today: closing the plans leaves Today open");
   await p.click("#today [data-tdset]"); await p.waitForTimeout(300);
@@ -275,9 +276,9 @@ for (const [tok, vp, tag] of [["tok-free", { width: 1400, height: 900 }, "deskto
     const P = document.getElementById("tidy-pop"); if (!P || P.hidden) return null;
     const r = P.getBoundingClientRect(), hit = document.elementFromPoint(r.left + r.width / 2, r.top + Math.min(r.height / 2, 60));
     const plan = P.querySelector('[data-tp="@plan"]');
-    return { over: P.contains(hit), mycc: !!P.querySelector('[data-tp="@mycc"]'), plan: plan ? plan.textContent : null, exp: document.querySelector("#today [data-tdset]").getAttribute("aria-expanded"), r: Math.round(r.right), w: innerWidth };
+    return { over: P.contains(hit), guide: !!P.querySelector('[data-tp="@guide"]'), plan: plan ? plan.textContent : null, exp: document.querySelector("#today [data-tdset]").getAttribute("aria-expanded"), r: Math.round(r.right), w: innerWidth };
   });
-  ok(pop && pop.over && pop.mycc && pop.exp === "true" && pop.r <= pop.w, tag + " Today: the gear opens Settings over Today, with My countries and setup " + JSON.stringify(pop));
+  ok(pop && pop.over && pop.guide && pop.exp === "true" && pop.r <= pop.w, tag + " Today: the gear opens Settings over Today, with the user guide " + JSON.stringify(pop));
   ok(pop && pop.plan === (free ? "Plan and sign-infree · Free plan. Upgrade" : "Plan and sign-infull · Full plan"), tag + " Settings: Plan and sign-in names the account and plan " + JSON.stringify(pop && pop.plan));
   if (process.env.SHOT_DIR) await p.screenshot({ path: process.env.SHOT_DIR + "/today-settings-" + tag + ".png" });
   await p.keyboard.press("Escape"); await p.waitForTimeout(300);
@@ -460,7 +461,7 @@ const auth = (p) => p.evaluate(() => localStorage.getItem("osap-auth"));
   await p.fill('#tierdlg input[name="email"]', "mid@test"); await p.fill('#tierdlg input[name="password"]', "midpass456");
   await Promise.all([p.waitForEvent("load", { timeout: 15000 }).catch(() => null), p.click('#tierdlg button[type="submit"]')]);
   await p.waitForTimeout(6000);
-  ok(!(await wall(p)) && (await state(p)).tier === "mid", "the changed password signs in");
+  ok(!(await wall(p)) && (await state(p)).tier === "full", "the changed password signs in");
   ok(errors.length === 0, "Change password and sign out: no page errors " + errors.join(" | "));
   await ctx.close();
 }
@@ -529,7 +530,8 @@ const auth = (p) => p.evaluate(() => localStorage.getItem("osap-auth"));
   await p.fill('#tierdlg input[name="note"]', "Tester A"); await p.click('#tierdlg form[data-tr-form="mkcode"] button[type="submit"]'); await p.waitForTimeout(800);
   const code = await p.evaluate(() => { const c = document.querySelector("#tierdlg .trnewcode code"); return c && c.textContent; });
   ok(/^OSAP-[A-Z0-9]{4}-[A-Z0-9]{4}-[A-Z0-9]{4}$/.test(code || "") && /Tester A/.test(await p.evaluate(() => document.getElementById("tierdlg").textContent)), "owner: makes a code, shown once, listed with its note: " + code);
-  const t3 = await open("tok-mid");
+  users["tok-two"] = { id: uid(9), email: "two@test", roles: [] }; meta[uid(9)] = { roles: [], osap_terms: meta[uid(1)].osap_terms }; // a second Free account: Full shows no code box
+  const t3 = await open("tok-two");
   await t3.p.evaluate(() => window.OSAP_TIER.open()); await t3.p.waitForTimeout(300);
   await t3.p.fill('#tierdlg input[name="code"]', code); await t3.p.click('#tierdlg form[data-tr-form="code"] button[type="submit"]'); await t3.p.waitForTimeout(800);
   ok(/not valid/.test(await msg(t3.p)), "another account using the code first: refused, the code stays for its account");
@@ -545,7 +547,7 @@ const auth = (p) => p.evaluate(() => localStorage.getItem("osap-auth"));
   ok(s.tier === "full" && !s.locked.length && (await get(t.p, "data/live/evsum.js")) === 200, "beta tester: Full after the code " + JSON.stringify(s));
   await t.p.evaluate(() => window.OSAP_TIER.open()); await t.p.waitForTimeout(300);
   ok(/beta tester code/.test((await wall(t.p)).text) && !(await t.p.$('#tierdlg input[name="code"]')), "beta tester: the plan says beta tester code, and no code box");
-  const t2 = await open("tok-mid");
+  const t2 = await open("tok-two");
   await t2.p.evaluate(() => window.OSAP_TIER.open()); await t2.p.waitForTimeout(300);
   await t2.p.fill('#tierdlg input[name="code"]', code); await t2.p.click('#tierdlg form[data-tr-form="code"] button[type="submit"]'); await t2.p.waitForTimeout(800);
   ok(/not valid/.test(await msg(t2.p)), "the same code a second time: refused");
@@ -610,14 +612,15 @@ for (const [label, viewport] of [["phone", { width: 390, height: 600 }], ["deskt
   ok(errors.length === 0, label + ": no page errors " + errors.join(" | "));
   await ctx.close();
 }
-// 14. Reviews (assets/osap-reviews.js): Settings > Reviews, the owner shows a review, the sign-in screen shows it, and the ask
+// 14. Reviews (assets/osap-reviews.js): User guide > Reviews, the owner shows a review, the sign-in screen shows it, and the ask
 {
   const { ctx, p, errors } = await open("tok-mid");
   const rv = () => p.evaluate(() => { const d = document.getElementById("revdlg"); return d && !d.hidden ? d.textContent : ""; });
   await p.evaluate(() => { if (window.OSAP_TODAY && window.OSAP_TODAY.isOpen()) window.OSAP_TODAY.hide(); }); /* the map (the app opens there since 2026-12-07) */ await p.waitForTimeout(1200);
   await p.evaluate(() => document.querySelector('[data-tidy="set"]').click()); await p.waitForTimeout(400);
-  ok(!!(await p.$('#tidy-pop [data-tp="@reviews"]')), "Settings lists Reviews");
-  await p.click('#tidy-pop [data-tp="@reviews"]'); await p.waitForTimeout(1200);
+  await p.click('#tidy-pop [data-tp="@guide"]'); await p.waitForSelector('#guidedlg [data-gdoor="reviews"]', { timeout: 15000 }).catch(() => {});
+  ok(!!(await p.$('#guidedlg [data-gdoor="reviews"]')), "the User guide lists Reviews at its top");
+  await p.click('#guidedlg [data-gdoor="reviews"]'); await p.waitForTimeout(1200);
   ok(/No reviews shown yet/.test(await rv()) && /Rate OSAP/.test(await rv()), "Reviews: none shown yet, a signed-in account can rate");
   await p.click('#revdlg button[type="submit"]'); await p.waitForTimeout(300);
   ok(/Pick 1 to 5 stars/.test(await rv()), "Reviews: sending with no stars asks for stars");
@@ -775,6 +778,27 @@ users["tok-qa"] = { id: uid(7), email: "qa@test", roles: ["qa"] }; meta[uid(7)] 
   ok(errors.length === 0, "QA: no page errors " + errors.join(" | "));
   await ctx.close();
 }
+{
+  /* over an open report on a phone too (owner 2026-12-30: "My QA button was not visible when I viewed the report"): the button, the
+     note form and the "sent" line all show in front of it, and the note says which report it is about */
+  const { ctx, p, errors } = await open("tok-qa", "#cu/map", 3600e3, undefined, { width: 390, height: 844 });
+  await p.evaluate(() => { if (window.OSAP_TODAY && window.OSAP_TODAY.isOpen()) window.OSAP_TODAY.hide(); document.getElementById("report-btn").click(); });
+  await p.waitForSelector("#brief #report", { timeout: 20000 }).catch(() => {}); await p.waitForTimeout(500);
+  const front = (sel) => p.evaluate((sel) => { const b = document.querySelector(sel), r = b && b.getBoundingClientRect(), e = r && r.width && document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return !!e && (e === b || b.contains(e)); }, sel);
+  ok(await p.evaluate(() => !!document.querySelector("#brief #report")) && await front("#osap-qa-fab"), "QA: the QA button shows on top of the open country report");
+  if (process.env.SHOT_DIR) await p.screenshot({ path: process.env.SHOT_DIR + "/tier-qa-report.png" }).catch(() => {});
+  await p.click("#osap-qa-fab", { timeout: 5000 }).catch(() => {});
+  await p.waitForFunction(() => { const d = document.getElementById("tierdlg"); return d && !d.hidden && !/Taking the screenshot/.test(d.textContent); }, null, { timeout: 15000 }).catch(() => {});
+  await p.waitForTimeout(500);
+  ok(await front('#tierdlg textarea[name="text"]') && /Where: Country report/.test(await p.evaluate(() => document.getElementById("tierdlg").textContent)), "QA: the note form opens over the report and names it");
+  ok(await p.evaluate(() => !!document.querySelector("#tierdlg .trshot img")), "QA: the note has a picture of the report");
+  if (process.env.SHOT_DIR) await p.screenshot({ path: process.env.SHOT_DIR + "/tier-qa-report-form.png" }).catch(() => {});
+  await p.fill('#tierdlg textarea[name="text"]', "Table runs off the side", { timeout: 5000 }).catch(() => {});
+  await p.click('#tierdlg form[data-tr-form="qanote"] button[type="submit"]', { timeout: 5000 }).catch(() => {}); await p.waitForTimeout(1200);
+  ok(await front("#osap-qa-toast"), "QA: the sent line shows over the report");
+  ok(errors.length === 0, "QA over a report: no page errors " + errors.join(" | "));
+  await ctx.close();
+}
 delete users["tok-qa"];
 {
   // the owner's account can show owner-only locked layers: the screenshot keeps the map but none of them (owner 2026-12-06:
@@ -900,7 +924,7 @@ env.STRIPE_SECRET_KEY = "sk_test_planlink"; env.STRIPE_PRICE_FULL = "price_full_
   ok(!/[?&](plan|src)=/.test(await p.evaluate(() => location.href)) && (await p.evaluate(() => localStorage.getItem("osap-plan-link"))) === null, "plan link: taken off the address and forgotten once shown");
   ok(asked.length === 0, "plan link: nothing is bought until the button is pressed");
   const btns = await p.evaluate(() => ({ full: Array.prototype.map.call(document.querySelectorAll('#tierdlg [data-tr-buy="full"]'), (b) => b.textContent + "|" + (b.getAttribute("data-tr-period") || "")), mid: Array.prototype.map.call(document.querySelectorAll('#tierdlg [data-tr-buy="mid"]'), (b) => b.textContent) }));
-  ok(btns.full.join() === "Yearly|year,Monthly|" && btns.mid.join() === "Choose Mid", "yearly first: Full (yearly price set up) shows yearly then monthly; Mid (no yearly price) keeps one button " + JSON.stringify(btns));
+  ok(btns.full.join() === "Yearly|year,Monthly|" && !btns.mid.length, "yearly first: Full shows yearly then monthly, and Mid has no button though its old price is still set " + JSON.stringify(btns));
   await p.click('#tierdlg [data-tr-buy="full"][data-tr-period="year"]'); await p.waitForTimeout(1500);
   ok(asked.length === 1 && asked[0].tier === "full" && asked[0].period === "year" && asked[0].src === "ct02", "plan link: the yearly Full button opens checkout with the link's tag " + JSON.stringify(asked));
   ok(errors.length === 0, "plan link: no page errors " + errors.join(" | "));
@@ -930,8 +954,20 @@ env.STRIPE_SECRET_KEY = "sk_test_planlink"; env.STRIPE_PRICE_FULL = "price_full_
   ok(errors.length === 0, "plan link signed out: no page errors " + errors.join(" | "));
   await ctx.close();
 }
-// The other plan links on the sign-in screen (2026-12-22): Mid and Team name their own price; no link (or an unknown plan) keeps the usual screen
-for (const [q, h, price] of [["?plan=mid&src=ct01", "OSAP Mid", PRICES.mid], ["?plan=team&src=t1", "OSAP Team", `US$${BUSINESS.team.seat.year} a seat a year or US$${BUSINESS.team.seat.month} a seat a month, ${BUSINESS.team.minSeats} seats or more`], ["", null], ["?plan=gold", null]]) {
+// A link published while Mid was sold (Claim Trail issues): it opens Full, says why, and keeps its tag for the checkout
+{
+  const { ctx, p, errors } = await open("tok-free", "?plan=mid&src=CT01");
+  const sent = [];
+  await ctx.route(/\/api\/stripe-checkout$/, (r) => { sent.push(r.request().postDataJSON()); r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ url: base + "#stripe-stand-in" }) }); });
+  const w = ((await wall(p)) || {}).text || "";
+  ok(/Your link was for the Mid plan, which is no longer sold\. The trail behind a story and key dates are now free\. Full has everything else Mid had/.test(w) && !sent.length, "old Mid link: the plans open on Full and say why " + w.slice(0, 200));
+  await p.click('#tierdlg [data-tr-buy="full"][data-tr-period="year"]'); await p.waitForTimeout(1500);
+  ok(sent.length === 1 && sent[0].tier === "full" && sent[0].src === "ct01", "old Mid link: the tag goes with the Full checkout " + JSON.stringify(sent));
+  ok(errors.length === 0, "old Mid link: no page errors " + errors.join(" | "));
+  await ctx.close();
+}
+// The other plan links on the sign-in screen (2026-12-22): an old Mid link names Full and says so, Team names its own price; no link (or an unknown plan) keeps the usual screen
+for (const [q, h, price] of [["?plan=mid&src=ct01", "OSAP Full", PRICES.full], ["?plan=team&src=t1", "OSAP Team", `US$${BUSINESS.team.seat.year} a seat a year or US$${BUSINESS.team.seat.month} a seat a month, ${BUSINESS.team.minSeats} seats or more`], ["", null], ["?plan=gold", null]]) {
   const { ctx, p, errors } = await open("", q);
   const s = await asked(p), t = ((await wall(p)) || {}).text || "";
   ok(h ? s && s.h === h && s.price === price && !/See beyond the headlines/.test(t) : !s && /See beyond the headlines/.test(t), "sign-in screen for " + (q || "no link") + ": " + (h ? "names " + h + " and its price " : "the usual screen ") + JSON.stringify(s));

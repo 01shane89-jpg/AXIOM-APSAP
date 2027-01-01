@@ -5,55 +5,13 @@
 // sites, size, marks, a wrong mark, the record); the ground view hands over to Skyline
 // match; an account the server refuses the files gets no button; on a phone it fits. No photo bytes leave. OUT=dir saves screenshots.
 // Run from the repo root: node tests/photoplace_smoke.mjs   (playwright and Chromium)
-import { createServer } from "node:http";
-import { readFile } from "node:fs/promises";
-import { extname, join, normalize } from "node:path";
-import { deflateSync, crc32 } from "node:zlib";
-import { chromium } from "playwright";
 import { scene, render } from "./photoplace_scene.mjs";
+import { C, R, town, cos, png, start, drop, view, txt, done, finish } from "./photoplace_page.mjs";
 const OUT = process.env.OUT || ""; let fails = 0;
 function ok(c, m) { console.log((c ? "PASS " : "FAIL ") + m); if (!c) fails++; }
-const TYPES = { ".html": "text/html", ".js": "text/javascript", ".json": "application/json", ".png": "image/png", ".svg": "image/svg+xml", ".webp": "image/webp" };
-const root = process.cwd();
-const server = createServer(async (req, res) => {
-  const path = normalize(decodeURIComponent(new URL(req.url, "http://x").pathname)).replace(/^([/\\])+/, "") || "index.html";
-  try { const body = await readFile(join(root, path)); res.writeHead(200, { "Content-Type": TYPES[extname(path)] || "application/octet-stream" }); res.end(body); } catch { res.writeHead(404); res.end(); }
-}).listen(0, "127.0.0.1");
-await new Promise((r) => server.once("listening", r));
-const base = `http://127.0.0.1:${server.address().port}/`;
-function png(p) {
-  const raw = Buffer.alloc((p.w + 1) * p.h); for (let y = 0; y < p.h; y++) for (let x = 0; x < p.w; x++) raw[y * (p.w + 1) + 1 + x] = Math.max(0, Math.min(255, p.d[y * p.w + x]));
-  const ch = (t, d) => { const b = Buffer.concat([Buffer.from(t), d]), o = Buffer.alloc(b.length + 8); o.writeUInt32BE(d.length, 0); b.copy(o, 4); o.writeUInt32BE(crc32(b) >>> 0, b.length + 4); return o; };
-  const h = Buffer.alloc(13); h.writeUInt32BE(p.w, 0); h.writeUInt32BE(p.h, 4); h[8] = 8; return Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), ch("IHDR", h), ch("IDAT", deflateSync(raw)), ch("IEND", Buffer.alloc(0))]);
-}
-const C = [15, 101], R = Math.PI / 180, town = scene(11), cos = Math.cos(C[0] * R);
-const wx = (lo, n) => (lo + 180) / 360 * n, wy = (la, n) => (0.5 - Math.asinh(Math.tan(la * R)) / (2 * Math.PI)) * n;
 const at = [140, -95], rot = 247, W = 400; // metres east and south of C
 const truth = [C[0] - at[1] / 110650, C[1] + at[0] / (111320 * cos)];
 const good = png(render(town, 1, 400, 300, at[0], at[1], 1, rot, 20)), bad = png(render(scene(77), 1, 400, 300, 50, 60, 1, 31, 20));
-const browser = await chromium.launch(process.env.CHROME ? { executablePath: process.env.CHROME } : {});
-async function start(opts, owner = true) {
-  const ctx = await browser.newContext({ serviceWorkers: "block", ...opts }), tiles = [], sent = [], asked = [];
-  await ctx.route(/^https?:\/\/(?!127\.0\.0\.1)/, (r) => {
-    const q = r.request(), u = q.url(); if ((q.postData() || "").length > 2000) sent.push(u);
-    if (/photon\.komoot\.io/.test(u)) { asked.push(u); return r.fulfill({ json: { features: [{ properties: { name: "Test Harbor", osm_value: "town", country: "Testland" }, geometry: { coordinates: [C[1], C[0]] } }] }, headers: { "access-control-allow-origin": "*" } }); }
-    if (/overpass/.test(u)) { asked.push(u); return r.fulfill({ json: { elements: [{ type: "node", lat: C[0], lon: C[1], tags: { name: "Grain Depot", landuse: "industrial" } }, { type: "way", center: { lat: C[0], lon: C[1] }, tags: { name: "Navy Shipyard <b>", industrial: "shipyard" } }] }, headers: { "access-control-allow-origin": "*" } }); }
-    const m = /World_Imagery\/MapServer\/tile\/(\d+)\/(\d+)\/(\d+)\?blankTile=false/.exec(u); if (!m) return r.abort();
-    const [z, y, x] = m.slice(1).map(Number), n = 256 * 2 ** z, k = 156543.034 * cos / 2 ** z; tiles.push(u);
-    r.fulfill({ status: 200, contentType: "image/png", headers: { "access-control-allow-origin": "*" }, body: png(render(town, 0, 256, 256, (x * 256 + 128 - wx(C[1], n)) * k, (y * 256 + 128 - wy(C[0], n)) * k, k)) });
-  });
-  if (!owner) await ctx.route(/assets\/osap-photoplace/, (r) => r.fulfill({ status: 404, body: "not found" }));
-  await ctx.addInitScript(() => { try { localStorage.setItem("osap-home", "map"); } catch (e) {} });
-  const p = await ctx.newPage(), errors = []; p.on("pageerror", (e) => errors.push(e.message));
-  await p.goto(base + "#th/map", { waitUntil: "domcontentloaded" });
-  await p.waitForFunction((o) => window.TSAP && window.OSAP_PHOTOCHECK && window.OSAP_ATAK && (!o || (window.OSAP_PHOTOPLACE && window.OSAP_RADARSITE)), owner, { timeout: 60000 });
-  await p.waitForTimeout(2000);
-  await p.evaluate(() => { if (window.OSAP_TODAY && window.OSAP_TODAY.isOpen()) document.querySelector(".tdmap").click(); }); await p.waitForTimeout(300);
-  return { ctx, p, errors, tiles, sent, asked };
-}
-const drop = (p, buf, name, type) => p.evaluate(([b, n, t]) => { const f = new File([Uint8Array.from(atob(b), (c) => c.charCodeAt(0))], n, { type: t }), dt = new DataTransfer(); dt.items.add(f); document.querySelector("#pplace .drop").dispatchEvent(new DragEvent("drop", { bubbles: true, cancelable: true, dataTransfer: dt })); }, [buf.toString("base64"), name, type]);
-const view = (p, c) => p.evaluate((q) => window.__asapMap.setView(q, 15, { animate: false }), c), txt = (p) => p.textContent("#pplace");
-const done = (p) => p.waitForFunction(() => { const s = window.OSAP_PHOTOPLACE.state(); return !s.busy && (s.grade || s.err); }, null, { timeout: 170000 });
 {
   const { ctx, p, errors, tiles, sent, asked } = await start({ viewport: { width: 1360, height: 900 } });
   await p.click('#atk-tools [data-atk="point"]'); ok(/Find the place in a photo/.test(await p.textContent("#atk-pop")), "the Point menu offers it");
@@ -160,4 +118,4 @@ const done = (p) => p.waitForFunction(() => { const s = window.OSAP_PHOTOPLACE.s
   await p.click('#pplace [data-pp="eye"]'); await p.waitForTimeout(300); ok(await p.evaluate(() => document.querySelector("#pplace .cbox").scrollWidth <= innerWidth + 1 && document.querySelectorAll("#pplace .eye canvas").length === 2), "phone: Match by eye fits");
   if (OUT) await p.screenshot({ path: OUT + "/pp-phone.png" }); ok(errors.length === 0, "no page errors " + errors.join("; ")); await ctx.close();
 }
-await browser.close(); server.close(); console.log(fails ? fails + " failed" : "all passed"); process.exit(fails ? 1 : 0);
+await finish(fails);

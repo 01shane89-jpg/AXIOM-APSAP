@@ -1,0 +1,1 @@
+{"pub":"","standby":"","note":"Public halves of the backup key and the standby list key (docs/BACKUP.md, docs/STANDBY.md). Empty: off. The private halves are made and held by the owner, never in Netlify, GitHub or a chat; the standby one is also a Cloudflare secret."}

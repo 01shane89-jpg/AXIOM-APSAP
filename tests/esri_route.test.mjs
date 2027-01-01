@@ -59,9 +59,10 @@ ok(osrmTable({ error: { code: 403, message: "User does not have permissions to a
 
 /* ---- the relay itself ---- */
 const seen = [];
-globalThis.Netlify = { env: { get: (k) => (k === "OSAP_ESRI_ROUTE_KEY" ? globalThis.__KEY : "") } };
-globalThis.fetch = async (u, init) => { seen.push({ u, init }); return { status: 200, json: async () => (/solveODCostMatrix/.test(u) ? { odCostMatrix: { costAttributeNames: ["TravelTime", "Kilometers"], "1": { "1": [5, 4] } } } : esriRoute) }; };
-const relay = (await import("../netlify/edge-functions/osap-route.js")).default;
+globalThis.Netlify = { env: { get: (k) => (k === "OSAP_ESRI_ROUTE_KEY" ? globalThis.__KEY : k === "OSAP_EARLY_ACCESS" ? "off" : "") } };
+const USERS = { mid: { id: "u-mid", app_metadata: { roles: ["mid"] } }, full: { id: "u-full", app_metadata: { roles: ["full"] } }, free: { id: "u-free", app_metadata: {} } };
+globalThis.fetch = async (u, init) => { if (/\/\.netlify\/identity\/user$/.test(String(u))) { const w = USERS[init.headers.authorization.replace("Bearer ", "")]; return { ok: !!w, status: w ? 200 : 401, json: async () => w }; } seen.push({ u, init }); return { status: 200, json: async () => (/solveODCostMatrix/.test(u) ? { odCostMatrix: { costAttributeNames: ["TravelTime", "Kilometers"], "1": { "1": [5, 4] } } } : esriRoute) }; };
+const mod = await import("../netlify/edge-functions/osap-route.js"), relay = mod.default;
 const req = (p, h) => ({ method: "GET", url: "https://osap.example" + p, headers: { get: (k) => (h || {})[k] || null } });
 globalThis.__KEY = "";
 let res = await relay(req("/api/route/routed-car/route/v1/driving/100.61,14.79;100.65,14.8", { "sec-fetch-site": "same-origin" }));
@@ -71,15 +72,42 @@ globalThis.__KEY = "AAPT" + "x".repeat(40);
 res = await relay(req("/api/route/routed-car/route/v1/driving/100.61,14.79;100.65,14.8", { "sec-fetch-site": "cross-site" }));
 ok(res.status === 403 && !seen.length, "another site is refused");
 res = await relay(req("/api/route/routed-car/route/v1/driving/100.61,14.79;100.65,14.8", { "sec-fetch-site": "same-origin" }));
+ok(res.status === 401 && !seen.length, "signed out: refused, Esri not asked");
+res = await relay(req("/api/route/routed-car/route/v1/driving/100.61,14.79;100.65,14.8", {}));
+ok(res.status === 401 && !seen.length, "a script with no browser headers and no sign-in: refused, Esri not asked");
+res = await relay(req("/api/route/routed-car/route/v1/driving/100.61,14.79;100.65,14.8", { cookie: "nf_jwt=forged" }));
+ok(res.status === 401 && !seen.length, "a sign-in Identity does not know: refused, Esri not asked");
+res = await relay(req("/api/route/routed-car/route/v1/driving/100.61,14.79;100.65,14.8", { cookie: "nf_jwt=free" }));
+ok(res.status === 402 && !seen.length, "a Free account: refused, Esri not asked");
+res = await relay(req("/api/route/routed-car/route/v1/driving/100.61,14.79;100.65,14.8", { "sec-fetch-site": "same-origin", cookie: "nf_jwt=mid" }));
 body = await res.json();
+ok(/^private/.test(res.headers.get("cache-control")), "a route is never kept in a shared cache");
 ok(res.status === 200 && body.code === "Ok" && body.routes[0].duration === 750, "with a key: an OSRM route back");
 ok(seen.length === 1 && /Route_World\/solve$/.test(seen[0].u) && seen[0].init.method === "POST" && String(seen[0].init.body).includes("token=AAPT"), "the key goes to Esri in the POST body, not the URL");
 ok(!/token/.test(JSON.stringify(body)), "the key is not in the answer");
-res = await relay(req("/api/route/routed-car/table/v1/driving/100.6,14.8;100.7,14.9", {}));
+res = await relay(req("/api/route/routed-car/table/v1/driving/100.6,14.8;100.7,14.9", { cookie: "nf_jwt=free" }));
+ok(res.status === 402 && seen.length === 1, "the medical plan's table needs Full: Free is refused, Esri not asked");
+res = await relay(req("/api/route/routed-car/table/v1/driving/100.6,14.8;100.7,14.9", { cookie: "nf_jwt=full" }));
 body = await res.json();
 ok(res.status === 200 && body.durations[0][1] === 300 && /solveODCostMatrix$/.test(seen[1].u), "a table goes to the cost matrix");
 res = await relay({ method: "POST", url: "https://osap.example/api/route/routed-car/route/v1/driving/1,2;3,4", headers: { get: () => null } });
 ok(res.status === 405, "only GET");
+/* the brake: a runaway page is stopped, another account is not */
+const ask = (who) => relay(req("/api/route/routed-car/route/v1/driving/100.61,14.79;100.65,14.8", { cookie: "nf_jwt=" + who }));
+const now0 = Date.now; let clock = Math.ceil(now0() / 86400000) * 86400000 + 1000; Date.now = () => clock;
+mod._t.used.clear(); let n0 = seen.length;
+for (let i = 0; i < mod.PER_MIN; i++) await ask("mid");
+res = await ask("mid");
+ok(res.status === 429 && seen.length === n0 + mod.PER_MIN, "past " + mod.PER_MIN + " a minute: refused, Esri not asked");
+ok((await ask("full")).status === 200, "another account still gets its route");
+clock += 60000;
+ok((await ask("mid")).status === 200, "a minute later the account is answered again");
+while (mod._t.used.get("u-mid").d < mod.PER_DAY) { clock += 60000; for (let i = 0; i < mod.PER_MIN && mod._t.used.get("u-mid").d < mod.PER_DAY; i++) await ask("mid"); }
+clock += 60000; n0 = seen.length; res = await ask("mid"); body = await res.json();
+ok(res.status === 429 && /today's limit/.test(body.message) && seen.length === n0, "past " + mod.PER_DAY + " a day: refused with the reason, Esri not asked");
+clock += 86400000;
+ok((await ask("mid")).status === 200, "the next day it is answered again");
+Date.now = now0;
 
 /* ---- the page: the sold version routes through the relay; the free version is unchanged ---- */
 function page(sold, hosts) {

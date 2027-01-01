@@ -3,7 +3,7 @@
 // a phone showed the same story as "US warship off Cuba"; index.html evLines, assets/osap-today.js stories and covOf).
 // Over 80 planted reports chain three events together by their wording, as that day's did. On Today no line may mix them: its headline,
 // link, picture and coverage bar belong to one event, and one event is not listed twice. Then the real sign-in gate
-// (netlify/edge-functions/osap-data.js) serves the page to a Free and a Mid account, neither of them staff nor the owner: the story in
+// (netlify/edge-functions/osap-data.js) serves the page to a Free and an old Mid account, neither of them staff nor the owner: the story in
 // data/live/breaking.js leads for both, on a country and on World. External hosts are blocked.
 // Run from the repo root: node tests/today_headline_smoke.mjs   (needs playwright)
 import { createServer } from "node:http";
@@ -114,7 +114,7 @@ await Promise.all([["free", "#us/timeline"], ["free", "#ww/timeline"], ["mid", "
   await p.waitForFunction(() => document.documentElement.getAttribute("data-osap-tier"), null, { timeout: 15000 }).catch(() => {});
   const s = await p.evaluate(() => ({ tier: document.documentElement.getAttribute("data-osap-tier"), staff: !!(window.OSAP_TIER && (window.OSAP_TIER.staff() || window.OSAP_TIER.owner())),
     first: (document.querySelector(".tdnews .tdst .tdsth") || {}).textContent, brk: (document.querySelector(".tdnews .tdst .tdtag.brk") || {}).textContent }));
-  ok(s.tier === plan && !s.staff && s.first === "Planted strike on a harbour" && /^Breaking/.test(s.brk || ""), `${tag}: the breaking story leads with its tag ${JSON.stringify(s)}`);
+  ok(s.tier === (plan === "mid" ? "full" : plan) && !s.staff && s.first === "Planted strike on a harbour" && /^Breaking/.test(s.brk || ""), `${tag}: the breaking story leads with its tag ${JSON.stringify(s)}`);
   ok(errors.length === 0, `${tag}: no page errors` + (errors.length ? ": " + errors.join(" | ") : ""));
   await ctx.close();
 }));

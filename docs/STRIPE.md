@@ -1,4 +1,4 @@
-# Stripe checkout (Mid, Full, Team, Organization, pilot)
+# Stripe checkout (Full, Team, Organization, pilot)
 
 OSAP takes payment for the personal plans through Stripe, its only payment processor (`tools/stripe.mjs`,
 `netlify/functions/stripe-checkout.mjs`, `netlify/functions/stripe-webhook.mjs`). Live since 2026-12-03; Paddle was removed
@@ -13,10 +13,10 @@ Early access (every signed-in account on Full) ends with `OSAP_EARLY_ACCESS=off`
 |---|---|
 | `STRIPE_SECRET_KEY` | `sk_test_…` (sandbox) or `sk_live_…` (live). Secret: paste straight into Netlify. |
 | `STRIPE_WEBHOOK_SECRET` | `whsec_…` from the webhook endpoint below. Secret. |
-| `STRIPE_PRICE_MID` | `monthly_price_id,yearly_price_id` (the plan card offers Yearly, then Monthly; a yearly button shows only when a second price is set) |
-| `STRIPE_PRICE_FULL` | `monthly_price_id,yearly_price_id` |
+| `STRIPE_PRICE_FULL` | `monthly_price_id,yearly_price_id` (the plan card offers Yearly, then Monthly; a yearly button shows only when a second price is set) |
+| `STRIPE_PRICE_MID` | the old Mid plan's price ids. **Keep it until the last Mid subscription has ended**: without it the webhook reads that subscription as Free |
 | `STRIPE_MANAGED` | `on` |
-| `STRIPE_TEAMS` | leave unset; `off` closes team checkout without touching Mid and Full |
+| `STRIPE_TEAMS` | leave unset; `off` closes team checkout without touching Full |
 | `STRIPE_TOS` | leave unset; `on` adds Stripe's own "I agree to the Terms of Service" box to every checkout, as a second record. First set the Terms URL in the Stripe Dashboard (Settings > Public details), or Stripe refuses the checkout |
 
 Sandbox keys go in the **Deploy Previews** context only, so the live site never offers a test checkout. Live keys go in
@@ -28,8 +28,13 @@ Each product needs the tax code `txcd_10103000` (Software as a service, personal
 
 | Plan | Monthly | Yearly |
 |---|---|---|
-| OSAP Mid | $5 | $50 |
 | OSAP Full | $10 | $100 |
+
+**Mid ($5 / $50) is no longer sold** (owner 2026-12-30, two plans: Free and Full). `/api/stripe-checkout` refuses it (410), the page
+no longer shows it, and an account that still pays for it has Full (`LEGACY` in `tools/tiers.mjs`). An old `?plan=mid&src=<tag>` link
+opens Full and keeps its tag. In Stripe, archive the two Mid prices: that stops new sales and leaves existing subscriptions running.
+Keep `STRIPE_PRICE_MID` set in Netlify while anyone still pays for Mid: without it the webhook cannot recognise that price and the
+account drops to Free. To undo the change, revert #1548 and make the two prices active again.
 
 ## Changing plan (no second subscription)
 
@@ -37,12 +42,12 @@ Since 2026-12-08 an account that already pays is never sent to a second checkout
 got a second subscription and Mid kept billing beside it. `/api/stripe-checkout` now reads the account's live personal
 subscription first (the one its plan records, plus a Stripe Search on `metadata['osap_uid']`):
 
-- **Mid to Full**: the page asks once, then the same subscription's item moves to the Full price (monthly stays monthly, yearly
+- **An old Mid subscription to Full**: the page asks once, then the same subscription's item moves to the Full price (monthly stays monthly, yearly
   stays yearly). `proration_behavior=always_invoice` charges the difference now; `payment_behavior=pending_if_incomplete` keeps
   the change only if that payment goes through, otherwise the account stays on Mid and is told so.
-- **Full to Mid, or monthly to yearly**: not done here. The answer points to Manage or cancel plan (the customer portal) or support,
+- **Monthly to yearly**: not done here. The answer points to Manage or cancel plan (the customer portal) or support,
   which change the existing subscription. For the portal to offer it, Stripe > Settings > Billing > Customer portal must allow
-  switching plans between the Mid and Full prices.
+  switching between the two Full prices, and must not offer the Mid prices.
 - **Already on two live subscriptions** (bought before this fix): nothing is charged; the answer sends them to support.
 
 The webhook also ignores an event for another subscription that would lower the plan, so canceling the extra subscription
@@ -143,7 +148,7 @@ team, card `4242 4242 4242 4242`. Back on OSAP the team turns paid and the admin
 
 ## Test purchase
 
-On a deploy preview with the sandbox keys: sign in, choose Mid or Full, pay with card `4242 4242 4242 4242`, any future
+On a deploy preview with the sandbox keys: sign in, choose Full, pay with card `4242 4242 4242 4242`, any future
 expiry, any CVC. Back on OSAP the plan switches on within a few seconds (the webhook sets the plan role in Netlify Identity).
 
 ## Terms agreement

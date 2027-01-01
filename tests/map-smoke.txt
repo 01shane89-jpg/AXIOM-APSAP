@@ -72,6 +72,7 @@ tests/report_builder_smoke.mjs
 tests/dataset_sitrep_smoke.mjs
 # sold version: no tile.openstreetmap.org or Esri request once assets/osap-sold.js says true
 tests/sold_mode_smoke.mjs
+tests/sold_hides_smoke.mjs
 # the Esri maps the site's key can use: folded under one "Esri maps" line, English style with the key, 512 px stand-in (index.html ESRI_GROUPS)
 tests/esri_basemaps_smoke.mjs
 # OSIR report: owner's section order, sources with SHA-256, typed text kept as text (assets/osap-osir.js)
@@ -110,8 +111,10 @@ tests/mywork_panel_smoke.mjs
 tests/mlfold_smoke.mjs
 tests/map_display_smoke.mjs
 tests/photocheck_smoke.mjs
+tests/phototext_smoke.mjs
 tests/skyline_smoke.mjs
 # Find the place in a photo: drop, search, verdict, no upload, war zone stop, not there for others (owner 2026-12-28)
+tests/photoplace_slant_smoke.mjs
 tests/photoplace_smoke.mjs
 tests/3d_smoke.mjs
 # the map compass behind the north arrow and the shared phone-compass reader (assets/osap-compass.js, assets/osap-heading.js)
@@ -135,7 +138,6 @@ tests/cf_layout_smoke.mjs
 tests/cf_history_range_smoke.mjs
 tests/cf_datasets_smoke.mjs
 tests/violence_history_smoke.mjs
-tests/sides_smoke.mjs
 tests/hillshade_smoke.mjs
 tests/flood_overlay_smoke.mjs
 tests/wxmodels_smoke.mjs
@@ -161,8 +163,6 @@ tests/clock_smoke.mjs
 tests/coverage_smoke.mjs
 # a story linked to a subscription site says so on Top stories, its report page and Story coverage, and names an open outlet (assets/osap-readable.js)
 tests/today_readable_smoke.mjs
-# Asia security shortcuts on Today: jets scrambled and ADIZ, the Thailand–Cambodia border tab, South China Sea (assets/osap-asiasec.js)
-tests/asiasec_smoke.mjs
 # Go deeper: a story in layers, its timeline and connections (assets/osap-threads.js)
 tests/threads_smoke.mjs
 # a single report's Go deeper line, when the report is one of a grouped story's (QA note 19 Dec 2026)
@@ -175,6 +175,8 @@ tests/ledger_smoke.mjs
 tests/gap_smoke.mjs
 # Follow it to the source: search, read a passage and record it, from a claim ledger and Go deeper (assets/osap-source-docs.js)
 tests/source_docs_smoke.mjs
+# the document viewer and Find in report: words marked on the real page, own files never sent (assets/osap-docview.js, assets/osap-find.js)
+tests/docview_smoke.mjs
 # Follow the trail on every report, and every source document in one place (assets/osap-followtrail.js)
 tests/followtrail_smoke.mjs
 # Same story in other languages: AI proposals beside a claim ledger, never counted in it (assets/osap-ledger.js, data/live/ledger-x)
@@ -185,6 +187,8 @@ tests/spikes_smoke.mjs
 tests/maploading_smoke.mjs
 tests/streets_english_smoke.mjs
 tests/sw_data_smoke.mjs
+# the host answers with a server error (an outage at Netlify): the saved copy opens, sign-in and plan answers are never replaced
+tests/sw_host_error_smoke.mjs
 tests/sw_offline_shell_smoke.mjs
 tests/offline_smoke.mjs
 tests/workspaces_smoke.mjs
@@ -275,6 +279,8 @@ tests/archive_section_smoke.mjs
 tests/news_filter_smoke.mjs
 tests/news_readable_smoke.mjs
 tests/news_speed_smoke.mjs
+# reports are grouped into events again only when one of them changed (opening on Today grouped everything twice, 30 Dec 2026)
+tests/event_regroup_smoke.mjs
 tests/neighbour_redraw_smoke.mjs
 tests/grid_smoke.mjs
 # Map picture: the camera on the readout strip saves the map with grid, Zulu/local time and credits; owner-only layers only for those allowed (assets/osap-mapshot.js)
@@ -381,6 +387,8 @@ tests/pdf_export_smoke.mjs  group=pdf needs=poppler
 tests/pdf_print_open_smoke.mjs  group=pdf
 # an iPhone Home Screen app has no print sheet: the report is made into a PDF on the device (A4 pages, links kept, share sheet)
 tests/pdf_make_smoke.mjs  group=pdf
+# the country report on a phone: nothing wider than the screen, and Export PDF in a Home Screen app is never a blank page (owner 2026-12-30)
+tests/report_phone_smoke.mjs  group=pdf
 # the medical plan as one landscape briefing slide: facilities, PACE, satellite maps, table, contacts; PDF and PowerPoint (assets/osap-medslide.js)
 tests/medslide_smoke.mjs  group=pdf needs=poppler
 # Drop zone edited on the map (move, resize, turn the run-in, phone touch), aircraft drop-down, hazards after a Refresh,
@@ -406,6 +414,8 @@ tests/watch_links_smoke.mjs
 # change alerts by area: watch round a city or a typed grid, Draw a box from the Watch dialog, Alert me here, on to Push to phone
 tests/area_alert_smoke.mjs
 tests/today_width_smoke.mjs
+# our newsletter on Substack: the card on Today and the line in Settings (owner 2026-12-31)
+tests/newsletter_link_smoke.mjs
 # the desktop map header fits one row on 1280-1440 px laptops; map colors move to Settings below 1600 px
 tests/header_row_smoke.mjs
 # type to find a country in the header's country picker (assets/osap-cpick.js; owner 2026-12-09)
@@ -523,8 +533,8 @@ tests/axopen_smoke.mjs
 tests/zoom_smooth_smoke.mjs
 # Named in this report on the full-page report: names, counts, every report naming one, decisions, locked line on Mid (owner 2026-12-21)
 tests/entities_report_smoke.mjs
-# the Free plan's one full trail a day (tools/trail_day.mjs, assets/osap-threads.js loadDay): one open, every other locked
-tests/trail_day_smoke.mjs
+# the trail behind a story opens on every plan, a country's Today and World; coverage and claim ledgers stay Full (owner 2026-12-30)
+tests/trail_free_smoke.mjs
 # the Terms, Privacy and Refund pages fit a 390 px phone; Privacy tables become one card per row there, ordinary tables on desktop
 tests/legal_pages_phone_smoke.mjs
 # the Measure box opens small, drags by its top row and stays inside the map (assets/osap-measure.js)
@@ -560,3 +570,7 @@ tests/map_report_open_smoke.mjs
 tests/source_count_smoke.mjs
 # the cyber attack trail: one attack followed document by document, and what it shares with others (owner 2026-12-29)
 tests/cyber_smoke.mjs
+# the betting-market watch: marked bets beside the reports held before and after them (owner 2026-12-31)
+tests/bets_smoke.mjs
+# the toolbar's panels (Data sets, Weather, Overlays) scroll with a real mouse wheel, along onboarding Day 2 (QA note, 31 Dec 2026)
+tests/toolbar_panel_scroll_smoke.mjs

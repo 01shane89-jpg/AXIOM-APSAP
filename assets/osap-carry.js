@@ -276,7 +276,7 @@
           });
         });
       }).then(null, function () {
-        screen("OSAP could not bring your saved work across automatically. It is still safe here. Use Settings > Move to another device on this address to make a backup file, then open it on the new address.",
+        screen("OSAP could not bring your saved work across automatically. It is still safe here. Use Settings > Sync my devices > Move or back up with a file on this address to make a backup file, then open it on the new address.",
           [["Stay on the old address", function () { go(SELF + "?osap-stay=1"); }, true], ["Go to the new address", plainMove]]);
       });
     }
@@ -399,7 +399,7 @@
     }
     function failed(e) {
       W.OSAP_CARRY.state = "failed";
-      screen((e && e.message === "full" ? "This device's storage is full, so " : "") + "OSAP could not bring your saved work across. Nothing was lost: it is still on the old address. Try again, or use Settings > Move to another device there.",
+      screen((e && e.message === "full" ? "This device's storage is full, so " : "") + "OSAP could not bring your saved work across. Nothing was lost: it is still on the old address. Try again, or use Settings > Sync my devices > Move or back up with a file there.",
         [["Try again", function () { go(FROM); }, true], ["Open OSAP", function () { go(own); }]]);
     }
   }

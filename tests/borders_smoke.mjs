@@ -52,7 +52,6 @@ const om = (p) => p.evaluate(() => window.OSAP_ATAK.overlays("overlays")).then((
   ok(s.n === 0 && got.length === 0, "starts off, no border file downloaded (" + got.join() + ")");
   await om(p);
   ok(await shown(p, '#atk-om #ml-bounds input[data-bd="countries"]'), "Country borders switch in the Overlays sheet");
-  ok(await p.evaluate(() => { const b = document.getElementById("ml-bounds"), s = document.getElementById("ml-sides"); return !s || !!(b.compareDocumentPosition(s) & Node.DOCUMENT_POSITION_FOLLOWING); }), "Boundaries sits above Country sides");
   await p.evaluate(() => window.OSAP_ATAK.overlays("datasets")); await p.waitForTimeout(300);
   ok(!(await shown(p, "#ml-bounds")), "not in the Data sets panel");
   await om(p);

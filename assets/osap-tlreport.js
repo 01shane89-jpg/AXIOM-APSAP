@@ -519,23 +519,10 @@
       })
       .sort(function (a, b) { return a.from - b.from; });
   }
-  var sumState = 0, sumWait = [];
-  /* the hourly summaries (evsum.js) and the drafts of the model on the Actions runner (evsum_ai.js), joined by assets/osap-evsum.js */
+  /* the open country's hourly summaries and the drafts of the model on the Actions runner, loaded and joined by assets/osap-evsum.js */
   function loadSummaries(cb) {
-    if ((window.OSAP_EVSUM && window.OSAP_EVSUM_AI) || sumState === 2) { if (window.OSAP_EVSUM_MERGE) window.OSAP_EVSUM_MERGE(); return cb(); }
-    sumWait.push(cb); if (sumState === 1) return;
-    sumState = 1;
-    var left = 2;
-    ["data/live/evsum.js", "data/live/evsum_ai.js"].forEach(function (f) {
-      var s = document.createElement("script");
-      s.src = f + "?t=" + Math.floor(Date.now() / 6e5);
-      s.onload = s.onerror = function () {
-        if (--left) return;
-        if (window.OSAP_EVSUM_MERGE) window.OSAP_EVSUM_MERGE();
-        sumState = 2; var w = sumWait; sumWait = []; w.forEach(function (f) { f(); });
-      };
-      document.body.appendChild(s);
-    });
+    if (window.OSAP_EVSUM && window.OSAP_EVSUM.items && window.OSAP_EVSUM_AI) { if (window.OSAP_EVSUM_MERGE) window.OSAP_EVSUM_MERGE(); return cb(); }
+    if (window.OSAP_EVSUM_LOAD) window.OSAP_EVSUM_LOAD(cb); else cb();
   }
   /* one summary per incident: each drafted summary goes to the key event sharing the most reports with it (at least two),
      and each key event shows the summary sharing the most with it, so no summary is shown on two rows (two rows of one split

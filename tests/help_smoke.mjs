@@ -25,7 +25,7 @@ const OUT = process.env.SHOT_DIR || "";
 let fails = 0;
 function ok(c, m) { console.log((c ? "PASS " : "FAIL ") + m); if (!c) fails++; }
 
-const ANSWER = { answered: true, mode: "ai", label: "AI generated", plan: "mid",
+const ANSWER = { answered: true, mode: "ai", label: "AI generated", plan: "full",
   text: "Tap Measure, then tap points on the map. <img src=x onerror=window.__pwned=1>",
   buttons: [{ k: "tool", id: "Measure", label: "Take me to Measure" }, { k: "guide", id: "measure", label: "Guide: Measure" }, { k: "evil", id: "x", label: "Delete everything" }, { k: "tool", id: "No such tool", label: "Take me to No such tool" }, { k: "walk", id: "nowalk", label: "Show me how: nothing" }] };
 

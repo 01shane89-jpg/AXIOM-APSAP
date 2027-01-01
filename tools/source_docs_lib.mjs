@@ -97,10 +97,12 @@ export function unjoin(s) {
   return String(s).replace(/[\ufb00-\ufb06]/g, (c) => c.normalize("NFKC")).replace(/(?<=\p{Ll})[\u019f\u01a9\u014c]|[\u019f\u01a9](?=\p{Ll})/gu, (c) => ({ "\u019f": "ti", "\u01a9": "tt", "\u014c": "ft" })[c]);
 }
 const reEsc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-/** Matches a word at a word start in any case ("subpoena" finds "Subpoenas"); a phrase across line breaks and curly quotes. */
+/** Matches a word at a word start in any case ("subpoena" finds "Subpoenas"); a phrase across line breaks and curly quotes. The
+ *  document viewer (assets/osap-find.js) counts by these same rules, and tests/docview.test.mjs holds the two together. */
+const UNSPACED = /^[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Thai}\p{Script=Lao}\p{Script=Khmer}\p{Script=Myanmar}]/u;   // written without spaces between words, so a word start can't be told
 export function wordRe(w) {
   const body = w.split(/\s+/).map((x) => reEsc(x).replace(/['\u2019]/g, "['\u2019]")).join("\\s+");
-  return new RegExp("(?<![\\p{L}\\p{N}])" + body, "giu");
+  return new RegExp((UNSPACED.test(w) ? "" : "(?<![\\p{L}\\p{N}])") + body, "giu");
 }
 /**
  * The passages of a document that hold the analyst's words. pages: [text] (one entry for a web page, one per page of a PDF).
@@ -142,6 +144,14 @@ export function hostKind(u) {
   if (/(^|\.)(gov|mil|int)$/.test(h) || /(^|\.)(gov|gob|gub|gouv|gov?t|go|gc|mil|parliament|admin|bund)\.[a-z]{2}$/.test(h) || /\.(gov|gob|gouv|go|govt|parliament|mil)\.[a-z]{2}$/.test(h) ||
     /(^|\.)(europa\.eu|un\.org|iaea\.org|parliament\.uk|gouv\.fr|bund\.de|bundestag\.de|admin\.ch|canada\.ca|icj-cij\.org|worldbank\.org|imf\.org)$/.test(h)) return "official";
   return "other";
+}
+
+/** May OSAP show the whole document here, not only passages? Only for sites that let anyone reuse what they publish: the U.S. government
+ *  (federal works carry no copyright), the UK government and Parliament (their open licences) and the European Union (free reuse
+ *  with the source named). Every other site keeps passages and its link (owner 17 Nov 2026: full text only where reuse is free). */
+export function showsWhole(u) {
+  let h; try { const x = new URL(u); if (x.protocol !== "https:" && x.protocol !== "http:") return false; h = x.hostname.toLowerCase(); } catch { return false; }
+  return /(^|\.)(gov|mil)$/.test(h) || /(^|\.)(gov\.uk|parliament\.uk|europa\.eu)$/.test(h);
 }
 
 /* ---------- the collections ---------- */
@@ -233,6 +243,9 @@ export function committeeItems(host, j) {
   }
   return out;
 }
+/** With dates set, a file its site gives no date for is left out and counted, never listed as if it were in range (owner's search of
+ *  2 Oct to 31 Dec 2026 listed nomination papers from years before). With no dates set everything is kept. */
+const datedOnly = (l, o) => { const list = o.from || o.to ? l.filter((x) => x.date) : l, n = l.length - list.length; return { list, left: n ? n + (n === 1 ? " more match carries" : " more matches carry") + " no date on the site, so OSAP can't tell whether " + (n === 1 ? "it is" : "they are") + " in your dates. Clear the dates to see " + (n === 1 ? "it." : "them.") : "" }; };
 const inRange = (d, o) => !d || ((!o.from || d >= o.from.slice(0, d.length)) && (!o.to || d <= o.to.slice(0, d.length)));
 async function committees(o, get) {
   const q = encodeURIComponent(asQuery(o.words).replace(/"/g, "")), asks = [];
@@ -243,10 +256,10 @@ async function committees(o, get) {
     try { const r = await get(u, { headers: { ...(COMMITTEES[h] ? J : {}), "user-agent": CLIENT }, signal: AbortSignal.timeout(SEARCH_MS) }); if (!r.ok) throw 0; const j = COMMITTEES[h] ? await r.json() : committeeRows(h, await r.text()); if (!Array.isArray(j)) throw 0; items.push(...committeeItems(h, j)); } catch { bad.add(h); }
   }));
   if (bad.size === COMMITTEE_COUNT) return { fail: true };
-  const list = items.filter((x) => inRange(x.date, o) && !seen.has(x.u) && seen.add(x.u));
+  const { list, left } = datedOnly(items.filter((x) => inRange(x.date, o) && !seen.has(x.u) && seen.add(x.u)), o);
   const rank = (x) => hits(x.title, o.words) * 2 + (/transcript|testimony|interview/i.test(x.title) ? 1 : 0) + (x.kind === "Committee document" ? 1 : 0);
   list.sort((a, b) => rank(b) - rank(a) || (a.date < b.date ? 1 : a.date > b.date ? -1 : 0));
-  return { items: list, total: list.length, partial: bad.size ? "Did not answer, so not searched: " + [...bad].map(committeeName).sort().join(", ") + "." : "" };
+  return { items: list, total: list.length, partial: [bad.size ? "Did not answer, so not searched: " + [...bad].map(committeeName).sort().join(", ") + "." : "", left].filter(Boolean).join(" ") };
 }
 /* The House's own document repository: every committee's newest meetings, each page holding the witness statements. */
 export const HOUSE = { AG: "Agriculture", AP: "Appropriations", AS: "Armed Services", BA: "Financial Services", BU: "Budget", ED: "Education and Workforce", FA: "Foreign Affairs", GO: "Oversight", HA: "House Administration", HM: "Homeland Security",
@@ -429,7 +442,8 @@ export async function searchSite(site, o, deps = {}) {
   const rules = rb.ok && !/<html/i.test(rb.text.slice(0, 2000)) ? rb.text : "", may = (u) => { const x = new URL(u); return robotsOk(rules, x.pathname + x.search); };
   const mine = (u) => { try { const x = new URL(u, at); return x.protocol === "https:" && bare(x.hostname) === bare(host) ? x.href : ""; } catch { return ""; } };
   const item = (title, date, u, kind, note) => ({ title: txt(title), kind, who: host, date, u, read: u, note: note || "" }), done = (l, how, partial = "") => {
-    const seen = new Set(), items = l.filter((x) => x.u && x.title && inRange(x.date, o) && !seen.has(x.u) && seen.add(x.u)); return { ...base, covers: how, state: "ok", total: items.length, items: items.slice(0, PER * 2), ...(partial ? { partial } : {}) };
+    // a site's list often gives no dates at all, so here such pages stay, after the dated ones, and each says so
+    const seen = new Set(), got = l.filter((x) => x.u && x.title && inRange(x.date, o) && !seen.has(x.u) && seen.add(x.u)), set = o.from || o.to, items = !set ? got : [...got.filter((x) => x.date), ...got.filter((x) => !x.date).map((x) => ({ ...x, note: "The site gives no date for it, so it may be from outside your dates." }))]; return { ...base, covers: how, state: "ok", total: items.length, items: items.slice(0, PER * 2), ...(partial ? { partial } : {}) };
   };
   const q = encodeURIComponent(asQuery(o.words)), when = (o.from ? "&after=" + o.from + "T00:00:00" : "") + (o.to ? "&before=" + o.to + "T23:59:59" : "");
   let wpGot = null;
@@ -572,14 +586,30 @@ async function loadPublic(u, deps = {}, signal = AbortSignal.timeout(READ_MS)) {
 /** Reads one public address (loadPublic) and returns
  *  { ok: true, url, title, type, sha256, bytes, pages: [text] } or { ok: false, why, code? }. deps: { pdf (required to
  *  read a PDF: buf -> { pages: [text], title }), fetch, lookup } */
-export async function readDoc(u, deps = {}) {
-  const d = await loadPublic(u, deps); if (!d.ok) return d;
+export async function readDoc(u, deps = {}) { const d = await loadPublic(u, deps); return d.ok ? parsed(d, deps) : d; }
+// Netlify streams at most 20 MB from a function (docs.netlify.com/build/functions/api, read 31 Dec 2026)
+export const MAX_WHOLE = 18 * 1024 * 1024, MAX_TEXT = 3e6;
+const isPdf = (buf) => buf.subarray(0, 1024).includes("%PDF-");
+const NOT_WHOLE = "OSAP shows a whole document only from sites that let anyone reuse what they publish. From other sites it shows passages. Open it yourself, or save the file and open it here from your device.";
+/** One whole public document for the viewer: a PDF as its bytes (kept: true when they were read a moment ago), a page as its text. The address asked for and the
+ *  one it ends at must both be open for reuse (showsWhole). A scanned PDF is fine here: it can be looked at, not searched. */
+export async function wholeDoc(u, deps = {}, kept = null) {
+  if (!showsWhole(u)) return no(NOT_WHOLE, { closed: true });
+  const d = kept || (await loadPublic(u, deps)); if (!d.ok) return d;
+  if (!showsWhole(String(d.url.href || d.url))) return no(NOT_WHOLE, { closed: true });
+  if (d.buf && isPdf(d.buf)) return d.buf.length > MAX_WHOLE ? no("This PDF is " + Math.round(d.buf.length / 1048576) + " MB, too large for OSAP to pass on whole. Its passages can still be read here. To see the page, save the file from its site and open it here from your device.") :
+    { ok: true, type: "pdf", url: String(d.url.href || d.url), buf: d.buf, bytes: d.buf.length, sha256: d.sha256 || createHash("sha256").update(d.buf).digest("hex") };
+  const p = kept || (await parsed(d, deps)); if (!p.ok) return p;
+  const t = p.pages.join("\n\n");
+  return { ok: true, type: p.type, url: p.url, title: p.title, bytes: p.bytes, sha256: p.sha256, text: t.slice(0, MAX_TEXT), cut: t.length > MAX_TEXT ? t.length : 0 };
+}
+async function parsed(d, deps) {
   const { buf, type, url } = d;
   const sha256 = createHash("sha256").update(buf).digest("hex"), base = { ok: true, url: url.href, sha256, bytes: buf.length };
-  if (buf.subarray(0, 1024).includes("%PDF-")) {
+  if (isPdf(buf)) {
     let p; try { p = await deps.pdf(buf); } catch { return no("This PDF could not be read."); }
-    if (!p.pages.some((x) => /\p{L}{3}/u.test(x))) return no("This PDF is a scan with no text in it, so OSAP cannot search its words.", { sha256 });
-    return { ...base, type: "pdf", title: txt(p.title), pages: p.pages.map(unjoin) };
+    if (!p.pages.some((x) => /\p{L}{3}/u.test(x))) return no("This PDF is a scan with no text in it, so OSAP cannot search its words.", { sha256, scan: showsWhole(url.href) });
+    return { ...base, ...(showsWhole(url.href) && buf.length <= MAX_WHOLE ? { buf } : {}), type: "pdf", title: txt(p.title), pages: p.pages.map(unjoin) };
   }
   if (/json/.test(type)) { const h = hansardDoc(buf.toString("utf8")); return h ? { ...base, type: "transcript", ...h } : no("This address holds data, not a document."); }
   if (type && !/html|text|xml/.test(type)) return no("OSAP reads web pages, text files and PDFs. This is another kind of file.");

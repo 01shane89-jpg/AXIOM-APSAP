@@ -104,6 +104,13 @@
     });
     return rows.join("");
   }
+  /* the headlines behind a reported strike (tools/strike_lib.mjs): outlets' own words and links, never scored */
+  function strikeHtml(x) {
+    var s = x.strike; if (!s) return "";
+    var day = function (t) { return esc(T().asofT(t)); };
+    return '<p class="bm rkstrike">Strikes reported by outlets, not counted in the score: headlines from up to ' + esc(num(s.outlets)) + " outlets in 48 hours, first " + day(s.first) + ", latest " + day(s.last) +
+      ". Matched by words in headlines, not confirmed by OSAP; outlets often repeat one agency's report. " + (s.links || []).slice(0, 3).map(function (l) { return link(l.url, esc(l.title)) + " (" + esc(l.outlet) + ")"; }).join("; ") + "</p>";
+  }
   function briefHtml(R, name) {
     var z = T().asofT(R.asof), O = R.overall || {};
     var h = '<article class="bpage brisk" id="risk"><header><div><b>AXIOM OSAP</b> · Risk rating equivalent</div><h2>' + esc(name || R.name) + "</h2><div>Computed " + esc(z) + "</div></header>" +
@@ -121,6 +128,7 @@
       var x = (R.cats || {})[k[0]] || {};
       h += "<h4>" + esc(k[1]) + " " + cbadge(x) + "</h4>" + (x.by_deaths ? '<p class="bm">The conflict-deaths score alone is higher than the mix, so it is the score.</p>' : "") +
         (x.partial ? '<p class="bm">Partial: rests on ' + esc(x.rests_on || "part of its data") + ". A score of " + esc(num(x.score)) + " here is not a reading of calm.</p>" : "") +
+        strikeHtml(x) +
         (x.unmeasured ? '<p class="bm">Not counted: ' + esc(x.unmeasured) + ".</p>" : "");
       var rows = partsRows(x);
       h += rows ? '<table class="btwo rkparts"><tr><th style="width:52%">Indicator or event</th><th>Value</th><th>Points</th><th>Weight</th></tr>' + rows + "</table>"
@@ -131,14 +139,14 @@
       h += "<h3>Major cities</h3>" + '<table class="btwo rkcity"><tr><th style="width:30%">City</th><th>Overall</th><th>Security</th><th>Hazards now</th><th>Why</th></tr>' + cities.map(function (c) {
         var s = (c.cats || {}).security || {}, hz = (c.cats || {}).hazards || {}, d = (s.parts || []).filter(function (p) { return p.k === "deaths"; })[0];
         return "<tr><td>" + esc(c.n) + (c.cap ? '<span class="bm"> · capital</span>' : "") + (c.pop > 0 ? '<div class="bm">' + esc(Number(c.pop).toLocaleString("en-US")) + " people</div>" : "") + "</td><td>" + obadge(c.overall, true) +
-          "</td><td>" + badge(s.level, true) + "</td><td>" + badge(hz.level, true) + '</td><td class="w bm">' + (d && d.v != null ? esc(d.v) + " conflict deaths within 50 km in the past year" : "No conflict data") +
+          "</td><td>" + cbadge(s) + "</td><td>" + badge(hz.level, true) + '</td><td class="w bm">' + (d && d.v != null ? esc(d.v) + " conflict deaths within 50 km in the past year" : "No conflict data") +
           ((hz.events || []).length ? "; " + esc(hz.events.length) + " hazard event" + (hz.events.length === 1 ? "" : "s") + " nearby" : "") + "</td></tr>";
       }).join("") + "</table>" +
         '<p class="bm">A city\'s security score uses the conflict deaths within 50 km and its hazards the events within 150 to 300 km; crime, health and infrastructure are national figures, because no free city-level source covers every country. ' +
         "Cities: the capital and the largest cities of a million people or more (" + link((R.sources && R.sources.cities && R.sources.cities.url) || "https://www.geonames.org/", "GeoNames") + ", CC BY 4.0).</p>";
     }
     h += '<h3>Method</h3><p class="bm">Levels: score 0–19 Minimal, 20–39 Low, 40–59 Moderate, 60–79 High, 80–100 Extreme. ' +
-      "Security: World Bank Political Stability and Absence of Violence/Terrorism 40% (an estimate of +1.5 or better scores 0, −2.5 scores 100) and the UCDP conflict deaths of the past 365 days 60%, scored half on the count (log scale: 10 deaths 26 points, 100 deaths 50, 1,000 deaths 75, 10,000 or more 100) and half per million people (1 per million 10 points, 10 35, 100 67, 1,000 or more 100); the conflict-deaths score alone counts when it is higher than the mix. Without the governance estimate (Taiwan and Western Sahara have none) the score rests on conflict deaths alone, so security is Partial with no level. Not counted: military pressure without combat deaths (air and sea incursions, blockades, drills). " +
+      "Security: World Bank Political Stability and Absence of Violence/Terrorism 40% (an estimate of +1.5 or better scores 0, −2.5 scores 100) and the UCDP conflict deaths of the past 365 days 60%, scored half on the count (log scale: 10 deaths 26 points, 100 deaths 50, 1,000 deaths 75, 10,000 or more 100) and half per million people (1 per million 10 points, 10 35, 100 67, 1,000 or more 100); the conflict-deaths score alone counts when it is higher than the mix. Without the governance estimate (Taiwan and Western Sahara have none) the score rests on conflict deaths alone, so security is Partial with no level. Security is also Partial, instead of Minimal or Low, for 60 days after 10 or more outlets within 48 hours report a military strike on the country or its capital, because the deaths figures lag one to two months; this is matched by words in headlines, adds no points, and then applies to its cities too, because headlines rarely place a strike. Not counted: military pressure without combat deaths (air and sea incursions, blockades, drills). " +
       "Crime: UNODC intentional homicides per 100,000 60% (log scale: 1 scores 18, 10 scores 61, 50 or more 100) and World Bank Rule of Law 40%. " +
       "Health: 70% of the under-5 mortality score (UN IGME deaths before age 5 per 1,000 live births, log scale: 3 or fewer scores 0, 10 scores 33, 30 scores 62, 120 or more 100), plus WHO outbreak notices in the past 90 days (15 each) and CDC travel health notices (level 3: 30, level 2: 15, level 1: 5), notices at most 45. " +
       "Natural hazards now: events in force only: GDACS red 60, orange 35, green 5 (green at most 15); earthquakes M7+ 50, M6+ 25 (past 7 days); official warnings extreme 30, severe 15 (at most 45); a tropical cyclone within 300 km in the next 72 hours 40 (hurricane force) or 15; a volcanic ash advisory 15. " +

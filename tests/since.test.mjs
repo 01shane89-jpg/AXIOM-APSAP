@@ -64,7 +64,7 @@ const rev = build(R.slice().reverse()); ok(JSON.stringify(rev) === JSON.stringif
   ok(!/Paper [CD]/.test(JSON.stringify(P.OSAP_SINCE)), "the sold version leaves non-commercial sources out");
   fs.rmSync(dir, { recursive: true, force: true });
 }
-// 4. the plan: Mid, like the other checks
-ok(tierOfPath("data/live/since.js") === "mid", "the file needs Mid");
+// 4. the plan: Full, like the other checks
+ok(tierOfPath("data/live/since.js") === "full", "the file needs Full");
 if (fails) { console.log(fails + " failed"); process.exit(1); }
 console.log("since: all passed");

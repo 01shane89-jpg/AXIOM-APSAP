@@ -3,8 +3,8 @@
    three questions about one report:
      1. The report itself: who published it, when, and the original one tap away.
      2. Who else carried it: Go deeper (assets/osap-threads.js) and the claim ledger (assets/osap-ledger.js) when OSAP follows its
-        story. When there is no trail the section says so and why: no story holds it, the source's own record, no country, the plan,
-        or a file that could not be read. "Could not be read" is never shown as "no trail".
+        story. When there is no trail the section says so and why: no story holds it, the source's own record, no country, the plan
+        (claim ledgers are Full), or a file that could not be read. "Could not be read" is never shown as "no trail".
      3. The document behind it: what the analyst already read, and Follow it to the source (assets/osap-source-docs.js).
    A report opened in OSAP carries the section in place (index.html select()); a report listed with only a link to its outlet
    carries the button (btn), which opens the same section as a sheet. Reports > Source documents lists every document in one place.
@@ -32,19 +32,18 @@
     if (!x.u) return "nolink";
     if (x.own) return "own";
     if (!x.cc || x.cc === "ww") return "nocc";
-    if (x.locked) return "plan";
     if (!x.held) return "unread";
     var t = Date.parse(String(x.d || "").slice(0, 10) + "T00:00Z");
-    return isFinite(t) && x.now - t > 4 * 864e5 ? "old" : "none";
+    return isFinite(t) && x.now - t > 4 * 864e5 ? (x.locked ? "plan" : "old") : "none";
   }
   var SAY = {
     nolink: "No trail: this source published no web link, so OSAP cannot match the report to anyone else's.",
     own: "No chain of outlets: this is the source's own record, not a news story passed from one outlet to another.",
     nocc: "OSAP follows stories country by country, and this report is not filed under one country here. Open it on its country's page to see who else carried it.",
     unread: "OSAP could not read this country's story file just now, so it cannot say who else carried this report. That does not mean nobody did.",
-    old: "No trail kept: Go deeper covers the last 72 hours, and no claim ledger followed this report.",
+    old: "No trail kept: OSAP groups reports from the last 72 hours, and no claim ledger followed this report.",
     none: "No trail yet: this report is not part of a story OSAP follows. OSAP follows the most-carried stories in each country, so another outlet may still have it.",
-    plan: "Who else carried this report, who denied it and what changed is part of the Mid plan. The Free plan opens one full trail a day."
+    plan: "No trail kept: OSAP groups reports from the last 72 hours. Claim ledgers, which follow a story for up to 30 days, are part of the Full plan."
   };
   var T = { keyOf: keyOf, ledgerOf: ledgerOf, state: state, SAY: SAY };
   if (typeof module === "object" && module.exports) module.exports = T;
@@ -53,7 +52,7 @@
   var W = window, D = document, box = null, back = null, live = [], high = false;
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
   function pageCc() { return (W.TSAP && W.TSAP.country) || ""; }
-  function midLocked() { var P = W.OSAP_TIER; return !!(P && P.on && P.on() && P.allows && !P.allows("mid")); }
+  function fullLocked() { var P = W.OSAP_TIER; return !!(P && P.on && P.on() && P.allows && !P.allows("full")); }
   function cName(cc) { try { return W.TSAP.areaApi.countryName(cc); } catch (e) { return String(cc || "").toUpperCase(); } }
   function when(d) { var t = String(d || ""), Z = W.OSAP_TIME; if (!/^\d{4}-\d\d-\d\d/.test(t)) return t; return t.length > 10 && Z && Z.asofT ? Z.asofT(t.slice(0, 16).replace("T", " ") + "Z") : t.slice(0, 10); }
   function rows(L, i) { return (L || []).map(function (r) { return [0, 0, 0, 0, 0, plain(r[i])]; }); }
@@ -85,9 +84,9 @@
   }
   function draw(x) {
     if (!x.el.isConnected) return;
-    var r = x.rep, u = safeUrl(r.u), t = x.thread, l = x.ledger, lock = midLocked() && !t && !l, h = "";
+    var r = x.rep, u = safeUrl(r.u), t = x.thread, l = x.ledger, lock = fullLocked(), h = "";
     var st = x.busy ? "" : state({ cc: x.cc, u: u, own: r.own, d: r.d, thread: t, ledger: l, locked: lock, held: x.held, now: Date.now() });
-    var mid = '<span class="flwmid">Mid</span>';
+    var full = '<span class="flwmid">Full</span>';
     if (x.sheet) h += "<h5>1. The report</h5><p><b>" + esc(plain(r.t)) + '</b></p><p class="flwm">' + esc([plain(r.s), when(r.d)].filter(Boolean).join(" · ")) + "</p>" +
       (u ? '<a class="flwa flwp" href="' + esc(u) + '" target="_blank" rel="noopener noreferrer">Open the original <span aria-hidden="true">&nbsp;↗</span></a>' : "<p>This source published no web link.</p>");
     else h += "<h4>Follow the trail</h4>";
@@ -98,20 +97,19 @@
       /* what this report's own headline shows: another outlet given as its source, or another report's wording */
       var rp = Q ? (t && Q.one(t, "thread", u)) || (l && Q.one(l, "ledger", u)) || "" : "";
       h += "<p>Part of a story " + (n > 1 ? (typeof window !== "undefined" && window.OSAP_SRCS && window.OSAP_SRCS.list() ? "several outlets carried" : n + " outlets carried") : "OSAP follows") + ": <b>" + esc(plain((t || l).t)) + "</b></p>" + (rp ? "<p>" + rp + "</p>" : "") +
-        (t ? '<button type="button" class="flwp" data-pkgdeepgo="' + esc(t.id) + '">Go deeper: the trail and connections</button>' : "") +
-        (l ? '<button type="button"' + (t ? "" : ' class="flwp"') + ' data-flwledger="' + esc(l.id) + '">Claim ledger: up to 30 days</button>' : "") +
-        (t && W.OSAP_TRAILMAP ? '<button type="button" data-flwmap="' + esc(t.id) + '">Play it on the map</button>' : "");
+        (t ? '<button type="button" class="flwp" data-pkgdeepgo="' + esc(t.id) + '">See the whole trail</button>' : "") +
+        (l && !t ? '<button type="button" class="flwp" data-flwledger="' + esc(l.id) + '">See its claim ledger, up to 30 days</button>' : "");
     } else h += '<p data-flwno="' + st + '">' + esc(SAY[st]) + "</p>" + (st === "plan" ? '<button type="button" data-flwplan>See plans</button>' : st === "unread" ? '<button type="button" data-flwagain>Try again</button>' : "");
     var S = W.OSAP_SOURCE, rd = S ? S.readings(x.key) : [];
     h += "<h5>" + (x.sheet ? "3. " : "") + "The document behind it</h5>" + (rd.length ? S.list(x.key) : "<p>" + (x.srcfail ? "Your saved documents could not be loaded just now." : "You have not read a source document for this report yet.") + "</p>") +
-      '<button type="button" class="flwp" data-flwsrc>Follow it to the source' + (midLocked() ? mid : "") + '</button><button type="button" data-flwlib>All source documents</button>';
+      '<button type="button" class="flwp" data-flwsrc>Follow it to the source' + (fullLocked() ? full : "") + '</button><button type="button" data-flwlib>All source documents</button>';
     x.el.innerHTML = h; x.el.hidden = false;
   }
   function load(x) {
     var Q = W.OSAP_THREADSQ, L = W.OSAP_LEDGERQ, left = 1, r = x.rep;
     function one() { if (--left) return; x.busy = false; x.held = !!(Q && Q.get(x.cc)); find(x); draw(x); }
     x.busy = true; x.held = false;
-    if (x.cc && x.cc !== "ww") { if (Q) { left++; Q.load(x.cc, one); } if (L) { left++; L.load(x.cc, one); } if (Q && Q.loadDay && midLocked()) { left++; Q.loadDay(one); } }
+    if (x.cc && x.cc !== "ww") { if (Q) { left++; Q.load(x.cc, one); } if (L) { left++; L.load(x.cc, one); } }
     if (L && L.source) { left++; L.source(function (ok) { x.srcfail = !ok; one(); }); }
     x.key = keyOf(r); draw(x); one();
   }
@@ -128,12 +126,11 @@
     var has = function (a) { return b.hasAttribute(a); }, get = function (a) { return b.getAttribute(a); }, cc = x.cc;
     if (has("data-pkgdeepgo")) { var tid = get("data-pkgdeepgo"); close(); W.OSAP_THREADSQ.open(cc, tid); lift("thv"); }
     else if (has("data-flwledger")) { var lid = get("data-flwledger"); close(); W.OSAP_LEDGERQ.open(cc, lid); lift("ldv"); }
-    else if (has("data-flwmap")) { var mid = get("data-flwmap"); close(); if (W.OSAP_TODAY && W.OSAP_TODAY.hide) W.OSAP_TODAY.hide(); W.OSAP_TRAILMAP.open(cc, mid); }
     else if (has("data-flwplan")) plans();
     else if (has("data-flwagain")) load(x);
     else if (has("data-flwlib")) library();
     else if (has("data-flwsrc")) {
-      if (midLocked() && !x.thread && !x.ledger) return plans();
+      if (fullLocked()) return plans();
       source(x);
     }
   }
@@ -157,6 +154,7 @@
     e.preventDefault(); e.stopImmediatePropagation(); close();
   }
   function open(rep) {
+    if (W.OSAP_USE) W.OSAP_USE("use.trail");
     close(); css(); back = D.activeElement; high = false;
     for (var p = back; p && p !== D.body; p = p.parentElement) { var g = getComputedStyle(p); if (g.position === "fixed" && +g.zIndex > 6000) high = true; }
     box = D.createElement("div"); box.id = "flwv"; box.setAttribute("role", "dialog"); box.setAttribute("aria-modal", "true"); box.setAttribute("aria-label", "Follow the trail");

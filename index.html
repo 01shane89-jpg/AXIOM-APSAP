@@ -70,14 +70,15 @@ tests/signin_first_smoke.mjs */(function () {
       return;
     }
     /* the sign-in screen did not come up (no connection, or its files did not load): say so, with a way to try again */
-    setTimeout(function () {
-      var b = D.getElementById("tierdlg"); if (b && !b.hidden && b.firstChild) return;
+    W.OSAP_SIGNIN_FAIL = function (what, next) {
+      var b = D.getElementById("tierdlg"); if ((b && !b.hidden && b.firstChild) || D.getElementById("osap-signin-fail")) return;
       var m = D.createElement("div"); m.id = "osap-signin-fail"; m.setAttribute("role", "alert");
       m.style.cssText = "position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:24px;text-align:center;font:15px/1.4 system-ui,sans-serif;background:#DEE3E9;color:#141B23";
-      m.innerHTML = '<b>OSAP could not reach its sign-in.</b><span>Check the connection, then try again.</span><button type="button" style="font:inherit;min-height:44px;padding:8px 18px;border-radius:6px;border:0;background:#1D5A86;color:#fff">Try again</button>';
+      m.innerHTML = '<b>' + (what || "OSAP could not reach its sign-in.") + '</b><span>' + (next || "Check the connection, then try again.") + '</span><button type="button" style="font:inherit;min-height:44px;padding:8px 18px;border-radius:6px;border:0;background:#1D5A86;color:#fff">Try again</button>';
       m.querySelector("button").onclick = function () { location.reload(); };
       D.body.appendChild(m);
-    }, 15000);
+    };
+    setTimeout(function () { W.OSAP_SIGNIN_FAIL(); }, 15000);
   });
 })();</script>
 <title>AXIOM OSAP</title>
@@ -472,6 +473,8 @@ header h1{font-size:19px;font-weight:700;letter-spacing:-.01em}
 .bpage .bm{color:#555}.bpage .mg{font-family:ui-monospace,Menlo,Consolas,monospace;white-space:nowrap}.bpage .bwarn{background:#eef3f7;padding:4px 6px;margin:4px 0}
 .bcols{display:grid;grid-template-columns:1fr 1fr;gap:14px}.bcols>div{min-width:0}.bpage td{overflow-wrap:anywhere}.bpage td:first-child{white-space:nowrap}.bpage td.w{white-space:normal}.bpage footer{margin-top:8px;border-top:1px solid #ccc;padding-top:4px;color:#555;font-size:9.5px}
 @media (max-width:640px){.bcols{grid-template-columns:1fr}.bpage{padding:10px;font-size:10.5px}#brief{padding:8px}.bpage table{table-layout:auto}.bpage table td{width:auto!important}.bpage td,.bpage th{padding:2px 2px}.bpage td:first-child{white-space:normal}.bpage .mg{white-space:normal}}
+/* light table on a phone: eight columns do not fit, so it is turned on its side, one row per time and one column per day (owner 2026-12-30) */
+@media screen and (max-width:640px){.bpage :is(p,li,footer){overflow-wrap:anywhere}.bpage.becon table.btwo{table-layout:fixed}.bpage table.rkcity,.bpage table.rkcity tbody{display:block}.bpage table.rkcity tr{display:grid;grid-template-columns:minmax(0,1.3fr) repeat(3,minmax(0,1fr));align-items:center;border-bottom:1px solid #d5dbe2}.bpage table.rkcity :is(td,th){border-bottom:0}.bpage table.rkcity td:first-child{width:auto}.bpage table.rkcity td:last-child{grid-column:1/-1}.bpage table.rkcity th:last-child{display:none}.bpage.becon table.btwo :is(td,th,.bm){white-space:normal;overflow-wrap:break-word}.bpage.becon table.btwo td:first-child{width:auto}.bpage table.blight{display:block}.bpage table.blight tbody{display:grid;grid-auto-flow:column;grid-template-rows:repeat(8,auto);grid-template-columns:auto repeat(3,minmax(0,1fr))}.bpage table.blight tr{display:contents}.bpage table.blight :is(td,th):first-child{font-weight:600}.bpage table.blight :is(td,th){overflow-wrap:normal}}
 /* the report prints as long as it is: the app pins html and body to one screen (and a phone-width print page matches the phone layout), which cut a print to its first page */
 @media print{html.briefing,html.briefing body{height:auto!important;max-height:none!important;min-height:0!important;overflow:visible!important;position:static!important}html.briefing body>*:not(#brief){display:none!important}html.briefing #brief{position:static;inset:auto;min-height:0;padding:0;background:#fff;overflow:visible}
 html.briefing .noprint{display:none!important}html.briefing .bpage{box-shadow:none;max-width:none;padding:0;font-size:9.5px}html.briefing .bpage h3{margin:5px 0 2px}
@@ -479,7 +482,9 @@ html.briefing .noprint{display:none!important}html.briefing .bpage{box-shadow:no
    military reference in one column (two grid columns left the pages after the short column half empty) */
 html.briefing,html.briefing body{background:#fff!important}html.briefing .bpage.bmilref .bcols{display:block}}
 /* on touch screens an open brief or report is the page itself: the map and panels behind it are taken out of rendering and the report scrolls as the document, so pinch-zooming it stays cheap (zooming a fixed overlay over the live map ran iPhone Safari out of memory, which reloads the page back to the map) */
-@media screen and (hover:none) and (max-width:767px),screen and (max-width:700px){html.briefing body>*:not(#brief):not(.bmeasure){display:none!important}html.briefing:root,html.briefing:root body{height:auto!important;overflow:visible!important}html.briefing #brief{position:relative;inset:auto;min-height:100vh;overflow:visible}}
+/* kept while a report is open on a phone: the QA button, its note form and "sent" line, the PDF card, the paper-width copy the PDF is
+   drawn from, and html2canvas's own frame and font-measuring box (inline visibility: hidden). With those hidden the PDF came out blank (owner 2026-12-30) */
+@media screen and (hover:none) and (max-width:767px),screen and (max-width:700px){html.briefing body>*:not(#brief):not(.bmeasure):not(#osap-qa-fab):not(#osap-qa-toast):not(#tierdlg):not(#pdfx-noprint):not(.pdfx-make):not([style*="visibility: hidden"]){display:none!important}html.briefing:root,html.briefing:root body{height:auto!important;overflow:visible!important}html.briefing #brief{position:relative;inset:auto;min-height:100vh;overflow:visible}}
 .bpage.breport{margin-top:14px}.breport .radv{border:1px solid #999;border-left-width:5px;padding:4px 8px;margin:8px 0}.breport .radv h3{margin:0 0 2px}.breport .radvl{font-size:1.15em}.breport .radvt{display:flex;flex-wrap:wrap;gap:4px;margin:4px 0}.breport .radvi{border:1px solid #bbb;border-radius:3px;padding:0 5px;font-size:.92em}.breport .rdraft{margin:4px 0}
 .breport .rgrid{display:grid;grid-template-columns:1fr 1fr;gap:4px 14px}.breport .rgrid p{margin:0 0 3px}.breport .rgrid h4{margin:4px 0 1px;font-size:1em;color:#12324a}.breport .rnew{border-left:3px solid #2f6f9f;padding-left:6px}
 .breport .rt{display:inline-block;min-width:62px;text-align:center;padding:0 4px;border-radius:3px;font-weight:600;font-size:.92em;color:#111}
@@ -693,7 +698,7 @@ select.mini{
 #ml-ds .dsclear,#ml-ds .dsshowall{font:inherit;font-size:13px;font-weight:600;min-height:34px;padding:4px 12px;border-radius:6px;cursor:pointer;border:1px solid var(--line);background:var(--surface);color:var(--ink)}
 #ml-ds .dsclear{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}#ml-ds .dsclear[disabled]{background:var(--surface);border-color:var(--line);color:var(--muted);cursor:default;opacity:.7}#ml-ds .dsshowall{font-weight:500}
 #ml-ds .dsgrp{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin:12px 0 2px;padding-top:8px;border-top:1px solid var(--line)}
-#ml-ds .dsrow{display:flex;align-items:stretch;gap:2px;min-height:38px}
+#ml-ds .dsrow{display:flex;align-items:stretch;gap:2px;min-height:38px}#ml-ds .dspart{margin-left:26px;border-left:2px solid var(--line);padding-left:4px}#ml-ds .dspart .dsname{font-weight:400}
 #ml-ds .dstick,#ml-ds .dsnobox{flex:none;width:38px;display:flex;align-items:center;justify-content:center;cursor:pointer}#ml-ds .dstick input{width:18px;height:18px;margin:0;cursor:pointer}
 #ml-ds .dsname{flex:1;min-width:0;display:flex;align-items:center;gap:8px;text-align:left;font:inherit;font-size:14px;font-weight:600;padding:4px 8px;border:0;border-radius:6px;background:none;color:var(--ink);cursor:pointer}
 #ml-ds .dsname span{flex:1;min-width:0}#ml-ds .dsname::after{content:"\203A";color:var(--muted);font-size:18px;line-height:1}#ml-ds .dsname:hover{background:var(--line)}
@@ -701,7 +706,7 @@ select.mini{
 .mlopen{display:block;width:100%;text-align:left;font:inherit;padding:6px 8px;margin:2px 0;border:1px solid var(--line);border-radius:6px;background:var(--surface);color:var(--ink);cursor:pointer}.mlopen b{display:block;font-weight:600}.mlopen i{display:block;font-style:normal;color:var(--muted);font-size:11.5px}
 #ml-ds .dsfeeds{display:block;margin:14px 0 2px;padding:4px 8px;font:inherit;font-size:12.5px;color:var(--accent);background:none;border:0;text-decoration:underline;cursor:pointer}#ml-ds .dsfeeds[aria-pressed=true]{font-weight:700}
 #ml-ds .dsname i{font-style:normal;font-weight:400;font-size:12px;opacity:.75}
-#ml-infra>div>.mlh,#ml-infra>#ml-roads>.mlh{text-transform:none;letter-spacing:0;font-size:13px;font-weight:600;color:var(--ink);margin:8px 0 2px}
+[data-mlin]{border-top:1px solid var(--line);margin-top:8px;padding-top:2px}#ml-infra>div>.mlh,#ml-infra>#ml-roads>.mlh,[data-mlin]>.mlh{text-transform:none;letter-spacing:0;font-size:13px;font-weight:600;color:var(--ink);margin:8px 0 2px}
 #ml-ds .dsxname{cursor:pointer}#ml-ds .dsxname::after{content:none}#ml-ds .dsxname i{display:block;font-size:11.5px;color:var(--muted);opacity:1;font-weight:400}#ml-ds .dsxop{margin:2px 0 6px 40px}#ml-ds .dsall-rep{width:100%;min-height:38px;border:1px solid var(--line)}
 html:not(.phone) .shell.rv-split #tl-list,html:not(.phone) .shell.rv-list #tl-list{display:none}
 /* the data sets note sits at the top of the Details panel (the list sheet on a phone), never over the map (owner, 18 Dec 2026:
@@ -726,7 +731,9 @@ html:not(.phone) .shell.rv-split #tl-list,html:not(.phone) .shell.rv-list #tl-li
    (.pophead, set by the popupopen hook below); scrolling the box never pans or zooms the map (Leaflet stops the wheel on the
    content, overscroll-behavior stops scroll chaining). Leaflet places the box from its capped height, so autopan still fits it. */
 .leaflet-popup-content{max-height:min(60vh,560px);max-width:min(440px,calc(100vw - 48px));overflow-y:auto;overflow-x:auto;overscroll-behavior:contain;touch-action:pan-x pan-y;scrollbar-width:thin;scrollbar-color:var(--line) transparent}
-.leaflet-popup-content .pophead{position:sticky;top:0;z-index:2;background:var(--surface);padding:0 18px 3px 0;margin-bottom:2px}
+/* the pinned title's background is a one-color gradient, not a plain color, on purpose: where Chrome draws without the graphics card,
+   a plain one was drawn a second time over the vector map, upside down, as an empty bar across it (owner, 31 Dec 2026) */
+.leaflet-popup-content .pophead{position:sticky;top:0;z-index:2;background:linear-gradient(var(--surface),var(--surface));padding:0 18px 3px 0;margin-bottom:2px}
 .leaflet-popup-content.popscroll .pophead{box-shadow:0 1px 0 var(--line)}
 .leaflet-popup-content .pophead.unpin{position:static;box-shadow:none}
 /* the info box of a tapped map item docks in a panel along the bottom of the map, so it no longer covers the map round the
@@ -4024,7 +4031,7 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
     '<script src="data/history/us-states/' + hit[0].toLowerCase() + '.js"><\/script>');
 })();
 </script>
-<script>/* the feeds a plan may not include (Mid and Full in tools/tiers.mjs; OSAP_WRITE, near the top); the Free feeds stay plain tags below */ window.OSAP_WRITE("feeds");</script>
+<script>/* the feeds a plan may not include (Full in tools/tiers.mjs; OSAP_WRITE, near the top); the Free feeds stay plain tags below */ window.OSAP_WRITE("feeds");</script>
 <script>/* signed out on the Netlify site (assets/osap-datagate.js, behind the sign-in screen) the gate refuses these free feeds too:
    left out, up to the end marker below */ if (window.OSAP_DATA && window.OSAP_DATA.dark()) document.write("<!--");</script>
 <script src="data/live/quakes.js"></script>
@@ -4499,9 +4506,9 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
     { id: "security", name: "Conflict events", title: "Conflict events (UCDP)", sof: true, live: true },
     { id: "maritime", name: "Maritime security", title: "Maritime security", sof: true, live: true },
     { id: "cyber", name: "Cyber and internet outages", title: "Cyber and internet outages", sof: true, live: true },
+    { id: "bets", name: "Betting markets", title: "Betting markets", sof: true, live: true, noMap: true },
     { id: "sanctions", name: "Sanctions", title: "Sanctions", sof: true, live: true },
     { id: "opendata", name: "Open data", title: "Open data: every public feed", sof: true, live: true },
-    { id: "et", name: "UFO and UAP reports", title: "UFO and UAP reports", sof: true, live: true },
     { id: "route", name: "Route", title: "Route planning", sof: true, live: true },
     { id: "comms", name: "Comms planning", title: "Comms planning: PACE, coverage, links, networks, power and status", sof: true, live: true });
   var LBY = {}; LAYERS.forEach(function (l) { LBY[l.id] = l; });
@@ -5291,6 +5298,11 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
   /* a record as Follow the trail reads it (assets/osap-followtrail.js). own: a sensor's or an office's own record, not a news story or a post */
   function repOf(r) { return { u: webUrl(r.url) || "", t: r.title, s: r.src && r.src.name, d: r.ts, c: r.xcc || r.scc || CC, own: r.news || r.lf || r.layer === "news" || r.layer === "social" ? 0 : 1 }; }
   function followBtn(r) { return window.OSAP_FOLLOW ? window.OSAP_FOLLOW.btn(repOf(r)) : ""; }
+  /* one more story opened: an anonymous total, never which one (assets/osap-usage.js). The same story drawn again (See on map,
+     a split event) is not counted twice; the last one is held in memory only, to tell */
+  var storyLast = "";
+  function isStory(r) { return !!(r.news || r.lf || r.layer === "news" || r.layer === "social"); }
+  function storyUse(id) { if (id === storyLast) return; storyLast = id; if (window.OSAP_USE) window.OSAP_USE("use.story"); }
   /* a report never opens behind a folded panel (QA note 28 Dec 2026: "clicked on the story ... nor can I open the story to read"):
      with Details folded to its strip, it opens in the Reports list if that is open, else Details unfolds. The same for a Reports list the
      analyst folded; the list the desk layout folded opens itself (assets/osap-desk.js). Phones use their sheet; a conflict tab hides both. */
@@ -5313,6 +5325,7 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
       if (qm) { quickCard(r, qm, boxId); return; }
     }
     fullNext = false;
+    if (isStory(r)) storyUse(r.id);
     var askedBox = boxId; boxId = boxOpenIn(boxId);
     var st = STATE[r.type] || [r.type, ""], s = r.src, ru = webUrl(r.url), su = webUrl(s.url);
     /* a feed source's address can be the first article it was seen with: the source row then links the outlet's home page */
@@ -6480,7 +6493,7 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
       "<h3>PMESII summary</h3>" + (B.researched ? '<p class="bm">Background as researched on ' + esc(fmtD(B.researched)) + "; dated updates from the reports OSAP collected in the week before each refresh.</p>" : "") +
       "<div class=\"rgrid\">" + names.map(function (n) { var p = P[n[0]] || {}; return p.text || p.recent ? "<div><h4>" + n[1] + "</h4>" + (p.text ? "<p>" + esc(p.text) + cite(p.src) + "</p>" : "") + recentHtml(p) + "</div>" : ""; }).join("") + "</div>" +
       advOfficialHtml() +
-      "<h3>Threat assessment: " + rt(ov.rating) + ' <span class="aitag" title="Draft, AI-generated, not analyst-approved." tabindex="0">AI generated</span></h3>' + (ov.reason ? '<p class="bm">' + esc(ov.reason) + (B.researched ? " (overall rating as researched " + esc(fmtD(B.researched)) + ")" : "") + "</p>" : "") +
+      "<h3>Threat assessment: " + rt(ov.rating) + ' <span class="aitag" title="Draft, AI-generated, not analyst-approved." tabindex="0">AI generated</span></h3>' + (ov.reason ? '<p class="bm">' + esc(ov.reason) + (B.researched ? " (overall rating as researched " + esc(fmtD(B.researched)) + (ov.as_of ? ", reason updated " + esc(fmtD(ov.as_of)) : "") + ")" : "") + "</p>" : "") +
       '<table class="btwo"><tr><th style="width:34%">Category</th><th style="width:14%">Rating</th><th>Why</th></tr>' + (T.categories || []).map(function (c) {
         var moved = c.prev && fresh(c.as_of) ? ' <span class="bm">(changed ' + esc(fmtD(c.as_of)) + ", was " + esc(c.prev.rating) + ")</span>" : "";
         return "<tr><td>" + esc(c.name) + "</td><td>" + rt(c.rating) + '</td><td class="w">' + esc(c.reason || "") + cite(c.src) + moved + "</td></tr>";
@@ -6559,7 +6572,7 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
     if (e) e.preventDefault();
     creditsEl.innerHTML = '<div class="cbox"><div class="chead"><h2 id="credits-h">Credits and data sources</h2><button type="button" class="x" aria-label="Close">&times;</button></div>' +
       '<p class="obs">AXIOM OSAP gathers public information. Each item keeps a link to where it came from. The sources below are credited as their terms ask.</p>' +
-      '<p class="obs"><strong>Not a government app.</strong> AXIOM OSAP is an independent app from Axiom Intelligence Systems LLC. It does not represent, and is not endorsed by, any government entity. Information from government agencies (for example USGS, NOAA, NASA, the U.S. Department of State and CDC) links to the agency&rsquo;s own page.</p>' +
+      '<p class="obs"><strong>Not a government app.</strong> AXIOM OSAP is an independent app from Axiom Intelligence Systems LLC. It does not represent, and is not endorsed by, any government entity. Information from government agencies (for example USGS, NOAA, NASA, the U.S. Department of State and CDC) links to the agency&rsquo;s own page. <a class="govsrc" href="sources.html" target="_blank" rel="noopener">See every government source OSAP uses, with official links</a>.</p>' +
       CREDITS.map(function (g) {
         return "<h3>" + g[0] + "</h3><ul>" + g[1].map(function (x) {
           return x[0] === "metservice" ? '<li>New Zealand weather warnings: MetService, under its <a href="https://about.metservice.com/our-data-access-policy">Open Access data policy</a>:<blockquote>' + esc(METSERVICE) + "</blockquote></li>" : "<li>" + x[0] + "</li>";
@@ -7352,8 +7365,10 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
      about different things into one event with several sources (26 Dec 2026: 7,557 of 55,608 event summaries). own: a
      neighbouring country's report, which comes with its words already worked out (xbExport) */
   function ownText(r) { return r.own != null ? r.own : r.notext ? "" : r.untr ? String(r.orig || "").split(" — ")[0] : String(r.title || ""); }
+  /* every run of four or more letters or digits, small letters */
+  function headWords(t) { return String(t || "").toLowerCase().match(/[a-z0-9À-ɏ]{4,}/g) || []; }
   function nWords(t) {
-    var o = {}; String(t || "").toLowerCase().replace(/[^a-z0-9À-ɏ ]+/g, " ").split(/\s+/).forEach(function (w) { if (w.length >= 4 && !NSTOP[w]) o[w] = 1; });
+    var o = {}, m = headWords(t); for (var i = 0; i < m.length; i++) if (!NSTOP[m[i]]) o[m[i]] = 1;
     return o;
   }
   function nSame(a, b) {
@@ -7863,6 +7878,13 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
     railO.innerHTML = SEC_BANNER + (window.OSAP_CYBERQ ? '<div id="cyb"></div>' : "") + ih;
     if (window.OSAP_CYBERQ) window.OSAP_CYBERQ.fill(document.getElementById("cyb"), CC, C.name);
   }
+  /* unusual bets on world events beside the reports held at the time (assets/osap-bets.js) */
+  LCOL.bets = "--over";
+  function showBets() {
+    sofLayer.clearLayers(); sofM = {};
+    railO.innerHTML = SEC_BANNER + (window.OSAP_BETSQ ? '<div id="bets"></div>' : "");
+    if (window.OSAP_BETSQ) window.OSAP_BETSQ.fill(document.getElementById("bets"), CC, C.name);
+  }
   function showMaritime() {
     sofLayer.clearLayers(); sofM = {};
     var M = window.ASAP_MAR, asam = M ? (M.asam || []).filter(function (a) { return hasCC(a) && inPeriodDate(a.date); }) : [];
@@ -8127,14 +8149,7 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
     });
   }
   if (window.OSAP_XF && xMine()) {} else if (/^https?:$/.test(location.protocol)) { if (document.readyState === "complete") xLoad(); else window.addEventListener("load", xLoad); } else xLoadFailed = true;
-  function showSof(v) { if (v === "presence") showPresence(); else if (v === "rupresence" || v === "irpresence") showActorPresence(v); else if (v === "crisis") showCrisis(); else if (v === "hazards") showHazards(); else if (v === "news") showNews(); else if (v === "social") showSocial(); else if (v === "security") showSecurity(); else if (v === "maritime") showMaritime(); else if (v === "cyber") showCyber(); else if (v === "sanctions") showSanctions(); else if (v === "opendata") showOpenData(); else if (v === "et") showEt(); else if (v === "route") showRoute(); else if (v === "comms") showComms(); else showPartners(); }
-  /* ET: UFO and UAP reports (assets/osap-et.js, data/live/et.js); reported claims, never verified events */
-  function showEt() {
-    sofLayer.clearLayers(); sofM = {};
-    if (!window.OSAP_ETTAB) { window.OSAP_ET_WAIT = showEt; railO.innerHTML = '<div class="sec"><p class="obs">Loading…</p></div>'; return; }
-    window.OSAP_ETTAB.show({ rail: railO, layer: sofLayer, map: map, cc: CC, name: C.name, bounds: cBounds, esc: esc, inPeriod: inPeriodDate, periodLabel: periodLabel,
-      put: function (k, m) { sofM[k] = m; } });
-  }
+  function showSof(v) { if (v === "presence") showPresence(); else if (v === "rupresence" || v === "irpresence") showActorPresence(v); else if (v === "crisis") showCrisis(); else if (v === "hazards") showHazards(); else if (v === "news") showNews(); else if (v === "social") showSocial(); else if (v === "security") showSecurity(); else if (v === "maritime") showMaritime(); else if (v === "cyber") showCyber(); else if (v === "bets") showBets(); else if (v === "sanctions") showSanctions(); else if (v === "opendata") showOpenData(); else if (v === "route") showRoute(); else if (v === "comms") showComms(); else showPartners(); }
   /* Route: route planning (assets/osap-route.js, loaded the first time the tab opens). The analyst's own plan, kept in this
      browser; never a record. The Measure tool's "Plan route" hands its points over through OSAP_ROUTE_SEED. */
   var routeSeed = null, routeAppend = false, routeLoading = false;
@@ -8209,7 +8224,7 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
   var DS_NAT = "Natural disasters";
   /* regrouped 2026-11-14 (owner chose "Full cleanup"): foreign presence is influence, not conflict, so it has its own group;
      politics, protests and migration are their own group; sanctions sit with illicit finance */
-  var DS_GROUPS = [["Conflict and security", ["cf-", "border", "insurgency", "security", "maritime", "cyber", "partners"]],
+  var DS_GROUPS = [["Conflict and security", ["cf-", "border", "insurgency", "security", "maritime", "cyber", "bets", "partners"]],
     ["Politics and society", ["protest", "politics", "migration"]],
     ["Foreign influence", ["presence", "rupresence", "irpresence"]],
     ["Crime and illicit finance", ["crime", "scam", "aml", "sanctions"]],
@@ -8330,7 +8345,7 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
        It goes once a set is ticked, or for this tab once Clear map is pressed or the note is closed. */
     var DX0 = window.OSAP_DISASTERX, none = current === "timeline" && !scoped() && !list.some(function (x) { return DS[x.id]; }) && !dsCfOn().length &&
       !(DX0 ? DX0.list() : []).some(function (x) { return x.on; }) && !dsExtra().some(function (x) { return x.on(); }) && R.length > 0;
-    if (mine && !DS[current] && dsHintGone !== current) dsHint.innerHTML = "<span>" + esc(l.name) + ' is not on the map</span><button type="button" data-dsshow="' + esc(current) + '">Show on map</button>';
+    if (mine && !l.noMap && !DS[current] && dsHintGone !== current) dsHint.innerHTML = "<span>" + esc(l.name) + ' is not on the map</span><button type="button" data-dsshow="' + esc(current) + '">Show on map</button>';
     else if (none && dsHintGone !== current) dsHint.innerHTML = '<span>No data sets on the map yet</span><button type="button" data-dspick="1">Choose data sets</button>' +
       '<button type="button" class="dsx" data-dsgone="1" aria-label="Close this note">&times;</button>';
     else dsHint.innerHTML = "";
@@ -8352,6 +8367,9 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
     /* Route is a map tool (its own toolbar button) and Weather sits with the map overlays, so neither is listed here
        (owner 2026-09-30: data sets are only the topics and areas that filter reporting) */
     var notDs = { timeline: 1, route: 1, weather: 1, opendata: 1, comms: 1 };
+    /* a part of a wider topic sits under it, not among the topics (31 Dec 2026): scam centers under organized crime, the history
+       of violence under conflict events */
+    var IN = { scam: "crime", vh: "security" }, held = {};
     var rows = tabs.filter(cfv).concat(list.filter(function (x) { return !notDs[x.id]; }), tabs.filter(function (x) { return !notDs[x.id] && !cfv(x); })), grp = DS_GROUPS.map(function (g) { return [g[0], []]; });
     grp.push(["More topics", []]);
     /* the satellite layers are map pictures, not reports: a tick and a name with what it shows, no list to open */
@@ -8359,8 +8377,22 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
       return '<label class="dsrow dsx"><span class="dstick"><input type="checkbox" data-fx="' + esc(x.id) + '"' + (x.on ? " checked" : "") + '></span>' +
         '<span class="dsname dsxname" title="' + esc(x.note) + '"><span>' + esc(x.name) + "<i>" + esc(x.short || x.note) + "</i></span></span></label>" + (x.on && x.why ? '<div class="dswhy">' + x.why + "</div>" : "");
     }).join("") + (dx.some(function (x) { return x.on; }) ? '<label class="mlop dsxop">Opacity <input type="range" min="0.1" max="1" step="0.05" value="' + DX.opacity() + '" id="ml-op"><output id="ml-opv">' + Math.round(DX.opacity() * 100) + "%</output></label>" : "");
-    rows.forEach(function (x) { grp[dsGroupOf(x.id)][1].push(x); });
+    rows.forEach(function (x) { held[x.id] = 1; });
+    var under = function (x) { return IN[x.id] && held[IN[x.id]]; };
+    rows.forEach(function (x) { if (!under(x)) grp[dsGroupOf(x.id)][1].push(x); });
+    var partsOf = function (id) { return rows.filter(function (y) { return under(y) && IN[y.id] === id; }).map(function (y) { return rowOf(y, 1); }).join("") + xs.filter(function (y) { return under(y) && IN[y.id] === id; }).map(function (y) { return xRow(y, 1); }).join(""); };
     var tl = tabs.filter(function (x) { return x.id === "timeline"; })[0];
+    function rowOf(x, part) {
+      var box = x.view ? '<span class="dsnobox" title="A view of its own, not a map data set"></span>' :
+        '<label class="dstick" title="Show ' + esc(x.name) + ' on the map"><input type="checkbox" data-ds="' + esc(x.id) + '"' + (DS[x.id] ? " checked" : "") + ' aria-label="Show ' + esc(x.name) + ' on the map"></label>';
+      return '<div class="dsrow' + (part ? " dspart" : "") + '">' + box + '<button type="button" class="dsname" data-dsopen="' + esc(x.id) + '" aria-pressed="' + (x.id === openId) + '" title="Open ' + esc(x.name) + '">' +
+        "<span>" + esc(x.name) + "</span></button></div>";
+    }
+    /* a view other modules add to a group (History of violence): its map tick and its name, which opens its window */
+    function xRow(x, part) {
+      return '<div class="dsrow' + (part ? " dspart" : "") + '"><label class="dstick" title="Show ' + esc(x.name) + ' on the map"><input type="checkbox" data-dsx="' + esc(x.id) + '"' + (x.on() ? " checked" : "") + ' aria-label="Show ' + esc(x.name) + ' on the map"></label>' +
+        '<button type="button" class="dsname dsxname" data-dsxopen="' + esc(x.id) + '" title="' + esc(x.note || "") + '"><span>' + esc(x.name) + (x.short ? "<i>" + esc(x.short) + "</i>" : "") + "</span></button></div>";
+    }
     dsBox.innerHTML =
       '<div class="dsbar"><span class="dscount">' + (n ? "<b>" + n + "</b> on the map" : "Nothing on the map") + "</span>" +
         '<button type="button" class="dsclear" data-dsall="0"' + (n ? "" : " disabled") + ' title="Take every data set off the map">Clear map</button>' +
@@ -8370,15 +8402,8 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
         /* Natural disasters: the flood reports, then the satellite pictures (flooding now, flood history, fires now), then the rest */
         var nat = g[0] === DS_NAT, fi = nat ? g[1].map(function (x) { return x.id; }).indexOf("flood") + 1 : 0;
         return '<div class="dsgrp">' + esc(g[0]) + "</div>" + g[1].map(function (x, i) {
-          var box = x.view ? '<span class="dsnobox" title="A view of its own, not a map data set"></span>' :
-            '<label class="dstick" title="Show ' + esc(x.name) + ' on the map"><input type="checkbox" data-ds="' + esc(x.id) + '"' + (DS[x.id] ? " checked" : "") + ' aria-label="Show ' + esc(x.name) + ' on the map"></label>';
-          return (nat && i === fi ? dxRows : "") + '<div class="dsrow">' + box + '<button type="button" class="dsname" data-dsopen="' + esc(x.id) + '" aria-pressed="' + (x.id === openId) + '" title="Open ' + esc(x.name) + '">' +
-            "<span>" + esc(x.name) + "</span></button></div>";
-        }).join("") + (nat && fi >= g[1].length ? dxRows : "") + xs.filter(function (x) { return x.group === g[0]; }).map(function (x) {
-          /* a view other modules add to a group (History of violence): its map tick and its name, which opens its window */
-          return '<div class="dsrow"><label class="dstick" title="Show ' + esc(x.name) + ' on the map"><input type="checkbox" data-dsx="' + esc(x.id) + '"' + (x.on() ? " checked" : "") + ' aria-label="Show ' + esc(x.name) + ' on the map"></label>' +
-            '<button type="button" class="dsname dsxname" data-dsxopen="' + esc(x.id) + '" title="' + esc(x.note || "") + '"><span>' + esc(x.name) + (x.short ? "<i>" + esc(x.short) + "</i>" : "") + "</span></button></div>";
-        }).join("");
+          return (nat && i === fi ? dxRows : "") + rowOf(x) + partsOf(x.id);
+        }).join("") + (nat && fi >= g[1].length ? dxRows : "") + xs.filter(function (x) { return x.group === g[0] && !under(x); }).map(function (x) { return xRow(x); }).join("");
       }).join("") +
       /* Open data is the list of every public feed, not a topic: a link at the foot, not a row */
       (LBY.opendata ? '<button type="button" class="dsfeeds" data-dsopen="opendata" aria-pressed="' + (openId === "opendata") + '">Every public feed for ' + esc(C.name) + "</button>" : "");
@@ -8400,7 +8425,10 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
      it is intuitive): infrastructure first (communications, power: owner could not find them lower down), then terrain, roads and movement, aircraft, then your own marking (country sides,
      boundaries), then display options. Sections not named here stay where their module put them. */
   var ML_ORDER = [["#ml-infra"], [null, /embass|evacuat/i], ["#ml-cams"], ["#ml-elev"], [null, /^Terrain/], ["#ml-pop"], ["#ml-sat"], ["#ml-ref"], ["#ml-quake"], ["#mob-sec", /^Ground movement/], ["#ml-air", /^Live aircraft/], [null, /^Ships|^Shipping|^Live ships/], ["#ml-warn", /^Airspace and sea warnings/], ["#ml-asp", /^Restricted airspace/],
-    [null, /boundar/i], ["#ml-sides", /^Country sides/], ["#ml-heat", /^Dense points/], ["#ml-disp", /^Map display/]];
+    [null, /boundar/i], ["#ml-heat", /^Dense points/], ["#ml-disp", /^Map display/]];
+  /* one section a subject (31 Dec 2026): these sections move inside another as parts of it, keeping their own rows and switches.
+     data-mlin marks a part, so its heading is a sub-heading and its layers count under the section it is in (assets/osap-places.js) */
+  var ML_IN = [["#ml-elev", [null, /^Terrain/]], ["#ml-elev", ["#mob-sec"]], ["#ml-sat", ["#ml-ref"]], ["#ml-sea", ["#ml-warn"]], ["#ml-sea", ["#ml-asp"]], ["#ml-disp", ["#ml-bounds"]], ["#ml-disp", ["#ml-heat"]]];
   function mlArrange() {
     var pan = document.getElementById("ml-panel"), base = pan && pan.querySelector(".mlbase"), ex = document.getElementById("ml-extra");
     if (!base) return;
@@ -8409,6 +8437,14 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
     if (infra && roads && (roads.parentNode !== infra || roads.nextElementSibling)) infra.appendChild(roads);
     var pool = Array.prototype.slice.call(pan.children).concat(ex ? Array.prototype.slice.call(ex.children) : []).filter(function (c) { return c.id !== "ml-wx" && c.id !== "ml-extra" && c.id !== "ml-ds"; });
     var head = function (c) { var h = c.matches(".mlh") ? c : c.querySelector(".mlh"); return h ? h.textContent.trim() : ""; };
+    ML_IN.forEach(function (n, rank) {
+      var to = pan.querySelector(n[0]); if (!to) return;
+      pool = pool.filter(function (c) {
+        if (c === to || !((n[1][0] && c.matches(n[1][0])) || (n[1][1] && n[1][1].test(head(c))))) return true;
+        c.setAttribute("data-mlin", rank); // parts keep the list's order whichever loads first
+        to.insertBefore(c, Array.prototype.filter.call(to.children, function (o) { return +o.getAttribute("data-mlin") > rank; })[0] || null); return false;
+      });
+    });
     var want = [];
     ML_ORDER.forEach(function (o) { pool.forEach(function (c) { if (want.indexOf(c) < 0 && ((o[0] && c.matches(o[0])) || (o[1] && o[1].test(head(c))))) want.push(c); }); });
     for (var i = 0, a = base; i < want.length; a = want[i], i++) if (a.nextElementSibling !== want[i]) break;
@@ -8503,7 +8539,7 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
     });
     h1.textContent = l.title || l.name;
     srcline.textContent = (l.sof && { presence: "Public reporting · AidData · U.S. Consolidated Screening List · Wikidata · DoD 1260H list (Federal Register); reported, not verified",
-      rupresence: "Public reporting · U.S. Consolidated Screening List · Wikidata · GeoNames; reported, not verified", irpresence: "Public reporting · U.S. Consolidated Screening List · Wikidata · GeoNames; reported, not verified", crisis: "U.S. Department of State · OurAirports · UN/LOCODE · public sources", partners: "Organizers' announcements and public reporting", hazards: "JMA · JTWC · GDACS · USGS · Open-Meteo · national weather agencies", news: "National outlets' RSS feeds", social: "Bluesky · Telegram · Mastodon · YouTube (official and established accounts)", security: "UCDP candidate events", maritime: "NGA · NAVAREA coordinators · ASAM · UKMTO · IMB · ReCAAP · MARAD", cyber: "IODA (Georgia Tech) · company notices, breach registers, official advisories, security researchers and press; grouped by rules, not verified", sanctions: "U.S. Treasury OFAC SDN list", opendata: "NASA · NOAA · EMSC · WHO · World Bank · IMF · UN · UK · Canada · Germany · Australia · OONI · abuse.ch · Wikidata and more", et: "News outlets · U.S. War Department · AARO · The Black Vault · notable past cases; reported claims, not verified", route: "OpenStreetMap routing (FOSSGIS) · Open-Meteo elevation and forecast · worked out in this browser; a planning aid", comms: "OpenStreetMap masts and towers · Speedtest by Ookla open data · AWS Terrain Tiles · IODA; coverage and link figures are estimates, not a promise of signal; your plans stay on this device" }[v]) ||
+      rupresence: "Public reporting · U.S. Consolidated Screening List · Wikidata · GeoNames; reported, not verified", irpresence: "Public reporting · U.S. Consolidated Screening List · Wikidata · GeoNames; reported, not verified", crisis: "U.S. Department of State · OurAirports · UN/LOCODE · public sources", partners: "Organizers' announcements and public reporting", hazards: "JMA · JTWC · GDACS · USGS · Open-Meteo · national weather agencies", news: "National outlets' RSS feeds", social: "Bluesky · Telegram · Mastodon · YouTube (official and established accounts)", security: "UCDP candidate events", maritime: "NGA · NAVAREA coordinators · ASAM · UKMTO · IMB · ReCAAP · MARAD", cyber: "IODA (Georgia Tech) · company notices, breach registers, official advisories, security researchers and press; grouped by rules, not verified", bets: "Polymarket public trades · headlines OSAP holds; marked by rules, not verified", sanctions: "U.S. Treasury OFAC SDN list", opendata: "NASA · NOAA · EMSC · WHO · World Bank · IMF · UN · UK · Canada · Germany · Australia · OONI · abuse.ch · Wikidata and more", et: "News outlets · U.S. War Department · AARO · The Black Vault · notable past cases; reported claims, not verified", route: "OpenStreetMap routing (FOSSGIS) · Open-Meteo elevation and forecast · worked out in this browser; a planning aid", comms: "OpenStreetMap masts and towers · Speedtest by Ookla open data · AWS Terrain Tiles · IODA; coverage and link figures are estimates, not a promise of signal; your plans stay on this device" }[v]) ||
       ((TH || v === "timeline" || v === "alerts") && SRCLINE[v]) || (TD[v] && TD[v].srcline) || "Not collected yet";
     railF.hidden = !(v === "flood" && TH);
     railB.hidden = !(v === "border" && TH);
@@ -9706,11 +9742,24 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
   var EV_GENERIC = /^(\d+|dead|death|deaths|died|dies|kill|kills|killed|killing|killings|injure|injured|injures|injuring|injury|injuries|wound|wounds|wounded|hurt|people|person|persons|police|policeman|policemen|officer|officers|official|officials|soldier|soldiers|ranger|rangers|army|military|troops|security|forces|attack|attacks|attacked|attackers|shooting|shootings|shot|shoots|gunmen|gunman|clash|clashes|fight|fighting|fighters|incident|incidents|province|provinces|provincial|district|districts|village|villages|town|city|area|areas|today|yesterday|tonight|update|updates|latest|breaking|live|video|watch|midday|morning|evening|night|week|weekend|report|reports|reported|reporting|man|men|woman|women|local|residents|three|four|five|seven|eight|nine|more|least|after|near|over|during|before|amid|says|said|told|following|january|february|march|april|june|july|august|september|october|november|december|monday|tuesday|wednesday|thursday|friday|saturday|sunday)$/;
   /* a headline's word numbers never change (EVW_ID only grows), so each title is split once per page, not on every rebuild: the
      neighbours' reports come back as fresh copies each time a hidden scan returns, and their titles repeat */
-  var EVW_T = new Map();
+  var EVW_T = new Map(), EVW_RAW = new Map(), EVW_SEEN = [], EVW_TURN = 0;
+  /* a headline word's number, worked out once per word; 0 for a word that is never counted (NSTOP). Plurals as their singular, so
+     "fence wires" and "border wire" share a word */
+  function evWordId(k0) {
+    if (NSTOP[k0]) return 0;
+    var k = k0.length > 4 && /[^s]s$/.test(k0) ? k0.slice(0, -1) : k0;
+    if (!EVW_ID[k]) { EVW_ID[k] = ++EVW_N; if (EV_GENERIC.test(k)) EVW_GEN[EVW_N] = 1; }
+    return EVW_ID[k];
+  }
   function evWords(r) {
     var t = ownText(r), ids = EVW_T.get(t); if (ids) return ids;
-    /* plurals as their singular, so "fence wires" and "border wire" share a word */
-    ids = []; for (var k0 in nWords(t)) { var k = k0.length > 4 && /[^s]s$/.test(k0) ? k0.slice(0, -1) : k0; if (ids.indexOf(EVW_ID[k]) >= 0 && EVW_ID[k]) continue; if (!EVW_ID[k]) { EVW_ID[k] = ++EVW_N; if (EV_GENERIC.test(k)) EVW_GEN[EVW_N] = 1; } ids.push(EVW_ID[k]); }
+    ids = []; EVW_TURN++;
+    /* a title with a bare number in it goes through nWords, whose list gives numbers first; the rest are read straight through */
+    var m = /\d{4}/.test(t) ? Object.keys(nWords(t)) : headWords(t);
+    for (var i = 0; i < m.length; i++) {
+      var id = EVW_RAW.get(m[i]); if (id === undefined) EVW_RAW.set(m[i], id = evWordId(m[i]));
+      if (id && EVW_SEEN[id] !== EVW_TURN) { EVW_SEEN[id] = EVW_TURN; ids.push(id); }
+    }
     EVW_T.set(t, ids); return ids;
   }
   function evMark(r) { EVW_STAMP++; EVW_CUR = r; for (var i = 0; i < r.__wi.length; i++) EVW_MARK[r.__wi[i]] = EVW_STAMP; }
@@ -9822,7 +9871,7 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
     });
   }
   xbLoad();
-  var EVC = { sig: "", byRec: {}, list: [] };
+  var EVC = { sig: "", byRec: {}, list: [] }, EV_BUILDS = 0;
   /* sport, entertainment and programme headlines, decided once per title */
   var EVR_T = new Map();
   function evRoutine(t) { var v = EVR_T.get(t); if (v === undefined) { v = NROUTINE.test(t) || EV_SHOW.test(t); EVR_T.set(t, v); } return v; }
@@ -9834,25 +9883,33 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
      placed reports of both name the same town or district (not only a province), as long as the joined event spans no more
      than three days. Only events sharing a distinctive headline word are compared. */
   function evMerge(all) {
-    var n = all.length, par = new Array(n), lo = new Array(n), hi = new Array(n), plc = new Array(n), WI = Object.create(null), D = 864e5, i, w;
+    var n = all.length, par = new Array(n), lo = new Array(n), hi = new Array(n), plc = new Array(n), wl = new Array(n), WI = [], D = 864e5, i;
     function town(r) { return r.place && r.prec !== "province" && !/\b(province|state|region|country)\b/i.test(r.place) ? r.place : ""; }
     for (i = 0; i < n; i++) {
       par[i] = i; lo[i] = all[i].m[0].__t.ms; hi[i] = all[i].m[all[i].m.length - 1].__t.ms;
       var pc = {}, pn = 0, top = "";
       all[i].m.forEach(function (r) { if (!r.place) return; pn++; var t = town(r); if (t && (pc[t] = (pc[t] || 0) + 1) > (pc[top] || 0)) top = t; });
       plc[i] = top && pc[top] * 2 > pn ? top : "";
-      for (w in all[i].w) if (!evGen(w)) (WI[w] || (WI[w] = [])).push(i);
+      /* the event's words as a plain list of numbers (in number order, as for-in gave them): walking the word object itself for
+         every pair of events was most of the time spent here */
+      wl[i] = Object.keys(all[i].w).map(Number);
+      wl[i].forEach(function (x) { if (!evGen(x)) (WI[x] || (WI[x] = [])).push(i); });
     }
     function root(x) { while (par[x] !== x) x = par[x] = par[par[x]]; return x; }
+    var seen = new Int32Array(n), at0 = new Int32Array(EVW_N + 1), has = new Int32Array(EVW_N + 1);
     for (i = 0; i < n; i++) {
-      var e = all[i], seen = Object.create(null);
-      for (w in e.w) {
-        if (evGen(w)) continue;
-        var l = WI[w];
-        for (var q = 0; q < l.length; q++) {
-          var j = l[q]; if (j <= i || seen[j]) continue;
+      var e = all[i], ew = wl[i], wi;
+      for (wi = 0; wi < ew.length; wi++) has[ew[wi]] = i + 1;
+      for (wi = 0; wi < ew.length; wi++) {
+        var w = ew[wi]; if (evGen(w)) continue;
+        /* the list is in opening order and i only goes up, so the events before i are passed once per word, not once per event */
+        var l = WI[w], q = at0[w]; while (q < l.length && l[q] <= i) q++; at0[w] = q;
+        for (; q < l.length; q++) {
+          var j = l[q]; if (seen[j] === i + 1) continue;
           var f = all[j]; if (f.m[0].__t.ms > hi[i] + D) break;
-          seen[j] = 1;
+          seen[j] = i + 1;
+          /* two reports pair on two shared words or more, or on a magnitude each: without either, no pair of theirs can match */
+          if (!(e.mag && f.mag)) { var fw = wl[j], sw = 0; for (var fi = 0; fi < fw.length && sw < 2; fi++) if (has[fw[fi]] === i + 1) sw++; if (sw < 2) continue; }
           var ri = root(i), rj = root(j); if (ri === rj) continue;
           if (Math.max(hi[ri], hi[rj]) - Math.min(lo[ri], lo[rj]) > 3 * D) continue;
           var need = plc[i] && plc[i] === plc[j] ? 1 : e.m.length <= 2 || f.m.length <= 2 ? 1 : 2, got = 0;
@@ -9871,11 +9928,32 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
     out.forEach(function (e) { e.m.sort(function (a, b) { return a.__t.ms - b.__t.ms; }); });
     return out;
   }
+  /* everything the grouping below reads: the reports themselves, in order, with each field it uses, and the reports split out.
+     A field evBuild, evMerge or evPair starts to read must be added here (tests/event_regroup_smoke.mjs) */
+  function evSnap() {
+    var s = [Object.keys(EV_SPLIT).sort().join("|"), R.length];
+    [R, XR].forEach(function (l) {
+      for (var i = 0; i < l.length; i++) {
+        var r = l[i];
+        s.push(r, r.id, r.ts, r.tsLabel, r.issued, r.title, r.orig, r.own, r.notext, r.untr, r.type, r.ongoing, r.news, r.social, r.quake, r.magnitude,
+          r.lat, r.lon, r.place, r.prec, r.xcc, r.src, r.src && r.src.name);
+      }
+    });
+    return s;
+  }
+  function evSnapSame(a, b) {
+    if (!b || a.length !== b.length) return false;
+    for (var i = 0; i < a.length; i++) if (!Object.is(a[i], b[i])) return false;
+    return true;
+  }
   /* clusters: records in time order, each joins the open event it matches best (an event stays open for 48 h after its first
      report and holds at most 40 reports), or starts its own */
   function evBuild() {
     var sig = evSig(); if (sig === EVC.sig) return EVC;
-    EVW_CUR = null;
+    /* asked to look again (evRefresh), but every report is as it was: the same grouping stands. Opening on Today grouped
+       everything once for Top stories and again, moments later, for the list behind it (30 Dec 2026) */
+    var snap = evSnap(); if (evSnapSame(snap, EVC.snap)) { EVC.sig = sig; return EVC; }
+    EVW_CUR = null; EV_BUILDS++;
     var recs = R.concat(XR).filter(function (r) {
       if (EV_SPLIT[rk(r)] || r.ongoing) return false;
       if (r.type === "observation" && r.magnitude == null) return false;
@@ -9935,7 +10013,7 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
       e.m.forEach(function (r) { r.__cen = 0; });
       if (e.m.length <= 300) e.m.forEach(function (r, i) { for (var j = i + 1; j < e.m.length; j++) if (evSame(r, e.m[j])) { r.__cen++; e.m[j].__cen++; } });
     });
-    EVC = { sig: sig, byRec: byRec, list: list };
+    EVC = { sig: sig, snap: snap, byRec: byRec, list: list };
     return EVC;
   }
   /* the view of one event for the records a tab shows: at least two of its reports must be showing */
@@ -10022,7 +10100,7 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
     boxId = boxOpenIn(boxId);
     EVOPEN = { id: v.id, box: boxId || "tl-pkg" };
     var box = document.getElementById(boxId || "tl-pkg"); if (!box) return;
-    box.hidden = false;
+    box.hidden = false; if (v.m.some(isStory)) storyUse(v.id);
     var dist = v.loc ? v.m.filter(hasLL).reduce(function (mx, r) { return Math.max(mx, km(v.loc, r)); }, 0) : 0;
     var nSplit = Object.keys(EV_SPLIT).filter(function (k) { return EV_SPLIT[k] && EV_SPLIT[k].ev === v.id; }).length;
     box.innerHTML = '<div class="pkghead"><h2>Event</h2><button type="button" class="x" aria-label="Close">×</button></div>' +
@@ -11262,7 +11340,7 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
     }
     return (ev.lines = out);
   }
-  window.OSAP_EVENTS = { country: CC, neighbours: NB, lines: function () {
+  window.OSAP_EVENTS = { country: CC, neighbours: NB, builds: function () { return EV_BUILDS; }, lines: function () {
     var out = []; evBuild().list.forEach(function (ev) {
       /* all: every report of the whole event, so one that matches no line's headline is not listed again as a story of its own */
       evLines(ev).forEach(function (l, i) { var o = evOut(evMake(ev, l.m), l.head); if (!i) o.all = ev.m.map(function (r) { return r.url; }); out.push(o); });
@@ -11585,7 +11663,7 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
   /* a list row that points at something on the map drops the sheet to its bar so the map and the info box show */
   rail.addEventListener("click", function (e) {
     if (!on() || root.getAttribute("data-sheet") === "bar") return;
-    if (e.target.closest && e.target.closest("[data-sof], tr[data-asset], tr[data-id], [data-openrec], .tlrow")) setSheet("bar");
+    if (e.target.closest && e.target.closest("[data-sof], tr[data-asset], tr[data-id], [data-openrec], .tlrow:not([data-bt]):not([data-cycase])")) setSheet("bar");
   }, true);
   map.on("popupopen", function () { if (on() && root.getAttribute("data-sheet") !== "bar") setSheet("bar"); });
   /* full details as a sheet with a backdrop */
@@ -11643,6 +11721,8 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
 <script src="assets/osap-ledger.js"></script>
 <!-- Cyber attack trail: attack records, their documents and what they share (assets/osap-cyber.js) -->
 <script src="assets/osap-cyber.js"></script>
+<!-- Betting-market watch: unusual bets on world events beside the reports held at the time (assets/osap-bets.js) -->
+<script src="assets/osap-bets.js"></script>
 <!-- Follow the trail on every report, and every source document in one place (assets/osap-followtrail.js) -->
 <script src="assets/osap-followtrail.js"></script>
 <script src="assets/osap-outletfacts.js"></script>
@@ -11650,7 +11730,6 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
 <!-- in-app reader for open-licence articles (The Conversation, GOV.UK), data/live/fulltext/ from tools/refresh_fulltext.mjs -->
 <script src="assets/osap-reader.js"></script>
 <script src="assets/osap-coverage.js"></script>
-<script src="assets/osap-asiasec.js"></script>
 <script src="assets/osap-ask.js"></script>
 <script src="assets/osap-spikes.js"></script>
 <!-- What the news is missing (assets/osap-attention.js, rules attn-v1): before Today, which mounts its card -->
@@ -11688,7 +11767,6 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
 <script src="assets/osap-clock.js"></script>
 <script src="assets/osap-ds-review.js"></script>
 <script src="assets/osap-heat.js"></script>
-<script src="assets/osap-sides.js"></script>
 <script src="assets/osap-space.js"></script>
 <script src="assets/osap-conflicts.js"></script>
 <script src="assets/osap-cf-iran.js"></script>
@@ -11709,7 +11787,6 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
 <script src="assets/osap-aoi.js"></script>
 <script src="assets/osap-mobility.js"></script>
 <script src="assets/osap-viewrep.js"></script>
-<script src="assets/osap-et.js"></script>
 <script src="assets/osap-socialstats.js"></script>
 <script src="assets/osap-geo.js"></script>
 <script src="assets/osap-measure.js"></script>
@@ -11789,6 +11866,8 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
 <!-- possible radar emitters from Sentinel-1 RFI flags (Map overlays > Infrastructure; tools/rfi_lib.mjs) -->
 <script>window.OSAP_LATER("assets/osap-rfi.js");</script>
 <script>window.OSAP_LATER("assets/osap-infra.js");</script>
+<!-- Find in report: search words marked inside any open report, and the search bar of the document viewer (owner 31 Dec 2026) -->
+<script>window.OSAP_LATER("assets/osap-find.js");</script>
 <script src="assets/hospital-sources/base-provider.js"></script>
 <script src="assets/hospital-sources/resolver.js"></script>
 <script src="assets/hospital-sources/sof-provider.js"></script>
@@ -11802,7 +11881,7 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
 <script src="assets/osap-medplan-model.js"></script>
 <script src="assets/osap-medplan.js"></script>
 <script src="assets/osap-medslide.js"></script>
-<script src="assets/osap-seatransit.js"></script>
+<script>if (!window.OSAP_SOLD) document.write('<script src="assets/osap-seatransit.js"><\/script>');/* left out of customers' menus (tools/tiers.mjs MENU_HIDDEN), so they do not download it */</script>
 <script src="assets/osap-intelbrief.js"></script>
 <script src="assets/osap-osir.js"></script>
 <script src="assets/osap-reports.js"></script>
@@ -11847,6 +11926,7 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
 <script src="assets/osap-move.js"></script>
 <script src="assets/osap-safety.js"></script>
 <!-- sync my devices: saved data kept the same on your own devices through encrypted public relays, no account -->
+<script src="assets/osap-layersync.js"></script>
 <script src="assets/osap-sync.js"></script>
 <!-- team workspace: share a workspace with a team by an editor or viewer link, built on sync my devices (My work > Workspaces) -->
 <script src="assets/osap-team.js"></script>

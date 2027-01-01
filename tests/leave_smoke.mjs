@@ -80,7 +80,7 @@ async function run(vp, phone) {
   await p.click("#lt-bbc"); await pop3; await settle();
   ok(!(await card()) && opened.includes("https://www.bbc.com/news/1"), "an ordinary outlet opens at once, no card");
 
-  // window.open from a script (osap-et.js and the record view use it)
+  // window.open from a script (the record view uses it)
   opened.length = 0;
   await p.evaluate(() => window.open("https://www.presstv.ir/Detail/1", "_blank", "noopener,noreferrer")); await settle();
   ok(await card() && opened.length === 0, "window.open to a flagged site stops on the card too");

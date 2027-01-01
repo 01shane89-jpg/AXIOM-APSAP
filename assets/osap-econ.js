@@ -105,6 +105,20 @@
   }
 
   /* ---------- the Today card ---------- */
+  /* world oil, gas, fertilizer and food prices (assets/osap-choke.js): folded, read when opened, kept open through redraws */
+  var WO = false;
+  function worldHtml() { return W.OSAP_CHOKE && W.OSAP_CHOKE.prices ? '<details class="ecw" data-ecw' + (WO ? " open" : "") + "><summary>World prices: oil, gas, fertilizer and food</summary><div>" + (WO ? W.OSAP_CHOKE.prices() : "") + "</div></details>" : ""; }
+  function worldOpen(d, open) {
+    if (open === WO) return;
+    WO = open; if (!WO) return;
+    var put = function () { Array.prototype.forEach.call(W.document.querySelectorAll("[data-ecw][open]>div"), function (b) { b.innerHTML = W.OSAP_CHOKE.prices(); }); };
+    d.lastElementChild.innerHTML = W.OSAP_CHOKE.prices(put);
+  }
+  if (W.document) {
+    // the press is kept at once: the toggle event comes a moment later, and a redraw in between would close it again
+    W.document.addEventListener("click", function (e) { var s = e.target && e.target.closest && e.target.closest("[data-ecw]>summary"); if (s) worldOpen(s.parentNode, !s.parentNode.open); }, true);
+    W.document.addEventListener("toggle", function (e) { var d = e.target; if (d && d.hasAttribute && d.hasAttribute("data-ecw") && d.isConnected) worldOpen(d, d.open); }, true);
+  }
   function cardHtml(cc) {
     var f = fileOf(cc), c = cache[f];
     if (!f) return "";
@@ -112,7 +126,7 @@
     var h = '<section class="tdcard eccard" aria-label="Economy"><div class="tdh"><h2>Economy</h2>';
     if (!c || c.state !== 2) return h + '</div><p class="tdobs">Loading…</p></section>';
     var E = c.data;
-    if (!E) return h + '</div>' + notHeld(cc) + '</section>';
+    if (!E) return h + '</div>' + notHeld(cc) + worldHtml() + '</section>';
     h += '<span class="tdcount">read ' + esc(T().asofT(E.asof)) + (W.OSAP_EMPTY ? W.OSAP_EMPTY.ageNote(E.asof, 3 * 1440) : "") + "</span></div>";
     h += flagsHtml(E, "ecflags");
     var fx = E.fx;
@@ -127,6 +141,7 @@
     });
     if (!show.length) h += '<p class="tdobs">' + (E.prices ? "WFP market prices here are older than five months." : "No WFP market price data for this country.") + "</p>";
     var cl = cpiLine(E.cpi); if (cl) h += '<div class="ecrow"><div class="ecl">' + cl + "</div></div>";
+    h += worldHtml();
     h += '<p class="tdsrc">' + esc(NOTE) + " Sources: " + link(FX_HOME, "currency-api") + (E.prices ? ", " + link(E.prices.page, "WFP via HDX") : "") +
       ", " + link("https://data.worldbank.org/indicator/FP.CPI.TOTL.ZG", "World Bank") + ", " + link("https://www.imf.org/external/datamapper/PCPIPCH@WEO", "IMF") + ".</p>";
     h += '<div class="tdlinks"><button type="button" class="tdlink" data-go="@brief">Full detail in the country brief</button></div></section>';
@@ -187,6 +202,7 @@
     ".ecflag{display:inline-block;font-size:10.5px;font-weight:700;border-radius:9px;padding:0 7px;line-height:17px;background:var(--near,#c80);color:#000}" +
     ".ectag{display:inline-block;font-size:10.5px;font-weight:600;border:1px solid currentColor;border-radius:9px;padding:0 6px;line-height:16px;color:var(--accent)}" +
     ".eccard .tdlink{min-height:40px}.becon table.btwo td,.becon table.btwo th{vertical-align:middle}" +
+    ".becon .ecspark{width:100%;max-width:100%;height:auto}" +
     "@media print{.becon{break-before:page}.ecspark{color:#000}.ecflag{border:1px solid #000;background:none}}";
   (function () { var s = D.createElement("style"); s.textContent = CSS; (D.head || D.documentElement).appendChild(s); })();
 

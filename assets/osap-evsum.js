@@ -1,19 +1,19 @@
 /* AXIOM OSAP: event summaries.
    Self-contained block loaded after the main page script. When an Event report is open (reports grouped as one incident),
-   it adds a short summary of what those reports say, if the refresh job has drafted one (data/live/evsum.js, written by
+   it adds a short summary of what those reports say, if the refresh job has drafted one (data/live/evsum/<cc>.js, written by
    tools/refresh_evsum.mjs through GitHub Models for events with reports from two or more different sources).
    - The summary is a draft, AI-generated, not analyst-approved, and says so. It never changes a record, an event or a claim status.
    - Every statement cites numbered reports; each number links to that report's original. Who-said-what is kept as written.
    - A summary is matched to the open event by the reports they share (at least two). When the event has gained reports since the
      summary was written, the summary says how many of the event's reports it covers.
-   - The file is fetched only when an Event report is first opened.
+   - The files are fetched only when an Event report is first opened, and only for the country on screen.
    WATCH LISTS. For the conflict countries (those with a key terrain and flashpoints file), a "Flashpoints and events to watch"
    list drafted by the same job (data/live/aiwatch.js) from the past 30 days of reporting OSAP holds and the curated flashpoints.
    Opened from a button under Possible flashpoints; kept apart from the curated flashpoints, which it never changes. Each item
    gives why, what to watch for, and the numbered reports (R) and curated flashpoints (F) it rests on. */
 (function () {
   "use strict";
-  var FILE = "data/live/evsum.js", FILE_AI = "data/live/evsum_ai.js", state = 0, byKey = null, cbs = [];
+  var FILE = "data/live/evsum.js", DIR = "data/live/evsum/", FILE_AI = "data/live/evsum_ai.js", state = 0, byKey = null, cbs = [];
 
   /* the runner model's drafts join OSAP_EVSUM.items (ids "ai:…"), once per load of either file */
   window.OSAP_EVSUM_MERGE = function () {
@@ -21,6 +21,27 @@
     var d = window.OSAP_EVSUM || (window.OSAP_EVSUM = { items: {} }); d.items = d.items || {};
     Object.keys(a.items).forEach(function (id) { var x = a.items[id]; if (!x.model) x.model = a.model; d.items["ai:" + id] = x; });
     a.__merged = true;
+  };
+  /* data/live/evsum.js is a small index naming the countries that have summaries; the open country's own file is then fetched and
+     becomes OSAP_EVSUM.items. An index that still carries the items itself (written before 30 December 2026) is used as it is.
+     Another country is another page load, so one country's file is all a page needs. */
+  function script(f, cb) {
+    var s = document.createElement("script");
+    s.src = f + "?t=" + Math.floor(Date.now() / 6e5); s.onload = s.onerror = cb;
+    document.head.appendChild(s);
+  }
+  var loadSt = 0, loadQ = [];
+  window.OSAP_EVSUM_LOAD = function (cb) {
+    if (loadSt === 2) return cb();
+    loadQ.push(cb); if (loadSt === 1) return;
+    loadSt = 1;
+    var left = 2, end = function () { if (--left) return; if (window.OSAP_EVSUM && !window.OSAP_EVSUM.items) window.OSAP_EVSUM.items = {}; window.OSAP_EVSUM_MERGE(); loadSt = 2; var q = loadQ; loadQ = []; q.forEach(function (f) { f(); }); };
+    script(FILE_AI, end);
+    script(FILE, function () {
+      var d = window.OSAP_EVSUM, cc = (window.TSAP && window.TSAP.country) || "th";
+      if (!d || !d.files || !d.files[cc]) return end();
+      script(DIR + cc + ".js", function () { var p = window.OSAP_EVSUM_CC; if (p && p.cc === cc) d.items = Object.assign(d.items || {}, p.items); end(); });
+    });
   };
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
   function safeUrl(u) { return /^https?:\/\//i.test(String(u || "")) ? String(u) : ""; }
@@ -33,13 +54,7 @@
     if (state === 2) return cb();
     cbs.push(cb); if (state === 1) return;
     state = 1;
-    var left = 2;
-    [FILE, FILE_AI].forEach(function (f) {
-      var s = document.createElement("script");
-      s.src = f + "?t=" + Math.floor(Date.now() / 6e5);
-      s.onload = s.onerror = function () { if (--left) return; window.OSAP_EVSUM_MERGE(); done(); };
-      document.head.appendChild(s);
-    });
+    window.OSAP_EVSUM_LOAD(done);
     function done() {
       state = 2; byKey = {};
       var d = window.OSAP_EVSUM, items = d && d.items || {};
