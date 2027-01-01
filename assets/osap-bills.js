@@ -171,7 +171,8 @@
   function record(id) {
     if (S.rec[id]) return Promise.resolve(S.rec[id]);
     var m = /^([a-z]+)(\d+)$/.exec(id); if (!m) return Promise.reject(new Error("bad id"));
-    return fetch(DIR + S.cong + "/" + m[1] + "-" + Math.floor(+m[2] / 100) + ".json").then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
+    /* the list says which Congress is on file: a new one has no files at first */
+    return load().then(null, function () {}).then(function () { return fetch(DIR + S.cong + "/" + m[1] + "-" + Math.floor(+m[2] / 100) + ".json"); }).then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
       .then(function (j) { var b = j && j[id]; if (!b) throw new Error("not in the file"); S.rec[id] = b; return b; });
   }
 
