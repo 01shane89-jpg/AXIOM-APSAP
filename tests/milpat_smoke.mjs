@@ -48,6 +48,7 @@ const PROOF_OK = { schema: "osap-milpat-proof/1", rules: "milpat-v2", ran: "2026
 const PROOF_RED = { ...PROOF_OK, ran: "2026-12-17T13:00:00.000Z", ok: false, why: "the rule flagged the recorded training circuit (Japan)" };
 async function open(opts, owner = true, proof = PROOF_OK) {
   const ctx = await browser.newContext({ serviceWorkers: "block", ...opts });
+  await ctx.addInitScript(() => { try { sessionStorage.setItem("osap-mlfold-open", '{"*":1}'); } catch (e) {} }); // Map overlays starts folded: this test works inside its sections
   const errors = [];
   // the edge function answers only the owner; here the page is told it is (or is not) the owner's account
   await ctx.route(/\/locked\/live-drones\/orbits\.json/, (r) => { orbitAsks++; return owner ? r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(ORBITS) }) : r.fulfill({ status: 404, body: "not found" }); });

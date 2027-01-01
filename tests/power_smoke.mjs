@@ -43,6 +43,7 @@ const PPFIX = { type: "FeatureCollection", features: FIX.elements.filter((e) => 
 /* overpass: ok | busy | slow | remark | remark1; postpass: ok | down | slow | bad (200 but not GeoJSON) */
 async function open(opts, hash = "#th/timeline", overpass = "ok", postpass = "down") {
   const ctx = await browser.newContext({ serviceWorkers: "block", ...opts });
+  await ctx.addInitScript(() => { try { sessionStorage.setItem("osap-mlfold-open", '{"*":1}'); } catch (e) {} }); // Map overlays starts folded: this test works inside its sections
   const errors = [], queries = [], pp = [];
   await ctx.route(/postpass\.geofabrik\.de/, async (r) => {
     pp.push(decodeURIComponent((r.request().postData() || "").replace(/^data=/, "").replace(/\+/g, " ")));
