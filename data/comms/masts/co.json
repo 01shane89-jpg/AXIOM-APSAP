@@ -1,4 +1,4 @@
-{"cc":"co","at":"2026-12-03T04:16:52Z","base":"2026-12-03T04:15:25Z","m":[
+{"cc":"co","at":"2027-01-01T03:49:57Z","base":"2027-01-01T03:48:34Z","m":[
 ["n10019752686",4.77151,-73.98546,{"man_made":"tower","tower:construction":"lattice","tower:type":"communication"}],
 ["n10029663854",6.28757,-75.44449,{"man_made":"tower","tower:type":"communication"}],
 ["n10045729174",4.61047,-74.22236,{"man_made":"tower","tower:type":"communication"}],
@@ -212,6 +212,14 @@
 ["n14337229383",6.01297,-73.67404,{"communication:mobile_phone":"yes","man_made":"mast","tower:type":"communication"}],
 ["n14362159245",1.45413,-77.43948,{"man_made":"mast","material":"steel","tower:construction":"lattice","tower:type":"communication"}],
 ["n14362159246",1.45422,-77.4396,{"man_made":"mast","material":"steel","tower:construction":"lattice","tower:type":"communication"}],
+["n14458186756",5.67127,-68.59333,{"man_made":"tower","tower:construction":"lattice","tower:type":"communication"}],
+["n14459476926",6.04509,-69.20292,{"man_made":"tower","tower:construction":"lattice","tower:type":"communication"}],
+["n14459531608",6.14197,-68.94591,{"man_made":"tower","tower:construction":"lattice","tower:type":"communication"}],
+["n14465971998",4.81962,-75.68569,{"man_made":"tower","tower:type":"communication"}],
+["n14466671701",4.61461,-74.09074,{"man_made":"communications_tower","tower:type":"communication"}],
+["n14476505192",4.61313,-74.08757,{"man_made":"communications_tower","tower:type":"communication"}],
+["n14510961101",4.54342,-74.30922,{"man_made":"tower","tower:type":"communication"}],
+["n14519345238",4.63443,-74.0878,{"man_made":"tower","tower:type":"communication"}],
 ["n1480464053",10.52761,-75.41499,{"man_made":"tower","tower:type":"communication"}],
 ["n1492371459",10.40348,-75.45649,{"height":"50","man_made":"tower","name":"Antena Caracol Radio","operator":"Caracol Radio","tower:type":"communication"}],
 ["n1559490220",6.24297,-75.59162,{"communication:mobile_phone":"yes","man_made":"mast","tower:type":"communication"}],
@@ -703,6 +711,7 @@
 ["w1561754046",4.80693,-77.34265,{"man_made":"tower","tower:construction":"tigo","tower:type":"communication"}],
 ["w1566586142",8.80257,-75.85594,{"man_made":"tower","tower:type":"communication"}],
 ["w1568351674",4.86136,-77.33445,{"man_made":"tower","tower:type":"communication"}],
+["w1594250563",4.90994,-74.09962,{"man_made":"tower","tower:type":"communication"}],
 ["w205651427",11.10417,-74.05943,{"man_made":"tower","tower:type":"communication"}],
 ["w205651428",11.10284,-74.06156,{"man_made":"tower","tower:type":"communication"}],
 ["w205651429",11.10508,-74.05883,{"man_made":"tower","tower:type":"communication"}],

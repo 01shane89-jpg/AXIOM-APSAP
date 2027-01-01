@@ -181,6 +181,8 @@
   /* #atk-back: the Tactical toolbar switch (classic mode's way back) is a control, not a map layer (feature audit 21 Dec 2026) */
   var LY_SKIP = "#ml-ds,#ml-disp,.mlnav,#ml-locked-open,#atk-back";
   var LY_LOCKED = "#ml-locked,#ml-elint,#ml-rfi,#ml-gnss,#ml-dark,#ml-airdark,#ml-quiet,#ml-ugf,[data-rhb],[data-elb],#satpl,#radarcov,[data-osap-locked]";
+  /* a setting of a layer, on by default while the layer is off: not something showing on the map (assets/osap-onmap.js) */
+  var LY_OPT = ".trsub,.rfictl,#ml-heat,[data-trf=ground],[data-wg=ended]";
   var LY_LOCKED_ATTR = /^data-(rfi|gnss|dark|airdark|quieton|ugfon)$/;
   /* the keys those switches get (layerRows): a filed one is known locked even on a page where the owner-only rows never loaded */
   var LY_LOCKED_KEY = /^ly:(rfi|gnss|dark|airdark|quieton|ugfon)-/;
@@ -1324,7 +1326,7 @@
        assets/osap-draw.js) so what is saved lands in the folder the analyst picks */
     folderOptions: function (cur) { return folderOpts(read(), cur || ""); }, folderName: function (fid) { var f = byId(read())[fid]; return f ? f.name : ""; },
     /* switch a map layer by its tree key with its own switch (the desktop column's Map layers list) */
-    setLayer: function (key, on) { var x = layerRows().filter(function (r) { return r.key === key; })[0]; if (x && on && !lyPaid(x.el)) return false; if (x && !x.el.disabled && x.el.checked !== !!on) x.el.click(); return !!x; }, layers: function () { return layerRows().map(function (x) { return { key: x.key, name: x.name, section: x.section, on: !!x.el.checked, off: !!x.el.disabled, locked: x.locked }; }); },
+    setLayer: function (key, on) { var x = layerRows().filter(function (r) { return r.key === key; })[0]; if (x && on && !lyPaid(x.el)) return false; if (x && !x.el.disabled && x.el.checked !== !!on) x.el.click(); return !!x; }, layers: function () { return layerRows().map(function (x) { return { key: x.key, name: x.name, section: x.section, on: !!x.el.checked, off: !!x.el.disabled, locked: x.locked, opt: !!x.el.closest(LY_OPT) }; }); },
     /* where a layer shows: null everywhere, or its folders' boxes; the helpers cut points, lines and shapes to them */
     scope: scope, inScope: inScope, cutLines: cutLines, cutRings: cutRings, paneScope: function (n) { for (var k in PANES) if (PANES[k] === n) return scope(k); return null; },
     move: function (key, fid, from) { moveItem(key, fid, from); }, addRef: addRef, removeRef: removeRef, setColor: setColor, colorOf: colorOf, MAX_DEPTH: MAX_DEPTH,
