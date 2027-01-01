@@ -17,6 +17,8 @@
 // detail than saved is enlarged and said so, outside it says there is no elevation, and Delete clears it;
 // Slope shades the ground in five bands (the ridge's sides over 30 degrees) and a tap gives the slope there; route exposure
 // (corridor) finds the ground that can see a route and shows it under the line of sight result;
+// the observer is a small dot in a crosshair exactly on its point, over every viewshed line; the 3D view keeps the green and red
+// ground, the range ring at its true size and the observer on top, and follows a recalculation;
 // tiles that fail make UNKNOWN ground and a coverage warning, never "not visible"; on a conflict tab (which hides the map
 // layers it does not list) the viewshed picture, observer and horizon still show; on a 360 px phone the ring's 10 labels do
 // not overlap; no page errors.
@@ -27,7 +29,7 @@ import { extname, join, normalize } from "node:path";
 import { deflateSync } from "node:zlib";
 import { chromium } from "playwright";
 const OUT = process.env.OUT || "";
-const TYPES = { ".html": "text/html", ".js": "text/javascript", ".json": "application/json", ".png": "image/png", ".svg": "image/svg+xml" };
+const TYPES = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".json": "application/json", ".png": "image/png", ".svg": "image/svg+xml" };
 const root = process.cwd();
 const server = createServer(async (req, res) => {
   const path = normalize(decodeURIComponent(new URL(req.url, "http://x").pathname)).replace(/^([/\\])+/, "") || "index.html";
@@ -36,7 +38,7 @@ const server = createServer(async (req, res) => {
 }).listen(0, "127.0.0.1");
 await new Promise((r) => server.once("listening", r));
 const base = `http://127.0.0.1:${server.address().port}/`;
-const browser = await chromium.launch(process.env.CHROME ? { executablePath: process.env.CHROME } : {});
+const browser = await chromium.launch({ args: ["--enable-unsafe-swiftshader", "--use-angle=swiftshader", "--ignore-gpu-blocklist"], ...(process.env.CHROME ? { executablePath: process.env.CHROME } : {}) });
 let fails = 0;
 function ok(c, m) { console.log((c ? "PASS " : "FAIL ") + m); if (!c) fails++; }
 
@@ -436,8 +438,51 @@ const tapLos = (p, ll) => p.evaluate((ll) => window.OSAP_TERRAIN_ANALYSIS.losTo(
     return { vs: v("vspane"), lines: v("vslines"), img: !!im && getComputedStyle(im).visibility, vis: window.OSAP_TERRAIN_ANALYSIS.state().stats.visible_pct };
   });
   ok(cf.img === "visible" && cf.vs !== "hidden" && cf.lines !== "hidden", "conflict tab: the viewshed picture, observer and horizon show on the map " + JSON.stringify(cf));
+  ok(await p.evaluate(() => getComputedStyle(window.__asapMap.getPane("vspoint")).visibility) !== "hidden", "conflict tab: the observer's crosshair shows too");
   if (OUT) await p.screenshot({ path: OUT + "/terrain-conflict-tab.png" });
   ok(errors.length === 0, "conflict tab: no page errors " + JSON.stringify(errors.slice(0, 3)));
+  await ctx.close();
+}
+
+/* ---------- the observer's crosshair, and the viewshed in the 3D view ---------- */
+{
+  const { ctx, p, errors } = await open({ viewport: { width: 1366, height: 860 } });
+  await p.evaluate((c) => { window.__asapMap.setView(c, 15, { animate: false }); window.OSAP_TERRAIN_ANALYSIS.viewshedAt(c); }, C0); await settled(p); await p.waitForTimeout(400);
+  /* a line of sight, so a line ends on the observer */
+  await p.evaluate((c) => window.OSAP_TERRAIN_ANALYSIS.losTo([c[0], c[1] - 0.005]), C0); await p.waitForTimeout(300);
+  const mk = await p.evaluate((c) => {
+    const m = window.__asapMap, e = m.getPane("vspoint").querySelector(".vspt svg"), dot = e.querySelector("circle[fill]:last-of-type").getBoundingClientRect(), box = m.getContainer().getBoundingClientRect(), at = m.latLngToContainerPoint(c);
+    const z = (n) => +getComputedStyle(m.getPane(n)).zIndex;
+    return { off: [dot.x + dot.width / 2 - box.x - at.x, dot.y + dot.height / 2 - box.y - at.y], dot: dot.width, over: z("vspoint") > z("vslines"), lines: m.getPane("vslines").querySelectorAll("path,canvas").length, n: m.getPane("vspoint").querySelectorAll(".vspt").length };
+  }, C0);
+  ok(Math.abs(mk.off[0]) <= 1 && Math.abs(mk.off[1]) <= 1 && mk.dot < 6 && mk.n === 1, "observer: one small dot within a pixel of the point " + JSON.stringify(mk));
+  ok(mk.over && mk.lines >= 1, "observer: drawn over the horizon, the line of sight and the range ring");
+  if (OUT) await p.screenshot({ path: OUT + "/terrain-observer.png" });
+  await p.evaluate((c) => { window.__asapMap.closePopup(); window.__asapMap.setView(c, 13, { animate: false }); window.OSAP_3D.open(); }, C0);
+  await p.waitForFunction(() => { const g = window.OSAP_3D.gl; return g && g.getStyle() && g.getStyle().layers.some((l) => /^pic/.test(l.id)) && window.OSAP_3D._markers.length && !g.isMoving() && g.getPitch() > 20; }, null, { timeout: 40000 }).catch(() => {});
+  await p.waitForTimeout(1500);
+  const look = () => p.evaluate((c) => new Promise((done) => {
+    const g = window.OSAP_3D.gl, id = (g.getStyle().layers.find((l) => /^pic/.test(l.id)) || {}).id;
+    const mk = [...document.querySelectorAll("#o3d .o3-ic .vspt circle:last-of-type")].map((e) => e.getBoundingClientRect())[0], r = g.getCanvas().getBoundingClientRect(), at = g.project([c[1], c[0]]);
+    const ring = (g.getSource("vl").serialize().data.features || []).some((f) => f.geometry.coordinates[0].length === 121);
+    /* the colours on the ground, read in the frame they are drawn in */
+    const spot = (lon, lat) => { const q = g.project([lon, lat]), cv = document.createElement("canvas"); cv.width = cv.height = 1; const x = cv.getContext("2d"), k = g.getCanvas().width / r.width; x.drawImage(g.getCanvas(), q.x * k, q.y * k, 1, 1, 0, 0, 1, 1); return [...x.getImageData(0, 0, 1, 1).data].slice(0, 3); };
+    g.once("render", () => done({ id, west: spot(c[1] - 0.006, c[0] + 0.004), east: spot(c[1] + 0.027, c[0] + 0.004), ring, off: mk ? [mk.x + mk.width / 2 - r.x - at.x, mk.y + mk.height / 2 - r.y - at.y] : null })); g.triggerRepaint();
+  }), C0);
+  const a3 = await look(), green = (q) => q[1] > q[0] + 25 && q[1] > q[2] + 15, red = (q) => q[0] > q[1] + 40;
+  ok(!!a3.id && green(a3.west) && red(a3.east), "3D: visible ground is green and the ground behind the ridge red " + JSON.stringify(a3));
+  ok(a3.off && Math.abs(a3.off[0]) <= 1.5 && Math.abs(a3.off[1]) <= 1.5, "3D: the observer's crosshair stands on its point");
+  ok(a3.ring, "3D: the range ring is drawn at its true size, not as a small circle on the observer");
+  if (OUT) await p.screenshot({ path: OUT + "/terrain-3d.png" });
+  /* from 300 m up the ground east of the ridge comes into view: the 3D colours follow, with the horizon line off too */
+  await p.evaluate(() => { const t = document.getElementById("ts-hz"); t.checked = false; t.dispatchEvent(new Event("change", { bubbles: true })); });
+  await p.fill("#ts-oh", "300"); await p.waitForTimeout(700); await settled(p);
+  await p.waitForFunction((was) => window.OSAP_3D.gl.getStyle().layers.some((l) => /^pic/.test(l.id) && l.id !== was), a3.id, { timeout: 20000 }).catch(() => {}); await p.waitForTimeout(1000);
+  const b3 = await look();
+  ok(b3.id && b3.id !== a3.id && green(b3.east), "3D: a recalculation changes the colours there as well " + JSON.stringify(b3));
+  await p.click('#terrain [data-ts="clear"]'); await p.waitForTimeout(900);
+  ok(await p.evaluate(() => !window.OSAP_3D.gl.getStyle().layers.some((l) => /^pic/.test(l.id)) && !document.querySelector("#o3d .vspt")), "3D: Clear takes the colours and the observer off");
+  ok(errors.length === 0, "3D: no page errors " + JSON.stringify(errors.slice(0, 3)));
   await ctx.close();
 }
 

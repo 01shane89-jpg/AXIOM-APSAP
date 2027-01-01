@@ -224,6 +224,16 @@
   /* ---------- map layers ---------- */
   if (!map.getPane("vspane")) { map.createPane("vspane"); map.getPane("vspane").style.zIndex = 420; map.getPane("vspane").style.pointerEvents = "none"; }
   if (!map.getPane("vslines")) { map.createPane("vslines"); map.getPane("vslines").style.zIndex = 640; }
+  /* the points (observer, A, B, blocking terrain) have a pane of their own above the lines: inside one pane Leaflet puts the
+     lines' drawing (canvas or svg, z-index 100 and 200) over the markers, so the horizon and the line of sight used to run across the observer */
+  if (!map.getPane("vspoint")) { map.createPane("vspoint"); map.getPane("vspoint").style.zIndex = 645; map.getPane("vspoint").style.pointerEvents = "none"; }
+  /* an exact point: a small dot on the spot inside an open crosshair, so the ground round it stays in view. size is the full
+     width in pixels (even, so the dot sits on the point); tag is a short letter beside it */
+  function pointMark(ll, col, size, tag) {
+    var arms = "M0-16V-6M0 16V6M-16 0H-6M16 0H6", ring = '<circle r="10"/>';
+    return L.marker(ll, { pane: "vspoint", interactive: false, keyboard: false, zIndexOffset: 1000, icon: L.divIcon({ className: "vspt", iconSize: [size, size], iconAnchor: [size / 2, size / 2],
+      html: '<svg viewBox="-17 -17 34 34" width="' + size + '" height="' + size + '" aria-hidden="true"><g fill="none" stroke="#fff" stroke-width="4.5" stroke-linecap="round">' + ring + '<path d="' + arms + '"/></g><g fill="none" stroke="' + col + '" stroke-width="2" stroke-linecap="round">' + ring + '<path d="' + arms + '"/></g><circle r="3.4" fill="#fff"/><circle r="2.1" fill="' + col + '"/></svg>' + (tag ? "<span>" + tag + "</span>" : "") }) });
+  }
   var lay = L.layerGroup().addTo(map), losLay = L.layerGroup().addTo(map), img = null, imgUrl = null;
   var C_VIS = [46, 160, 67, 120], C_MASK = [198, 40, 40, 105], C_UNK = [120, 120, 120], C_TREE = [161, 98, 7, 140];
   function paint(r, n, f, g) {
@@ -245,6 +255,7 @@
       var u = URL.createObjectURL(bl);
       if (img) img.setUrl(u).setBounds(b); else { img = L.imageOverlay(u, b, { pane: "vspane", interactive: false, className: "vsimg" }); lay.addLayer(img); }
       if (imgUrl) URL.revokeObjectURL(imgUrl); imgUrl = u;
+      if (W.OSAP_3D && W.OSAP_3D.sync) W.OSAP_3D.sync();   /* a changed picture adds no layer, so the 3D view is told */
     });
   }
   /* the slope picture: five bands of steepness inside the area, hatched grey where there is no elevation */
@@ -258,6 +269,7 @@
       var u = URL.createObjectURL(bl);
       if (img) img.setUrl(u).setBounds(b); else { img = L.imageOverlay(u, b, { pane: "vspane", interactive: false, className: "vsimg" }); lay.addLayer(img); }
       if (imgUrl) URL.revokeObjectURL(imgUrl); imgUrl = u;
+      if (W.OSAP_3D && W.OSAP_3D.sync) W.OSAP_3D.sync();   /* a changed picture adds no layer, so the 3D view is told */
     });
   }
   function boundsOf(s, w, h) { var SRC = W.OSAP_TERRAIN_SRC; return L.latLngBounds([SRC.latOf(s.y0 + h * s.cellPx, s.z), SRC.lonOf(s.x0, s.z)], [SRC.latOf(s.y0, s.z), SRC.lonOf(s.x0 + w * s.cellPx, s.z)]); }
@@ -292,7 +304,7 @@
   function drawObserver() {
     if (!ST.obs) { if (obsMark) { lay.removeLayer(obsMark); obsMark = null; } if (ring) { lay.removeLayer(ring); ring = null; } return; }
     var ll = [ST.obs[0], ST.obs[1]];
-    if (!obsMark) { obsMark = (window.OSAP_SYM && window.OSAP_SYM.mark ? window.OSAP_SYM.mark(ll, S.mode === "slope" ? "g_poi" : "g_op", { pane: "vslines", scale: 0.75, interactive: false }) : L.circleMarker(ll, { pane: "vslines", radius: 7, color: "#fff", weight: 2.5, fillColor: "#0b7285", fillOpacity: 1, interactive: false })).bindTooltip(S.mode === "slope" ? "Center" : "Observer", { permanent: false, direction: "top" }); lay.addLayer(obsMark); }
+    if (!obsMark) { obsMark = pointMark(ll, "#0b4f5c", 34); lay.addLayer(obsMark); }
     obsMark.setLatLng(ll);
     if (!ring) { ring = L.circle(ll, { pane: "vslines", radius: S.km * 1000, fill: false, color: "#37474f", weight: 1.2, dashArray: "2 6", interactive: false }); lay.addLayer(ring); }
     ring.setLatLng(ll).setRadius(S.km * 1000);
@@ -329,10 +341,10 @@
     ".vslos p{margin:2px 0}.vslos .v{font-weight:700}.vslos .v.BLOCKED{color:#b71c1c}.vslos .v.CLEAR{color:#2e7d32}.vslos .v.UNKNOWN{color:#616161}.vslos .h{font-weight:700;letter-spacing:.04em;margin-bottom:3px}" +
     ".vslos button{font:inherit;font-size:12px;margin-top:5px;border:1px solid var(--line,#bbb);border-radius:5px;background:var(--surface,#fff);color:var(--ink,#111);padding:3px 8px;cursor:pointer}.vsimg{image-rendering:pixelated}" +
     "#terrain .tsm{display:flex;margin:2px 0 8px}#terrain .tsm button{flex:1;font-weight:600}#terrain .tsx{border-top:1px solid var(--line,#ddd);margin-top:8px;padding-top:6px}" +
-    ".vsab{background:none;border:0}.vsab span{display:block;min-width:20px;height:20px;padding:0 3px;border-radius:10px;background:#0b7285;border:2px solid #fff;box-shadow:0 1px 3px rgba(0,0,0,.4);color:#fff;font:700 11px/20px system-ui,sans-serif;text-align:center;margin:0}" +
+    ".vspt{background:none;border:0}.vspt svg{display:block;overflow:visible}.vspt span{position:absolute;left:calc(50% + 11px);bottom:calc(50% + 9px);min-width:20px;height:20px;padding:0 3px;border-radius:10px;background:#0b7285;border:2px solid #fff;box-shadow:0 1px 3px rgba(0,0,0,.4);color:#fff;font:700 11px/20px system-ui,sans-serif;text-align:center;margin:0}" +
     "#terrain .tsave{margin:8px 0}#terrain .tsave input{font:inherit;font-size:13px;flex:1;min-width:8em;padding:4px 6px}#terrain .vssaved{border-top:1px solid var(--line,#ddd);margin-top:10px;padding-top:6px}" +
     "#terrain .vsrow{border:1px solid var(--line,#ddd);border-radius:6px;padding:5px 8px;margin:5px 0}#terrain .vsrow label{display:flex;gap:6px;align-items:center}#terrain .vsrow .sub{font-size:11.5px;color:var(--muted,#555);margin:2px 0 4px}#terrain .vsrow input[type=text]{font:inherit;flex:1}" +
-    ".vsname{background:none;border:0}.vsname span{display:inline-block;transform:translate(8px,-50%);white-space:nowrap;font:600 11px/1.2 system-ui,sans-serif;background:rgba(255,255,255,.9);color:#1b5e20;border:1px solid #1b5e20;border-radius:3px;padding:1px 4px}" +
+    ".vsname{background:none;border:0}.vsname span{display:inline-block;transform:translate(17px,-50%);white-space:nowrap;font:600 11px/1.2 system-ui,sans-serif;background:rgba(255,255,255,.9);color:#1b5e20;border:1px solid #1b5e20;border-radius:3px;padding:1px 4px}" +
     ".vsmenu button{display:block;width:100%;text-align:left;font:inherit;font-size:13px;margin:3px 0;border:1px solid var(--line,#bbb);border-radius:5px;background:var(--surface,#fff);color:var(--ink,#111);padding:6px 9px;cursor:pointer}.vsmenu .h{font-weight:700;margin-bottom:4px}.vsmenu .el{margin-top:6px}" +
     /* phone: labels above their fields, so the fields get the full width */
     "@media (max-width:700px){#terrain{padding:6px}#terrain .chk{grid-template-columns:1fr}#terrain .tsg{grid-template-columns:1fr;gap:2px 0}#terrain .tsg>span{margin-top:6px;font-size:12px}#terrain .tsh{flex-wrap:nowrap}#terrain .tsh select{flex:1;min-width:0}}";
@@ -705,7 +717,7 @@
     if (P.length > 2) lnMarks.addLayer(L.polyline(P, { pane: "vslines", color: "#5d4037", weight: 2, opacity: 0.8, dashArray: "2 5", interactive: false }));
     [[P[0], "A"], [P.length > 1 ? P[P.length - 1] : null, P.length > 2 ? "End" : "B"]].forEach(function (q) {
       if (!q[0]) return;
-      lnMarks.addLayer(L.marker(q[0], { pane: "vslines", interactive: false, keyboard: false, icon: L.divIcon({ className: "vsab", html: "<span>" + q[1] + "</span>", iconSize: [24, 24], iconAnchor: [12, 12] }) }));
+      lnMarks.addLayer(pointMark(q[0], "#0b4f5c", 34, q[1]));
     });
   }
   function setMode(m) {
@@ -986,7 +998,7 @@
       corLay.addLayer(io);
     });
     corLay.addLayer(L.polyline(c.route, { pane: "vslines", color: "#e65100", weight: 3, opacity: 0.9, interactive: false }));
-    c.stations.forEach(function (q) { var qc = q.visible_pct == null ? "#616161" : "#e65100"; corLay.addLayer(window.OSAP_SYM && window.OSAP_SYM.mark ? window.OSAP_SYM.mark([q.lat, q.lon], "g_op", { pane: "vslines", badge: qc, scale: 0.4, interactive: false }) : L.circleMarker([q.lat, q.lon], { pane: "vslines", radius: 3, color: "#fff", weight: 1, fillColor: qc, fillOpacity: 1, interactive: false })); });
+    c.stations.forEach(function (q) { var qc = q.visible_pct == null ? "#616161" : "#e65100"; corLay.addLayer(window.OSAP_SYM && window.OSAP_SYM.mark ? window.OSAP_SYM.mark([q.lat, q.lon], "g_op", { pane: "vspoint", badge: qc, scale: 0.4, interactive: false }) : L.circleMarker([q.lat, q.lon], { pane: "vspoint", radius: 3, color: "#fff", weight: 1, fillColor: qc, fillOpacity: 1, interactive: false })); });
   }
   /* other modules: open the panel on a route and show where it can be seen from */
   function routeExposure(pts, o) {
@@ -1047,7 +1059,7 @@
       var t = x.blockD / x.dist, bp = [x.from[0] + (x.to[0] - x.from[0]) * t, x.from[1] + (x.to[1] - x.from[1]) * t];
       /* a sampled line knows where each sample is */
       var hit = x.samples.filter(function (q) { return q.lat != null && q.d >= x.blockD; })[0]; if (hit) bp = [hit.lat, hit.lon];
-      losLay.addLayer((window.OSAP_SYM && window.OSAP_SYM.mark ? window.OSAP_SYM.mark(bp, "keyterrain", { pane: "vslines", badge: "#c62828", scale: 0.6, interactive: false }) : L.circleMarker(bp, { pane: "vslines", radius: 5, color: "#fff", weight: 2, fillColor: "#c62828", fillOpacity: 1, interactive: false })).bindTooltip("Blocking terrain " + km(x.blockD) + " from " + x.fA, { direction: "top" }));
+      losLay.addLayer((window.OSAP_SYM && window.OSAP_SYM.mark ? window.OSAP_SYM.mark(bp, "keyterrain", { pane: "vspoint", badge: "#c62828", scale: 0.6, interactive: false }) : L.circleMarker(bp, { pane: "vspoint", radius: 5, color: "#fff", weight: 2, fillColor: "#c62828", fillOpacity: 1, interactive: false })).bindTooltip("Blocking terrain " + km(x.blockD) + " from " + x.fA, { direction: "top" }));
     }
     if (popup) {
       var pad = split() && W.OSAP_SPLIT ? W.OSAP_SPLIT.clear() : { tl: [0, 0], br: [0, 0] };
@@ -1226,8 +1238,8 @@
       if (v.on === false || (W.OSAP_PLACES && !W.OSAP_PLACES.shown("vs:" + v.id))) return;
       (v.visible || []).forEach(function (q) { savedLay.addLayer(L.polygon([q.o].concat(q.h || []), { pane: "vspane", stroke: true, color: "#1b5e20", weight: 1, opacity: 0.7, fillColor: "#43a047", fillOpacity: 0.28, interactive: false })); });
       if (v.horizon && v.horizon.length > 2) savedLay.addLayer(L.polyline(v.horizon.concat([v.horizon[0]]), { pane: "vslines", color: "#ffd600", weight: 1.6, dashArray: "4 4", opacity: 0.9, interactive: false }));
-      savedLay.addLayer(L.marker([v.observer.lat, v.observer.lon], { pane: "vslines", interactive: false, keyboard: false, icon: L.divIcon({ className: "vsname", html: "<span>" + esc(v.name) + "</span>", iconSize: null, iconAnchor: [0, 0] }) }));
-      savedLay.addLayer(window.OSAP_SYM && window.OSAP_SYM.mark ? window.OSAP_SYM.mark([v.observer.lat, v.observer.lon], "g_op", { pane: "vslines", badge: "#1b5e20", scale: 0.6, interactive: false }) : L.circleMarker([v.observer.lat, v.observer.lon], { pane: "vslines", radius: 5, color: "#fff", weight: 2, fillColor: "#1b5e20", fillOpacity: 1, interactive: false }));
+      savedLay.addLayer(L.marker([v.observer.lat, v.observer.lon], { pane: "vspoint", interactive: false, keyboard: false, icon: L.divIcon({ className: "vsname", html: "<span>" + esc(v.name) + "</span>", iconSize: null, iconAnchor: [0, 0] }) }));
+      savedLay.addLayer(pointMark([v.observer.lat, v.observer.lon], "#1b5e20", 26));
     });
   }
   function vsSet(id, fn) { var a = vsAll(); a.forEach(function (v) { if (v.id === id) fn(v); }); vsPut(a); }
