@@ -1,6 +1,8 @@
 // Headless check of the Measure box (assets/osap-measure.js; owner 23 Dec 2026: "fix the measure box issue"): on a laptop it opens
 // small, Details opens the full card, it drags by its top row or its handle's arrow keys and always stays whole inside the map,
 // clear of the toolbar and the grid readout; a drag never adds a point or moves the map; a phone keeps the bar at the bottom.
+// Right-click ends a measurement and keeps it on the map (owner 1 Jan 2027): the next click adds no point, the line or area and its
+// figures stay, the map's right-click ring works again, and Measure starts a new one; a right-button drag does not end it.
 // Run from the repo root: node tests/measure_box_smoke.mjs   (needs playwright and Chromium; OUT=dir saves screenshots)
 import { createServer } from "node:http";
 import { readFile } from "node:fs/promises";
@@ -68,6 +70,43 @@ async function drag(p, dx, dy) {
   const r = await box(p, "#meas-card"); ok(r.h <= m.h * 0.2 && Math.abs(r.l - k1.l) < 2 && Math.abs(r.t - k1.t) < 2, "laptop: opened again it is small, and where it was put");
   await p.setViewportSize({ width: 1000, height: 600 }); await p.waitForTimeout(500); ok(await inside(p), "a smaller window keeps it inside the map");
   ok(!errors.length, "laptop: no page errors " + errors.join(" | ")); await ctx.close();
+}
+
+// ---------- right-click ends it, and it stays on the map ----------
+{
+  const { ctx, p, errors } = await open({ viewport: { width: 1366, height: 768 } });
+  const look = () => p.evaluate(() => { const M = window.OSAP_MEASURE.state(), m = document.getElementById("map"), c = document.getElementById("meas-card");
+    return { on: M.on, done: M.done, n: M.pts.length, closed: M.closed, pts: JSON.stringify(M.pts), lines: m.querySelectorAll(".leaflet-measpane-pane path").length, dots: m.querySelectorAll(".measv").length, labels: m.querySelectorAll(".measlbl").length,
+      armed: m.classList.contains("measuring"), card: !c.hidden, sum: c.querySelector(".msum") ? c.querySelector(".msum").textContent : "", lit: document.querySelector('#atk-tools [data-atk="measure"]').getAttribute("aria-pressed"),
+      ring: !document.getElementById("atk-ring").hidden, save: !!c.querySelector('[data-m="save"]') }; });
+  const m = await box(p, "#map"), cx = m.l + m.w * 0.55, cy = m.t + m.h * 0.45, at = async (x, y, o) => { await p.mouse.click(cx + x, cy + y, o); await p.waitForTimeout(150); }, R = { button: "right" };
+  const press = async () => { await p.click('#atk-tools [data-atk="measure"]'); await p.waitForTimeout(200); };
+  await press();
+  ok(/Right-click to finish/.test(await p.textContent("#meas-card")), "finish: with a mouse the box says how to finish");
+  await at(0, 0); await at(120, 10); await at(90, 130);
+  await p.mouse.move(cx - 60, cy + 40); await p.mouse.down(R); await p.mouse.move(cx - 20, cy + 80, { steps: 3 }); await p.mouse.up(R); await p.waitForTimeout(150);
+  /* Linux and macOS send contextmenu at the press, Windows at the release: send the Windows one by hand */
+  if (!(await look()).done) ok(true, "finish: a right-button drag does not end it");
+  else { await p.click('#meas-card [data-m="resume"]'); await p.evaluate(([x, y]) => { const t = document.elementFromPoint(x, y), f = (k, n, a, b) => t.dispatchEvent(new (k === "contextmenu" ? MouseEvent : PointerEvent)(k, { bubbles: true, cancelable: true, clientX: a, clientY: b, button: 2, pointerType: "mouse" }));
+    f("pointerdown", 0, x, y); f("contextmenu", 0, x + 40, y + 40); }, [cx - 60, cy + 40]); ok(!(await look()).done, "finish: a right-button drag does not end it"); }
+  await at(0, 0); let a = await look(); ok(a.closed && a.n === 3, "finish: point 1 closes the shape");
+  await at(200, -60, R); await p.waitForTimeout(400); let b = await look();   /* the labels from before fade out */
+  ok(b.done && b.on && !b.armed && b.lit === "false" && !b.ring, "finish: a right-click ends it, with no menu in the way");
+  ok(b.pts === a.pts && b.closed && b.dots === 3 && b.labels === 3 && b.lines >= 3 && b.card && b.save && /[\d.]+ .*·/.test(b.sum), "finish: the area, its points, labels and figures stay: " + b.sum);
+  if (OUT) await p.screenshot({ path: OUT + "/measure-finished.png" });
+  await at(-150, 90); let c = await look(); ok(c.pts === b.pts && c.closed && c.lines === b.lines, "finish: the next click on the map adds no point and wipes nothing");
+  await p.keyboard.press("Escape"); await p.keyboard.press("Backspace"); c = await look(); ok(c.pts === b.pts && c.on, "finish: Escape and Backspace leave it alone");
+  await p.evaluate(() => window.__asapMap.closePopup()); await at(-200, -60, R); c = await look(); ok(c.ring && c.pts === b.pts, "finish: the map's own right-click ring works again");
+  await p.keyboard.press("Escape"); await p.waitForTimeout(100);
+  await press(); c = await look(); ok(c.armed && c.n === 0 && c.lit === "true", "finish: Measure starts a new one");
+  await at(0, 0); await at(120, 10); await at(120, 10, R); c = await look(); ok(c.done && c.n === 2 && c.lines === 2, "finish: a right-click on the last point ends a line too");
+  await p.click('#meas-card [data-m="resume"]'); await at(60, 90); c = await look(); ok(c.armed && c.n === 3, "finish: Add points carries on with the same line");
+  await p.click("#meas-card [data-mo]"); await p.click('#meas-card [data-m="done"]'); await p.waitForTimeout(100); c = await look(); ok(c.done && c.n === 3 && c.lines === 2, "finish: Done in the full card does the same without a mouse");
+  await p.click('#meas-card [data-m="off"]'); await p.waitForTimeout(100); c = await look(); ok(!c.on && !c.card && c.n === 0 && c.lines === 0 && c.dots === 0, "finish: × takes it off the map");
+  await press(); await at(0, 0); await at(50, 50, R); c = await look(); ok(!c.on && !c.card && c.dots === 0, "finish: with one point there is nothing to keep, so Measure just closes");
+  await press(); await at(0, 0); await at(120, 10); await at(50, 90, R); await p.click('#meas-card [data-m="save"]'); await p.waitForTimeout(200);
+  ok(await p.evaluate(() => window.OSAP_RULERS.all().length === 1 && !window.OSAP_MEASURE.state().on), "finish: Save keeps it as a ruler");
+  ok(!errors.length, "finish: no page errors " + errors.join(" | ")); await ctx.close();
 }
 
 // ---------- phone ----------

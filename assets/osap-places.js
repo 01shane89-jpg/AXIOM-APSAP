@@ -529,7 +529,7 @@
   D.addEventListener("osap:view", function () { setTimeout(drawRoutes, 0); });
 
   /* ---------- the window ---------- */
-  var el = null, ui = { edit: "", q: "" };
+  var el = null, ui = { edit: "", q: "", menu: "" };
   var CSS =
     "#plc{position:fixed;inset:0;z-index:100000;background:rgba(0,0,0,.45);overflow:auto;padding:16px}#plc[hidden]{display:none}" +
     "#plc .cbox{max-width:720px;margin:0 auto;background:var(--surface,#fff);color:var(--ink,#111);border-radius:8px;padding:10px 16px 16px;font-size:13px;line-height:1.45}" +
@@ -549,6 +549,12 @@
     "#plc .plr input.plnm{font:inherit;font-weight:700;flex:1;min-width:120px;padding:3px 6px;border:1px solid var(--accent,#0b7285);border-radius:4px}" +
     "#plc .plio{border-top:1px solid var(--line,#ddd);padding-top:8px;margin-top:8px}#plc .plimp{font-size:12.5px;border:1px solid var(--line,#bbb);border-radius:5px;padding:3px 9px;min-height:30px;display:inline-flex;align-items:center;cursor:pointer;box-sizing:border-box}#plc .plalso{border-style:dashed}#plc .plmsg:empty{display:none}" +
     "#plc .plsw{display:inline-block;width:12px;height:12px;border-radius:2px;flex:none}#plc .plempty{padding:4px 0 4px 30px}" +
+    "#plc .plr>button.pldots{display:inline-flex;align-items:center;justify-content:center;flex:none;width:32px;min-height:32px;padding:0;border:0;background:none;color:var(--muted,#555);font-size:20px;font-weight:700;line-height:1;border-radius:6px}#plc .plr>button.pldots:hover,#plc .plr>button.pldots[aria-expanded=true]{background:var(--surface2,#eee);color:var(--ink,#111)}" +
+    "#plcmenu{position:fixed;z-index:100003;box-sizing:border-box;width:250px;max-width:calc(100vw - 16px);max-height:calc(100vh - 16px);overflow:auto;padding:6px;background:var(--surface,#fff);color:var(--ink,#111);border:1px solid var(--line,#bbb);border-radius:8px;box-shadow:0 6px 22px rgba(0,0,0,.35);font-size:14px}#plcmenu[hidden]{display:none}" +
+    "#plcmenu .plmh{margin:0;padding:4px 10px 6px;font-size:12.5px;font-weight:700;color:var(--muted,#555);overflow-wrap:anywhere}#plcmenu>button{display:block;width:100%;min-height:36px;padding:6px 10px;border:0;border-radius:5px;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}#plcmenu>button:hover,#plcmenu>button:focus-visible{background:var(--accent-soft,#e7f5f8)}" +
+    "#plcmenu .plmm{display:flex;align-items:center;gap:8px;min-height:36px;padding:2px 10px;white-space:nowrap}#plcmenu .plmm select{flex:1;min-width:0;min-height:32px;font:inherit;font-size:13px;border:1px solid var(--line,#bbb);border-radius:5px;background:var(--surface,#fff);color:inherit}" +
+    "#plcmenu .plmc{padding:6px 10px 8px}#plcmenu .plmc>div{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}#plcmenu .plmc button{width:26px;height:26px;padding:0;border:1px solid var(--line,#bbb);border-radius:5px;cursor:pointer}#plcmenu .plmc button[aria-pressed=true]{outline:2px solid var(--ink,#111);outline-offset:1px}#plcmenu .plmn{background:linear-gradient(to top right,transparent 46%,#c92a2a 46%,#c92a2a 54%,transparent 54%)}" +
+    "#plcmenu>button.plmd{border-top:1px solid var(--line,#ddd);border-radius:0 0 5px 5px;color:var(--bad,#b3261e)}" +
     "#plcadd{position:fixed;inset:0;z-index:100002;background:rgba(0,0,0,.45);overflow:auto;padding:16px}#plcadd[hidden]{display:none}" +
     "#plcadd .cbox{max-width:560px;margin:0 auto;background:var(--surface,#fff);color:var(--ink,#111);border-radius:8px;padding:10px 16px 16px;font-size:13px;line-height:1.45}" +
     "#plcadd .chead{display:flex;align-items:center;gap:8px;padding:6px 0}#plcadd .chead h2{margin:0;font-size:16px;flex:1}#plcadd .obs{color:var(--muted,#555);font-size:12px;margin:4px 0}" +
@@ -566,10 +572,10 @@
     "#plcsv .plk{font-size:10.5px;color:var(--muted,#555);border:1px solid var(--line,#ccc);border-radius:3px;padding:0 4px}#plcsv .plbar{display:flex;gap:6px;margin-top:8px}" +
     /* inside the My work side panel on the left of the map (assets/osap-work.js #mywk): no backdrop, no box of its own */
     "#plc.pldock{position:static;inset:auto;z-index:auto;background:none;overflow:visible;padding:0}#plc.pldock .cbox{max-width:none;margin:0;padding:0;border-radius:0;background:none}" +
-    "#plc.pldock .plbar input{min-width:100px}#plc.pldock .plr{flex-wrap:nowrap;gap:5px}#plc.pldock .pln{min-width:0}#plc.pldock .plr select{max-width:96px;flex:none}#plc.pldock .plr select.plact{max-width:74px}" +
+    "#plc.pldock .plbar input{min-width:100px}#plc.pldock .plr{flex-wrap:nowrap;gap:5px}#plc.pldock .pln{min-width:0}#plc.pldock .plr select{max-width:96px;flex:none}" +
     "#plc.pldock .plr button{flex:none;padding:3px 7px}#plc.pldock ul ul{margin-left:10px;padding-left:5px}#plc.pldock .plempty{padding-left:24px}" +
-    "@media (max-width:700px){#plc.pldock .plr.plhs{flex-wrap:wrap;justify-content:flex-end}#plc.pldock .plr.plhs>.pln{min-width:calc(100% - 96px)}#plc.pldock .plr select{max-width:72px}#plc.pldock .plr select.plact{max-width:62px}#plc.pldock .plf>.plr [data-pl=newf]{padding:3px 5px}}" +
-    "@media (max-width:700px){#plc{padding:6px}#plc .cbox{padding:8px 10px 12px}#plc .plr select{max-width:96px}#plc .plr select.plact{max-width:74px}#plc ul ul{margin-left:10px}}";
+    "@media (max-width:700px){#plc.pldock .plr select{max-width:72px}}" +
+    "@media (max-width:700px){#plc{padding:6px}#plc .cbox{padding:8px 10px 12px}#plc .plr select{max-width:96px}#plc ul ul{margin-left:10px}}";
   function ensure() {
     if (el) return el;
     if (!D.getElementById("plc-css")) { var st = D.createElement("style"); st.id = "plc-css"; st.textContent = CSS; D.head.appendChild(st); }
@@ -702,12 +708,9 @@
       return '<li class="plf' + (open ? " plopen" : "") + '" data-f="' + esc(f.id) + '"><div class="plr' + (on ? "" : " dim") + (subsOf(s, f.id).length ? " plhs" : "") + '"><button type="button" class="plfold" data-plfold="' + esc(f.id) + '" aria-expanded="' + open + '" aria-label="' + (open ? "Close " : "Open ") + esc(f.name) + '">' + (open ? "▾" : "▸") + "</button>" +
         '<input type="checkbox" data-plf="' + esc(f.id) + '"' + (s.off[f.id] ? "" : " checked") + (!s.off[f.id] && mixed(f.id) ? " data-plmixed" : "") + ' aria-label="Show everything in ' + esc(f.name) + ' on the map">' + nm +
         subsBtn(f, on) +
-        '<button type="button" data-pladd="' + esc(f.id) + '" title="Add map layers, data sets or saved reports to ' + esc(f.name) + '">+ Add</button>' +
-        (depth(s, f.id) < MAX_DEPTH ? '<button type="button" data-pl="newf" data-fid="' + esc(f.id) + '" title="New folder inside ' + esc(f.name) + '">+ Folder</button>' : "") +
-        /* one compact menu for the rest, so a folder stays one line on a phone */
-        '<select class="plact" data-plact="' + esc(f.id) + '" aria-label="More for the folder ' + esc(f.name) + '" title="Rename, move or delete this folder"><option value="" selected>More…</option><option value="ren">Rename</option><option value="del">Delete folder</option>' +
-        '<optgroup label="Colour on the map">' + '<option value="col:">' + (f.col ? "No colour (items keep their own)" : (folderCol(s, f.parent) ? "Same as the folder above" : "No colour (items keep their own)")) + "</option>" + KCOL.map(function (c, i) { return '<option value="col:' + c + '">' + (f.col === c ? "\u2713 " : "") + KCNAME[i] + "</option>"; }).join("") + "</optgroup>" +
-        '<optgroup label="Move this folder into">' + folderOpts({ folders: s.folders.filter(function (g) { return g.id !== f.id && !under(s, g.id, f.id); }) }, null, "mv:") + "</optgroup></select></div>" +
+        /* everything else a folder can do is behind its three dots (owner 1 Jan 2027: "the three dots to the right of the folder
+           and if clicked it will open the options"), on every screen: nothing appears just because a row is pointed at */
+        '<button type="button" class="pldots" data-pldots="' + esc(f.id) + '" aria-haspopup="dialog" aria-expanded="' + (ui.menu === f.id) + '" aria-label="Options for the folder ' + esc(f.name) + '" title="Folder options"><span aria-hidden="true">\u22ee</span></button></div>' +
         (open ? "<ul>" + level(f.id, on) + "</ul>" : "") + "</li>";
     }
     function level(fid, on) {
@@ -720,7 +723,61 @@
     el.classList.toggle("plnone", !body && !q);
     box.innerHTML = (gone ? '<p class="plundo" role="status"><span>Deleted <b>' + esc(gone.name) + '</b></span><button type="button" data-plundo="1">Undo</button></p>' : "") + (body ? "<ul>" + body + "</ul>" : '<p class="obs">' + (q ? "Nothing by that name." : desk() ? "No folders yet." : docked() ? "Nothing here yet. Make a folder, then use Add layers to put map layers, data sets or saved reports in it. Points, routes, areas and other map items you save land here too." : "Nothing saved yet. Points (Point on the toolbar), routes (Route tab), shapes and NAI/TAI areas (Area), rulers (Save in Measure), imported KML shapes, viewsheds, drop zones, flight plans and site surveys you save are listed here.") + "</p>");
     Array.prototype.forEach.call(box.querySelectorAll("[data-plmixed]"), function (i) { i.indeterminate = true; i.setAttribute("aria-checked", "mixed"); });
+    if (ui.menu && !dotsOf(ui.menu)) menuClose();
     if (ui.edit) { var inp = box.querySelector(".plnm"); if (inp) { inp.focus(); inp.select(); } }
+  }
+  /* ---------- a folder's options, opened by its three dots ----------
+     It sits on the page, not in the tree, so the narrow column and its scrolling cannot cut it off. */
+  var menu = null, menuAt = 0;
+  function dotsOf(id) { return Array.prototype.filter.call(el ? el.querySelectorAll("[data-pldots]") : [], function (b) { return b.getAttribute("data-pldots") === id; })[0] || null; }
+  function menuHtml(s, f) {
+    var id = esc(f.id), sub = subsOf(s, f.id), up = !folderOn(s, f.id) || sub.some(function (x) { return s.off[x]; }), none = folderCol(s, f.parent) ? "Same as the folder above" : "No colour (items keep their own)";
+    function act(v, t, c) { return '<button type="button" data-plact="' + id + '" data-plv="' + v + '"' + (c ? ' class="' + c + '"' : "") + ">" + t + "</button>"; }
+    return '<p class="plmh">' + esc(f.name) + "</p>" +
+      (sub.length ? '<button type="button" data-plsubs="' + id + '" data-plto="' + (up ? 1 : 0) + '">' + (up ? "Turn on" : "Turn off") + " all folders inside</button>" : "") +
+      '<button type="button" data-pladd="' + id + '">Add layers, data sets or reports</button>' +
+      (depth(s, f.id) < MAX_DEPTH ? '<button type="button" data-pl="newf" data-fid="' + id + '">New folder inside</button>' : "") +
+      act("ren", "Rename") +
+      '<label class="plmm">Move into<select data-plact="' + id + '">' + '<option value="" selected>Choose a folder</option>' + folderOpts({ folders: s.folders.filter(function (g) { return g.id !== f.id && !under(s, g.id, f.id); }) }, null, "mv:") + "</select></label>" +
+      '<div class="plmc" role="group" aria-label="Colour on the map"><span>Colour on the map</span><div>' +
+      '<button type="button" class="plmn" data-plact="' + id + '" data-plv="col:" aria-pressed="' + !f.col + '" aria-label="' + none + '" title="' + none + '"></button>' +
+      KCOL.map(function (c, i) { return '<button type="button" data-plact="' + id + '" data-plv="col:' + c + '" style="background:' + c + '" aria-pressed="' + (f.col === c) + '" aria-label="' + KCNAME[i] + '" title="' + KCNAME[i] + '"></button>'; }).join("") + "</div></div>" +
+      act("del", "Delete folder", "plmd");
+  }
+  /* the tree was drawn again: the keyboard stays on the same folder's dots, unless the action moved it (a name box, the picker) */
+  function menuBack(id) { var b = dotsOf(id); if (b && (!D.activeElement || D.activeElement === D.body)) b.focus({ preventScroll: true }); }
+  function menuOpen(id) {
+    var s = read(), f = byId(s)[id], b = dotsOf(id); if (!f || !b) return;
+    if (!menu) {
+      menu = D.createElement("div"); menu.id = "plcmenu"; menu.setAttribute("role", "dialog"); D.body.appendChild(menu);
+      /* close first, then act: Rename and New folder put the cursor in the tree, and the picker takes it for itself */
+      menu.addEventListener("click", function (e) { var t = e.target.closest("button"); if (!t) return; var id = ui.menu; menuClose(true); onClick(e, t); menuBack(id); });
+      menu.addEventListener("change", function (e) { if (!e.target.value) return; var id = ui.menu; menuClose(true); onChange(e); menuBack(id); });
+      menu.addEventListener("keydown", function (e) {
+        if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); menuClose(true); return; }
+        if ((e.key !== "ArrowDown" && e.key !== "ArrowUp") || e.target.tagName === "SELECT") return;
+        var l = Array.prototype.slice.call(menu.querySelectorAll("button,select")), n = l.indexOf(D.activeElement) + (e.key === "ArrowDown" ? 1 : -1);
+        e.preventDefault(); l[(n + l.length) % l.length].focus();
+      });
+      D.addEventListener("pointerdown", function (e) { if (ui.menu && !menu.contains(e.target) && !(e.target.closest && e.target.closest("[data-pldots]"))) menuClose(); }, true);
+      D.addEventListener("focusin", function (e) { if (ui.menu && !menu.contains(e.target) && !(e.target.closest && e.target.closest("[data-pldots]"))) menuClose(); });
+      D.addEventListener("scroll", function (e) { if (!ui.menu || menu.contains(e.target)) return; var b = dotsOf(ui.menu); if (!b || Math.abs(b.getBoundingClientRect().top - menuAt) > 4) menuClose(); }, true);
+      W.addEventListener("resize", function () { menuClose(); });
+    }
+    if (ui.menu) menuClose();
+    ui.menu = id; menu.innerHTML = menuHtml(s, f); menu.setAttribute("aria-label", "Options for the folder " + f.name); menu.hidden = false;
+    b.setAttribute("aria-expanded", "true");
+    /* beside the dots, below them when there is room, and always whole on the screen */
+    var r = b.getBoundingClientRect(); menuAt = r.top;
+    var w = menu.offsetWidth, h = menu.offsetHeight, vw = D.documentElement.clientWidth, vh = W.innerHeight;
+    menu.style.left = Math.max(8, Math.min(r.right + w + 4 <= vw - 8 ? r.right + 4 : r.right - w, vw - w - 8)) + "px";
+    menu.style.top = Math.max(8, Math.min(r.right + w + 4 <= vw - 8 ? r.top : r.bottom + 4, vh - h - 8)) + "px";
+    menu.querySelector("button").focus({ preventScroll: true });
+  }
+  function menuClose(back) {
+    if (!ui.menu) return;
+    var b = dotsOf(ui.menu); ui.menu = ""; menu.hidden = true;
+    if (b) { b.setAttribute("aria-expanded", "false"); if (back) b.focus({ preventScroll: true }); }
   }
   /* is folder id inside folder top (at any depth)? */
   function under(s, id, top) { var by = byId(s), n = 0, p = by[id] ? by[id].parent : ""; while (p && n++ < 50) { if (p === top) return true; p = by[p] ? by[p].parent : ""; } return false; }
@@ -883,7 +940,7 @@
      A point, route, area, shape, ruler, drawing, viewshed, drop zone, flight plan or site survey is deleted from its own store (the
      module that made it reads that store each time and redraws on "osap:places"), and its places in folders go with it. For 10
      seconds an Undo bar at the top of the tree puts it back where it was; a point's photos are only let go once that time is up.
-     Folders keep their own Delete folder (More… menu, asks first, nothing inside is deleted). Map layers, data sets and reports in a
+     Folders keep their own Delete folder (the three-dot menu, asks first, nothing inside is deleted). Map layers, data sets and reports in a
      folder are references: "Take out of this folder" removes them, never the layer itself. */
   var STORE = { pt: "osap-atak-pts", rt: RKEY, dz: "osap-dz", fl: FKEY, ai: AKEY, sh: SKEY, ru: UKEY, dw: DWKEY, vs: VKEY, sv: SVKEY }, UNDO_MS = 10000, gone = null;
   var BIN = '<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>';
@@ -920,9 +977,17 @@
     return true;
   }
 
-  function onClick(e) {
-    var b = e.target.closest("button"); if (!b || !el.contains(b)) return;
+  function folderAct(k, v) {
+    if (v === "ren") { ui.edit = k; paintTree(); }
+    else if (v === "del") delFolder(k, true);
+    else if (/^mv:/.test(v)) moveFolder(k, v.slice(3));
+    else if (/^col:/.test(v)) setColor(k, v.slice(4));
+  }
+  function onClick(e, from) {
+    var b = from || e.target.closest("button"); if (!b || (!from && !el.contains(b))) return;
     var k;
+    if ((k = b.getAttribute("data-pldots")) != null) { if (ui.menu === k) menuClose(true); else menuOpen(k); return; }
+    if ((k = b.getAttribute("data-plact")) != null) { folderAct(k, b.getAttribute("data-plv") || ""); return; }
     if ((k = b.getAttribute("data-pl")) === "close") close();
     else if (k === "newf") newFolder(b.getAttribute("data-fid") || "");
     else if (k === "all1" || k === "all0") setAll(k === "all1");
@@ -955,11 +1020,7 @@
       if (/^add:/.test(mv)) addRef(k, mv.slice(4)); else if (mv === "rm:") removeRef(k, from); else moveItem(k, mv, from);
     }
     else if ((k = t.getAttribute("data-plact")) != null) {
-      var v = t.value; t.value = "";
-      if (v === "ren") { ui.edit = k; paintTree(); }
-      else if (v === "del") delFolder(k, true);
-      else if (/^mv:/.test(v)) moveFolder(k, v.slice(3));
-      else if (/^col:/.test(v)) setColor(k, v.slice(4));
+      folderAct(k, t.value);
     }
   }
   /* My places opens in the My work side panel when it is there (Point menu, Route > Saved routes, Overlays > Your marks,
