@@ -503,7 +503,7 @@
     var r = S.shown; if (!r || r.src !== "s2") return;
     if (s2ac) try { s2ac.abort(); } catch (e) {}
     s2ac = typeof AbortController === "function" ? new AbortController() : null; var sig = s2ac && s2ac.signal;
-    var v = map.getBounds(), bb = [v.getWest(), v.getSouth(), v.getEast(), v.getNorth()];
+    var v = map.dataBounds(), bb = [v.getWest(), v.getSouth(), v.getEast(), v.getNorth()];
     if (bb[2] - bb[0] > 2.5 || bb[3] - bb[1] > 2.5) { S.s2err = "Zoom in to see the Sentinel-2 picture (it is drawn for up to about 250 km across)."; if (lay) { map.removeLayer(lay); lay = null; } badgeDraw(); return; }
     var z = map.getZoom(), p0 = map.project([bb[3], bb[0]], z), p1 = map.project([bb[1], bb[2]], z), dpr = Math.min(2, W.devicePixelRatio || 1);
     var Wd = Math.max(16, Math.min(2048, Math.round((p1.x - p0.x) * dpr))), Ht = Math.max(16, Math.min(2048, Math.round((p1.y - p0.y) * dpr)));

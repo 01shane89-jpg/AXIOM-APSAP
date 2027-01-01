@@ -63,7 +63,8 @@
         '<div class="mlchips" role="list" aria-label="Go to a section"></div>' +
         '<button type="button" class="mlfoldall" data-mlall="shut">Fold all</button><button type="button" class="mlfoldall" data-mlall="open">Open all</button>' +
         '<button type="button" class="mlfoldall mllayers" data-mllayers="on">Turn on all layers</button>' +
-        '<button type="button" class="mlfoldall mllayers" data-mloff="1" hidden>Turn off all layers</button><span class="mlallnote" role="status" aria-live="polite"></span>';
+        '<button type="button" class="mlfoldall mllayers" data-mloff="1" hidden>Turn off all layers</button><span class="mlallnote" role="status" aria-live="polite"></span><div class="mlbox"></div>';
+      if (W.OSAP_LOADBOX) W.OSAP_LOADBOX.row(nav.querySelector(".mlbox"));   /* load only in a box (assets/osap-loadbox.js) */
       nav.addEventListener("input", function () { paint(); });
       nav.addEventListener("search", function () { paint(); });
       /* Esc in the find box clears it (and does not close the panel); a second Esc closes as usual */

@@ -837,7 +837,7 @@ function main() {
     var map = S.ctx.map, pop = map._popup, keep = pop && map.hasLayer(pop) && pop._source && mastLayer.hasLayer(pop._source) ? pop._source : null;
     mastLayer.eachLayer(function (l) { if (l !== keep) mastLayer.removeLayer(l); });
     if (!seeMasts()) { S.drawn = 0; drawPcov(); paintCounts(); paintStatus(); return; }
-    var z = map.getZoom(), b = map.getBounds().pad(0.1), n = 0, rad = z < 7 ? 0.6 : z < 9 ? 0.75 : z < 11 ? 1.4 : 1.8;
+    var z = map.getZoom(), b = map.dataBounds().pad(0.1), n = 0, rad = z < 7 ? 0.6 : z < 9 ? 0.75 : z < 11 ? 1.4 : 1.8;
     shown = []; hoverOff();
     Object.keys(S.masts).forEach(function (id) {
       var m = S.masts[id]; if (!S.on[m.kind] || !provOn(m) || !b.contains([m.lat, m.lon])) return;
@@ -856,7 +856,7 @@ function main() {
     var map = S.ctx.map;
     loadStored(S.ctx.cc);
     if (map.getZoom() < MASTZ) { drawMasts(); paintStatus(); return; }
-    var b = map.getBounds(), all = boxesFor(b.getSouth(), b.getWest(), b.getNorth(), b.getEast()).length;
+    var b = map.dataBounds(), all = boxesFor(b.getSouth(), b.getWest(), b.getNorth(), b.getEast()).length;
     S.partial = all > VIEW_BOXES;
     var cb = S.ctx.bounds && (typeof S.ctx.bounds === "function" ? S.ctx.bounds() : S.ctx.bounds);
     if (storedHere() && cb && L.latLngBounds(cb).contains(b)) { S.partial = false; drawMasts(); paintStatus(); return; }
@@ -984,7 +984,7 @@ function main() {
   }
   function paintCounts() {
     if (!S.ctx) return;
-    var map = S.ctx.map, b = map.getBounds(), c = { cell: 0, bcast: 0, comm: 0 }, ops = {}, nm = 0, all = 0;
+    var map = S.ctx.map, b = map.dataBounds(), c = { cell: 0, bcast: 0, comm: 0 }, ops = {}, nm = 0, all = 0;
     var z = seeMasts();
     if (z) Object.keys(S.masts).forEach(function (id) {
       var m = S.masts[id]; if (!b.contains([m.lat, m.lon])) return;

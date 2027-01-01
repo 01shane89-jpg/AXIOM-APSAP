@@ -112,8 +112,9 @@
       /* Layers (owner 21 Dec 2026, the Google Earth left panel: "Places" over "Layers"): every map layer switch the page has, by
          section, with a box per section; the same switches as Overlays and Weather on the toolbar (a projection: nothing copied) */
       '<section class="dksec dkly" aria-labelledby="deskl-lyh"><div class="dkhd"><button type="button" class="dkcol" data-dkcard="ly" aria-expanded="true" aria-controls="desk-ly" aria-label="Fold Layers">▾</button><h2 id="deskl-lyh">Layers</h2><span class="dkn" id="deskl-lyn"></span></div>' +
-        '<div class="dkbody" id="desk-ly"><input type="search" class="dklyq" placeholder="Find a layer" aria-label="Find a map layer" autocomplete="off"><div class="dklylist"></div></div></section>' +
+        '<div class="dkbody" id="desk-ly"><input type="search" class="dklyq" placeholder="Find a layer" aria-label="Find a map layer" autocomplete="off"><div class="mlbox"></div><div class="dklylist"></div></div></section>' +
       '<button type="button" class="dkstrip" data-dk="unfold" aria-label="Open the Saved layers panel" title="Open Saved data layers"><b aria-hidden="true">›</b><span>Saved layers</span></button>';
+    if (W.OSAP_LOADBOX) W.OSAP_LOADBOX.row(col.querySelector(".mlbox"));   /* load only in a box (assets/osap-loadbox.js) */
     /* the flood picture ticks and their opacity slider in the data set list are switched by the Layers panel's own listener
        (index.html), which no longer hears them once the list is in this column: hand them to the same functions */
     col.addEventListener("change", function (e) {

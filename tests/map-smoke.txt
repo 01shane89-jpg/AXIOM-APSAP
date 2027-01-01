@@ -574,3 +574,5 @@ tests/cyber_smoke.mjs
 tests/bets_smoke.mjs
 # the toolbar's panels (Data sets, Weather, Overlays) scroll with a real mouse wheel, along onboarding Day 2 (QA note, 31 Dec 2026)
 tests/toolbar_panel_scroll_smoke.mjs
+# load map data only in a box the person draws (assets/osap-loadbox.js, owner 2027-01-01)
+tests/loadbox_smoke.mjs

@@ -484,6 +484,7 @@ const PRECACHE = [
 "assets/osap-datagate.js",
 "assets/osap-start.js",
 "assets/osap-symbols.js",
+"assets/osap-loadbox.js",
 "assets/osap-tlreport.js",
 "assets/osap-ai.js",
 "assets/osap-ai-worker.js",

@@ -17,6 +17,7 @@
 <script src="assets/osap-hold.js"></script>
 <script src="assets/vendor/leaflet-1.9.4.js"></script>
 <script src="assets/osap-symbols.js"></script>
+<script src="assets/osap-loadbox.js"></script>
 <script src="assets/osap-boolq.js"></script>
 <script src="assets/osap-pdf.js"></script>
 <script src="assets/osap-work.js"></script>
