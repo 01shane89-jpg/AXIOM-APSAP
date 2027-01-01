@@ -97,6 +97,7 @@ Some feeds are only free for non-commercial use. They are marked `"nc": true` in
 | OurAirports | Airports | Free to use | [terms](https://ourairports.com/data/) |
 | WMO Radar Database (WRD), World Meteorological Organization (WMO) | Answer key for possible radar emitters (data/radars/wrd.json, trimmed, contact names removed; that file is shared under the same licence) | Free to use, even commercially, with attribution; share-alike | [CC BY-SA 4.0](https://wrd.mgm.gov.tr/Home/Terms) |
 | UN/LOCODE | Seaports | Free to use | [terms](https://unece.org/trade/uncefact/unlocode) |
+| Energy-Charts API (Fraunhofer ISE), cross-border physical flows; data from the transmission operators via ENTSO-E | Cross-border electricity flows (Infrastructure open data; Key figures) | Free to use, even commercially, with attribution to energy-charts.info; a response whose own licence field says anything else is not used | [CC BY 4.0](https://api.energy-charts.info/) |
 
 ## Leaflet licence (BSD 2-Clause)
 
