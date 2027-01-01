@@ -442,7 +442,7 @@
   ];
   if (!ROADS) S = S.filter(function (x) { return x.id !== "evac"; });
   /* the Easter egg hunt (assets/osap-hunt.js, loaded only when opened). Out of sight until its opening day, 9 AM in Tokyo on 15 January
-     2027; the owner and the testers see it before then (OSAP_TIER.hunt()), and ?hunt=preview shows the card earlier in that visit. It never opens by itself: only from here, Settings, Search or a ?hunt=1 link */
+     2027; the owner and the testers see it before then (OSAP_TIER.hunt()), and ?hunt=preview shows the card earlier in that visit. It never opens by itself: only from here, Search or a ?hunt=1 link */
   var HUNT = (function () {
     var q = /[?&]hunt=(1|preview)(&|$)/.exec(location.search || ""), early = false, was = false;
     try { if (q && q[1] === "preview") sessionStorage.setItem("osap-hunt-early", "1"); early = sessionStorage.getItem("osap-hunt-early") === "1"; was = sessionStorage.getItem("osap-hunt-open") === "1"; } catch (e) { early = !!q && q[1] === "preview"; }
