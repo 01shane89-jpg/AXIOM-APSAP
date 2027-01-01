@@ -497,7 +497,7 @@ tests/quiet_smoke.mjs
 # possible explosions on seismometers (assets/osap-seis.js, rules seis-v1, owner only): row in MASINT, own switch, escaped pop-up, file missing, not the owner
 tests/seis_smoke.mjs
 tests/trackday_smoke.mjs
-# identity tricks (assets/osap-idtricks.js, rules idtrick-v1, owner only): row in MASINT, own switch, planted case gate per file, escaped list and pop-up, files missing, not the owner
+# identity tricks (assets/osap-idtricks.js, rules idtrick-v3, owner only): row in MASINT, own switch, planted case gate per file, escaped list and pop-up, files missing, not the owner
 tests/idtricks_smoke.mjs
 # traffic thinning (assets/osap-thinning.js, rules thinning-v1, owner only): MASINT row, off until switched on, areas table, spells, Show moves the map, pop-up line, planted case gate, not the owner
 tests/thinning_smoke.mjs
