@@ -4367,7 +4367,8 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
   /* ---------- record fingerprints: SHA-256 over a fixed field list, so any change to a packaged record shows ---------- */
   var FP = {}, FP_FIELDS = ["layer", "type", "kind", "cat", "title", "detail", "ts", "datePub", "place", "district", "prov", "lat", "lon", "prec",
     "killed", "injured", "arrested", "people", "amount_thb", "value", "value_unit", "storm_name", "cases", "deaths_reported", "magnitude",
-    "mode", "route", "asset_type", "country", "agency", "target", "victims", "ongoing", "operator", "th", "derived", "cites", "url", "issued", "recorded"];
+    "mode", "route", "asset_type", "country", "agency", "target", "victims", "ongoing", "operator", "th", "derived", "cites", "url", "issued"];
+  /* "recorded", the time of the data refresh, is left out: with it every record's fingerprint changed at every refresh although the report had not (Shane, 1 Jan 2027) */
   function canon(r) { return JSON.stringify(FP_FIELDS.map(function (k) { return [k, r[k] == null ? null : r[k]]; }).concat([["source", r.src ? r.src.name : null]])); }
   function sha256(str) {
     if (!(window.crypto && crypto.subtle && window.TextEncoder)) return Promise.resolve("unavailable in this browser");
@@ -5478,7 +5479,7 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
         "<dt>Original</dt><dd>" + (ru ? outA(ru, esc(ru.replace(/^https?:\/\/(www\.)?/i, "").slice(0, 60)) + (ru.replace(/^https?:\/\/(www\.)?/i, "").length > 60 ? "\u2026" : "") + ' <span aria-hidden="true">\u2197</span>', "pkgorig") +
           '<span class="sub">Tap to open in a new tab</span>' : r.url ? esc(r.url) + '<span class="sub">Not a web address, so not a link</span>' : "No bulletin link archived") + "</dd>" +
         '<dt>Record fingerprint</dt><dd><code class="fp" data-fp="' + r.id + '">' + esc(FP[r.id] || "computing\u2026") + "</code>" +
-          '<span class="sub">SHA-256 of this record as packaged in the build. It changes if any field changes. It does not cover the source page.</span></dd>' +
+          '<span class="sub">SHA-256 of this record as packaged in the build. It changes if what OSAP holds of the report changes, and stays the same when the data is only refreshed. It does not cover the source page.</span></dd>' +
         "<dt>Recorded in OSAP</dt><dd>" + esc(window.OSAP_TIME.asofT(r.recorded || "")) + "</dd>" +
         "<dt>Validation</dt><dd>Not validated</dd>" +
         "<dt>Source reliability</dt><dd>Not rated<span class=\"sub\">Proposed " + esc(s.proposed) + " (Admiralty A–F), for an analyst to set</span></dd>" +
