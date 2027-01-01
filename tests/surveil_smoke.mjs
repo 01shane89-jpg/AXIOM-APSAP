@@ -37,6 +37,7 @@ const PPFIX = { type: "FeatureCollection", features: FIX.elements.map((e) => ({ 
 /* postpass: down (default: the Overpass fixture answers) | ok */
 async function open(hash = "#th/timeline", overpass = "ok", opts = {}, postpass = "down") {
   const ctx = await browser.newContext({ serviceWorkers: "block", ...opts });
+  await ctx.addInitScript(() => { try { sessionStorage.setItem("osap-mlfold-open", '{"*":1}'); } catch (e) {} }); // Map overlays starts folded: this test works inside its sections
   const errors = [], queries = [], pp = [];
   await ctx.route(/postpass\.geofabrik\.de/, (r) => {
     pp.push(decodeURIComponent((r.request().postData() || "").replace(/^data=/, "").replace(/\+/g, " ")));
