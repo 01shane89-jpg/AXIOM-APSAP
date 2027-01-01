@@ -148,7 +148,7 @@ export const KB = {
     "Watch",
     "Plans"
    ],
-   "text": "Press and hold anywhere on the map (right-click with a mouse) for a ring of actions at that point. Measure and Route start from the point. Point drops a mark there. NAI/TAI and Watch draw a circle of the chosen Radius and open the save form or the watch form. They replace any area already drawn. Plans offers Med plan from here and Hospital assessment here. Find LZ searches for landing zones round the point. Terrain opens viewshed, line of sight, elevation and radio coverage. Copy copies the grid. Tap the grid chip to copy it too. The ring does not open while the Measure card is open or while you are drawing an area."
+   "text": "Press and hold anywhere on the map (right-click with a mouse) for a ring of actions at that point. Measure and Route start from the point. Point drops a mark there. NAI/TAI and Watch draw a circle of the chosen Radius and open the save form or the watch form. They replace any area already drawn. Plans offers Med plan from here and Hospital assessment here. Find LZ searches for landing zones round the point. Terrain opens viewshed, line of sight, elevation and radio coverage. Copy copies the grid. Tap the grid chip to copy it too. The ring does not open while you are measuring or while you are drawing an area."
   },
   {
    "id": "g:measure:0",
@@ -160,7 +160,7 @@ export const KB = {
    "tools": [
     "Measure"
    ],
-   "text": "Tap Measure , then tap the map to add numbered points. Drag a point to move it. Each leg shows its distance and true bearing. Tap point 1 again (with 3 or more points) to close the shape and get its area. On a phone the card is a bar at the bottom: tap the unit to change it, ↶ to undo, ▴ for the full card, × to close. On a computer or tablet the box starts small. Drag it by its top row to move it off your line, and press Details for the full card. The full card lists every leg (true, magnetic and back bearing), every point's grid, and units km, mi, nm or mils. Plan route sends the points to Route. Profile shows the ground between the points (see Terrain analysis)."
+   "text": "Tap Measure , then tap the map to add numbered points. Drag a point to move it. Each leg shows its distance and true bearing. Tap point 1 again (with 3 or more points) to close the shape and get its area. Right-click to finish. The line or area stays on the map and your clicks work as usual again. Add points carries on with it, × takes it off, and Save keeps it for good in My places. Without a mouse, press Done in the full card. On a phone the card is a bar at the bottom: tap the unit to change it, ↶ to undo, ▴ for the full card, × to close. On a computer or tablet the box starts small. Drag it by its top row to move it off your line, and press Details for the full card. The full card lists every leg (true, magnetic and back bearing), every point's grid, and units km, mi, nm or mils. Plan route sends the points to Route. Profile shows the ground between the points (see Terrain analysis)."
   },
   {
    "id": "g:route:0",

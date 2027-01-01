@@ -134,12 +134,13 @@
         b("Plans") + " offers " + b("Med plan from here") + (ROADS ? ", " + b("Hospital assessment here") + " and " + b("Evacuate from here") : " and " + b("Hospital assessment here")) + ".",
         b("Find LZ") + " searches for landing zones round the point. " + b("Terrain") + " opens viewshed, line of sight, elevation and radio coverage.",
         b("Copy") + " copies the grid. Tap the grid chip to copy it too."]) +
-      tip("The ring does not open while the Measure card is open or while you are drawing an area.") },
+      tip("The ring does not open while you are measuring or while you are drawing an area.") },
 
     { id: "measure", t: "Measure", h:
       fig("measure", "Measuring a line on a phone") +
       ul(["Tap " + b("Measure") + ", then tap the map to add numbered points. Drag a point to move it.",
         "Each leg shows its distance and true bearing. Tap point 1 again (with 3 or more points) to close the shape and get its area.",
+        "Right-click to finish. The line or area stays on the map and your clicks work as usual again. " + b("Add points") + " carries on with it, " + b("×") + " takes it off, and " + b("Save") + " keeps it for good in My places. Without a mouse, press " + b("Done") + " in the full card.",
         "On a phone the card is a bar at the bottom: tap the unit to change it, " + b("↶") + " to undo, " + b("▴") + " for the full card, " + b("×") + " to close.",
         "On a computer or tablet the box starts small. Drag it by its top row to move it off your line, and press " + b("Details") + " for the full card.",
         "The full card lists every leg (true, magnetic and back bearing), every point's grid, and units km, mi, nm or mils.",
