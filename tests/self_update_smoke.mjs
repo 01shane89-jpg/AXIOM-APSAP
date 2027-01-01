@@ -4,7 +4,7 @@
 //   1. a new release reaches a page in use on Today by itself, once it has been left alone, and Today is still open;
 //   2. not while words are typed: they stay, Refresh says "Update ready", and it goes ahead once they are gone;
 //   3. newer news reloads Today at the same place on the page; not when only the breaking file is newer; not a second time;
-//   4. on the map: not while a drawing is under way, then on coming back, and the map opens where it was;
+//   4. on the map: not while a drawing is under way and not on coming back, then while put away, and the map opens where it was;
 //      with the same map layers on; layers a reload forgets (weather, infrastructure, embassies, cameras) included;
 //   5. after work on the map that cannot be put back (a filter, a tool): it waits, with an Update button beside the data badge, and
 //      a tap on it updates with the layers still on;
@@ -38,7 +38,7 @@ const ctx = await chromium.launchPersistentContext(await mkdtemp(join(tmpdir(), 
 await ctx.route(/^https?:\/\/(?!127\.0\.0\.1)/, (r) => r.abort());
 await ctx.addInitScript(() => {
   try { if (!localStorage.getItem("osap-home")) localStorage.setItem("osap-home", JSON.stringify("today")); } catch (e) {}
-  window.OSAP_UPDATE_MS = { tick: 400, release: 1500, news: 1500, first: 500, idle: 3000, away: 1000, gap: 0 };
+  window.OSAP_UPDATE_MS = { tick: 400, release: 1500, news: 1500, first: 500, idle: 3000, unseen: 1000, gap: 0 };
   if (window.top === window) sessionStorage.setItem("t-loads", String(+(sessionStorage.getItem("t-loads") || 0) + 1));
 });
 const p = await ctx.newPage(), errors = []; p.on("pageerror", (e) => errors.push(e.message));
@@ -53,7 +53,7 @@ const pending = () => until(() => window.OSAP_UPDATE && window.OSAP_UPDATE.state
 const see = (v) => p.evaluate((v) => { Object.defineProperty(document, "visibilityState", { configurable: true, get: () => v }); document.dispatchEvent(new Event("visibilitychange")); }, v);
 
 await p.goto(base + "#ww/timeline"); await until(() => !!navigator.serviceWorker.controller); await p.reload(); await settled();
-await p.waitForTimeout(9000);   // past the first 8 seconds, when an untouched page takes a release at once
+await p.waitForTimeout(9000);
 const why = await p.evaluate(() => window.OSAP_UPDATE.state());
 ok(why.clear, "Today, left alone: nothing on it counts as work in progress " + JSON.stringify(why));
 
@@ -87,8 +87,10 @@ await p.keyboard.press("Shift"); ver = "v4"; await pending();
 await see("hidden"); await p.waitForTimeout(1500); await see("visible"); await p.waitForTimeout(3000);
 ok((await rel()) === "v3", "a drawing under way on the map: left alone, also when put away and brought back");
 await p.evaluate(() => document.getElementById("map").classList.remove("area-drawing"));
-await see("hidden"); await p.waitForTimeout(1500); await see("visible").catch(() => {});
-ok((await isRel("v4")) && (await settled()), "back on the map with nothing under way: the release comes in");
+await see("hidden"); await p.waitForTimeout(300); await see("visible"); await p.waitForTimeout(3000);
+ok((await rel()) === "v3", "back on the map: the release does not take it away from the person who came back");
+await see("hidden");
+ok((await isRel("v4")) && (await settled()), "put away with nothing under way: the release comes in");
 const view = (await until(() => { const m = window.__asapMap, c = m && m.getCenter(); return c && m.getZoom() === 9 && Math.abs(c.lat - 23.1) < 0.05 && Math.abs(c.lng + 82.35) < 0.05; }, null, 12000));
 ok(view && !(await onToday()), "and the map opens where it was " + JSON.stringify(await p.evaluate(() => [window.__asapMap.getCenter(), window.__asapMap.getZoom()])));
 
