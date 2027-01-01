@@ -1,0 +1,8 @@
+# AXIOM OSAP: how to report a security problem to us. Please report privately and give us time to fix it before you share it.
+# Please do not run tests that slow the site down, and do not open other people's accounts or data.
+Contact: https://github.com/01shane89-jpg/AXIOM-APSAP/security/advisories/new
+Contact: mailto:support@axiom-intelligence-systems.com
+Expires: 2027-12-31T23:59:59Z
+Preferred-Languages: en
+Canonical: https://osap.axiom-intelligence-systems.com/.well-known/security.txt
+Policy: https://github.com/01shane89-jpg/AXIOM-APSAP/blob/main/SECURITY.md
