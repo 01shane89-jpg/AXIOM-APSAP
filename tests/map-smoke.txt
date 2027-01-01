@@ -586,3 +586,5 @@ tests/bets_smoke.mjs
 tests/toolbar_panel_scroll_smoke.mjs
 # the mouse pointer is the A from the Axiom logo; crosshair, resize, text and drag pointers stay (owner 1 Jan 2027)
 tests/cursor_smoke.mjs
+# from a US state opened by a search, Today names the state and goes back to all U.S. news (QA note, 1 Jan 2027)
+tests/today_state_back_smoke.mjs
