@@ -126,6 +126,13 @@ ok(st.ucdp === 7 && st.inc.includes("t-u1"), "a UCDP event is a reported inciden
 ok(st.orig === "Le vrai titre", "a report not translated yet keeps its own headline");
 ok(/highest figure recorded is 7 killed/.test(st.text) && /1 other report mentions deaths or injuries in the headline and may give higher figures/.test(st.text), "the casualty line does not pass a record's 7 off as the highest report");
 ok(st.srcs === 2, "one outlet read two ways is one source: " + st.srcs);
+// open data whose items share one link (the World Port Index) keep their own positions
+const od = await p.evaluate(() => {
+  const api = window.TSAP.areaApi, keep = api.openData, two = [["Port: Near", 6.5, 101.5], ["Port: Far away", -35.05, 173.767]];
+  api.openData = () => two.map((x) => ({ t: x[0], la: x[1], lo: x[2], u: "https://example.org/ports", src: "Port list", cat: "Infrastructure" }));
+  try { const c = window.OSAP_AREAREPORT._collect(); return c.inc.concat(c.rep).filter((i) => /^Port: /.test(i.title)).map((i) => [i.title, i.lat, i.lon].join("|")); } finally { api.openData = keep; }
+});
+ok(JSON.stringify(od) === JSON.stringify(["Port: Near|6.5|101.5"]), "a port is drawn where it is, not where the last port on the same link is: " + od.join(", "));
 // a list that keeps only its newest items never makes a trend: ten posts and ten headlines this week, none from the week before
 const tr = await p.evaluate(() => {
   const at = (d) => Date.now() - d * 864e5, it = (kind, d, n) => ({ id: kind + d + "-" + n, title: "Item " + n, detail: "", when: "", t: at(d), src: "Example Times", url: "https://example.org/" + kind + d + n, kind, layer: "News", place: "", sev: 0 });

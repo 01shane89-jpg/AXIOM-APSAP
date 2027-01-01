@@ -242,7 +242,10 @@
       '<select data-rb="fig.grid" aria-label="Figure ' + (i + 1) + ' grid"><option value="ll"' + (f.grid === "mgrs" ? "" : " selected") + '>Lat/long grid</option><option value="mgrs"' + (f.grid === "mgrs" ? " selected" : "") + ">MGRS grid</option></select>" +
       '<button type="button" class="mini" data-rba="figup"' + (i ? "" : " disabled") + ' aria-label="Move up">↑</button><button type="button" class="mini" data-rba="delfig">Remove</button></div>' +
       '<div class="arpfig">' + d.html + "<aside><h4>Key</h4>" + d.legend + "</aside></div>" +
-      '<p class="rbcm">' + c.items.length + " items, each cited as [F" + (i + 1) + ".I1], [F" + (i + 1) + ".R1], [F" + (i + 1) + ".M1]… · snipped " + esc(dual(c.captured)) + "</p></li>";
+      '<p class="rbcm">' + c.items.length + " items, each with its own number to cite · snipped " + esc(dual(c.captured)) + "</p>" +
+      /* which number is which report: the map's marks can sit on top of each other, so the numbers are listed here too */
+      (c.items.length ? '<details class="rbil"><summary>Items and their numbers</summary><ul>' + c.items.map(function (it) {
+        return "<li><b>[F" + (i + 1) + "." + esc(it.no) + "]</b> " + esc(it.title) + ' <span class="rbcm">' + esc([it.src || host(it.url), it.pub ? dual(it.pub) : it.when].filter(Boolean).join(" · ")) + "</span></li>"; }).join("") + "</ul></details>" : "") + "</li>";
   }
   /* a data set SITREP (made from a data set tab) has its own editor, page and check: assets/osap-dssit.js */
   function isDs(p) { return !!(p && p.tpl === "dataset"); }
@@ -502,7 +505,7 @@
         el.innerHTML = '<div class="bbar noprint"><button type="button" class="refresh" data-rba="back">Back to the builder</button> <span class="obs">' + esc(p.no) + " v" + r.rec.v + "</span></div>";
         while (stage.firstChild) el.appendChild(stage.firstChild);
         stage.remove();
-        VIEW = "print";
+        VIEW = "print"; el.scrollTop = 0; /* the builder may have been scrolled down; the product opens at its top */
         var back = el.querySelector('[data-rba="back"]'); if (back) back.addEventListener("click", function () { VIEW = "edit"; open({ product: p.id }); });
         return W.OSAP_PDF.print({ title: p.no + " " + (p.title || "SITREP"), root: el.querySelector(".rbp") });
       });
@@ -526,7 +529,7 @@
     ".rbed textarea,.rbed input:not([type=checkbox]),.rbed select,.rbqc textarea{width:100%;box-sizing:border-box;font:inherit;font-size:13.5px;padding:6px 8px;border:1px solid var(--line,#c9d3dd);border-radius:4px;background:var(--surface,#fff);color:inherit;min-height:36px}" +
     ".rbhd{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:8px}.rbhd label{font-size:12px;font-weight:600;display:flex;flex-direction:column;gap:3px}.rbhd .rbwide{grid-column:1/-1}.rbhd small{font-weight:400;color:var(--muted,#5b6f84)}" +
     ".rbrow{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin:4px 0}.rbrow select{flex:1 1 180px;width:auto}.rbrow input{flex:1 1 160px}" +
-    ".rbkjs{padding-left:22px}.rbkjs>li{margin:6px 0 10px}.rbfig{margin:8px 0 14px}.rbfh{display:flex;gap:6px;align-items:center;margin-bottom:5px}.rbfh input{flex:1}" +
+    ".rbkjs{padding-left:22px}.rbkjs>li{margin:6px 0 10px}.rbfig{margin:8px 0 14px}.rbfh{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:5px}.rbfh input{flex:1 1 220px}.rbfh select{width:auto;flex:none}.rbil summary{cursor:pointer;padding:4px 0}.rbil ul{list-style:none;margin:4px 0 0;padding:0;max-height:260px;overflow:auto}.rbil li{padding:4px 0;border-top:1px solid var(--line,#c9d3dd)}" +
     ".rbsr{display:grid;grid-template-columns:auto 2fr 2fr 1fr 1.3fr 1.2fr auto;gap:5px;align-items:center}@media (max-width:900px){.rbsr{grid-template-columns:1fr}}.rbsrcs>li{border-top:1px solid var(--line,#c9d3dd);padding:6px 0}" +
     ".rbqs{font-weight:700;padding:5px 8px;border-radius:4px;margin:4px 0}.rbqs.ok{background:#e3f1e5;color:#1f5f2a}.rbqs.w{background:#fdf0d8;color:#7a4a00}.rbqs.b{background:#fbe2e0;color:#8d1d14}" +
     ".rbql li{font-size:12.5px;padding:4px 0;border-top:1px solid var(--line,#e1e6eb);line-height:1.35}.rbqi{display:inline-block;min-width:32px;font-weight:700;font-size:10.5px;text-transform:uppercase;border-radius:3px;padding:0 4px;text-align:center}" +

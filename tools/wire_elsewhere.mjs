@@ -7,7 +7,7 @@ import { ccsInText, COUNTRIES } from "./geo_cc.mjs";
 import { namesIn, stripDatelines } from "./gazetteer.mjs";
 
 // short forms and demonyms ccsInText does not read (case as written: "US" and "UK" in capitals only)
-const SHORT = [["us", /\b(US|U\.S\.|USA|Washington|White House|Wall Street|Fed)\b(?!\$)/], ["gb", /\b(UK|U\.K\.|British|Britain|London)\b/],
+export const SHORT = [["us", /\b(US|U\.S\.|USA|Washington|White House|Wall Street|Fed)\b(?!\$)/], ["gb", /\b(UK|U\.K\.|British|Britain|London)\b/],
   ["ua", /\bUkrain(e|ian|ians)\b/], ["ru", /\bRussian?s?\b/], ["cn", /\bChinese\b/], ["il", /\bIsraeli?s?\b/], ["ir", /\bIranian?s?\b/],
   ["jp", /\bJapanese\b/], ["fr", /\b(French|Guadeloupe|Martinique|Paris)\b/], ["de", /\bGerman(s|y)?\b/], ["ch", /\bSwiss\b/], ["au", /\b(Australian?s?|Albanese)\b/], ["sa", /\bSaudi\b/],
   ["ph", /\bPhilippines?|Filipinos?\b/], ["es", /\bSpanish\b/], ["za", /\bCape Town\b/],

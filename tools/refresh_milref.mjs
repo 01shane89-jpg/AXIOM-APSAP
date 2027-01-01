@@ -198,7 +198,7 @@ async function country(cc) {
   OPTIONAL { ?u wdt:P159 ?hq. OPTIONAL { ?hq rdfs:label ?hqen. FILTER(LANG(?hqen) = "en") } OPTIONAL { ?hq wdt:P625 ?coord } }
 }`);
   await names(uRows.map((b) => qid(b, "cls")));
-  const units0 = unitsFrom(uRows, clsName);
+  const units0 = unitsFrom(uRows, clsName, CAPS.units, cc);
   const opName = {}; units0.forEach((u) => (opName[u.q] = u.n));
   // operators: every live unit found (not only the capped list) and the country item itself (small states such as Tuvalu
   // record their patrol boats against the country)
