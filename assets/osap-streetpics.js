@@ -59,7 +59,7 @@
   function soon() { clearTimeout(T); T = setTimeout(load, 500); }
   function load() {
     if (!on) return;
-    var my = ++run, b = map.getBounds();
+    var my = ++run, b = map.dataBounds();
     if (map.getZoom() < ZMIN) { pics = []; bad = []; more = []; sq14 = []; draw(); say("Zoom in to street level to see street pictures" + (map.getMaxZoom() < ZMIN ? ": pick Satellite or Hybrid in Base map, which zoom that close." : ".")); return; }
     var qs = squares(b); if (qs.length > MAXCELL) { pics = []; bad = []; more = []; sq14 = []; draw(); say("Zoom in a little more to see street pictures."); return; }
     say("Looking for street pictures…");
@@ -98,7 +98,7 @@
     });
     return { n: n, list: out };
   }
-  function seen() { var b = map.getBounds(), cx = b.getCenter().lng; return pics.map(function (c) { return { c: c, ll: L.latLng(c.lat, c.lon + 360 * Math.round((cx - c.lon) / 360)) }; }).filter(function (x) { return b.contains(x.ll); }); }
+  function seen() { var b = map.dataBounds(), cx = b.getCenter().lng; return pics.map(function (c) { return { c: c, ll: L.latLng(c.lat, c.lon + 360 * Math.round((cx - c.lon) / 360)) }; }).filter(function (x) { return b.contains(x.ll); }); }
   function tell(ps) {
     var ml = seen14(), n = seen().length + ml.n, names = ps.map(function (p) { return p.name; }), good = names.filter(function (x) { return bad.indexOf(x) < 0; });
     say((n ? n + (n === 1 ? " street picture" : " street pictures") + " in view." + (ml.n > ml.list.length ? " Where Mapillary has several in one spot, the dot is the newest; zoom in for the rest." : "") + (more.length ? " " + more.join(" and ") + (more.length > 1 ? " hold" : " holds") + " more here than can be listed at once, so a street without a dot may still have some." : "") : good.length ? good.join(" and ") + (good.length > 1 ? " hold" : " holds") + " no street picture in this view." : "") +

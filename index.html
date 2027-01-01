@@ -1479,6 +1479,8 @@ html.phone .leaflet-control-attribution{font-size:9px;line-height:1.3}
 
 <script src="assets/vendor/leaflet-1.9.4.js"></script>
 <script src="assets/osap-symbols.js"></script>
+<!-- load map data only in a box the person draws (assets/osap-loadbox.js); before the map, so a kept box limits the first load too -->
+<script src="assets/osap-loadbox.js"></script>
 <script src="assets/osap-boolq.js"></script>
 <script>/* map icon; null if assets/osap-symbols.js failed to load, so callers keep their old pin */
 function osapSym(k, o) { return window.OSAP_SYM && OSAP_SYM.d[k] ? OSAP_SYM.icon(k, o) : null; }
@@ -1749,13 +1751,17 @@ if (window.OSAP_SYM) Array.prototype.forEach.call(document.querySelectorAll("[da
   })();
   /* the map pans round the globe without end: see "the map wraps round the globe" just below */
   var map = L.map("map", { center: [14.6, 101], zoom: 6, minZoom: 2, maxZoom: 13, preferCanvas: true });
+  /* what a layer may load for: the view, or the part of it inside the box the person drew (assets/osap-loadbox.js). A layer that
+     fetches for the area on screen reads this, not getBounds() */
+  map.dataBounds = function () { return map.getBounds(); };
+  if (window.OSAP_LOADBOX) OSAP_LOADBOX.attach(map);
   /* Crowded point layers (owner 26 Dec 2026: "so much on one of the overlays that the map was basically a blob of red").
      A layer hands over its items in view ({ la, lo, ... }); past LIMIT of them, those that share a square of PX screen pixels become
      one group, drawn by marker() as a ring with the count in it that zooms in when tapped. From zoom FREE on nothing is grouped.
      tint() makes a pane whose shapes merge into one see-through colour however many overlap. */
   window.OSAP_CROWD = {
     LIMIT: 12, PX: 34, FREE: 11,
-    inView: function (list) { var b = map.getBounds().pad(0.1); return list.filter(function (x) { return b.contains([x.la, x.lo]); }); },
+    inView: function (list) { var b = map.dataBounds().pad(0.1); return list.filter(function (x) { return b.contains([x.la, x.lo]); }); },
     groups: function (list) {
       if (map.getZoom() >= this.FREE) return list.map(function (x) { return [x]; });
       var by = {}, px = this.PX;
@@ -5164,7 +5170,7 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
   function seePinClear() { if (seePin) { map.removeLayer(seePin); seePin = null; } }
   function seePinSet(r, ll, boxId) {
     seePinClear();
-    seePin = L.circleMarker(ll, { pane: "tlpane", radius: 8, color: tok("--surface"), weight: 2, fillColor: tok("--accent"), fillOpacity: 1 })
+    seePin = L.circleMarker(ll, { boxskip: true, pane: "tlpane", radius: 8, color: tok("--surface"), weight: 2, fillColor: tok("--accent"), fillOpacity: 1 })
       .bindTooltip(esc(r.title.length > 90 ? r.title.slice(0, 87) + "\u2026" : r.title), { direction: "top", offset: [0, -8] });
     seePin.on("click", function (e) {
       L.DomEvent.stopPropagation(e);
