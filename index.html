@@ -197,7 +197,7 @@ tests/signin_first_smoke.mjs */(function () {
     if (!s || !(Date.now() - s.at < 600000) || s.hash !== location.hash || !s.html) return;
     function at(v) { return String(v || "").replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;"); }
     var f = document.createElement("iframe"), free = window.OSAP_BOOT.hold(); pic = f; f.title = "Today"; f.tabIndex = -1;
-    f.srcdoc = '<!doctype html><html lang="en" class="' + at(s.cls) + '"' + (s.map ? ' data-map="' + at(s.map) + '"' : "") + '><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="script-src \'none\'; object-src \'none\'; frame-src \'none\'; form-action \'none\'"><link rel="stylesheet" href="assets/fonts/plex.css"><style>' + s.css + "</style></head><body>" + s.html + "</body></html>";
+    f.srcdoc = '<!doctype html><html lang="en" class="' + at(s.cls) + '"' + (s.map ? ' data-map="' + at(s.map) + '"' : "") + '><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="script-src \'none\'; object-src \'none\'; frame-src \'none\'; form-action \'none\'"><link rel="stylesheet" href="assets/fonts/plex.css"><style>' + s.css + "</style><" + "/head><" + "body>" + s.html + "</body></html>";
     f.onload = function () {
       var d = f.contentDocument, T = d && d.getElementById("today"); if (!T) { el.classList.remove("still"); f.remove(); pic = null; free(); return; }
       T.scrollTop = s.y;
