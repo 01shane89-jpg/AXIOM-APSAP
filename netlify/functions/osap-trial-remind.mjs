@@ -55,7 +55,7 @@ export async function remind({ get, identity, transport, now = Date.now(), clock
       await mark(id, new Date(now).toISOString()); marked = true;
       post ||= transport(env);
       const x = trialMail(null, u.appMetadata.osap_trial.until, PRICES, selling, !!u.appMetadata.osap_trial.released);
-      await post.sendMail({ from: "Axiom Support <" + env.user + ">", to: u.email, replyTo: env.user, subject: x.subject, text: x.text, html: x.html });
+      await post.sendMail({ from: "Axiom Support <" + env.from + ">", to: u.email, replyTo: env.from, subject: x.subject, text: x.text, html: x.html });
       out.sent++;
     } catch (e) {
       out.failed++;

@@ -51,6 +51,12 @@ ok(byQ.Q101.t === "division, military unit" && byQ.Q101.p === "Q100" && byQ.Q101
 ok(byQ.Q100.e === "branch" && byQ.Q101.e === "division" && byQ.Q102.e === "brigade", "echelons from class labels");
 ok(U[0].q === "Q100", "the branch sorts first");
 ok(U.every((u) => /^[0-9a-f]{64}$/.test(u.fp)), "every unit carries a fingerprint");
+// entries that are not a force of the country they are listed under ("No army" beside "VIII Army Corps", Liechtenstein, 1 Jan 2027)
+{
+  const rows = [b({ u: "Q1742384", en: "VIII Army Corps", cls: "Q14", sl: 4 }), b({ u: "Q1430230", en: "Flotilla of Hope", cls: "Q14", sl: 1 }), b({ u: "Q100", en: "Guard", cls: "Q14", sl: 1 })];
+  const at = (cc) => L.unitsFrom(rows, cls, L.CAPS.units, cc).map((u) => u.q).sort().join();
+  ok(at("li") === "Q100" && at("de") === "Q100,Q1742384", "a wrong entry is left out of its country's list, and only there where it is right elsewhere");
+}
 // the cap keeps the best-known units and every parent they point at
 const big = [];
 for (let i = 0; i < 50; i++) big.push(b({ u: "Q" + (1000 + i), en: "Unit " + i, cls: "Q14", parent: "Q999", sl: 100 - i }));

@@ -10,7 +10,7 @@ import os from "node:os";
 import path from "node:path";
 import { execFileSync } from "node:child_process";
 import { buildCountry, outletBook } from "../tools/stories_lib.mjs";
-import { nameBook, partOf, stem, connect, MAX_LINKS, sharesEventWord, STOCK, PROC } from "../tools/threads_lib.mjs";
+import { nameBook, partOf, stem, connect, MAX_LINKS, sharesEventWord, STOCK, PROC, quakeSize } from "../tools/threads_lib.mjs";
 
 const END = Date.parse("2026-11-14T05:00:00Z");
 const at = (h) => new Date(END - h * 36e5).toISOString().slice(0, 16);
@@ -141,6 +141,28 @@ fs.rmSync(dir, { recursive: true, force: true });
   assert.ok(sport && chip && sport !== chip, "each law has its own thread");
   assert.deepEqual([sport.r, chip.r], [4, 4], "each keeps its own reports, told in other words too");
   assert.ok(!sport.rows.some((r) => /chip|pipeline/.test(r[6])) && !chip.rows.some((r) => /college|pipeline/.test(r[6])), "and none of another law's");
+}
+
+// two earthquakes, and two accidents, are two stories however alike their headlines read (1 Jan 2027, Indonesia, found while filming:
+// the Java trail opened with a magnitude 4.5 quake of two days earlier, the Sulawesi flood trail with a police officer found dead)
+{
+  for (const [t, v] of [["Magnitude 4.5 earthquake strikes near Tasikmalaya", 4.5], ["6.8 magnitude earthquake near Indonesia", 6.8], ["Earthquake M6.8 Guncang Trenggalek", 6.8], ["5.7-Magnitude Earthquake Hits Border", 5.7],
+    ["Moderate mag. 4.0 earthquake - 110 km west of Gorontalo", 4], ["Indonesia's East Java Rattled by Strong Offshore 6.0 Quake", 6], ["6 degree earthquake in Chile", 6], ["BMKG: Gempa magnitudo 6,8", 6.8],
+    ["Earthquake kills 12 in the south", null], ["Budget of magnitude 5.2 billion", null], ["Earthquake today, January 1, 2027", null]]) assert.equal(quakeSize(t), v, "size in: " + t);
+  const quake = [
+    ["Home Daily", "Magnitude 4.5 earthquake strikes near Tasiktown, Javaland", 40], ["Home Daily", "Moderate magnitude 4.0 earthquake hits near Yogtown, Javaland", 20.5],
+    ["Home Post", "Magnitude 6.8 earthquake strikes off Javaland coast", 20], ["Far Herald", "Magnitude 6.8 earthquake strikes off Javaland coast", 19.8], ["Home Times", "6.1 magnitude earthquake strikes off Javaland, no tsunami", 19],
+    ["Far Courier", "Strong earthquake shakes Javaland coast, no tsunami", 18]].map(([o, t, h]) => rep(o, t, h));
+  const sad = [
+    ["Home Daily", "Flash floods hit Sulaland, leaving at least 4 people dead and 13 missing", 9], ["Home Post", "Flash floods hit Sulaland, leaving at least 4 people dead and 13 missing", 8.9], ["Far Herald", "Flash floods hit Sulaland, four dead and 14 missing", 8],
+    ["Home Times", "Sulaland flash flood toll rises to five, 12 still missing", 5],
+    ["Home Times", "SAR team finds missing Jamtown police officer dead in river", 12], ["Far Courier", "Three dead, six missing after Riautown river raft capsizes", 10]].map(([o, t, h]) => rep(o, t, h));
+  const B = buildCountry("xx", [...bg, ...quake, ...sad], ob, (t) => (/\bXland\b/.test(t) ? ["xx"] : []), { end: END, names: names2 });
+  const q = B.threads.filter((t) => t.rows.some((r) => /6\.8/.test(r[6]))), f = B.threads.filter((t) => t.rows.some((r) => /Flash floods hit/.test(r[6])));
+  assert.equal(q.length, 1); assert.equal(f.length, 1);
+  assert.ok(!q[0].rows.some((r) => /4\.[05]/.test(r[6])) && q[0].r === 4, "a quake of another size stays out, one reading of 6.1 and one without a size stay in: " + q[0].rows.map((r) => r[6]).join(" | "));
+  assert.ok(!f[0].rows.some((r) => /officer|raft/.test(r[6])) && f[0].r === 4, "'dead' and 'missing' alone join nothing to the flood: " + f[0].rows.map((r) => r[6]).join(" | "));
+  assert.ok(!B.stories.some((s) => s.src.some((r) => /6\.8/.test(r[6])) && s.src.some((r) => /4\.[05]/.test(r[6]))), "nor in Story coverage");
 }
 
 console.log("threads test: all passed");

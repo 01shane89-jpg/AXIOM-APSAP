@@ -35,6 +35,8 @@ async function ready(p) {
   await p.waitForFunction(() => window.OSAP_ONMAP && window.OSAP_POP && window.OSAP_PLACES && window.OSAP_PLACES.layers().length > 20 && document.getElementById("ml-pop"), null, { timeout: 60000 });
   await p.evaluate(() => { if (window.OSAP_TODAY && window.OSAP_TODAY.isOpen()) document.querySelector(".tdmap").click(); });
   await p.waitForTimeout(1500);
+  /* Population density comes back without an event, so the button picks it up at its next 4 s look: wait for that look, no longer */
+  await p.waitForFunction(() => { const n = window.OSAP_ONMAP.list().length, t = document.querySelector(".ombtn").textContent; return !n || n === 1 && t || t.endsWith("+" + (n - 1)); }, null, { timeout: 6000 }).catch(() => {});
 }
 const st = (p) => p.evaluate(() => { const b = document.querySelector(".omctl"); return { shown: !b.hidden && b.getClientRects().length > 0, label: b.querySelector(".ombtn").textContent, rows: [...b.querySelectorAll("li")].map((l) => l.querySelector("b").textContent + " | " + l.querySelector("i").textContent) }; });
 
