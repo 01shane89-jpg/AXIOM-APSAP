@@ -16,6 +16,7 @@
 import { overclaims, stripInlineCites, scrubDay } from "./daily_lib.mjs";
 import { unsupportedFigures, unsupportedNames, unsupportedDeaths, normCites } from "./evsum_lib.mjs";
 import { ccsInText } from "./geo_cc.mjs";
+import { reportHome, homeNames } from "./report_home.mjs";
 
 export const SECTIONS = ["political", "military", "economic", "social", "information", "infrastructure"];
 export const LEVELS = ["Low", "Moderate", "High", "Critical"];
@@ -34,7 +35,8 @@ export function ageDays(date, now) {
 // ---------- input: the country's reports of the last WINDOW_DAYS days ----------
 // daily: window.OSAP_DAILY[cc] ({ days: [...] }). Each day's machine-translated headlines are checked again with today's guard
 // (daily_lib scrubDay), then the day's key events are pooled: most outlets first, then newest; one report (its first source) each.
-export function collectReports(daily, now, max = MAX_REPORTS) {
+// home: the country test of homeTest() below; with it, only a report tied to this country is used (official warnings always are).
+export function collectReports(daily, now, max = MAX_REPORTS, home = null) {
   const out = [], seen = new Set();
   const days = ((daily && daily.days) || []).filter((d) => d && ageDays(d.date, now) <= WINDOW_DAYS);
   const pool = [];
@@ -54,6 +56,8 @@ export function collectReports(daily, now, max = MAX_REPORTS) {
     // a national outlet's story about another country is left out: the first test run (20 Nov 2026) put an Indian flood into
     // Thailand's social section and a Chinese rain warning into its infrastructure line
     if (cc) { const named = ccsInText(r.title || e.text || ""); if (named.length && !named.includes(cc) && !(cc === "oki" && named.includes("jp"))) continue; }
+    // most world news names no country: "Eisenkot says it has formed a government" became Iceland's political news (6 Dec 2026)
+    if (home && r.via !== "warning" && home({ title: r.title || e.text, url: r.url }) !== "home") continue;
     seen.add(key); seen.add(r.url);
     out.push({ k: out.length + 1, title: String(r.title || e.text).slice(0, 300), orig: r.orig ? String(r.orig).slice(0, 300) : "",
       outlet: String(r.outlet || (e.outlets || [])[0] || "").slice(0, 80), outlets: e.n || 1,
@@ -64,6 +68,10 @@ export function collectReports(daily, now, max = MAX_REPORTS) {
   }
   return out;
 }
+
+// The country test for one brief: (report) -> "home" | "foreign" | "unknown" (tools/report_home.mjs). names: homeNames(every brief).
+export const homeTest = (gz, cc, names) => (s) => reportHome(gz, cc, s, names && names[cc]);
+export { homeNames };
 
 // ---------- prompt ----------
 export const SYSTEM = [
@@ -116,6 +124,7 @@ export function checkLine(p, reports, background, country, { attribution = true 
   if (attribution && !attributed(text)) return { why: "not attributed to an outlet or official source" };
   const cited = refs.map((k) => reports[k - 1]);
   const heads = cited.flatMap((r) => [r.title, r.orig]);
+  if (offSubject(text, heads)) return { why: "subject not in the cited reports" };
   if (overclaims(text, heads)) return { why: "calls a report confirmed" };
   const asOut = { summary: text, unclear: "", points: [], differ: [] };
   // the outlet's name in every form the reports carried (a Thai outlet's own script and its English name)
@@ -128,6 +137,54 @@ export function checkLine(p, reports, background, country, { attribution = true 
   if (names.length) return { why: "name not in the cited reports: " + names.slice(0, 3).join(", ") };
   if (unsupportedDeaths(asOut, asIn)) return { why: "speaks of deaths no cited report gives" };
   return { text, refs };
+}
+
+// A line may not bring in a subject none of its reports is about: "Monitor Liechtenstein's financial systems ... following the
+// accident on A13" cited one road accident (27 Dec 2026). Only subjects a headline would have to name are listed.
+const SUBJECTS = [
+  [/\b(financial (?:systems?|sector|institutions?)|banking|banks?)\b/i, /bank|financ|payment|credit|card|fund|insur|money|fraud|cyber|hack/i],
+  [/\b(cyber\s?-?\w*|hack\w*|data breach\w*)\b/i, /cyber|hack|breach|data|malware|ransom|online|website|digital|phish|security flaw|\bAI\b|\bIT\b|internet|scam|information/i],
+  [/\b(election\w*|referendum\w*)\b/i, /elect|vot|poll|referend|ballot|campaign|candidate|rally|party|parliament|president|minister|govern/i],
+  [/\b(terroris\w+)\b/i, /terror|attack|bomb|blast|explosi|militant|extremis|jihad|insurgen|gunm|shoot|kill|arrest|plot/i],
+  [/\b(earthquakes?|seismic)\b/i, /quake|seism|tremor|magnitude|\bmag\b/i],
+];
+export function offSubject(text, heads) {
+  const all = heads.filter(Boolean).join(" \n ");
+  if (!all || /[^\u0000-\u024f\u1e00-\u1eff\u2000-\u206f\u20a0-\u20cf]/.test(all) || !/\b(the|of|in|to|for|and|on|by|after|with|at|as|is|says)\b/i.test(all)) return false;   // a headline not in English is not judged on English words
+  return SUBJECTS.some(([said, seen]) => said.test(text) && !seen.test(all));
+}
+
+// Stored lines are tested again at every run, so what an older rule let in comes off without waiting for the next draft:
+// each line needs more reports about this country than about others, and its subject in those reports; a kept line loses its citations
+// of stories from elsewhere. Lines resting on researched sources (no "kind") are not touched. Returns what was taken off:
+// [{ where, text }]; the brief is changed in place. ratings: also put a rating moved on such reports back to the researched one.
+export function recheckHome(b, home, { ratings = false } = {}) {
+  const off = [], src = (a) => (a || []).map((i) => (b.sources || [])[i]).filter(Boolean);
+  const good = (where, text, a) => {
+    const S = src(a), R = S.filter((s) => s.kind === "report" && s.via !== "warning");
+    if (!R.length) return true;
+    const verdict = new Map(R.map((s) => [s, home(s)])), count = (v) => [...verdict.values()].filter((x) => x === v).length;
+    const ties = count("home") + S.length - R.length, far = count("foreign");
+    if (!ties || far >= ties || offSubject(text, S.map((s) => s.title))) { off.push({ where, text }); return false; }
+    if (far) { const keep = a.filter((i) => verdict.get(b.sources[i]) !== "foreign"); a.length = 0; a.push(...keep); }
+    return true;
+  };
+  for (const s of SECTIONS) {
+    const p = b.pmesii && b.pmesii[s]; if (!p || !p.recent) continue;
+    p.recent.items = (p.recent.items || []).filter((x) => good(s, x.text, x.src));
+    if (!p.recent.items.length) delete p.recent;
+  }
+  const T = b.threat || {}, W = T.watch_points || [];
+  const keep = W.map((t, i) => good("watch", t, (T.watch_src || [])[i]));
+  if (keep.includes(false)) {
+    T.watch_points = W.filter((_, i) => keep[i]); T.watch_src = (T.watch_src || []).filter((_, i) => keep[i]);
+    if (!T.watch_points.length) { T.watch_asof = null; T.watch_note = "No watch points now: the earlier ones rested on reports that could not be tied to this country and were taken off."; }
+  }
+  if (ratings) for (const c of T.categories || []) if (c.prev && !good("threat", c.name + " " + c.rating + ": " + c.reason, c.src)) {
+    Object.assign(c, { rating: c.prev.rating, reason: c.prev.reason, src: c.prev.src }); delete c.prev; delete c.as_of;
+  }
+  renumber(b);
+  return off;
 }
 
 // the model's reply -> what may be kept, and what was dropped and why (for the run log; never the reports themselves)
@@ -176,7 +233,7 @@ export function applyUpdate(brief, upd, reports, meta, now) {
   const addSrc = (k) => {
     const r = reports[k - 1];
     let i = b.sources.findIndex((s) => s && s.url === r.url);
-    if (i < 0) { b.sources.push({ title: r.title, url: r.url, publisher: r.outlet, accessed: today, date: r.date.slice(0, 10), kind: "report" }); i = b.sources.length - 1; }
+    if (i < 0) { b.sources.push({ title: r.title, url: r.url, publisher: r.outlet, accessed: today, date: r.date.slice(0, 10), kind: "report", ...(r.kind === "official warning" ? { via: "warning" } : {}) }); i = b.sources.length - 1; }
     return i;
   };
   const kept = { sections: 0, watch: 0, threat: 0 };

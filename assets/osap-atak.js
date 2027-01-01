@@ -829,7 +829,7 @@
   map.on("zoomstart", function () { if (!ring.hidden) ringClose(); });
 
   /* long-press: our own timer for touch (iOS Safari sends no contextmenu), right-click for a mouse */
-  function busy() { return !root.classList.contains("atak") || !!(areaEl && areaEl.querySelector(".areahint")) || (q("#meas-card") && !q("#meas-card").hidden); }
+  function busy() { return !root.classList.contains("atak") || !!(areaEl && areaEl.querySelector(".areahint")) || mapEl.classList.contains("measuring"); }
   var lp = null, swallow = false;
   mapEl.addEventListener("pointerdown", function (e) {
     if (e.pointerType === "mouse" || !e.isPrimary) { if (lp) { clearTimeout(lp.t); lp = null; } return; }
@@ -878,7 +878,7 @@
     { id: "medplan", label: "Med plan", drawn: function () { var M = W.OSAP_MEDPLAN; return fnOk(M, "drawn") && M.drawn(); }, clear: function () { W.OSAP_MEDPLAN.close(); } },
     { id: "epe", label: "Evacuation plan", drawn: function () { var E = W.OSAP_EPE; return fnOk(E, "state") && E.state().drawn > 0; }, clear: function () { W.OSAP_EPE.close(); } },
     sheet("dzso", "DZSO sheet"), sheet("survey", "Site survey"), sheet("dive", "Dive plan"),
-    { id: "measure", label: "Measure", drawn: function () { var M = W.OSAP_MEASURE; return fnOk(M, "state") && mapEl.classList.contains("measuring") && M.state().pts.length > 0; },
+    { id: "measure", label: "Measure", drawn: function () { var M = W.OSAP_MEASURE; return fnOk(M, "state") && M.state().on && M.state().pts.length > 0; },
       clear: function () { W.OSAP_MEASURE.set([], false); W.OSAP_MEASURE.on(false); } },
     { id: "area", label: "Drawn area", drawn: function () { var A = W.TSAP && W.TSAP.areaApi; return !!A && fnOk(A, "area") && fnOk(A, "setArea") && !!A.area(); },
       clear: function () { W.TSAP.areaApi.setArea(null); } }

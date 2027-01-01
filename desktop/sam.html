@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'sha256-2WFAyBzgTkQNfp2FWY48sbwRjxYRr2/5ZT3FT7Ifgq0='">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'sha256-fpLHwvqbGLQR2HddXnx54lL58Z6n3DneCxpNeGeGRkI='">
 <title>Sam</title>
 <style>
 :root { --bg:#F1F4F7; --fg:#141B23; --muted:#56626F; --line:#C5CED8; --accent:#1D5A86; --on:#fff; color-scheme: light; }
@@ -20,22 +20,24 @@ button:disabled { opacity: .5; cursor: default; }
 #bar { height: 44px; display: flex; align-items: center; gap: 8px; padding: 0 8px 0 14px; border-bottom: 1px solid var(--line); }
 #name { margin-right: auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 #add { background: var(--accent); border-color: var(--accent); color: var(--on); font-weight: 600; }
+#box[aria-pressed="true"] { background: #F4B740; border-color: #F4B740; color: #2A1E00; font-weight: 600; }
 #close { border-color: transparent; padding: 3px 9px; }
 #wait { padding: 18px 16px; } #wait p { margin: 0 0 8px; } .quiet { color: var(--muted); font-size: 13px; }
 </style>
 </head>
 <body>
 <button id="tab" type="button" aria-expanded="false" title="Open Sam beside the map"><span>Ask Sam</span></button>
-<div id="bar" hidden><strong id="name">Sam</strong><button id="add" type="button">Add what's open</button><button id="close" type="button" aria-label="Close the panel" title="Close the panel">✕</button></div>
+<div id="bar" hidden><strong id="name">Sam</strong><button id="box" type="button" aria-pressed="false" title="A practice OSAP where Sam can move the map">Sandbox</button><button id="add" type="button">Add what's open</button><button id="close" type="button" aria-label="Close the panel" title="Close the panel">✕</button></div>
 <div id="wait" hidden><p>Sam isn't open.</p><p class="quiet">Open Axiom AI Engine on this computer and she appears here by herself.</p></div>
 <script>
 const $ = (id) => document.getElementById(id);
 $("tab").onclick = $("close").onclick = () => samPanel.toggle();
 $("add").onclick = () => samPanel.add();
+$("box").onclick = () => samPanel.sandbox();
 let last = null;
 samPanel.onState((s) => {
   $("tab").hidden = s.open; $("bar").hidden = !s.open; $("wait").hidden = !s.open || s.up;
-  $("add").disabled = !s.up; $("name").textContent = s.name;
+  $("add").disabled = !s.up; $("name").textContent = s.name; $("box").setAttribute("aria-pressed", String(s.sandbox));
   if (last !== null && last !== s.open) $(s.open ? "close" : "tab").focus();
   last = s.open;
 });

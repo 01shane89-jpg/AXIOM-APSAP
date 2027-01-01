@@ -542,7 +542,31 @@
     if (b.length) h += '<div class="tdlinks">' + b.join("") + "</div>";
     return h;
   }
-  function draw() { keepFocus(draw0); }
+  function draw() { keepFocus(draw0); drawClear(); }
+  /* "Clear the search" (owner 2027-01-01: a long list of headlines reads as a different page). Beside the box while a search or a
+     data set is on, and at the top of the screen once the box has scrolled away (the foot is Go to map's), with what was searched. */
+  function searching() { return !!(S.q.trim() || S.topic); }
+  function drawClear() {
+    if (!S.el) return;
+    var b = S.el.querySelector(".nqform .nqcs"), f = S.el.querySelector(".nqfloat"); if (!b || !f) return;
+    var on = searching(), t = topicOf();
+    b.hidden = !on; f.hidden = !on || !S.away;
+    f.querySelector(".nqfw").textContent = on ? "Results: " + [S.q.trim(), t ? t.name : ""].filter(Boolean).join(", ") : "";
+  }
+  /* back to Today as it opens: no words, no data set, no filters, scrolled to the top. The sort choice stays. */
+  function clearAll() {
+    clearTimeout(deb);
+    var i = S.el.querySelector("#nq-q"), pg = S.el.closest("#today");
+    S.q = ""; S.topic = ""; S.where = "here"; S.shown = PAGE; S.away = false; clearF(); F.open = false;
+    A = { q: null, order: "newest", rows: [], next: null, busy: false, err: "", need: "", days: 0, about: null, held: 0 };
+    i.value = ""; i.dispatchEvent(new Event("input", { bubbles: true }));   /* the "Go to" row (osap-findall.js) follows the box */
+    clearTimeout(deb); drawChips(); draw();
+    if (pg) pg.scrollTop = 0;
+    /* on a touch screen the box is not focused: the keyboard would cover the page just returned to */
+    var to = window.matchMedia && matchMedia("(pointer:coarse)").matches ? pg : i;
+    if (to) try { to.focus({ preventScroll: true }); } catch (e) {}
+    var st = S.el.querySelector(".nqlive"); if (st) st.textContent = "Search cleared. Back to Today.";
+  }
   function draw0() {
     if (!S.el) return;
     var box = S.el.querySelector(".nqres"); if (!box) return;
@@ -639,7 +663,13 @@
     S.el = el;
     el.innerHTML = '<form class="nqform" role="search"><label class="tdvh" for="nq-q">Search news</label>' +
       '<input id="nq-q" type="search" autocomplete="off" enterkeyhint="search" maxlength="600" placeholder="Search the news" title="Plain words are written out as a Boolean search. You can also type AND, OR, NOT, brackets, &quot;a phrase&quot; and -word" value="' + esc(S.q) + '">' +
-      '<button type="submit" class="tdmap">Search</button></form><div class="nqchips"></div><div class="nqbarw"></div><div class="nqres" aria-live="polite"></div><p class="nqlive tdvh" role="status"></p>';
+      '<button type="button" class="nqcs" data-nq="clearall" hidden>Clear the search</button>' +
+      '<button type="submit" class="tdmap">Search</button></form>' +
+      '<div class="nqfloat" hidden><div><span class="nqfw"></span><button type="button" class="nqcs" data-nq="clearall">Clear the search</button></div></div>' +
+      '<div class="nqchips"></div><div class="nqbarw"></div><div class="nqres" aria-live="polite"></div><p class="nqlive tdvh" role="status"></p>';
+    if (window.IntersectionObserver) new IntersectionObserver(function (es) {
+      var x = es[es.length - 1]; S.away = !x.isIntersecting && x.boundingClientRect.height > 0 && x.boundingClientRect.top < 0; drawClear();
+    }).observe(el.querySelector(".nqform"));
     drawChips();
     if (!S.man) { var c = el.querySelector(".nqchips"); c.innerHTML = '<button type="button" class="nqload" data-nq="load">Show data sets (earthquakes, storms, floods…)</button>'; }
     el.addEventListener("submit", function (e) { e.preventDefault(); clearTimeout(deb); S.q = el.querySelector("#nq-q").value; S.shown = PAGE; ensure(); draw(); });
@@ -664,6 +694,7 @@
       if (t != null) { S.topic = S.topic === t ? "" : t; S.shown = PAGE; drawChips(); ensure(); draw(); return; }
       if (a === "edit") { var bx = S.el.querySelector("#nq-q"); S.q = query().q; bx.value = S.q; S.shown = PAGE; draw(); bx.focus(); return; }
       if (a === "load") { ensure(); return; }
+      if (a === "clearall") { clearAll(); return; }
       if (a === "sheet") { F.open = !F.open; draw(); if (!F.open) { var fb = S.el.querySelector(".nqfbtn"); if (fb) try { fb.focus(); } catch (x) {} } return; }
       if (a === "clearf") { clearF(); S.shown = PAGE; draw(); var fb2 = S.el.querySelector(".nqfbtn"); if (fb2 && b.closest(".nqres")) try { fb2.focus({ preventScroll: true }); } catch (x) {} return; }
       if (a === "fold") { F.fold = !F.fold; S.shown = PAGE; draw(); return; }
@@ -700,6 +731,10 @@
     ".nqhere{margin:14px 0 4px;column-span:all}" +
     ".nqcctag{font-weight:600}.nqwide,.nqnone{column-span:all}.nqform{display:flex;gap:6px;flex-wrap:wrap}" +
     "#nq-q{flex:1 1 260px;min-width:0;font:inherit;font-size:16px;min-height:44px;padding:6px 12px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--ink)}" +
+    ".nqcs{font:inherit;font-size:14px;font-weight:600;white-space:nowrap;min-height:44px;padding:6px 14px;border:1px solid var(--accent,var(--ink));border-radius:8px;background:var(--surface);color:var(--accent,var(--ink));cursor:pointer}.nqcs:hover{background:var(--accent-soft,var(--surface))}.nqcs[hidden],.nqfloat[hidden]{display:none}" +
+    /* no height of its own, so the list never moves when it comes and goes */
+    ".nqfloat{position:sticky;top:0;height:0;z-index:2}.nqfloat>div{position:absolute;left:50%;top:calc(8px + env(safe-area-inset-top,0px));transform:translateX(-50%);display:flex;align-items:center;gap:10px;box-sizing:border-box;max-width:min(100%,560px);padding:6px 6px 6px 14px;border:1px solid var(--line);border-radius:12px;background:var(--surface);color:var(--ink);box-shadow:0 4px 16px rgba(0,0,0,.25)}" +
+    ".nqfw{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13.5px}.nqfloat .nqcs{flex:none}" +
     ".nqchips{display:flex;gap:6px;flex-wrap:nowrap;overflow-x:auto;padding:8px 0 2px;scrollbar-width:thin;align-items:center}.nqlbl{font-size:12px;color:var(--muted);white-space:nowrap}" +
     ".nqchips button{font:inherit;font-size:12.5px;white-space:nowrap;cursor:pointer;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:16px;min-height:32px;padding:3px 11px}" +
     ".nqchips button[aria-pressed=true]{background:var(--ink);color:var(--surface);border-color:var(--ink)}.nqchips .nqload{border-style:dashed;color:var(--muted)}" +

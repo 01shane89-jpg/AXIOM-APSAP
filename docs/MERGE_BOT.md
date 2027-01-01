@@ -24,6 +24,8 @@ One bot does every merge to main (`tools/auto_merge.mjs`, run by `.github/workfl
 
 Whatever the bot cannot place goes alone. If a small fix must not wait for the next bundle, add the label `goes alone`.
 
+**Test machines.** The map tests of pull requests share two lanes, 12 machines in all, so the data jobs always have room (`check-index.yml`). One lane is for pull requests with the label `goes alone` or `express lane`, the other for all the rest. Put the label on before you push: it is read when the run starts. Map tests that show as pending are waiting for their lane and start by themselves; do not cancel or re-run them.
+
 **New unit tests go in `tests/unit.txt`**, and page tests in `tests/map-smoke.txt`, not in a workflow file. A fix may add its test to those lists and still ride.
 
 ## Holds
