@@ -66,3 +66,5 @@ tests/report_home.test.mjs
 tests/trails.test.mjs
 # 360 degree street pictures: directions, camera tilt and the full-turn check
 tests/pano.test.mjs
+# the Mariana Islands: one place for Guam and the Northern Marianas, both country codes, headline places and weather warnings
+tests/mariana_islands.test.mjs

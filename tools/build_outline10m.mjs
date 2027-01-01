@@ -40,12 +40,14 @@ const out = path.join(root, "data", "basemap", "outline-10m");
 const ctx = { window: {} };
 for (const f of ["country-outlines.js", "world-outlines.js"]) vm.runInNewContext(fs.readFileSync(path.join(root, "data", "basemap", f), "utf8"), ctx);
 const names = new Set([].concat(ctx.window.COUNTRY_BASE.features, ctx.window.WORLD_BASE.features).map((f) => f.properties.n));
+// one OSAP place made of several Natural Earth ones: Guam and the Northern Mariana Islands (gu)
+const MERGED = { "Mariana Islands": ["Guam", "N. Mariana Is."] };
 const topo = require(base + "world-atlas/countries-10m.json");
 const fc = tc.feature(topo, topo.objects.countries);
 fs.rmSync(out, { recursive: true, force: true }); fs.mkdirSync(out, { recursive: true });
 let n = 0, bytes = 0; const miss = [];
 for (const name of [...names].sort()) {
-  const fs10 = fc.features.filter((f) => f.properties.name === name);
+  const fs10 = fc.features.filter((f) => (MERGED[name] || [name]).includes(f.properties.name));
   if (!fs10.length) { miss.push(name); continue; }
   const lines = [];
   for (const f of fs10) {

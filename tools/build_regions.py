@@ -16,7 +16,8 @@ from shapely.geometry import shape, Polygon, MultiPolygon
 TOL = 0.02          # degrees, about 2 km
 MIN_PART = 0.0004   # drop island parts smaller than this (deg^2) unless it is the only part
 # Natural Earth codes that differ from the app's ISO3 codes
-A3 = {"KOS": "XKX", "PSX": "PSE", "SDS": "SSD", "SAH": "ESH"}
+A3 = {"KOS": "XKX", "PSX": "PSE", "SDS": "SSD", "SAH": "ESH",
+      "MNP": "GUM"}  # OSAP shows Guam and the Northern Mariana Islands as one place (gu)
 
 
 def rings(geom):

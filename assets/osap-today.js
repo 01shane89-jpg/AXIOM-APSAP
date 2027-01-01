@@ -36,7 +36,7 @@
     dj:["Djibouti",11.59,43.15], dm:["Roseau",15.3,-61.39], do:["Santo Domingo",18.49,-69.93], ec:["Quito",-0.18,-78.47], eg:["Cairo",30.04,31.24],
     sv:["San Salvador",13.69,-89.22], gq:["Malabo",3.75,8.78], er:["Asmara",15.32,38.93], ee:["Tallinn",59.44,24.75], sz:["Mbabane",-26.31,31.14],
     et:["Addis Ababa",9.03,38.74], fj:["Suva",-18.14,178.44], fi:["Helsinki",60.17,24.94], fr:["Paris",48.86,2.35], ga:["Libreville",0.42,9.47],
-    gm:["Banjul",13.45,-16.58], ge:["Tbilisi",41.72,44.79], de:["Berlin",52.52,13.4], gh:["Accra",5.6,-0.19], gr:["Athens",37.98,23.73],
+    gm:["Banjul",13.45,-16.58], ge:["Tbilisi",41.72,44.79], de:["Berlin",52.52,13.4], gh:["Accra",5.6,-0.19], gu:["Hagatna",13.48,144.75], gr:["Athens",37.98,23.73],
     gd:["St George's",12.05,-61.75], gt:["Guatemala City",14.63,-90.51], gn:["Conakry",9.64,-13.58], gw:["Bissau",11.86,-15.6],
     gy:["Georgetown",6.8,-58.16], ht:["Port-au-Prince",18.54,-72.34], hn:["Tegucigalpa",14.07,-87.19], hu:["Budapest",47.5,19.04],
     is:["Reykjavik",64.15,-21.94], ir:["Tehran",35.69,51.39], iq:["Baghdad",33.31,44.36], ie:["Dublin",53.35,-6.26], il:["Jerusalem",31.77,35.21],
@@ -320,7 +320,8 @@
     sa: "Saudis?", sy: "Syrians?", iq: "Iraqis?", af: "Afghans?|Taliban", tw: "Taiwanese", ph: "Filipinos?|Philippine", id: "Indonesians?",
     my: "Malaysians?", vn: "Vietnamese", kh: "Cambodians?|Khmer", mm: "Burmese|Myanmar", la: "Lao|Laotians?", sg: "Singaporeans?",
     ve: "Venezuelans?", cu: "Cubans?", co: "Colombians?", bd: "Bangladeshis?", lk: "Sri Lankans?", np: "Nepalis?|Nepalese", nz: "New Zealanders?",
-    pl: "Poles|Polish", nl: "Dutch", se: "Swedish|Swedes", no: "Norwegians?", ie: "Irish", pt: "Portuguese", za: "South Africans?" };
+    pl: "Poles|Polish", nl: "Dutch", se: "Swedish|Swedes", no: "Norwegians?", ie: "Irish", pt: "Portuguese", za: "South Africans?",
+    gu: "Guam|Guamanians?|CHamorus?|Chamorros?|Saipan|Tinian|CNMI|Northern Marianas?" };
   /* country and capital names that are also everyday words or common names */
   var AMBIG = /^(chad|jordan|georgia|turkey|niger|guinea|dominica|victoria|kingston|male|hamilton|nice|mali|oman|india|china)$/i;
   /* the original 28 areas are not in the world list or the capitals table, so their names and capitals are here (regex parts) */

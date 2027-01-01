@@ -31,7 +31,7 @@ region | North America | us ca mx
 region | Central America | gt bz hn sv ni cr pa
 region | Caribbean | cu ht do jm bs bb tt gd lc vc dm ag kn
 region | South America | ve co ec pe bo br cl ar uy py gy sr
-region | Oceania | au nz pg fj sb vu ws to tv ki nr mh fm pw
+region | Oceania | au nz pg fj sb vu ws to tv ki nr mh fm pw gu
 war | ua,ru | ua,ru | Russia and Ukraine are at war; Russia began its full-scale invasion in February 2022 | https://www.nato.int/cps/en/natohq/topics_136388.htm
 war | by | ua,ru | UN General Assembly deplored Belarus's involvement in Russia's 2022 invasion of Ukraine | https://www.mfa.gov.lv/en/article/latvia-and-overwhelming-majority-un-member-states-support-un-resolution-condemning-russias-aggression-against-ukraine
 war | md | ua,ru | Borders Ukraine; Russian troops are stationed in the breakaway region of Transnistria | https://www.eurointegration.com.ua/eng/news/2026/04/17/7235667/
@@ -94,6 +94,7 @@ sea | sg,my,id | sg,my,id | Share the Straits of Malacca and Singapore | https:/
 treaty | kh,la | cn,vn | China's military presence is growing in both; neighbor Vietnam is concerned about it | https://warontherocks.com/2026/10/chinas-military-expansion-in-southeast-asia-masks-a-more-complicated-reality/
 treaty | au | pg,id,cn | Defense treaty with Papua New Guinea; neighbor Indonesia; China's growing presence in the Pacific | https://www.pm.gov.au/media/alliance-papua-new-guinea-enters-force
 treaty | sb,vu,fj,ki,pg,to,ws,tv,nr,mh,fm,pw | au,cn,us | Pacific island states where Australia, China and the US compete for influence | https://interactives.lowyinstitute.org/features/great-game-in-the-pacific-islands/
+treaty | gu | us,cn,kp | Major US bases; North Korea threatened it in 2017 and China has a missile nicknamed "Guam killer" | https://www.cfr.org/articles/guams-strategic-importance-indo-pacific
 dispute | am,az | am,az | Long conflict over Nagorno-Karabakh; peace deal initialed in 2025 but not yet signed | https://en.apa.az/foreign-policy/pashinyan-emphasizes-importance-of-signing-and-ratifying-peace-agreement-with-azerbaijan-542453
 treaty | am | ru,tr,ir | Russian base, its future in doubt; closed border with Türkiye; shares a border with Iran | https://meduza.io/en/feature/2026/12/03/pashinyan-says-armenia-no-longer-needs-russia-s-military-base-in-gyumri-why-is-it-there-at-all-and-why-is-it-now-more-trouble-than-it-s-worth
 treaty | az | tr,ru,ir | Turkish ally; borders Russia and Iran | https://www.dailysabah.com/politics/diplomacy/5-years-on-shusha-declaration-cements-turkiye-azerbaijan-ties
