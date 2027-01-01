@@ -81,7 +81,7 @@ try {
 // and the major steps of every bill in recent days (tools/refresh_congress.mjs, data/live/congress/<congress>/recent.json):
 // reported, passed a chamber by voice or consent, sent to the President, became law, vetoed. Outlet: the Library of Congress.
 try {
-  const cd = fs.readdirSync("data/live/congress").filter((d) => /^\d+$/.test(d)).sort((a, b) => b - a)[0];
+  const cd = fs.readdirSync("data/live/congress").filter((d) => /^\d+$/.test(d) && fs.existsSync("data/live/congress/" + d + "/recent.json")).sort((a, b) => b - a)[0];   // a new Congress has none at first
   const r = cd ? JSON.parse(fs.readFileSync("data/live/congress/" + cd + "/recent.json", "utf8")) : { rows: [] };
   for (const x of r.rows || []) { add(x, ["us"]); cn++; }
 } catch (e) { console.error("bill steps unreadable:", e.message); }
