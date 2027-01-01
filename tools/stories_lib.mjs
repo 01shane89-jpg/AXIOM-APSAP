@@ -267,7 +267,9 @@ export function buildCountry(cc, reps, book, named, opt = {}) {
   // one article an outlet files under two sections has two links but the same headline at the same minute: it is one report
   // (5 Dec 2026: Anadolu's Gaza tents story at /en/middle-east/ and /en/world/ was listed twice under All reports)
   const copyKey = (r) => outletName(r.outlet).toLowerCase() + "\n" + String(r.title).toLowerCase().replace(/\s+/g, " ").trim() + "\n" + String(r.date).slice(0, 16);
+  const copies = []; // for the trails: a second link of an article already kept
   for (const r of reps) {
+    if (opt.trails && r.link && r.title && !seenLink.has(r.link) && seenCopy.has(copyKey(r))) copies.push([r.link, copyKey(r)]);
     if (!r.link || seenLink.has(r.link) || !r.title || seenCopy.has(copyKey(r))) continue;
     const t = ms(r.date);
     // some outlets stamp local time without a zone, so a report can look up to 14 hours ahead; it still counts
@@ -291,8 +293,8 @@ export function buildCountry(cc, reps, book, named, opt = {}) {
     seenOld.add(r.link); old.push({ link: r.link, title: r.title, ms: t });
   }
   old.sort((a, b) => a.ms - b.ms);
-  const out = [], groups = group(R);
-  for (const g of steadyEvents(old.concat(R), groups, end, opt.hours || HOURS)) {
+  const out = [], groups = group(R), events = steadyEvents(old.concat(R), groups, end, opt.hours || HOURS);
+  for (const g of events) {
     const by = new Map();
     for (const r of g.items) if (!by.has(r.outlet)) by.set(r.outlet, r);
     const src = [...by.values()];
@@ -332,10 +334,16 @@ export function buildCountry(cc, reps, book, named, opt = {}) {
   const stories = breakingFirst(top.filter((s) => !s.b), (s) => s.br).list.slice(0, MAX_STORIES);
   const blind = ["state-only", "state-silent", "outside-only"].flatMap((t) => top.filter((s) => s.b === t).slice(0, MAX_BLIND));
   const all = breakingFirst([...stories, ...blind].sort(rank), (s) => s.br).list.map((s) => { if (!s.b) delete s.b; return s; });
+  const members = opt.trails ? [] : null;
+  const threads = opt.names ? buildThreads(R, groups, opt.names, { skipName: opt.skipName, members }) : null;
+  // what the trails of every report are made from (tools/trails_lib.mjs): the threads listed here, and every other group
+  const kept = new Map(copies.length ? R.map((r) => [copyKey(r), r]) : []);
+  if (members) opt.trails({ R, copies: copies.map(([u, k]) => [u, kept.get(k)]).filter((c) => c[1]), threads: members.filter((t) => t.listed).map((t) => ({ id: t.id, n: t.n, t: t.t, u: t.u, rows: t.rows, reps: t.reps })),
+    rest: [...members.filter((t) => !t.listed).map((t) => t.reps), ...events.map((g) => g.items)] });
   return { cc, hours: opt.hours || HOURS, reports: R.length, outlets: outletsOf(R),
     sides: { state: outletsOf(stateRows), stateReports: stateRows.length, stateRead: [...new Set(stateRead.map((r) => r.outlet))].sort(), home: outletsOf(homeRows),
       homeReports: homeRows.length, active },
     stories: all,
     // story threads (tools/threads_lib.mjs): every headline of one event in layers, when the caller gives the name book
-    ...(opt.names ? { threads: buildThreads(R, groups, opt.names, { skipName: opt.skipName }) } : {}) };
+    ...(threads ? { threads } : {}) };
 }
