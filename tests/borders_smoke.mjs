@@ -33,6 +33,7 @@ async function open(ctx, hash = "#th/timeline") {
 }
 async function context(opts) {
   const ctx = await browser.newContext({ serviceWorkers: "block", ...opts });
+  await ctx.addInitScript(() => { try { sessionStorage.setItem("osap-mlfold-open", '{"*":1}'); } catch (e) {} }); // Map overlays starts folded: this test works inside its sections
   await ctx.route(/^https?:\/\/(?!127\.0\.0\.1)/, (r) => r.abort());
   await ctx.addInitScript(() => { try { localStorage.setItem("osap-home", "map"); } catch (e) {} });
   return ctx;

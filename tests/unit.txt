@@ -47,6 +47,8 @@ tests/bets.test.mjs
 tests/gov_sources.test.mjs
 # a weather service with two feeds is one agency, not two sources
 tests/warn_issuer.test.mjs
+# data straight from main while the publish to GitHub Pages is behind (netlify/edge-functions/osap-data.js)
+tests/data_behind.test.mjs
 # the daily private backup: sealed before it leaves, off by default, restores to an empty test site only (docs/BACKUP.md)
 tests/backup.test.mjs
 # the read-only standby: the same locks as the live site or stricter, for every plan (docs/STANDBY.md)
@@ -56,3 +58,9 @@ tests/evsum_store.test.mjs
 tests/layersync.test.mjs
 # one dropped connection to a site's robots.txt never switches off every search on that site
 tests/robots_retry.test.mjs
+# the Easter egg hunt: every clue solved with OSAP's own tools, and the answers it accepts
+tests/hunt.test.mjs
+# a trail for every report on every country's page: the test fails when any has none (owner 2027-01-01 "Fix that for all reports")
+tests/trails.test.mjs
+# 360 degree street pictures: directions, camera tilt and the full-turn check
+tests/pano.test.mjs

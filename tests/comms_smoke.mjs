@@ -421,6 +421,67 @@ const st = (p) => p.evaluate(() => window.OSAP_COMMSTAB.state());
   ok(!errors.length, "US: no page errors" + (errors.length ? ": " + errors.join(" | ") : ""));
   await ctx.close();
 }
+// ---------- governments' own site lists (France, Poland), from the real files ----------
+{
+  const { ctx, p, errors } = await open({ viewport: { width: 1360, height: 860 } }, false, false, "fr");
+  const ix = JSON.parse(readFileSync("data/comms/sites/index.json", "utf8")).countries;
+  // a real site standing 150 m or more from any other in Reims, and two mapped masts on it: one unnamed (the same site) and one naming a network the list does not have there
+  const all = JSON.parse(readFileSync("data/comms/sites/fr/" + quadkey(...covCell(49.2535, 4.03).map((v) => v >> (CZ - SZ)), SZ) + ".json", "utf8")).m;
+  const m2 = (a, b) => Math.hypot((a[1] - b[1]) * 111320, (a[2] - b[2]) * 111320 * Math.cos(a[1] * Math.PI / 180));
+  const site = all.filter((a) => m2(a, [0, 49.2535, 4.03]) < 2500 && a[3] && all.every((b) => b === a || m2(a, b) > 150)).sort((a, b) => m2(a, [0, 49.2535, 4.03]) - m2(b, [0, 49.2535, 4.03]))[0];
+  OSM.elements.push({ type: "node", id: 901, lat: site[1] + 0.0002, lon: site[2], tags: { man_made: "mast", "tower:type": "communication", "communication:mobile_phone": "yes" } },
+    { type: "node", id: 902, lat: site[1] - 0.0002, lon: site[2], tags: { man_made: "mast", "tower:type": "communication", "communication:mobile_phone": "yes", operator: "Some Tower Firm" } });
+  await view(p, "comms");
+  await p.waitForFunction(() => window.OSAP_COMMSTAB && document.querySelector('[data-comtg="gov"]'), null, { timeout: 20000 });
+  await p.click('[data-cptab="networks"]');
+  await p.evaluate((s) => { window.__asapMap.setView([s[1], s[2]], 6, { animate: false }); }, site); await p.waitForTimeout(900);
+  ok((await st(p)).gov === 0 && (await st(p)).sites === 0 && /zoom in to see them/.test(await p.textContent('[data-comn="gov"]')), "France, zoomed out: no site read or drawn, and the switch says to zoom in");
+  await p.evaluate((s) => { window.__asapMap.setView([s[1], s[2]], 14, { animate: false }); }, site);
+  await p.waitForFunction(() => { const s = window.OSAP_COMMSTAB.state(); return s.gov > 0 && s.masts >= 2; }, null, { timeout: 20000 }).catch(() => {});
+  await p.waitForTimeout(1200);
+  ok((await st(p)).gov > 5, "France, city zoom: sites on the government list are on the map (" + (await st(p)).gov + ")");
+  const mids = await p.evaluate(() => Object.values(window.__asapMap._layers).filter((l) => l.options && l.options.mid).map((l) => l.options.mid));
+  ok(!mids.includes("node/901") && mids.includes("node/902") && mids.includes("site/" + site[0]), "a mapped mast on a listed site is drawn once; one naming another operator is kept");
+  ok(/Arcep and ANFR/.test(await p.textContent("#com-src")) && (await p.textContent("#com-src")).includes(ix.fr.at), "France: the sources credit the list and give its date");
+  if (OUT) await p.screenshot({ path: OUT + "/comms-sites-fr.png" });
+  const at = await p.evaluate((s) => { const m = window.__asapMap, r = m.getContainer().getBoundingClientRect(), q = m.latLngToContainerPoint([s[1], s[2]]); return { x: r.x + q.x, y: r.y + q.y }; }, site);
+  await p.mouse.click(at.x, at.y);
+  const txt = await p.waitForFunction(() => { const e = document.querySelector(".leaflet-popup"); return e && /Networks heard within 500 m/.test(e.textContent) && e.textContent; }, null, { timeout: 15000 }).then((h) => h.jsonValue(), () => "");
+  ok(/Mobile phone site/.test(txt) && /\((2G|3G|4G|5G)/.test(txt) && txt.includes(site[3] + " m") && /node\/901/.test(txt) && txt.includes("Arcep and ANFR, France, list of " + ix.fr.at), "France: a real click opens the site's networks, 2G to 5G, height, matching mapped mast and source: " + txt.replace(/\s+/g, " ").slice(0, 260));
+  ok(!/azimuth|frequency|MHz|power|bearing/i.test(txt), "France: no antenna direction, frequency or power in the box");
+  ok(!(await st(p)).result, "France: the click does not start a coverage check");
+  if (OUT) await p.screenshot({ path: OUT + "/comms-sites-fr-box.png" });
+  await p.evaluate(() => { window.__asapMap.closePopup(); });
+  await p.evaluate((s) => { window.OSAP_COMMSTAB.check(s[1] + 0.004, s[2]); }, site);
+  await p.waitForFunction(() => { const r = window.OSAP_COMMSTAB.state().result; return r && r.v && !r.partial; }, null, { timeout: 30000 });
+  let r = (await st(p)).result;
+  ok(r.v.level === 3 && r.rows.some((x) => x.m.gov === "fr") && !r.rows.some((x) => x.m.id === "node/901"), "France: the coverage check counts the listed sites, each once");
+  ok(["orange", "sfr", "bouygues", "free"].every((k) => r.byProv.some((x) => x.key === k)), "France: an answer for each of the four networks: " + r.byProv.map((x) => x.name + " " + x.level).join(", "));
+  const n0 = (await st(p)).gov;
+  await p.evaluate(() => { document.querySelector('[data-comprovall="0"]').click(); }); await p.waitForTimeout(400);
+  ok((await st(p)).gov === 0, "France: networks switched off take their sites off the map (" + n0 + " to 0)");
+  await p.evaluate(() => { document.querySelector('[data-comprovall="1"]').click(); }); await p.waitForTimeout(400);
+  await p.uncheck('[data-comtg="gov"]'); await p.waitForTimeout(400);
+  ok((await st(p)).gov === 0 && await p.evaluate(() => Object.values(window.__asapMap._layers).some((l) => l.options && l.options.mid === "node/901") && JSON.parse(localStorage.getItem("osap-comms")).gov === false), "France: the switch takes the list off, brings the mapped mast back and is remembered");
+  ok(!errors.length, "France: no page errors" + (errors.length ? ": " + errors.join(" | ") : ""));
+  OSM.elements.splice(-2); await ctx.close();
+}
+{
+  const { ctx, p, errors } = await open({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true }, false, false, "pl");
+  await view(p, "comms");
+  await p.waitForFunction(() => window.OSAP_COMMSTAB && document.querySelector('[data-comtg="gov"]'), null, { timeout: 20000 });
+  await p.evaluate(() => { window.__asapMap.setView([52.23, 21.01], 9, { animate: false }); });
+  await p.waitForFunction(() => window.OSAP_COMMSTAB.state().gov > 0, null, { timeout: 20000 }).catch(() => {});
+  ok((await st(p)).gov > 100, "Poland on a phone: sites on the map at zoom 9 (" + (await st(p)).gov + ")");
+  ok(/not that it is on/.test(await p.textContent("#com-tg")) && /never likely/.test(await p.textContent("#com-tg")), "Poland: the panel says a permit does not show a station is on");
+  if (OUT) await p.screenshot({ path: OUT + "/comms-sites-pl.png" });
+  await p.evaluate(() => { window.OSAP_COMMSTAB.check(52.23, 21.01); });
+  await p.waitForFunction(() => { const r = window.OSAP_COMMSTAB.state().result; return r && r.v && !r.partial; }, null, { timeout: 30000 });
+  const r = (await st(p)).result;
+  ok(r.v.level === 2 && r.rows.some((x) => x.clear && x.m.permit) && /possible at most/.test(await p.textContent("#com-res")), "Poland: permits in clear sight count as possible, not likely, and the answer says why");
+  ok(!errors.length, "Poland: no page errors" + (errors.length ? ": " + errors.join(" | ") : ""));
+  await ctx.close();
+}
 // ---------- a slow mast server: the place and an early answer show at once, the check gives up waiting after 25 s ----------
 {
   const { ctx, p, errors } = await open({ viewport: { width: 1360, height: 860 } });

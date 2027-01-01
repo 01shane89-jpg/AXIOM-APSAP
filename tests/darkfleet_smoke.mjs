@@ -36,6 +36,7 @@ useStore(() => store, "");
 async function open(owner, dark) {
   useWho(async () => (owner ? { id: "u-owner", email: "o@example.test", confirmed_at: "2026-01-01", app_metadata: { roles: ["owner"] } } : { id: "u-other", app_metadata: { roles: ["full"] } }));
   const ctx = await browser.newContext({ serviceWorkers: "block", viewport: { width: 1360, height: 860 } });
+  await ctx.addInitScript(() => { try { sessionStorage.setItem("osap-mlfold-open", '{"*":1}'); } catch (e) {} }); // Map overlays starts folded: this test works inside its sections
   const errors = []; let api = 0;
   await ctx.route(/live-air\/dark\.json/, (r) => r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(dark) }));
   await ctx.route(/\/api\/osap-darkfleet/, async (r) => {
