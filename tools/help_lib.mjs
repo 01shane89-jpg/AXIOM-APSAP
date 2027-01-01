@@ -27,7 +27,7 @@ const NAMES = { free: "Free", full: "Full" };
 // The plan each guide section needs (tools/tiers.mjs TOOLS and FEATURES). A section about a whole screen is Free even when it names
 // paid tools: the app shows those with a lock. tools/build_help_kb.mjs refuses to build when a guide section is missing here.
 export const SECTION_TIER = {
-  start: "free", course: "free", news: "free", tabs: "free", map: "free", toolbar: "free", ring: "free", measure: "free",
+  steps: "free", start: "free", course: "free", news: "free", tabs: "free", map: "free", toolbar: "free", ring: "free", measure: "free",
   route: TOOLS.route, area: TOOLS.area, satba: TOOLS.area, point: TOOLS.point, watch: TOOLS.watch, mywork: "free",
   team: "full", cases: "full", photocheck: "free", medplan: TOOLS.medplan, evac: TOOLS.evac, lz: "free", terrain: "free",
   comms: TOOLS.comms, reports: "free", settings: "free", security: "free", tips: "free", reading: "free", help: "free",

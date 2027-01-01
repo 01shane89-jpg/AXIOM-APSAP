@@ -26,6 +26,13 @@
   var ROADS = !W.OSAP_ROADS || W.OSAP_ROADS("car");
   /* ---------- the guide ---------- */
   var S = [
+    { id: "steps", t: "Step-by-step guides with pictures", h:
+      "<p>Every feature, one step at a time, with a picture of the screen for each step. These are the guides from the Axiom website. Pick a group, then a feature.</p>" +
+      ul(["They need a connection the first time. A guide you have opened on this device opens again with no signal, with the pictures you have already seen.",
+        "Press a picture to see it larger. " + b("Export PDF") + " at the top saves the guide you have open.",
+        "To look for a guide, type in " + b("Find in the guide") + "."]) +
+      '<div data-gpics></div>' },
+
     { id: "start", t: "Getting started", h:
       "<p>OSAP shows public reporting, weather and reference data for one country at a time, on a map and in lists. It works on a phone, a tablet or a computer, and keeps working with no signal once you have saved what you need.</p>" +
       fig("today", "Today: the start screen") +
@@ -101,24 +108,24 @@
       "<p>Top to bottom, the toolbar holds:</p>" +
       ul([b("Today") + ": weather, alerts and top stories for the country.",
         b("Search") + ": find a place, or type an MGRS, UTM or lat/long grid. Grids work with no signal. Tap a result for " + b("Save as point") + ", " + b("Route to here") + " or " + b("Copy grid") + ".",
-        b("Search") + " finds more than places: a country by name or code (" + b("Estonia") + " or " + b("ee") + " opens it), a tool (" + b("Med plan") + ", " + (ROADS ? b("Evac") + ", " : "") + b("LZ finder") + ", " + b("Flight plan") + ", " + b("Terrain analysis") + "), a report (" + b("OSIR") + ", " + b("PowerPoint") + "), a data set (it goes on the map) or a setting (" + b("Dark map") + ", " + b("miles") + ", " + b("Offline maps") + "). Everyday words work too: " + b("hospital") + " finds Med plan, " + b("night") + " finds Dark map. The last row searches the news. On a computer press " + b("/") + " or " + b("Ctrl+K") + " (" + b("Cmd+K") + " on a Mac) to start typing, the arrow keys and Enter to pick, Esc to close.",
+        b("Search") + " finds more than places: a country by name or code (" + b("Estonia") + " or " + b("ee") + " opens it), a tool (" + b("Med plan") + ", " + (ROADS ? b("Evac") + ", " : "") + b("LZ finder") + ", " + b("Terrain analysis") + "), a report (" + b("OSIR") + ", " + b("PowerPoint") + "), a data set (it goes on the map) or a setting (" + b("Dark map") + ", " + b("miles") + ", " + b("Offline maps") + "). Everyday words work too: " + b("hospital") + " finds Med plan, " + b("night") + " finds Dark map. The last row searches the news. On a computer press " + b("/") + " or " + b("Ctrl+K") + " (" + b("Cmd+K") + " on a Mac) to start typing, the arrow keys and Enter to pick, Esc to close.",
         b("Data sets") + ": the reporting topics, such as conflict, crime, natural disasters, public safety and news. Tick a set to show it on the map; tap its name to open its list. " + b("Clear map") + " takes everything off. " + b("Heat detections by date") + " (under Natural disasters) shows every fire and heat detection NASA published for any day since 1 November 2000: pick the day, step back and forward, and tap a dot for the exact time in UTC and local, the satellite, the confidence and the heat output. It shows that something was hot, not what caused it.",
         b("On the map") + ", a button over the map's " + b("Legend") + ", shows while any layer or data set is on. OSAP puts back what you had on last time. Tap it to see each one and why it is on, then " + b("Turn off") + " one, or all of them.",
-        b("Weather") + ": radar, satellite rain, cloud, wind, temperature, air quality, cyclones and warnings. " + b("Model time") + " looks ahead up to 72 hours. " + b("Open forecasts and warnings") + " opens the full weather view, with the one-page brief, the detailed report and the " + b("5-day chart") + " (a military-style chart: night and day halves, winds, crosswind on a runway you pick, density and pressure altitude, sun, moon, illumination and mission impacts hour by hour).",
-        b("Overlays") + ": map layers that are not reports: infrastructure (communications, power plants of every fuel, the grid, data centers, airfields, ports, dams, submarine cables, railways, bridges and tunnels, water and sewage works, telephone exchanges, government sites, prisons, border crossings, police and fire stations, refineries and pipelines, roads), embassies and evacuation points, elevation and terrain analysis, key terrain, aircraft and ships, borders, and your own marks. Under " + b("Live aircraft") + ", " + b("GPS interference (last 24 h)") + " shades 1° cells where many aircraft reported poor GPS accuracy (yellow low, orange medium, red high; faint green normal); tap a cell for its counts and period. It is inferred from aircraft reports: an empty cell means too few aircraft to judge, not no jamming, and it does not detect spoofing.",
-        b("Airspace and sea warnings") + " (in Overlays, after Ships): " + b("Sea warnings") + " draws the navigational warnings in force worldwide (NGA broadcast warnings) as hatched areas, circles, tracks and points, colored by what they warn of; " + b("Airspace") + " draws US temporary flight restrictions (FAA) and EASA conflict zone bulletins (as country outlines). Tap a shape for the warning's id, issuer, times (UTC and local), the original text and a link to the source. Airspace coverage is partial (no other country's NOTAMs), shapes are read from text and may be wrong, and none of it is for navigation.",
-        b("Earthquakes") + " (in Overlays, after Land, sea and night lights): " + b("How hard the ground shook") + " colors the area round each earthquake of magnitude 5 and up in the last 30 days by shaking intensity, from USGS ShakeMap; tap it for the strongest shaking on land, what each color means and the USGS impact alert. It is a model estimate that USGS revises for days, not a damage report. " + b("Plate boundaries and trenches") + " and " + b("Fault lines") + " show the geology underneath: purple where the ground is pushed together, red where it pulls apart, green where it slides past. Teeth on a trench point to the plate on top. No fault line does not mean no fault.",
-        "At the top of Overlays, " + b("Find a layer") + " narrows the panel to what you type (ships, power, borders), and a chip for each section jumps straight to it, with how many of its switches are on. Tap a section's heading to fold it away; " + b("Fold all") + " and " + b("Open all") + " do every section. What you fold stays folded on this device.",
-        b("Base map") + ": Gray, Streets, Topographic, Satellite, Hybrid, Sentinel-2 cloudless, Daily satellite and Offline map. Streets are labeled in English. Changing the map keeps the spot, the zoom and everything drawn on it. " + b("Google, Yandex, Bing and more") + " opens the map center in Google Maps, Street View, Google Earth, Yandex Maps, Yandex Panoramas, Bing, 2GIS, OpenStreetMap, Mapillary or Panoramax, in a new tab. For any other spot, right-click it (long-press on a phone) and choose " + b("Open in") + ". That site sees the spot you open.",
+        b("Weather") + ": radar, satellite rain, cloud, wind, temperature, air quality, cyclones and warnings. Pick a " + b("Weather model") + ", then move the slider under it to look up to 96 hours ahead, or press ▶ to play the next four days. " + b("Open forecasts and warnings") + " opens the full weather view, with the one-page brief, the detailed report and the " + b("5-day chart") + " (a military-style chart: night and day halves, winds, crosswind on a runway you pick, density and pressure altitude, sun, moon, illumination and mission impacts hour by hour).",
+        b("Overlays") + ": map layers that are not reports: infrastructure (communications, power plants of every fuel, the grid, data centers, airfields, ports, dams, submarine cables, railways, bridges and tunnels, water and sewage works, telephone exchanges, government sites, prisons, border crossings, police and fire stations, refineries and pipelines, roads), embassies and evacuation points, elevation and terrain analysis, key terrain, population, satellite pictures, cameras, live aircraft, borders, and your own marks.",
+        b("Airspace and sea warnings") + " (in Overlays, " + b("Sea and air warnings") + "): " + b("Sea warnings") + " draws the navigational warnings in force worldwide (NGA broadcast warnings) as hatched areas, circles, tracks and points, colored by what they warn of; " + b("Airspace") + " draws US temporary flight restrictions (FAA) and EASA conflict zone bulletins (as country outlines). Tap a shape for the warning's id, issuer, times (UTC and local), the original text and a link to the source. Airspace coverage is partial (no other country's NOTAMs), shapes are read from text and may be wrong, and none of it is for navigation.",
+        b("Earthquakes") + " (in Overlays): " + b("How hard the ground shook") + " colors the area round each earthquake of magnitude 5 and up in the last 30 days by shaking intensity, from USGS ShakeMap; tap it for the strongest shaking on land, what each color means and the USGS impact alert. It is a model estimate that USGS revises for days, not a damage report. " + b("Plate boundaries and trenches") + " and " + b("Fault lines") + " show the geology underneath: purple where the ground is pushed together, red where it pulls apart, green where it slides past. Teeth on a trench point to the plate on top. No fault line does not mean no fault.",
+        "At the top of Overlays, " + b("Find a layer") + " narrows the panel to what you type (aircraft, power, borders), and a chip for each section jumps straight to it, with how many of its switches are on. Tap a section's heading to fold it away; " + b("Fold all") + " and " + b("Open all") + " do every section. What you fold stays folded on this device.",
+        b("Base map") + ": Gray, Streets, Topographic, Satellite, Hybrid, Sharpest aerial (government air photos in some countries), Daily satellite and Sea floor, with more street and terrain maps below them. Streets are labeled in English. Changing the map keeps the spot, the zoom and everything drawn on it. " + b("Google, Yandex, Bing and more") + " opens the map center in Google Maps, Street View, Google Earth, Yandex Maps, Yandex Panoramas, Bing, 2GIS, OpenStreetMap, Mapillary or Panoramax, in a new tab. For any other spot, right-click it (long-press on a phone) and choose " + b("Open in") + ". That site sees the spot you open.",
         b("Map keys") + " (on a computer; in View, or press " + b("?") + "): keys " + b("1") + " to " + b("9") + " each switch to a map, and you choose which. Hold the " + b("space bar") + " to see the previous map at the same view, and let go to come back. " + b("H") + " hides every panel round the map and brings them back. " + b("O") + " opens the map center in another map service. One switch turns the keys off.",
         b("Street pictures") + " (in Overlays, Map display): zoomed in to street level, a dot for every photo that KartaView, Panoramax or Mapillary holds there, with a line showing which way the camera faced. Tap a dot for the picture, the day it was taken and its direction. A thick white ring is a 360° picture: tap it, then " + b("Look around") + ", and drag or use the arrow keys to turn; the yellow wedge on the map is what you are looking at. Where Mapillary has several in one spot, the dot is the newest: zoom in for the rest. The note under the switch says when a source holds more than it can list.",
         b("View") + ": a drop-down for how the map looks: " + b("Grid") + " lines, " + b("Crosshair") + ", " + b("3D") + " terrain, the " + b("Compass") + ", " + b("Layout") + " (on a computer: Map only, Map and list, or List) and " + b("Full") + " screen.",
         b("Grid") + " and " + b("Crosshair") + " (in View): MGRS grid lines that get finer as you zoom in, and a cross on the map center with its grid.",
         b("3D") + " (in View): tilt and turn the map over real ground. Tap the compass for north-up and flat, " + b("2D") + " to go back.",
         b("Compass") + " (in View, or tap the north arrow (top left of the map). On a phone it shows the way you face, true and magnetic, and a cone on your location dot; " + b("Heading up") + " turns the map to the way you face and " + b("North up") + " turns it back. On any device it gives the bearing and distance from you (or the map center) to the map center or the mouse pointer, in degrees or mils.",
-        b("Plans") + ": every planning tool in one drop-down. Medical: " + b("Medical plan") + " (" + b("Med plan") + "), " + b("Hospital assessment") + ". Movement: " + (ROADS ? b("Evacuation plan (Evac)") + ", " : "") + b("Landing zones (HLZ finder)") + ". Comms and ground: " + b("Comms planning") + " (" + b("Comms") + "), " + b("Terrain analysis") + ". And the " + b("Weather brief") + ". The button lights while one of its panels is open.",
+        b("Plans") + ": every planning tool in one drop-down. Medical: " + b("Medical plan") + " (" + b("Med plan") + "), " + b("Medical plan: one hospital (Hospital assessment)") + ". Movement: " + (ROADS ? b("Evacuation plan (Evac)") + ", " : "") + b("Landing zones (HLZ finder)") + ". Comms and ground: " + b("Comms planning") + " (" + b("Comms") + "), " + b("Terrain analysis") + ". Map drawing: " + b("Draw planning graphics") + ". The button lights while one of its panels is open.",
         b("Measure") + ", " + b("Route") + ", " + b("Area") + ", " + b("Point") + " and " + b("Watch") + ": each has its own section below. " + b("Point") + " also offers " + b("Check a photo or video") + ".",
-        b("Draw") + ": your own marks on the map. " + b("Callout box") + ": tap a spot or an object, then type in the box that opens; a line joins it to the spot. Drag the box to move it, pull an edge or corner to resize it, click its words to change them, and press ⋯ for color, text size and " + b("Delete") + ". Also lines, areas, range rings and text labels.",
+        b("Draw") + ": your own marks on the map. " + b("Callout box") + ": tap a spot or an object, then type in the box that opens; a line joins it to the spot. Drag the box to move it, pull an edge or corner to resize it, click its words to change them, and press ⋯ for color, text size and " + b("Delete") + ". Also text labels, lines, arrows, phase lines and boundaries, areas and objectives, range rings, sectors of fire, and points such as checkpoints and rally points.",
         b("My work") + ": opens on the left of the map with My places (your saved map items in folders) and your saved reports and notes; What's new, Trends and Export are on its top row.",
         b("Reports") + " (phone) or the " + b("Reports") + " button in the header: every printable report OSAP makes.",
         b("Full") + " (in View): full-screen map. Press Esc on a keyboard to leave."]) +
@@ -167,7 +174,8 @@
         b("Summarize area") + " writes a summary of the reports inside, with numbered sources. It can also write an AI summary on this device.",
         b("Landing zones") + " searches inside the area (see LZ finder).",
         b("Satellite before/after") + " shows two Sentinel-2 pictures of the area (see Satellite before/after).",
-        b("Save (NAI/TAI)") + " keeps the area with a type, a name and notes. Saved areas appear under Overlays, where you can use one as the map filter, watch it, zoom to it, edit or delete it."]) },
+        b("Weather brief") + ", " + b("Area report") + " and " + b("Area brief") + " make a page to print about the area. " + b("Snip to report") + " sends a map of it, with its sources, to the Report builder.",
+        b("Save (shape, NAI or TAI)") + " keeps the area with a type, a name and notes. Saved areas appear under Overlays, where you can use one as the map filter, watch it, zoom to it, edit or delete it."]) },
 
     { id: "satba", t: "Satellite before/after", h:
       ul(["Draw an area, then " + b("Area") + ", " + b("Satellite before/after") + ". Or open Overlays, " + b("Satellite imagery") + ", " + b("Open Satellite before/after") + " (the drawn area, or the map view when none is drawn).",
@@ -189,8 +197,8 @@
     { id: "watch", t: "Watches and alerts", h:
       fig("watch", "Watch an area") +
       ul(["Tap " + b("My alerts") + " at the top of Today, or " + b("Watch") + " on the map. What arrived, the alerts you saved and the phone test are all there. The number on the button is how many you have not looked at.",
-        "Tap " + b("Set a new alert") + ". Choose the area (the drawn area, a saved NAI/TAI or the whole country), categories, words to look for and severity, give it a name and press " + b("Save alert") + ".",
-        "One alert can cover several countries: under " + b("Countries") + " tick the ones tied to this country's security, the rest of its region, or any you add. Each shows why it is offered, with a source, and a story filed under several of them is sent once.",
+        "Tap " + b("Set a new alert") + ". Choose the area (the whole country, the drawn area, a saved NAI/TAI, or " + b("Around a city or place") + ", from 2 to 100 km out), categories, words to look for and severity, give it a name and press " + b("Save alert") + ".",
+        "One alert can cover several countries: under " + b("Countries") + " tick the ones tied to this country's security, the rest of its region, or any you add. Up to 20 in one alert. Each shows why it is offered, with a source, and a story filed under several of them is sent once.",
         "What is already there when you save is not announced. Only new reports count as hits.",
         "OSAP checks when it opens and every 15 minutes while it is open. Press " + b("Turn on") + " under " + b("When OSAP can tell you") + " for system notifications.",
         "On iPhone and iPad, notifications only work from the Home Screen app."]) +
@@ -254,7 +262,7 @@
         "Auto-proposed links stay drafts until someone accepts them, and nothing is approved by OSAP or by AI."]) },
     { id: "photocheck", t: "Photo and video check", h:
       "<p>Checks where and when a picture or video was taken. Everything runs on your device: nothing is uploaded.</p>" +
-      ul(["Open it from " + b("Point") + " > " + b("Check a photo or video") + ", from " + b("My work") + " > " + b("Check a photo") + ", from a point on the map with " + b("Check a photo here") + ", or from a point's photo with " + b("Check this photo") + ". It sits beside the map.",
+      ul(["Open it from " + b("Today") + " > " + b("Photo and video check") + " > " + b("Where and when") + ", from " + b("Point") + " > " + b("Check a photo or video") + ", from " + b("My work") + " > " + b("Check a photo") + ", from a point on the map with " + b("Check a photo here") + ", or from a point's photo with " + b("Check this photo") + ". It sits beside the map.",
         b("Pick a photo or video") + ". The metadata shows the camera time (with its UTC offset when the file has one), the GPS position (a red pin on the map), the camera, the software that saved it and the size. JPEG, PNG, WebP, HEIC, MP4 and MOV are read.",
         "No metadata is normal: social media, chat apps and screenshots strip it. Any field can be faked, and camera clocks are often wrong, so treat it as a lead.",
         "<b>Sun and shadow</b>: set the place (" + b("Map center") + ", " + b("Tap the map") + " or " + b("Photo GPS") + ") and the date, time and UTC offset. You get the sun's direction and height, and the map shows the expected shadow (black) and the way to the sun (orange, dashed).",
@@ -272,12 +280,12 @@
         "The plan opens folded to a bar showing its status, so the whole map stays in view. Press " + b("Half") + " or " + b("Full") + " on the bar to pull it up, and " + b("Map") + " to fold it again. On a phone you can also drag the bar. Watch, NAI/TAI, Terrain and the evacuation plan have the same bar.",
         "The plan lists receiving hospitals, most capable first, with drive times against the golden hour, routes, emergency contacts, landing sites, ways out of the country, health threats, weather and ground.",
         "The table of Primary, Secondary and Tertiary hospitals covers major trauma, severe head injury, major burn and complex limb trauma. It says when to bypass a hospital and go straight to the next.",
-        "Only capabilities from a credible source count: an official register or your own check. OpenStreetMap and Wikipedia are shown but never qualify.",
+        "Only capabilities from a credible source count: an official register, a government page, the hospital's own site, what the hospital's official level requires, or your own check. OpenStreetMap and Wikipedia are shown but never qualify.",
         "Record your own check on a hospital under " + b("Assessment") + ". It replaces older checks and expires after the hours you set.",
         "One hospital on its own, with no plan: press " + b("Hospital assessment") + " in a hospital's map popup, or long-press, " + b("Plans") + ", " + b("Hospital assessment here") + ", or " + b("Reports") + ", " + b("Medical") + ", " + b("One hospital") + ". It prints with " + b("Export PDF") + ".",
         "The status at the top is GREEN (complete), AMBER (needs medical checks) or RED (a blocking error). The checklist under it says what is missing.",
-        b("Print view (map and details)") + " shows every page with maps, then " + b("Export PDF") + "."]) +
-      tip("The plan is an automatic draft from open data, not AI and not approved. Acceptance is never assumed: call the receiving hospital. Drive times assume no traffic.") },
+        b("CONOP (PDF)") + " shows the plan to act on as it prints, and " + b("Intelligence annex (PDF)") + " shows every page with maps, sources and each hospital's assessment. On a phone both are under " + b("Export") + "."]) +
+      tip("The plan is an automatic draft from open data, not AI and not approved. Acceptance is never assumed: call the receiving hospital. " + (ROADS ? "Drive times assume no traffic." : "Drive times are straight-line estimates with no traffic, so the real drive can take much longer.")) },
 
     { id: "evac", t: "Evacuation plan", h:
       fig("evac", "The evacuation plan") +
@@ -307,7 +315,7 @@
       fig("lz", "Landing zone candidates") +
       ul(["Long-press and tap " + b("Find LZ") + ", or draw an area and pick " + b("Landing zones") + " from the Area menu.",
         "Set the search " + b("Radius") + ", the " + b("LZ size") + " (25 m for light helicopters up to 250 m for many aircraft) and the " + b("Max slope") + ", then press " + b("Find landing zones") + ".",
-        "Up to 8 numbered candidates show. Green is a candidate; orange means a slope over 7°. Each says how much ground is clear, the slope, the nearest obstacle and which aircraft fit.",
+        "Up to 12 numbered candidates show. Green is a candidate; orange means a slope over 7°. Each says how much ground is clear, the slope, the nearest obstacle and which aircraft fit.",
         "Each candidate needs ground clear of buildings, trees, wires, water and roads, a slope under the limit, and at least one clear approach.",
         "When the size is over 50 m, purple spots show places that fit a 50 m LZ only.",
         b("Check on satellite") + " switches to the satellite map so you can look."]) +
@@ -322,7 +330,7 @@
         b("Line of sight") + " between two points says VISIBLE or BLOCKED, with a profile of the ground. With more points it is an elevation profile with climb and steepest grade.",
         b("Slope") + " colors the steepness of the ground round a point.",
         "Name and save a viewshed to show it again later from Overlays."]) +
-      tip("Terrain only: buildings and trees are not modeled. Gray means no elevation data, never “not visible”. Everything is worked out on this device.") },
+      tip("Trees are included as an estimate and can be switched off with Include trees. Buildings are not counted, so they can block a view shown as clear. Gray means no elevation data, never “not visible”. Everything is worked out on this device.") },
 
     { id: "comms", t: "Comms planning", h:
       fig("comms", "Comms planning on the Coverage tab") +
@@ -333,7 +341,7 @@
         b("Networks") + ": reported internet outages, the masts on the map and a switch for each phone network. Each network has its own color, for its masts and for the places phones picked up its cells (OpenCelliD); tick or untick a network to show or hide it. Tap a mast to see the networks heard round it. In the US, black diamonds are structures on the FCC's antenna register, which is not a list of cell sites.",
         b("Equipment") + ": power and batteries, loadout, cable, antenna lengths, connectors, channel plan and COMSEC records (status only, never key material).",
         b("Status") + ": a board for each PACE level, the check log, message traffic, interference reports and a troubleshooting walk-through."]) +
-      tip("Coverage is modeled from measured tests and mast line of sight. Unknown is never shown as no. OSAP does not test any network.") },
+      tip("Coverage is an estimate from mapped masts, the ground between you and them, and where phones have picked up a network. Unknown is never shown as no. OSAP does not test any network.") },
 
     { id: "reports", t: "Reports to print or share", h:
       fig("reports", "The Reports menu") +
@@ -362,18 +370,18 @@
         b("User guide") + ": this guide. At its top, " + b("Take the tour") + " runs the tour of the toolbar (see Tips and the tour), " + b("Staying hidden online") + " gives plain advice on hiding who and where you are, and " + b("Reviews") + " shows what others say and takes yours.",
         "The safety settings (" + b("Protected mode") + ", " + b("Lock my saved work") + ", " + b("Staying hidden online") + ", " + b("Erase this device") + ") are in Staying secure."]) +
       "<h3>Offline maps and data</h3>" +
-      ul(["Save a country so OSAP opens and works with no signal: the Offline map, the country's layers, brief, news, history and the medical plan's hospitals.",
+      ul(["Save a country so OSAP opens and works with no signal: the country's layers, brief, news, history and the medical plan's hospitals.",
         "Pick " + b("Whole country") + " or " + b("What the map shows now") + ", choose the detail, and press " + b("Download for offline") + ". Pressing again later fetches only what is missing.",
-        "The Offline map is satellite imagery without street names. " + b("Download terrain") + " saves elevation for viewshed and line of sight.",
+        "The satellite and street pictures are not saved; your points, reports and terrain still show. " + b("Download terrain") + " saves elevation for viewshed and line of sight.",
         "The download also saves the country's connected stories, posts and event history, and OSAP itself; it only says " + b("Saved") + " once all of it is on the device. Tick the 7-day news search box to add every country's headlines from the last week (about 70 MB).",
         "With no signal, an " + b("Offline") + " tag on the map says when the country was saved and how old that is; it turns orange after 3 days. Tap it to update.",
-        "Live weather, road routing, satellite fire and flood layers, Refresh now and AI summaries still need signal."]) +
+        "Live weather, " + (ROADS ? "road routing, " : "") + "satellite fire and flood layers, Refresh now and AI summaries still need signal."]) +
       "<h3>Move to another device</h3>" +
       ul(["In Settings, " + b("Sync my devices") + ", press " + b("Move or back up with a file") + ". No account is needed. Your saved data goes into one file locked with a passphrase you choose.",
         "On the old device: type a passphrase twice, press " + b("Make backup file") + ", then " + b("Save file") + " or " + b("Share or AirDrop") + ".",
         "On the new device: " + b("Open backup") + ", type the passphrase, then " + b("Replace and reload") + ". This replaces what the new device had; " + b("Put back what was here before") + " undoes it.",
         "If the passphrase is lost the file cannot be opened. Four or more random words make a strong one.",
-        "Offline map downloads, Use my location and On-device AI settings stay behind."]) +
+        "Offline downloads, Use my location and On-device AI settings stay behind."]) +
       "<h3>Sync my devices</h3>" +
       ul(["Keeps your saved points, areas, routes, shapes, watches, plans and workspaces, and which map layers you have on, the same on your phone and computer. No account.",
         "On the first device press " + b("Start on this device") + ", note the sync code and press " + b("Turn on sync on this device") + ".",
@@ -467,7 +475,7 @@
       '<div class="ghead"><h2 id="guide-h">User guide</h2>' +
       '<button type="button" class="gbtn" data-g="print">Export PDF</button>' +
       '<button type="button" class="gx" data-g="close" aria-label="Close the guide">&times;</button></div>' +
-      '<div class="gbody"><p class="gsub">AXIOM OSAP, Open Source Awareness Platform. Short help for each part of the app. It works with no signal.</p>' +
+      '<div class="gbody"><p class="gsub">AXIOM OSAP, Open Source Awareness Platform. Help for each part of the app. The written help works with no signal; the guides with pictures need a connection the first time.</p>' +
       '<div class="gtbtns gdoors">' + [["tour", "Take the tour", W.OSAP_TIPS], ["safe", "Staying hidden online", W.OSAP_SAFETY], ["reviews", "Reviews", W.OSAP_REVIEWS && W.OSAP_REVIEWS.on()]].map(function (d) {
         return d[2] ? '<button type="button" class="gshow" data-gdoor="' + d[0] + '">' + d[1] + "</button>" : ""; }).join("") + "</div>" +
       '<input type="search" class="gfind" placeholder="Find in the guide" aria-label="Find in the guide">' +
@@ -497,7 +505,7 @@
       else if (to) go(to);
     });
     /* Esc closes the guide first, before the map's own Esc handlers see it */
-    D.addEventListener("keydown", function (e) { if (e.key === "Escape" && box && !box.hidden) { e.stopImmediatePropagation(); e.preventDefault(); close(); } }, true);
+    D.addEventListener("keydown", function (e) { if (e.key === "Escape" && box && !box.hidden) { e.stopImmediatePropagation(); e.preventDefault(); if (!(W.OSAP_GUIDEPICS && W.OSAP_GUIDEPICS.back())) close(); } }, true);
     var find = box.querySelector(".gfind");
     find.addEventListener("input", function () { filter(find.value); });
     style();
@@ -544,7 +552,16 @@
       return '<div class="gles"><h3>Lesson ' + esc(l.n) + ": " + esc(l.title) + ' <span class="gcplan">' + esc(plan) + " &middot; " + esc(l.mins) + "</span></h3><p>" + esc(l.about) + "</p>" + body + "</div>";
     }).join("");
   }
+  /* the website's guides with pictures (assets/osap-guidepics.js), loaded only once the guide is opened */
+  function pics() {
+    if (W.OSAP_GUIDEPICS) { W.OSAP_GUIDEPICS.mount(box); return; }
+    if (D.getElementById("guidepics-js")) return;
+    var s = D.createElement("script"); s.id = "guidepics-js"; s.src = "assets/osap-guidepics.js";
+    s.onload = function () { if (W.OSAP_GUIDEPICS && box) W.OSAP_GUIDEPICS.mount(box); }; s.onerror = function () { s.remove(); };
+    D.head.appendChild(s);
+  }
   function go(id) {
+    while (W.OSAP_GUIDEPICS && W.OSAP_GUIDEPICS.back()) { /* a picture guide is open: back to the written guide first */ }
     var body = box.querySelector(".gbody");
     if (id === "top") { body.scrollTop = 0; return; }
     var el = box.querySelector('[data-gsec="' + id + '"]');
@@ -553,8 +570,10 @@
   /* find: keep the sections with every typed word, hide the rest */
   function filter(q) {
     var words = String(q || "").toLowerCase().split(/\s+/).filter(Boolean), any = false;
+    var found = W.OSAP_GUIDEPICS ? W.OSAP_GUIDEPICS.filter(words) : 0;
     Array.prototype.forEach.call(box.querySelectorAll(".gsec"), function (s) {
       var text = s.textContent.toLowerCase(), hit = words.every(function (w) { return text.indexOf(w) >= 0; });
+      if (s.getAttribute("data-gsec") === "steps" && words.length) hit = found > 0;
       s.hidden = !hit; if (hit) any = true;
     });
     box.querySelector(".gtoc").hidden = words.length > 0;
@@ -564,9 +583,9 @@
     if (!box) build();
     lastFocus = D.activeElement;
     box.hidden = false; D.documentElement.classList.add("guide-open");
-    progress(); course();
+    progress(); course(); pics();
     var x = box.querySelector(".gx"); if (x) x.focus({ preventScroll: true });
-    if (id) go(id); else box.querySelector(".gbody").scrollTop = 0;
+    go(id || "top");
   }
   function close() {
     if (!box || box.hidden) return;
@@ -576,6 +595,7 @@
   }
   /* print the whole guide: every section shown (a find in progress is cleared), the app itself hidden by the print CSS */
   function print() {
+    if (W.OSAP_GUIDEPICS && W.OSAP_GUIDEPICS.print()) return;
     var f = box.querySelector(".gfind"); if (f.value) { f.value = ""; filter(""); }
     Array.prototype.forEach.call(box.querySelectorAll("img[loading=lazy]"), function (im) { im.loading = "eager"; });
     setTimeout(function () { W.OSAP_PDF.print({ title: "AXIOM OSAP user guide", root: box }); }, 300);
