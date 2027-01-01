@@ -69,7 +69,7 @@ async function moveTo(r) {
   }
   await p.waitForFunction(() => navigator.serviceWorker.controller && navigator.serviceWorker.controller.state === "activated", null, { timeout: 30000 });
   let on;
-  for (let i = 0; i < 5; i++) { await p.goto(base + "#ww/map").catch(() => {});   // the take-over can reload the page under this navigation
+  for (let i = 0; i < 5; i++) { await p.reload().catch(() => {});   // opened again: the page on screen is never taken away by the release itself
     await p.waitForTimeout(3000); on = await rel(); if (on.page === r && on.tidy === r) break; }
   return on;
 }
