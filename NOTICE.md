@@ -97,6 +97,8 @@ Some feeds are only free for non-commercial use. They are marked `"nc": true` in
 | OurAirports | Airports | Free to use | [terms](https://ourairports.com/data/) |
 | WMO Radar Database (WRD), World Meteorological Organization (WMO) | Answer key for possible radar emitters (data/radars/wrd.json, trimmed, contact names removed; that file is shared under the same licence) | Free to use, even commercially, with attribution; share-alike | [CC BY-SA 4.0](https://wrd.mgm.gov.tr/Home/Terms) |
 | UN/LOCODE | Seaports | Free to use | [terms](https://unece.org/trade/uncefact/unlocode) |
+| UK Air Accidents Investigation Branch (AAIB) reports, via the GOV.UK search API | Air accident investigations (Aviation, United Kingdom) | Contains public sector information licensed under the Open Government Licence v3.0; free to use, even commercially, with attribution | [OGL v3.0](https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/) |
+| Australian Transport Safety Bureau (ATSB) investigations | Air accident investigations (Aviation, Australia); the ATSB logo, coat of arms and third-party photos are not used | Free to use, even commercially, with attribution to the ATSB | [CC BY 4.0](https://www.atsb.gov.au/copyright-statement) |
 
 ## Leaflet licence (BSD 2-Clause)
 
