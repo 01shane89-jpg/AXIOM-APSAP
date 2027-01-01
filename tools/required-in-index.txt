@@ -276,3 +276,6 @@ if (nmd) window.OSAP_ENTITIES.fill(nmd, r, CC);
 
 # Earthquakes in Map overlays: ground shaking, fault lines, plate boundaries (assets/osap-quake.js), 22 Dec 2026
 <script>window.OSAP_LATER("assets/osap-quake.js");</script>
+
+# The mouse pointer is the A from the Axiom logo (assets/osap-cursor.js), 1 Jan 2027
+<script src="assets/osap-cursor.js"></script>
