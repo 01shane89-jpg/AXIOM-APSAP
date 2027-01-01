@@ -9,12 +9,12 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { execFileSync } from "node:child_process";
-import { TYPES, REC_V, parseBill, chunkOf, ixRow, recentSteps } from "./congress_lib.mjs";
+import { TYPES, REC_V, parseBill, chunkOf, ixRow, recentSteps, sitting } from "./congress_lib.mjs";
 import { clientFor } from "./client_name.mjs";
 
 const EVERY_H = 2, ZIP_OVER = 400, RECENT_DAYS = 30, BASE = "https://www.govinfo.gov/bulkdata";
-const now = new Date(), year = now.getUTCFullYear(), congress = Math.floor((year - 1789) / 2) + 1;
-// the first days of a new Congress (3 January of an odd year) still read the old one until the new one has bills
+const now = new Date(), congress = sitting(now);
+// a new Congress has no bills for its first days: no index is written until it does, and the app reads the one before meanwhile
 const DIR = "data/live/congress/" + congress, stamp = now.toISOString().slice(0, 16).replace("T", " ") + "Z";
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 async function get(url, as = "text", timeout = 60000) {
