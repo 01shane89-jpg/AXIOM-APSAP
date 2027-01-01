@@ -476,7 +476,8 @@ const tapLos = (p, ll) => p.evaluate((ll) => window.OSAP_TERRAIN_ANALYSIS.losTo(
   if (OUT) await p.screenshot({ path: OUT + "/terrain-3d.png" });
   /* from 300 m up the ground east of the ridge comes into view: the 3D colours follow, with the horizon line off too */
   await p.evaluate(() => { const t = document.getElementById("ts-hz"); t.checked = false; t.dispatchEvent(new Event("change", { bubbles: true })); });
-  await p.fill("#ts-oh", "300"); await p.waitForTimeout(700); await settled(p); await p.waitForTimeout(1800);
+  await p.fill("#ts-oh", "300"); await p.waitForTimeout(700); await settled(p);
+  await p.waitForFunction((was) => window.OSAP_3D.gl.getStyle().layers.some((l) => /^pic/.test(l.id) && l.id !== was), a3.id, { timeout: 20000 }).catch(() => {}); await p.waitForTimeout(1000);
   const b3 = await look();
   ok(b3.id && b3.id !== a3.id && green(b3.east), "3D: a recalculation changes the colours there as well " + JSON.stringify(b3));
   await p.click('#terrain [data-ts="clear"]'); await p.waitForTimeout(900);
