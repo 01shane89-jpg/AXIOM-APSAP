@@ -90,6 +90,7 @@ const NISARFIX = { schema: "osap-nisar/1", rules: "nisar-v1", built: new Date(NO
   sites: [{ id: "n1", la: 10.7, lo: 103.5, r: 12, hits: 5, looks: 7, days: 5, first: iso(NOW - 30 * DAY).slice(0, 10), last: iso(NOW - 2 * DAY).slice(0, 10), isr: 42.5, mhz: [1240, 1294], cells: 2, g: 1, bn: ["PNH", "VOR-DME", 6, 1168] }], beacons: { v: "bcn-v1", km: 15, n: 4091, near: 96, chance: 57.5 } };
 async function open(opts, mode = {}) {
   const ctx = await browser.newContext({ serviceWorkers: "block", ...opts });
+  await ctx.addInitScript(() => { try { sessionStorage.setItem("osap-mlfold-open", '{"*":1}'); } catch (e) {} }); // Map overlays starts folded: this test works inside its sections
   const errors = [], got = [];
   await ctx.route(/live-rfi\/rfi-new\.json/, (r) => { got.push("rfi-new.json"); return r.fulfill({ status: 200, contentType: "application/json", headers: { "access-control-allow-origin": "*" }, body: JSON.stringify(NEWFIX) }); });
   if (mode.init) await ctx.addInitScript(mode.init);
