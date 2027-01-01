@@ -103,6 +103,8 @@ const me = async (c) => (await account(ask("/api/osap-account", c), {})).json();
 let j = await me(); ok(j.owner === false && j.tier === "full" && j.staff === null && j.qa === null && j.step.on && j.step.held && j.step.ready, "the page is told: not the owner here, Full plan, the step is owed");
 j = await me(good); ok(j.owner === true && j.step.held === false, "and with the step: the owner");
 who = FULL; j = await me(); ok(j.step === null && j.owner === false, "nobody else is told the step exists");
+who = OWNER; ok((await me()).hunt === false && (await me(good)).hunt === true, "the Easter egg hunt before its day: the owner only with the step");
+who = FULL; ENV.OSAP_HUNT_TESTERS = "full@osap.test"; const tst = await me(); ENV.OSAP_HUNT_TESTERS = "someone@osap.test"; ok(tst.hunt === true && (await me()).hunt === false && !JSON.stringify(tst).includes("someone@"), "and a named tester; nobody else"); delete ENV.OSAP_HUNT_TESTERS;
 
 /* ---------- the passkey function's refusals ---------- */
 const pk = await import("../netlify/functions/osap-passkey.mjs"), store = mem(); let now = Date.now();
