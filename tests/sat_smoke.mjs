@@ -193,6 +193,11 @@ const AREA = [[50.40, 30.45], [50.50, 30.45], [50.50, 30.60], [50.40, 30.60]];
   ok(!/From a report/.test(await p.textContent("#satba")), "ring > Satellite: not worded as a report's place");
   ok(await p.evaluate(() => { const f = document.querySelector("#satba figure").getBoundingClientRect(); return f.top >= 0 && f.top < innerHeight; }), "ring > Satellite: the window opens at the pictures");
   if (OUT) await p.screenshot({ path: OUT + "/sat-ring-open.png" });
+  // "Load only in a box" set somewhere else: the spot the person pressed still gets its pictures (PR 1585 keeps layers outside the box off the map)
+  await p.evaluate(() => { window.OSAP_LOADBOX.set([10, 10, 11, 11]); window.OSAP_SAT.mode("swipe"); });
+  await p.waitForFunction(() => document.querySelectorAll(".leaflet-satpane-pane img.satimg").length === 2, null, { timeout: 20000 }).catch(() => {});
+  ok(await p.evaluate(() => document.querySelectorAll(".leaflet-satpane-pane img.satimg").length === 2), "ring > Satellite: swipe shows both pictures with a load box drawn elsewhere");
+  await p.evaluate(() => { window.OSAP_LOADBOX.clear(); window.OSAP_SAT.mode("side"); });
   await p.click('#satba [data-sat="close"]');
   ok(await p.evaluate(() => window.OSAP_SAT.openPoint(88, 10) === false && !window.OSAP_SAT.isOpen()), "a spot near the pole is refused, the window stays shut");
   // too large

@@ -607,12 +607,12 @@
         if (sig && sig.aborted) return;
         var old = SW.urls; SW.urls = [u[0], u[1]].filter(function (x) { return x && /^blob:/.test(x); });
         if (SW.lb) map.removeLayer(SW.lb); if (SW.la) map.removeLayer(SW.la);
-        SW.lb = u[0] ? Lf.imageOverlay(u[0], bounds, { pane: "satpane", className: "satimg satb", attribution: att }).addTo(map) : null;
-        SW.la = u[1] ? Lf.imageOverlay(u[1], bounds, { pane: "satpane", className: "satimg sata", attribution: att }).addTo(map) : null;
+        SW.lb = u[0] ? Lf.imageOverlay(u[0], bounds, { boxskip: true, pane: "satpane", className: "satimg satb", attribution: att }).addTo(map) : null;
+        SW.la = u[1] ? Lf.imageOverlay(u[1], bounds, { boxskip: true, pane: "satpane", className: "satimg sata", attribution: att }).addTo(map) : null;
         old.forEach(function (x) { try { URL.revokeObjectURL(x); } catch (e) {} });
         /* the dashed box: where the Sentinel-2 pictures are (outside it both sides are the same base map) */
         var ab = Lf.latLngBounds([S.area[1], S.area[0]], [S.area[3], S.area[2]]);
-        if (SW.box) SW.box.setBounds(ab); else SW.box = Lf.rectangle(ab, { interactive: false, fill: false, color: "#fff", weight: 2, opacity: 0.9, dashArray: "6 5", className: "satbox" }).addTo(map);
+        if (SW.box) SW.box.setBounds(ab); else SW.box = Lf.rectangle(ab, { boxskip: true, interactive: false, fill: false, color: "#fff", weight: 2, opacity: 0.9, dashArray: "6 5", className: "satbox" }).addTo(map);
         bar(); center(); clip();
       });
     }).catch(function (e) { if (sig && sig.aborted) return; S.picErr.swipe = "Could not draw the pictures: " + (e && e.message || e); draw(); });
