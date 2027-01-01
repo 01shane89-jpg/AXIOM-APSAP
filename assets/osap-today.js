@@ -401,7 +401,10 @@
       out.push({ ev: true, pic: pic, at: at, links: links, title: title, n: Object.keys(srcs).length, ms: ev.to, nms: nms, rec: r0, url: ev.reports[0].url, src: Object.keys(srcs).slice(0, 3).join(", "), xb: ev.crossBorder,
         status: ev.reports.every(function (r) { return r.status === "Observed"; }) ? "observation" : "event", sev: ev.sev || 1 });
     });
-    out.sort(function (a, b) { return b.n - a.n || b.ms - a.ms; });
+    /* the three kept are picked by the count covSort ranks by: by this page's own count, a 34-outlet earthquake was dropped for 5-source
+       stories once the neighbours' headlines had loaded (Indonesia, 1 Jan 2027) */
+    out.forEach(function (s) { var c = covOf(s); s.pick = c ? c.n : s.n; });
+    out.sort(function (a, b) { return b.pick - a.pick || b.n - a.n || b.ms - a.ms; });
     var one = new Set();
     out = out.filter(function (s) { var c = covOf(s); if (!c) return true; if (one.has(c)) return false; one.add(c); return true; }).slice(0, 3);
     out = withMost(out, used, now);
