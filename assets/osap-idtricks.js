@@ -78,7 +78,7 @@
   }
   function pop(e) {
     var d = DATA[e.kind], en = watched(e);
-    return '<div class="pop idpop"><b>' + esc(TITLE[e.k] || e.k) + ": " + who(e) + "</b>" +
+    return '<div class="pop idpop"><b>' + esc(TITLE[e.k] || e.k) + ": " + who(e) + "</b>" + (e.kind === "air" && W.OSAP_CRAFTPIC ? W.OSAP_CRAFTPIC.slot({ type: e.type }) : "") +
       '<p class="obs" style="margin:4px 0">' + what(e) + "</p>" +
       (en ? '<p class="obs" style="margin:4px 0"><b>In your Dark fleet</b> (' + esc(en.status) + ").</p>" : "") + fleetBtn(e, d) +
       '<p class="obs" style="margin:4px 0;font-size:11px">Possible reasons, not ranked: ' + esc(((d && d.reasons) || {})[e.k] || "") + ". " + esc(CAVEAT) + " Rules " + esc(d && d.rules) + ".</p></div>";
