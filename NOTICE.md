@@ -79,6 +79,7 @@ Some feeds are only free for non-commercial use. They are marked `"nc": true` in
 | UNHCR population statistics API | Displacement figures | Free to use with attribution | [terms](https://www.unhcr.org/refugee-statistics/) |
 | IFRC GO emergencies API | Emergencies list | Terms unclear; treat as non-commercial until permission is given | [terms](https://go.ifrc.org/) |
 | US State Department travel advisories (API and RSS) | Advisory level, crisis response | Free to use | [terms](https://www.state.gov/copyright-information/) |
+| Polymarket public trades and prices | Marks on unusual bets (docs/BETTING_WATCH.md) | Terms unclear for a paid product: the developer pages invite builders, the Terms of Use forbid scraping and passing data to financial firms | [terms](https://polymarket.com/tos) |
 | IODA internet outage signals (Georgia Tech) | Outage signals | Terms unclear; treat as non-commercial until permission is given | [terms](https://ioda.inetintel.cc.gatech.edu/) |
 | NGA MSI (ASAM, HYDROPAC nav warnings) | Maritime security, nav warnings | Free to use | [terms](https://msi.nga.mil) |
 | US MARAD MSCI advisories | Maritime advisories | Free to use | [terms](https://www.maritime.dot.gov) |

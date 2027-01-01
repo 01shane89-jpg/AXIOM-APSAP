@@ -6,9 +6,10 @@
 import fs from "node:fs";
 import { queriesFor, searchUrl, reduceFiling, billRecord, pickBills } from "./billlobby_lib.mjs";
 import { clientFor } from "./client_name.mjs";
+import { sitting } from "./congress_lib.mjs";
 
 const BUDGET = +(process.env.LOBBY_BUDGET || 24), GAP_MS = 5500, PAGES = 4, RECHECK_D = 7;
-const now = new Date(), year = now.getUTCFullYear(), congress = Math.floor((year - 1789) / 2) + 1, fromYear = 1789 + 2 * (congress - 1);
+const now = new Date(), year = now.getUTCFullYear(), congress = sitting(now), fromYear = 1789 + 2 * (congress - 1);
 const DIR = "data/live/congress/" + congress, OUT = DIR + "/lobby.json", stamp = now.toISOString().slice(0, 16).replace("T", " ") + "Z";
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const readJson = (f, d) => { try { return JSON.parse(fs.readFileSync(f, "utf8")); } catch { return d; } };

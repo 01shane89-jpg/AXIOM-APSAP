@@ -131,6 +131,7 @@
     if (i0[0x0110]) m.model = clip(i0[0x0110], 80);
     if (i0[0x0131]) m.software = clip(i0[0x0131], 80);
     if (ex[0xA434]) m.lens = clip(ex[0xA434], 80);
+    if (first(ex[0xA405]) > 0) m.f35 = first(ex[0xA405]);                         /* focal length as on 35 mm film: how wide the view is */
     var dto = exifDate(ex[0x9003]), dtd = exifDate(ex[0x9004]), dtm = exifDate(i0[0x0132]);
     if (dto || dtd || dtm) {
       m.taken = dto || dtd || dtm; m.takenFrom = dto ? "DateTimeOriginal" : dtd ? "DateTimeDigitized" : "DateTime (last saved)";

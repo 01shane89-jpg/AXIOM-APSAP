@@ -11,6 +11,7 @@
 // Every item says what the record says: a vote result and the latest official action, never what a bill will do.
 // Records of the U.S. Government (public domain, 17 U.S.C. 105). Member names and individual votes are not shown.
 import { feed, run, sleep, unhtml } from "./dense_lib.mjs";
+import { sittingYear } from "./congress_lib.mjs";
 
 const MON = { Jan: 1, Feb: 2, Mar: 3, Apr: 4, May: 5, Jun: 6, Jul: 7, Aug: 8, Sep: 9, Oct: 10, Nov: 11, Dec: 12 };
 export const DAYS = 30;
@@ -104,7 +105,7 @@ export function voteItem(v, bill, bs, congress, link) {
 feed("us-congress", { name: "U.S. Congress floor votes on bills and resolutions", org: "U.S. Senate, Clerk of the U.S. House, Library of Congress (govinfo)", cat: "Politics",
   lic: "U.S. Government records (public domain)", url: "https://www.congress.gov/roll-call-votes", everyHours: 3, cap: 60 });
 run("us-congress", async (g) => {
-  const now = new Date(), year = now.getUTCFullYear(), { congress, session } = congressOf(year), since = new Date(now - DAYS * 864e5).toISOString().slice(0, 10), votes = [], notes = [];
+  const now = new Date(), year = sittingYear(now), { congress, session } = congressOf(year), since = new Date(now - DAYS * 864e5).toISOString().slice(0, 10), votes = [], notes = [];
   try {
     const sx = await g("https://www.senate.gov/legislative/LIS/roll_call_lists/vote_menu_" + congress + "_" + session + ".xml", "text");
     const all = senateVotes(sx, year).filter((v) => v.date >= since);

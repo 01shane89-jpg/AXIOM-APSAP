@@ -71,6 +71,8 @@ export const TIER_SEALED = [
   /^data\/live\/daily\//,
   // the cyber attack records (tools/refresh_cyber.mjs, 29 Dec 2026). Their index, data/live/cyber.js, holds only counts
   /^data\/live\/cyber\//,
+  // the marked bets on world-events markets (tools/refresh_bets.mjs, 31 Dec 2026). Their index, data/live/bets.js, holds only counts
+  /^data\/live\/bets\//,
 ];
 
 // Folders published sealed on a branch of their own (tools/paid_branch.mjs), because they change too often to be kept sealed on

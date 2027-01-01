@@ -41,8 +41,12 @@ tests/breaking.test.mjs
 tests/refresh_lanes.test.mjs
 # the cyber attack trail: who a headline names as hit, traits with their document, planted attacks (owner 2026-12-29, docs/CYBER_TRAIL.md)
 tests/cyber.test.mjs
+# the betting-market watch: which bets are marked, which are not, and the reports set beside them (owner 2026-12-31, docs/BETTING_WATCH.md)
+tests/bets.test.mjs
 # the Government sources page the Play listing links to (Google Play Misleading Claims policy, 30 Dec 2026)
 tests/gov_sources.test.mjs
+# a weather service with two feeds is one agency, not two sources
+tests/warn_issuer.test.mjs
 # the daily private backup: sealed before it leaves, off by default, restores to an empty test site only (docs/BACKUP.md)
 tests/backup.test.mjs
 # the read-only standby: the same locks as the live site or stricter, for every plan (docs/STANDBY.md)
@@ -50,3 +54,5 @@ tests/standby.test.mjs
 # the event summaries' files, one per country with a small index: nothing lost in the move, small enough for GitHub (tools/evsum_store.mjs)
 tests/evsum_store.test.mjs
 tests/layersync.test.mjs
+# one dropped connection to a site's robots.txt never switches off every search on that site
+tests/robots_retry.test.mjs

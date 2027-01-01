@@ -88,7 +88,7 @@ async function indexRows(p, spec) {
   const { p, ctx, errors, asked } = await start();
   await p.evaluate(() => { if (!window.OSAP_TODAY.isOpen()) window.OSAP_TODAY.show(); });
   await p.waitForFunction(() => document.querySelector("#td-seen [data-snbq]"), null, { timeout: 30000 }).catch(() => {});
-  ok(await p.evaluate(() => { const s = document.getElementById("td-seen"); return !!s && !s.hidden && /Seen it before\?/.test(s.textContent); }), "Today shows the Seen it before? card");
+  ok(await p.evaluate(() => { const s = document.getElementById("td-seen"); return !!s && !s.hidden && /Photo and video check/.test(s.textContent) && !!s.querySelector("[data-snbq]") && !!s.querySelector("[data-snbpc]"); }), "Today has one photo card, with Seen it before? and Where and when");
 
   // the made-up archive: A (one story), B (two stories, B2 a copy of B1's rows), in one shard
   const rowsA = await indexRows(p, PA), rowsB = await indexRows(p, PB), other = await indexRows(p, [600, 400, 77]);

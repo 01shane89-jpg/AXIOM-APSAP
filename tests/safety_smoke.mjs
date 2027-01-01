@@ -38,8 +38,9 @@ await p.waitForFunction(() => window.TSAP && window.OSAP_SAFETY && document.getE
 
 // ---------- 1. Settings entry and the panel ----------
 await p.evaluate(() => document.getElementById("tidy-set").click()); await p.waitForTimeout(400);
-ok(await p.evaluate(() => !!document.querySelector('[data-tp="@safe"]')), "Settings lists Staying hidden online");
-await p.evaluate(() => document.querySelector('[data-tp="@safe"]').click()); await p.waitForTimeout(300);
+await p.evaluate(() => document.querySelector('#tidy-pop [data-tp="@guide"]').click());
+ok(await p.locator('#guidedlg [data-gdoor="safe"]').isVisible(), "the user guide offers Staying hidden online at its top");
+await p.click('#guidedlg [data-gdoor="safe"]'); await p.waitForTimeout(300);
 const panel = await p.evaluate(() => { const b = document.getElementById("safedlg"); return { open: b && !b.hidden, t: b ? b.textContent : "", dx: document.documentElement.scrollWidth - document.documentElement.clientWidth,
   w: b ? b.querySelector(".sp").getBoundingClientRect().width : 0 }; });
 ok(panel.open, "it opens");
