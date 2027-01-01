@@ -484,7 +484,7 @@ html.briefing,html.briefing body{background:#fff!important}html.briefing .bpage.
 /* on touch screens an open brief or report is the page itself: the map and panels behind it are taken out of rendering and the report scrolls as the document, so pinch-zooming it stays cheap (zooming a fixed overlay over the live map ran iPhone Safari out of memory, which reloads the page back to the map) */
 /* kept while a report is open on a phone: the QA button, its note form and "sent" line, the PDF card, the paper-width copy the PDF is
    drawn from, and html2canvas's own frame and font-measuring box (inline visibility: hidden). With those hidden the PDF came out blank (owner 2026-12-30) */
-@media screen and (hover:none) and (max-width:767px),screen and (max-width:700px){html.briefing body>*:not(#brief):not(.bmeasure):not(#osap-qa-fab):not(#osap-qa-toast):not(#tierdlg):not(#pdfx-noprint):not(.pdfx-make):not([style*="visibility: hidden"]){display:none!important}html.briefing:root,html.briefing:root body{height:auto!important;overflow:visible!important}html.briefing #brief{position:relative;inset:auto;min-height:100vh;overflow:visible}}
+@media screen and (hover:none) and (max-width:767px),screen and (max-width:700px){html.briefing body>*:not(#brief):not(.bmeasure):not(#osap-qa-fab):not(#osap-qa-toast):not(#tierdlg):not(#hunt):not(#pdfx-noprint):not(.pdfx-make):not([style*="visibility: hidden"]){display:none!important}html.briefing:root,html.briefing:root body{height:auto!important;overflow:visible!important}html.briefing #brief{position:relative;inset:auto;min-height:100vh;overflow:visible}}
 .bpage.breport{margin-top:14px}.breport .radv{border:1px solid #999;border-left-width:5px;padding:4px 8px;margin:8px 0}.breport .radv h3{margin:0 0 2px}.breport .radvl{font-size:1.15em}.breport .radvt{display:flex;flex-wrap:wrap;gap:4px;margin:4px 0}.breport .radvi{border:1px solid #bbb;border-radius:3px;padding:0 5px;font-size:.92em}.breport .rdraft{margin:4px 0}
 .breport .rgrid{display:grid;grid-template-columns:1fr 1fr;gap:4px 14px}.breport .rgrid p{margin:0 0 3px}.breport .rgrid h4{margin:4px 0 1px;font-size:1em;color:#12324a}.breport .rnew{border-left:3px solid #2f6f9f;padding-left:6px}
 .breport .rt{display:inline-block;min-width:62px;text-align:center;padding:0 4px;border-radius:3px;font-weight:600;font-size:.92em;color:#111}
@@ -4661,7 +4661,8 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
         L.polygon(r[5].map(function (ring) { return ring.map(function (p) { return [p[1], p[0]]; }); }),
           { pane: "stlines", renderer: rend, color: tok("--muted"), weight: 0.9, opacity: 0.7, fill: true, fillOpacity: 0, className: "stline" })
           .bindTooltip(esc(s.name) + ": open this state", { sticky: true })
-          .on("click", function () { goPlace("us", s.code); }).addTo(map);
+          /* never while a map tool waits for a tap: drawing a shadow in Photo check opened the state instead (owner 2027-01-01) */
+          .on("click", function () { if (getComputedStyle(map.getContainer()).cursor !== "crosshair" && !/-picking\b/.test(document.documentElement.className)) goPlace("us", s.code); }).addTo(map);
       });
     }).catch(function () {});
   });
