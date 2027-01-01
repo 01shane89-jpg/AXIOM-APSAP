@@ -85,6 +85,9 @@ jobs:
         run: |
           OSAP_TEST_ELECTRON="$PWD/${{ matrix.exe }}" xvfb-run -a node test.mjs | tee test.out
           echo "::notice title=Desktop checks::$(grep -c '^PASS' test.out) passed, $(grep -c '^FAIL' test.out) failed"
+      - name: Checks (Sam's panel, with a stand-in Sam)
+        if: matrix.os == 'ubuntu-latest'
+        run: xvfb-run -a node sam.test.mjs
       # Starts the built program against the live site and fails unless OSAP loads with its service worker.
       # The result goes to a file because a Windows GUI program has no console output.
       - name: Start the built program against the live site

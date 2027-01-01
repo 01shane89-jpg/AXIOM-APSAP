@@ -19,6 +19,7 @@
 ["n11737051308",3.32616,-75.18417,"co",{"name":"Sinai Airfield","aeroway":"aerodrome"}],
 ["n11751664537",2.44814,-75.77292,"co",{"amenity":"hospital"}],
 ["n14197060868",2.91064,-75.27969,"co",{"name":"IPS Protegemos CRC SAS","amenity":"clinic"}],
+["n14532046115",2.93074,-75.26218,"co",{"amenity":"clinic","healthcare":"clinic","healthcare:speciality":"aesthetic_medicine","addr:city":"Neiva","opening_hours":"Mo 10:00-12:00,14:00-19:00; Tu-Sa 17:00-20:00","osap:withheld":"1"}],
 ["n2636163411",2.19128,-75.62361,"co",{"name":"E.S.E Maria Auxiliadora","amenity":"hospital","healthcare":"hospital","emergency":"yes","website":"http://www.esegarzon-huila.gov.co/"}],
 ["n3236402458",2.64548,-75.97136,"co",{"name":"Hospital Paez","amenity":"hospital"}],
 ["n3783425000",2.69159,-75.32191,"co",{"name":"Hospital del Rosario","amenity":"hospital"}],
