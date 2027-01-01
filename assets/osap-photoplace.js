@@ -22,7 +22,7 @@
   if (typeof window === "undefined" || /[?&](watchscan|wopen)=/.test(location.search)) return;
   var W = window, D = document, Lf = W.L, map = W.__asapMap, LB = W.OSAP_PHOTOPLACE_LIB;
   if (!Lf || !map || !LB || W.OSAP_PHOTOPLACE) return;
-  var RAD = Math.PI / 180, MAXPX = 900, MAXFILE = 60e6, WIDTHS = [100, 150, 200, 300, 400, 600, 1000], HEIGHTS = [30, 50, 75, 100, 150, 200, 300, 500, 1000], ANYW = [900, 600, 400, 270, 180, 120], ANYH = [100, 150, 65, 225, 340], BOXES = [1, 2, 4], MAXTILES = 420, MAXPIECES = 150, SECS = 0Math.round(90 / Math.max(1, Math.min(8, (navigator.hardwareConcurrency || 4) - 1))), NCOLOR = "#0b7285";
+  var RAD = Math.PI / 180, MAXPX = 900, MAXFILE = 60e6, WIDTHS = [100, 150, 200, 300, 400, 600, 1000], HEIGHTS = [30, 50, 75, 100, 150, 200, 300, 500, 1000], ANYW = [900, 600, 400, 270, 180, 120], ANYH = [100, 150, 65, 225, 340], BOXES = [1, 2, 4], MAXTILES = 420, MAXPIECES = 150, SECS = Math.round(135 / Math.max(1, Math.min(8, (navigator.hardwareConcurrency || 4) - 1))), NCOLOR = "#0b7285";
   var P = { width: 0, box: 2, height: 0 }, KEY = "osap-photoplace";
   try { var v0 = JSON.parse(localStorage.getItem(KEY) || "null"); if (v0) { if (v0.width === 0 || WIDTHS.indexOf(v0.width) >= 0) P.width = v0.width; if (BOXES.indexOf(v0.box) >= 0) P.box = v0.box; if (HEIGHTS.indexOf(v0.height) >= 0) P.height = v0.height; } } catch (e) {}
   var S = { photo: null, view: "above", covers: [], busy: false, prog: 0, stage: "", err: "", res: null, sel: 0, run: 0, note: "", mode: "auto", area: false, drawing: false, per: 0, cam: null, line: false, flat: null }, el = null, lay = Lf.layerGroup(), PANE = "pplacepane", boxLay = Lf.layerGroup();
