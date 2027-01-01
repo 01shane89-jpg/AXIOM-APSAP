@@ -231,7 +231,7 @@ export const QA_FEATURES = {
    "name": "Source documents (every document in one place)",
    "tier": "free",
    "where": "Reports > Source documents; My work > Source documents; or All source documents in Follow the trail",
-   "check": "Start from your own question opens the document search with no report, and Open this question brings it back; documents you read are listed with the passage, your note and a link; search narrows the list; Open its trail goes back to the report; official documents OSAP proposes for the country are marked as machine proposals; Full only for those."
+   "check": "Start from your own question opens the document search with no report, and Open this question brings it back; documents you read are listed with the passage, your note and a link; search narrows the list; Open its trail goes back to the report; official documents OSAP proposes for the country are marked as machine proposals; Full only for those. Newsletters on Substack lists links that open in a new tab; none of their posts appear in OSAP."
   },
   {
    "id": "news-source",
@@ -449,6 +449,14 @@ export const QA_FEATURES = {
    "tier": "free",
    "where": "Overlays > Map display > Street pictures, on a satellite map at street level",
    "check": "Dots appear where pictures exist (central Bangkok, Paris); tapping one shows the picture, date, direction and source; in a busy city (Shibuya) every street Mapillary covers has dots; a source that did not answer is named."
+  },
+  {
+   "id": "map-street360",
+   "area": "Map screen",
+   "name": "360° street pictures you can turn, with the direction on the map",
+   "tier": "free",
+   "where": "Overlays > Map display > Street pictures; tap a dot with a thick white ring, then Look around",
+   "check": "Dragging and the arrow keys turn the picture, and the yellow wedge on the map turns with it; + and - zoom; Larger fills the map; no other dot opens while turning; Esc closes it. Try Mapillary in Shibuya and KartaView in Singapore (Fort Canning)."
   },
   {
    "id": "map-basemap",
@@ -764,6 +772,14 @@ export const QA_FEATURES = {
    "tier": "free",
    "where": "Data sets > Clear map",
    "check": "Takes every data set off the map at once; nothing stays stuck on the map."
+  },
+  {
+   "id": "ov-onmap",
+   "area": "Overlays",
+   "name": "On the map: what is showing, with an off switch",
+   "tier": "free",
+   "where": "Map > On the map (over the Legend)",
+   "check": "Lists every layer and data set that is on and why; Turn off takes it off the map; the button goes when nothing is on."
   },
   {
    "id": "tool-measure",

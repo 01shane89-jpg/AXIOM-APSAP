@@ -137,6 +137,7 @@
     }
     tick();
     if (rfReg()) RF.show(S.key);
+    if (W.OSAP_MLFOLD && W.OSAP_MLFOLD.show) W.OSAP_MLFOLD.show(S.box);   /* Map overlays starts folded: the button opens its own section */
     var b = D.getElementById(S.box);
     if (b) setTimeout(function () { b.scrollIntoView({ block: "start" }); }, 60);
   }

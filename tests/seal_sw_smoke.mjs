@@ -82,6 +82,7 @@ ok((await get()).t === PLAIN, "unlocked again (check)");
 await p.evaluate(() => window.OSAP_LOCK.open()); await p.waitForTimeout(300);
 await Promise.all([p.waitForNavigation({ timeout: 15000 }).catch(() => {}), p.click('#lockdlg [data-lk="lock"]')]);
 await p.waitForFunction(() => !!navigator.serviceWorker.controller, null, { timeout: 30000 });
+await p.waitForFunction(() => !!window.OSAP_LOCK, null, { timeout: 30000 });
 ok(!(await p.evaluate(() => window.OSAP_LOCK.isOpen())) && (await stored()) === null, "Lock now: locked, and the key is gone from IndexedDB");
 ok((await get()).t === SEALED && (await script()) === "nothing", "locked: the file stays sealed and runs nothing");
 ok(errors.length === 0, "no page errors " + JSON.stringify(errors.slice(0, 3)));

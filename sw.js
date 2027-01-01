@@ -3,8 +3,8 @@
      must download before a new version takes over. Everything else in PRECACHE (all of data/, the packaged map tiles, the
      big logo) is saved afterwards one file at a time ("warm"), and a file that fails is simply tried again next time. An
      all-or-nothing 18 MB install used to fail on phones, which then kept an old version for good.
-   - App shell (index.html, manifest, assets/): the page network-first, the rest served cache-first from this version's
-     cache, replaced when VERSION changes. VERSION is a hash of index.html, the manifest and every file under assets/, set by
+   - App shell (index.html, manifest, assets/): the page and the rest served cache-first from this version's own cache, so an
+     open is always one whole release, replaced when VERSION changes. VERSION is a hash of index.html, the manifest and every file under assets/, set by
      `node tools/sw_version.mjs` (Check index.html fails a PR whose VERSION is out of date), so a phone never keeps an old script.
    - Everything under data/: network-first, kept in its own cache (DATA) that survives version changes, so a connected device
      always sees the newest published data and an offline one falls back to the last copy it saw. Data files wait at most
@@ -12,7 +12,7 @@
    - Live feeds (ThaiWater, GISTDA) are never cached here; the page handles their failure itself.
    - Map tiles from other hosts: cached as they are viewed, capped at MAX_TILES entries. Tiles a person saved for offline use
      (assets/osap-offline.js) live in their own cache, OFFLINE, which is read first and never trimmed. */
-const VERSION = "388504cbab59";
+const VERSION = "9bab653ac707";
 const SHELL = "asap-shell-" + VERSION, TILES = "asap-tiles", MAX_TILES = 1500, OFFLINE = "osap-offline";
 // A phone on a slow connection opens from its saved copies rather than waiting: feed files wait at most DATA_WAIT ms and the
 // page itself PAGE_WAIT ms for the network; the network copy keeps downloading and is used on the next open.
@@ -505,6 +505,7 @@ const PRECACHE = [
 "assets/osap-atak.js",
 "assets/osap-imgdate.js",
 "assets/osap-streetpics.js",
+"assets/osap-pano.js",
 "assets/osap-heatdates.js",
 "assets/osap-mapkeys.js",
 "assets/osap-tidy.js",
@@ -517,6 +518,7 @@ const PRECACHE = [
 "assets/osap-places.js",
 "assets/osap-desk.js",
 "assets/osap-stack.js",
+"assets/osap-onmap.js",
 "assets/osap-display.js",
 "assets/osap-mlfold.js",
 "assets/osap-3d.js",
@@ -627,6 +629,7 @@ const PRECACHE = [
 "assets/osap-help.js",
 "assets/osap-railfeat.js",
 "assets/osap-popmove.js",
+"assets/osap-cursor.js",
 "assets/osap-areafeat.js",
 "assets/osap-axopen.js",
 "assets/osap-i18n.js",
@@ -914,6 +917,35 @@ async function trim(name, max) {
 // worker busy while a map was filling in, and every tile waits on it.
 let trimT = 0;
 function trimTilesSoon() { if (!trimT) trimT = setTimeout(() => { trimT = 0; trim(TILES, MAX_TILES).catch(() => {}); }, 5000); }
+// The network's copy first, this device's saved one when the network is slow, gone or failing: data files, and the page when this
+// release has no saved copy of it.
+function newest(e, req, url) {
+  // "no-cache" asks the server every time (a cheap check when nothing changed), so a new deploy shows on the next load.
+  // The save is part of the event (waitUntil), so the new copy is kept even when the saved one was shown and the phone
+  // would otherwise stop the worker before the download finished.
+  // A data file is kept once, under its plain address: the page adds ?t=<10 minutes> to some of them, and one saved copy
+  // per value used to pile up, so a slow load (served with ignoreSearch) got the OLDEST copy, days out of date.
+  const key = /\/data\//.test(url.pathname) ? url.origin + url.pathname : req.url;
+  // The page gets the network copy as it comes; it used to wait until the copy was also written to this device's storage.
+  let keeping = null;
+  const net = fetch(req.url, { cache: "no-cache", credentials: "same-origin" }).then((res) => {
+    if (res.ok) keeping = save(key, res.clone());
+    return res;
+  });
+  e.waitUntil(net.then(() => keeping).catch(() => {}));
+  // With no network and no saved copy, only a page load gets the saved page; a script or data file gets a plain network
+  // error (handled by the page as a missing file) rather than the page's HTML, which threw "Unexpected token '<'" offline.
+  const fallback = () => saved(req).then((r) => r || (req.mode === "navigate" ? saved(home("index.html")) : null)).then((r) => r || Response.error());
+  // Feed files wait at most DATA_WAIT ms and the page PAGE_WAIT ms, then use the last saved copy so the page still opens;
+  // the network copy keeps downloading and is saved for the next open (or Refresh now, above).
+  const wait = /\/data\//.test(url.pathname) ? DATA_WAIT : PAGE_WAIT;
+  return Promise.race([net.catch(() => null), new Promise((r) => setTimeout(() => r(null), wait))])
+    .then((res) => res && !broke(res) ? res : saved(req).then((r) => {
+      if (!r) return req.mode === "navigate" ? net.then((n) => (broke(n) ? saved(home("index.html")).then((x) => x || n) : n), () => saved(home("index.html")).then((x) => x || Promise.reject(new TypeError("offline")))) : net;
+      if (wait !== DATA_WAIT || !oldCopy(r)) return r;
+      return Promise.race([net.then((n) => (n && n.ok ? n : r), () => r), new Promise((ok) => setTimeout(() => ok(r), OLD_WAIT))]);
+    })).catch(fallback).then(opened(req));
+}
 self.addEventListener("fetch", (e) => {
   const req = e.request;
   if (req.method !== "GET") return;
@@ -943,6 +975,19 @@ self.addEventListener("fetch", (e) => {
       })));
     return;
   }
+  // OSAP's own page opens from this release's saved copy, with this release's scripts. It used to come from the network first, so an
+  // open just after a release was the new page with the old scripts, and the page had to load a second time, after Today was already
+  // on screen, to put that right (owner 2026-12-31: "It opens-then goes back to loading"). A newer release is found, installed and
+  // moved to as before (index.html's last script, assets/osap-update.js), but never during an open. tests/open_once_smoke.mjs
+  if (req.mode === "navigate" && url.origin === location.origin && (url.href.split(/[?#]/)[0] === home("./") || url.href.split(/[?#]/)[0] === home("index.html"))) {
+    const own = caches.open(SHELL), kept = own.then((c) => find(c, home("index.html"))).catch(() => null);
+    e.respondWith(kept.then((r) => r || newest(e, req, url)));
+    // the host can still refuse the page itself (403, 451: a place OSAP may not be offered): then the saved page goes, so the next open
+    // shows the host's answer
+    e.waitUntil(kept.then((r) => r && fetch(home("index.html"), { method: "HEAD", cache: "no-store", credentials: "same-origin" })
+      .then((h) => (h.status === 403 || h.status === 451) && own.then((c) => Promise.all([c.delete(home("./")), c.delete(home("index.html"))])))).catch(() => {}));
+    return;
+  }
   if (url.origin === location.origin && FRESH.some((r) => r.test(url.pathname))) {
     if (/\/data\//.test(url.pathname) && url.searchParams.has("fresh")) {
       // Refresh now: wait for the network copy however long it takes, and save it as the copy for the plain address
@@ -952,31 +997,7 @@ self.addEventListener("fetch", (e) => {
       }).catch(() => saved(req).then((r) => savedCopy(r))).then(opened(req)));
       return;
     }
-    // "no-cache" asks the server every time (a cheap check when nothing changed), so a new deploy shows on the next load.
-    // The save is part of the event (waitUntil), so the new copy is kept even when the saved one was shown and the phone
-    // would otherwise stop the worker before the download finished.
-    // A data file is kept once, under its plain address: the page adds ?t=<10 minutes> to some of them, and one saved copy
-    // per value used to pile up, so a slow load (served with ignoreSearch) got the OLDEST copy, days out of date.
-    const key = /\/data\//.test(url.pathname) ? url.origin + url.pathname : req.url;
-    // The page gets the network copy as it comes; it used to wait until the copy was also written to this device's storage.
-    let keeping = null;
-    const net = fetch(req.url, { cache: "no-cache", credentials: "same-origin" }).then((res) => {
-      if (res.ok) keeping = save(key, res.clone());
-      return res;
-    });
-    e.waitUntil(net.then(() => keeping).catch(() => {}));
-    // With no network and no saved copy, only a page load gets the saved page; a script or data file gets a plain network
-    // error (handled by the page as a missing file) rather than the page's HTML, which threw "Unexpected token '<'" offline.
-    const fallback = () => saved(req).then((r) => r || (req.mode === "navigate" ? saved(home("index.html")) : null)).then((r) => r || Response.error());
-    // Feed files wait at most DATA_WAIT ms and the page PAGE_WAIT ms, then use the last saved copy so the page still opens;
-    // the network copy keeps downloading and is saved for the next open (or Refresh now, above).
-    const wait = /\/data\//.test(url.pathname) ? DATA_WAIT : PAGE_WAIT;
-    e.respondWith(Promise.race([net.catch(() => null), new Promise((r) => setTimeout(() => r(null), wait))])
-      .then((res) => res && !broke(res) ? res : saved(req).then((r) => {
-        if (!r) return req.mode === "navigate" ? net.then((n) => (broke(n) ? saved(home("index.html")).then((x) => x || n) : n), () => saved(home("index.html")).then((x) => x || Promise.reject(new TypeError("offline")))) : net;
-        if (wait !== DATA_WAIT || !oldCopy(r)) return r;
-        return Promise.race([net.then((n) => (n && n.ok ? n : r), () => r), new Promise((ok) => setTimeout(() => ok(r), OLD_WAIT))]);
-      })).catch(fallback).then(opened(req)));
+    e.respondWith(newest(e, req, url));
     return;
   }
   if (url.origin === location.origin) {

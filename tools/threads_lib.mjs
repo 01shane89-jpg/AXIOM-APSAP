@@ -258,7 +258,7 @@ export function buildThreads(R, groups, names, opt = {}) {
     A.words = [...new Set([...A.words, ...B.words])].slice(0, 12);
     B.gone = true;
   });
-  const out = [];
+  const out = [], repsOf = new Map();
   for (const t of threads.filter((x) => !x.gone)) {
     const ix = t.ix.sort((a, b) => R[a].ms - R[b].ms);
     const nOut = outletsIn(ix);
@@ -297,6 +297,7 @@ export function buildThreads(R, groups, names, opt = {}) {
     for (const r of reps) for (const x of names.find(r.title)) if (!(opt.skipName && opt.skipName(x))) nm.set(x, (nm.get(x) || 0) + 1);
     const nameList = [...nm].sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1)).slice(0, MAX_NAMES);
     const links = reps.map((r) => r.link).sort();
+    repsOf.set(sha(links.join("\n")).slice(0, 12), reps);
     out.push({
       id: sha(links.join("\n")).slice(0, 12), t: lead.title, u: lead.link, s: lead.outlet,
       d0: reps[0].date, d: reps[reps.length - 1].date, n: nOut, r: reps.length, k, o, w: t.words.slice(0, 6),
@@ -308,7 +309,10 @@ export function buildThreads(R, groups, names, opt = {}) {
       lin: lineage(reps.map((r) => ({ outlet: r.outlet, link: r.link, title: r.title, ms: r.ms, mt: /m/.test(r.flags), approx: /s/.test(r.flags) })), (j) => rowAt.get(ix[j])),
     });
   }
-  return out.sort((a, b) => b.n - a.n || b.r - a.r || (b.d > a.d ? 1 : -1)).slice(0, opt.max || MAX_THREADS);
+  // opt.members: every report of each thread, for the trails (tools/trails_lib.mjs); rows alone stop at MAX_ROWS
+  const list = out.sort((a, b) => b.n - a.n || b.r - a.r || (b.d > a.d ? 1 : -1)), max = opt.max || MAX_THREADS;
+  if (opt.members) list.forEach((t, i) => opt.members.push({ id: t.id, n: t.n, t: t.t, u: t.u, rows: t.rows, reps: repsOf.get(t.id), listed: i < max }));
+  return list.slice(0, max);
 }
 
 /** Connections: for each name a thread mentions, the other headlines in the pool (any country) that name it.

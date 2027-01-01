@@ -54,6 +54,7 @@ const NBIJ = { features: [
 
 async function open(mode = "ok", nbiMode = "ok") {
   const ctx = await browser.newContext({ serviceWorkers: "block", viewport: { width: 1360, height: 860 } });
+  await ctx.addInitScript(() => { try { sessionStorage.setItem("osap-mlfold-open", '{"*":1}'); } catch (e) {} }); // Map overlays starts folded: this test works inside its sections
   const errors = [], pp = [], nb = [];
   await ctx.route(/\/data\/infra\//, (r) => {
     const u = new URL(r.request().url()).pathname;
