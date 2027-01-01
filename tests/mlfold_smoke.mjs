@@ -2,7 +2,7 @@
 // the Overlays panel gets a find box and a chip per section; every section and Your marks starts folded, layers that are on stay on;
 // Fold all makes the panel far shorter and a chip opens its section again; a heading folds and opens its section, and what was
 // opened survives a reload but not a new session; typing "ships" leaves only the Ships section;
-// a switch turned on shows in its chip and heading; a phone has no sideways scroll; the Settings gear shows its four headings.
+// a switch turned on shows in its chip and heading, which count layers and not settings; a phone has no sideways scroll; the Settings gear shows its four headings.
 // Run from the repo root: node tests/mlfold_smoke.mjs   (needs the playwright package and Chromium)
 import { createServer } from "node:http";
 import { readFile } from "node:fs/promises";
@@ -44,6 +44,9 @@ const height = (p) => p.evaluate(() => document.querySelector("#atk-om .atk-omb"
   ok(await p.locator("#atk-om .mlnav .mlchips button").count() === S.length, "one chip per section");
   ok(await p.locator("#atk-om .mlnav .mlfind").isVisible(), "the find box shows");
   ok(S.every((s) => s.shut), "every section starts folded");
+  // the count beside a section is layers that are on: with none on, no settings that are on by default (ship kinds, map labels) count
+  const set0 = await p.evaluate(() => [...document.querySelectorAll("#ml-panel .mlsec input[type=checkbox]:checked")].length);
+  ok(set0 > 10 && S.every((s) => !s.on) && await p.locator("#atk-om .mlchips button.on, #atk-om .mlsec > [data-on]").count() === 0, "no layer on: no section counts any, though settings are on by default", { set0, on: S.filter((s) => s.on).map((s) => s.name + " " + s.on) });
   ok(await p.locator("#ml-infra > .mlh").isVisible() && !(await p.locator("#ml-infra .mlrow").first().isVisible()), "a folded section shows its heading only");
   // the folds of the old version, kept on the device, are gone
   ok(await p.evaluate(() => localStorage.getItem("osap-mlfold")) === null, "nothing about folds is kept on the device");
@@ -112,6 +115,8 @@ const height = (p) => p.evaluate(() => document.querySelector("#atk-om .atk-omb"
   ok(before0 === 0 && !(await offBtn.isVisible()), "Turn off all layers is hidden when no layer is on (ship kinds, trails and keys are not layers)", await p.evaluate(() => window.OSAP_ALLLAYERS.onNow()));
   const opts0 = await p.evaluate(() => [...document.querySelectorAll("#ml-panel .trkinds input:checked, #ml-panel .trsub input:checked")].length);
   await box.check(); await p.locator("#ml-sea input[type=checkbox]").first().check(); await p.waitForTimeout(400);
+  const cn = await p.evaluate(() => window.OSAP_MLFOLD.sections().filter((s) => s.on).map((s) => s.name.replace(/\s+On$/, "") + " " + s.on));
+  ok(cn.length === 2 && cn.every((t) => / 1$/.test(t)), "one layer on in each of two sections: each counts 1", cn);
   const n1 = await p.evaluate(() => window.OSAP_ALLLAYERS.onNow().length);
   ok(n1 >= 2 && await offBtn.isVisible() && new RegExp("\\(" + n1 + "\\)").test(await offBtn.textContent()), "Turn off all layers shows with how many are on", { n1, t: await offBtn.textContent() });
   await offBtn.click();
