@@ -62,3 +62,5 @@ tests/robots_retry.test.mjs
 tests/hunt.test.mjs
 # country reports: a national outlet's world news stays out of its own country's report, and wrong stored lines come off
 tests/report_home.test.mjs
+# 360 degree street pictures: directions, camera tilt and the full-turn check
+tests/pano.test.mjs
