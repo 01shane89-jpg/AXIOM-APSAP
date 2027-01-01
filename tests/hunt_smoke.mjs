@@ -45,7 +45,7 @@ const text = (p, s) => p.evaluate((q) => (document.querySelector(q) || {}).textC
 async function before() {
   const { ctx, p } = await start({ viewport: { width: 1300, height: 900 } }, "2027-01-14T23:59:00Z", "?hunt=1");
   await p.evaluate(() => window.OSAP_GUIDE.open());
-  ok(await p.evaluate(() => window.OSAP_GUIDE.hunt === null && !document.querySelector("[data-ghunt]") && !document.querySelector("#hunt") && !window.OSAP_HUNT), "before 15 January, 9 AM in Tokyo, it is nowhere, even with the link");
+  ok(await p.evaluate(() => window.OSAP_GUIDE.hunt === null && !document.querySelector("[data-ghunt]") && !document.querySelector("#hunt") && !window.OSAP_HUNT) && !(await p.evaluate(() => { window.OSAP_GUIDE.close(); document.querySelector('[data-tidy="set"]').click(); return !!document.querySelector('[data-tp="@hunt"]') || !document.querySelector('[data-tp="@guide"]'); })), "before 15 January, 9 AM in Tokyo, it is nowhere, even with the link");
   await ctx.close();
 }
 /* the owner and the testers, before the day: in the User guide and in Search with no special link, and the server agrees */
@@ -56,6 +56,8 @@ async function team(name, opts) {
   ok(!(await p.$("#hunt")), name + ", tester before the day: it does not open by itself");
   await p.evaluate(() => window.OSAP_GUIDE.open()); await p.click("[data-ghunt]"); await p.waitForSelector(H + ".hunteggs");
   ok((await p.$$(H + ".hunteggs button")).length === 5 && !errors.length, name + ", tester before the day: the User guide has it, with this week's five eggs");
+  await p.click(H + '[data-hunt="close"]'); await p.evaluate(() => { const b = [...document.querySelectorAll('[data-tidy="set"]')]; (b.find((x) => x.getBoundingClientRect().width) || b[0]).click(); });
+  await p.click('[data-tp="@hunt"]'); await p.waitForSelector(H + ".hunteggs"); ok(!errors.length, name + ", tester before the day: Settings has its own row for it, and it opens");
   await ctx.close(); now = Date.UTC(2027, 0, 15, 0, 0, 30);
 }
 async function play(name, opts) {
