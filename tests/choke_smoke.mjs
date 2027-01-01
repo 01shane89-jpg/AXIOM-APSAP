@@ -41,6 +41,7 @@ const FILE = { schema: "osap-choke/1", asof: new Date().toISOString().slice(0, 1
 const SOLD = { schema: "osap-choke/1", asof: FILE.asof, rules: "choke-v1", built: FILE.built, sources: { pinksheet: LIVE.sources.pinksheet }, prices: LIVE.prices, choke: [] };
 async function open(opts, mode = {}) {
   const ctx = await browser.newContext({ serviceWorkers: "block", ...opts });
+  await ctx.addInitScript(() => { try { sessionStorage.setItem("osap-mlfold-open", '{"*":1}'); } catch (e) {} }); // Map overlays starts folded: this test works inside its sections
   const errors = [], got = [];
   await ctx.route(/data\/live\/choke\/index\.json/, (r) => { got.push("choke"); return mode.down ? r.fulfill({ status: 404, body: "" }) : r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(mode.file || FILE) }); });
   await ctx.route(/^https?:\/\/(?!127\.0\.0\.1)/, (r) => r.abort());
