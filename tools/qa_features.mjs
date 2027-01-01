@@ -78,7 +78,7 @@ export const QA_FEATURES = {
    "area": "Account and plans",
    "name": "Leave a review",
    "tier": "free",
-   "where": "Settings > Reviews",
+   "where": "Settings > User guide > Reviews",
    "check": "Review saves and waits for approval; the ask appears only after three weeks of use."
   },
   {
@@ -94,7 +94,7 @@ export const QA_FEATURES = {
    "area": "Getting started",
    "name": "First-time questions and My countries",
    "tier": "free",
-   "where": "First open, or Settings > My countries and setup",
+   "where": "First open, or the country list > My countries and setup",
    "check": "Answers are kept; pinned countries show first; base country can be changed and stays changed."
   },
   {
@@ -134,7 +134,7 @@ export const QA_FEATURES = {
    "area": "Getting started",
    "name": "Tips and the tour",
    "tier": "free",
-   "where": "Settings > Show tips, Take the tour",
+   "where": "Settings > User guide > Take the tour; Tips and the tour",
    "check": "Tour steps point at the right buttons; tips can be turned off and stay off."
   },
   {
@@ -400,7 +400,7 @@ export const QA_FEATURES = {
    "name": "Economy and trade data",
    "tier": "full",
    "where": "Today > pick a country > Economy",
-   "check": "Currency, staple food and fuel prices and inflation load with source and date."
+   "check": "Currency, staple food and fuel prices and inflation load with source and date; World prices opens oil, gas, fertilizer and food."
   },
   {
    "id": "tabs-risk",
@@ -568,7 +568,7 @@ export const QA_FEATURES = {
    "area": "Weather and hazards",
    "name": "Airport weather (METAR/TAF)",
    "tier": "full",
-   "where": "Plans > Weather brief (or Area > Weather brief), Observed now",
+   "where": "Reports > Weather > One page (or Area > Weather brief), Observed now",
    "check": "The nearest airfield's METAR is decoded with its time and age; a TAF in force is named; none within range says so."
   },
   {
@@ -867,7 +867,7 @@ export const QA_FEATURES = {
    "area": "Map tools",
    "name": "Seen it before? (has this photo run before)",
    "tier": "free",
-   "where": "Today > Tools > Seen it before?; Search; Photo check > Seen it before?",
+   "where": "Today > Tools > Photo and video check; Search; Photo check > Seen it before?",
    "check": "A picture that ran in the news is matched with its first appearance and link; a new picture says no match. On a photo with Content Credentials, Check the signature says who signed it and whether the file changed since."
   },
   {
@@ -963,7 +963,7 @@ export const QA_FEATURES = {
    "area": "My work and teams",
    "name": "Move to another device (passphrase backup)",
    "tier": "free",
-   "where": "Settings > Move to another device",
+   "where": "Settings > Sync my devices > Move or back up with a file",
    "check": "Backup restores on another device with the passphrase."
   },
   {
@@ -1068,7 +1068,7 @@ export const QA_FEATURES = {
    "area": "Plans",
    "name": "Weather brief",
    "tier": "free",
-   "where": "Plans > Weather brief",
+   "where": "Weather > Weather reports and night light > One-page weather brief; or Reports > Weather > One page; or long-press > Plans > Weather brief here",
    "check": "Brief fills for the place and time."
   },
   {
@@ -1149,7 +1149,7 @@ export const QA_FEATURES = {
    "name": "Route plan (print) and route search brief",
    "tier": "full",
    "where": "Reports > Route",
-   "check": "Prints with map and legs."
+   "check": "Prints the summary, legs, waypoints, weather, hazards and directions. The printed sheet has no map."
   },
   {
    "id": "rep-builder",

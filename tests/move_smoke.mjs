@@ -54,8 +54,10 @@ const photoBytes = await A.p.evaluate(async () => {
 // a second workspace so every workspace is shown to move
 await A.p.evaluate(() => { const r = JSON.parse(localStorage.getItem("osap-ws")); r.list.push({ id: "ws-second1", name: "Second", created: 1, updated: 1 }); localStorage.setItem("osap-ws", JSON.stringify(r)); localStorage.setItem("osap-ws-data-ws-second1", JSON.stringify({ v: 1, keys: { "osap-atak-pts": "[]" } })); });
 await A.p.evaluate(() => document.getElementById("tidy-set").click());
-const item = A.p.locator('#tidy-pop [data-tp="@move"]');
-ok(await item.count() === 1, "Settings gear has Move to another device");
+ok(await A.p.locator('#tidy-pop [data-tp="@move"]').count() === 0, "Settings has one entry for both, Sync my devices");
+await A.p.click('#tidy-pop [data-tp="@sync"]');
+const item = A.p.locator("#syncdlg [data-sy-file]");
+ok(await item.count() === 1, "Sync my devices offers Move or back up with a file");
 await item.click();
 await A.p.waitForSelector("#movedlg:not([hidden]) [data-mv-make]");
 ok(/2 map points/.test(await A.p.textContent("#movedlg")), "panel says what is on this device");

@@ -43,7 +43,7 @@ export const KB = {
    "tools": [
     "Watch"
    ],
-   "text": "Today opens each time you start the app. Today shows the weather, warnings and alerts, top stories, a daily summary and what is new since your last visit. Economy shows the currency against the U.S. dollar (30 days and a year), staple food and fuel prices where WFP reports markets, and inflation, each with a small trend line and a link to its source. Inflation is the government's own figure, marked Official claim. A Watch flag means a figure moved fast (currency down more than 10% in 30 days or 30% in a year, a staple food or fuel price up more than 20% in a month); such moves often come before unrest, but a flag is a computed signal, not an assessment. Full detail in the country brief opens the brief with a page of all the figures. Search the news from the box at the top. Use quotes to keep a phrase together and a minus sign to leave a word out. Tap the blue Go to map button at the top to go to the map. To start on the map every time, pick Map at the foot of Today. Key dates lists the next three dates that matter in the country: public holidays, elections and referendums, religious periods (Ramadan, Eid, Christmas, Easter, Diwali, Lunar New Year, Songkran and others) and anniversaries of its deadliest days of violence in UCDP's record. Each says why it matters, links its source and is marked Official (a government holiday list), Claimed (a reported election schedule) or Computed (worked out from a calendar or a record). Dates are the local day, with the time that day starts in Zulu. Show all opens the full list for the past 7 and next 60 days in the country brief. When a country has no news in the last 24 hours, Top stories says so and gives the time of the newest item. Tap Newest older items to see them, or News from nearby countries for the latest from its neighbors and the same region. A card showing old data gives its age in gray, for example (17 days old). The OSAP logo at the top left brings you back to Today."
+   "text": "Today opens each time you start the app. Today shows the weather, warnings and alerts, top stories, a daily summary and what is new since your last visit. Economy shows the currency against the U.S. dollar (30 days and a year), staple food and fuel prices where WFP reports markets, and inflation, each with a small trend line and a link to its source. World prices opens oil, gas, fertilizer and food. Inflation is the government's own figure, marked Official claim. A Watch flag means a figure moved fast (currency down more than 10% in 30 days or 30% in a year, a staple food or fuel price up more than 20% in a month); such moves often come before unrest, but a flag is a computed signal, not an assessment. Full detail in the country brief opens the brief with a page of all the figures. Search the news from the box at the top. Use quotes to keep a phrase together and a minus sign to leave a word out. Tap the blue Go to map button at the top to go to the map. To start on the map every time, pick Map at the foot of Today. Key dates lists the next three dates that matter in the country: public holidays, elections and referendums, religious periods (Ramadan, Eid, Christmas, Easter, Diwali, Lunar New Year, Songkran and others) and anniversaries of its deadliest days of violence in UCDP's record. Each says why it matters, links its source and is marked Official (a government holiday list), Claimed (a reported election schedule) or Computed (worked out from a calendar or a record). Dates are the local day, with the time that day starts in Zulu. Show all opens the full list for the past 7 and next 60 days in the country brief. When a country has no news in the last 24 hours, Top stories says so and gives the time of the newest item. Tap Newest older items to see them, or News from nearby countries for the latest from its neighbors and the same region. A card showing old data gives its age in gray, for example (17 days old). The OSAP logo at the top left brings you back to Today."
   },
   {
    "id": "g:start:4",
@@ -53,7 +53,7 @@ export const KB = {
    "title": "Getting started: My countries",
    "tier": "free",
    "tools": [],
-   "text": "The first time you open OSAP on a device it asks for up to 5 countries and how you use it: Analyst , Team in country (also offers Use my location ) or Traveler (Today shows the U.S. travel advisory at the top). Skip if you would rather not; it is not asked again. Today then opens on your first country. Your countries show as chips on Today and beside the country picker on the map: one tap switches. Tap ☆ Pin beside the country picker to add the open country (up to 5), ★ Pinned to take it off. The My countries card on Today shows the newest headline in each and how many are new. Today says how many headlines and warnings are new since you last looked at that country, and marks them New. The count starts again once you have looked. Change your countries or role any time: Settings, My countries and setup. All of this stays on this device."
+   "text": "The first time you open OSAP on a device it asks for up to 5 countries and how you use it: Analyst , Team in country (also offers Use my location ) or Traveler (Today shows the U.S. travel advisory at the top). Skip if you would rather not; it is not asked again. Today then opens on your first country. Your countries show as chips on Today and beside the country picker on the map: one tap switches. Tap ☆ Pin beside the country picker to add the open country (up to 5), ★ Pinned to take it off. The My countries card on Today shows the newest headline in each and how many are new. Today says how many headlines and warnings are new since you last looked at that country, and marks them New. The count starts again once you have looked. Change your countries or role any time: My countries and setup , at the foot of the country list. All of this stays on this device."
   },
   {
    "id": "g:start:5",
@@ -208,7 +208,7 @@ export const KB = {
    "tools": [
     "Point"
    ],
-   "text": "Tap Point and choose At the map center , Tap the map to place it or At my position. Give it a name, a note and an icon (military symbol, shape or pin). Edits save as you type. Take photo or Add from library adds pictures. Each original is kept unchanged with its SHA-256 fingerprint, on this device only. Tap a point on the map for Measure from , Route from , Route to (adds it to the end of the route you are planning), Medical plan here , Check a photo here , Copy and Remove. Drag the top of any map item's detail box to move it out of the way, and pull its corner or edges to resize it. A line keeps it joined to the item. Points and photos stay on this device unless you turn on Sync my devices, which sends points (not photos) locked with your sync code. Clearing this site's data in the browser removes them, so use Move to another device to keep a copy."
+   "text": "Tap Point and choose At the map center , Tap the map to place it or At my position. Give it a name, a note and an icon (military symbol, shape or pin). Edits save as you type. Take photo or Add from library adds pictures. Each original is kept unchanged with its SHA-256 fingerprint, on this device only. Tap a point on the map for Measure from , Route from , Route to (adds it to the end of the route you are planning), Medical plan here , Check a photo here , Copy and Remove. Drag the top of any map item's detail box to move it out of the way, and pull its corner or edges to resize it. A line keeps it joined to the item. Points and photos stay on this device unless you turn on Sync my devices, which sends points (not photos) locked with your sync code. Clearing this site's data in the browser removes them, so keep a copy with Settings, Sync my devices, Move or back up with a file."
   },
   {
    "id": "g:watch:0",
@@ -462,7 +462,7 @@ export const KB = {
    "title": "Settings",
    "tier": "free",
    "tools": [],
-   "text": "The gear holds settings for this device, in four groups: Display, Location and privacy, Data and devices, and Setup, help and safety. Map colors (Light, Gray, Dark), Grid format (MGRS, Lat/long, DMS) and Distance units (km, miles, nautical mi). Use my location : off until you turn it on. OSAP then starts on your country and shows where you are. Only the country is stored, never your position. Language : English, Thai, Vietnamese, Filipino, Indonesian, Malay, Chinese, Japanese or Korean for the app's menus and buttons. Reports stay in their original language. The translations are AI drafts, marked AI generated. My countries and setup : your pinned countries and how you use OSAP, the questions asked the first time. Install OSAP as an app : its own icon and window, working offline; one tap in Edge, Chrome and on Android, the steps on iPhone. Gone from the list once OSAP is installed. User guide : this guide. Show tips turns the tips on or off and Take the tour runs the tour of the toolbar (see Tips and the tour). The safety settings ( Protected mode , Lock my saved work , Staying hidden online , Erase this device ) are in Staying secure."
+   "text": "The gear holds settings for this device, in four groups: Display, Location and privacy, Data and devices, and Setup, help and safety. Map colors (Light, Gray, Dark), Grid format (MGRS, Lat/long, DMS) and Distance units (km, miles, nautical mi). Use my location : off until you turn it on. OSAP then starts on your country and shows where you are. Only the country is stored, never your position. Language : English, Thai, Vietnamese, Filipino, Indonesian, Malay, Chinese, Japanese or Korean for the app's menus and buttons. Reports stay in their original language. The translations are AI drafts, marked AI generated. Install OSAP as an app : its own icon and window, working offline; one tap in Edge, Chrome and on Android, the steps on iPhone. Gone from the list once OSAP is installed. User guide : this guide. At its top, Take the tour runs the tour of the toolbar (see Tips and the tour), Staying hidden online gives plain advice on hiding who and where you are, and Reviews shows what others say and takes yours. The safety settings ( Protected mode , Lock my saved work , Staying hidden online , Erase this device ) are in Staying secure."
   },
   {
    "id": "g:settings:1",
@@ -482,7 +482,7 @@ export const KB = {
    "title": "Settings: Move to another device",
    "tier": "free",
    "tools": [],
-   "text": "No account is needed. Your saved data goes into one file locked with a passphrase you choose. On the old device: type a passphrase twice, press Make backup file , then Save file or Share or AirDrop. On the new device: Open backup , type the passphrase, then Replace and reload. This replaces what the new device had; Put back what was here before undoes it. If the passphrase is lost the file cannot be opened. Four or more random words make a strong one. Offline map downloads, Use my location and On-device AI settings stay behind."
+   "text": "In Settings, Sync my devices , press Move or back up with a file. No account is needed. Your saved data goes into one file locked with a passphrase you choose. On the old device: type a passphrase twice, press Make backup file , then Save file or Share or AirDrop. On the new device: Open backup , type the passphrase, then Replace and reload. This replaces what the new device had; Put back what was here before undoes it. If the passphrase is lost the file cannot be opened. Four or more random words make a strong one. Offline map downloads, Use my location and On-device AI settings stay behind."
   },
   {
    "id": "g:settings:3",
@@ -512,7 +512,7 @@ export const KB = {
    "title": "Staying secure",
    "tier": "free",
    "tools": [],
-   "text": "For users who must keep their device and their work private. Each is in Settings, under the gear. Protected mode : off until you turn it on. The page then contacts no outside service itself: maps, weather and search go through OSAP's own server, so those services never see your device. Traffic cameras, sync, push and the AI download stay off. Turning it on reloads OSAP. Lock my saved work : keeps your saved points, photos, areas, routes, watches, workspaces and plans encrypted on this device whenever OSAP is locked. Unlocking needs Face ID, Touch ID or Windows Hello, or a passphrase where the device cannot give those. How OSAP protects your identity : what is protected from the start, what Protected mode adds, what OSAP keeps about your account, and what it cannot hide. Staying hidden online : plain advice on hiding who and where you are while using OSAP, and a check of where OSAP's server sees your device connecting from. Erase this device : press and hold Hold to erase until it fills, and it erases everything OSAP keeps in this browser. Let go early and nothing happens. Opening OSAP with #panic on the end of the address shows the same confirm screen at once. Nothing is erased without that hold. Sign out erases this device too: it first offers Save a copy (a file locked with your passphrase, opened again with Move to another device), then Hold to sign out and erase."
+   "text": "For users who must keep their device and their work private. Each is in Settings, under the gear. Protected mode : off until you turn it on. The page then contacts no outside service itself: maps, weather and search go through OSAP's own server, so those services never see your device. Traffic cameras, sync, push and the AI download stay off. Turning it on reloads OSAP. Lock my saved work : keeps your saved points, photos, areas, routes, watches, workspaces and plans encrypted on this device whenever OSAP is locked. Unlocking needs Face ID, Touch ID or Windows Hello, or a passphrase where the device cannot give those. How OSAP protects your identity : what is protected from the start, what Protected mode adds, what OSAP keeps about your account, and what it cannot hide. Staying hidden online (at the top of this guide): plain advice on hiding who and where you are while using OSAP, and a check of where OSAP's server sees your device connecting from. Erase this device : press and hold Hold to erase until it fills, and it erases everything OSAP keeps in this browser. Let go early and nothing happens. Opening OSAP with #panic on the end of the address shows the same confirm screen at once. Nothing is erased without that hold. Sign out erases this device too: it first offers Save a copy (a file locked with your passphrase, opened again with Move to another device), then Hold to sign out and erase."
   },
   {
    "id": "g:tips:0",
@@ -522,7 +522,7 @@ export const KB = {
    "title": "Tips and the tour",
    "tier": "free",
    "tools": [],
-   "text": "Now and then a small Tip at the foot of the screen suggests a tool, chosen by what you are doing: after you draw an area it suggests Area summary ; on Today it points out Story coverage ; otherwise a tool you have not used yet. Show me rings the tool on screen and Open it opens it. Next tip shows another, More in the guide opens this guide at the right place. Tips never cover an open window, plan or menu, never come while you are tapping or typing, and come a few times a visit at most. They keep coming until you turn them off: close a tip with its × , press Turn off tips , or untick Show tips in Settings. Once off they stay off on this device. To turn them back on, tick Show tips in Settings or press Turn tips on below. Take the tour in Settings rings each toolbar button in turn and says what it is for. Most sections of this guide have Show me in the app , which does the same for that feature. What you have seen and used is kept on this device only, never sent anywhere. Help (bottom right on a computer, the round ? beside the toolbar on a phone) answers how to find or use a part of OSAP, from this guide only and within your plan. Its buttons point you to a tool, open this guide or show the plans; it never changes your data or settings, and it does not answer about the news. Answers are AI generated where AI is switched on; otherwise it shows the matching parts of this guide. Your question is sent to OSAP's server to answer and is not saved. − makes it small again. Your tour , below, ticks off each tour step you have seen. Resume picks up at the first step you have not seen, and you can tap any step to start there. A Show me in the app button you have used shows a tick."
+   "text": "Now and then a small Tip at the foot of the screen suggests a tool, chosen by what you are doing: after you draw an area it suggests Area summary ; on Today it points out Story coverage ; otherwise a tool you have not used yet. Show me rings the tool on screen and Open it opens it. Next tip shows another, More in the guide opens this guide at the right place. Tips never cover an open window, plan or menu, never come while you are tapping or typing, and come a few times a visit at most. They keep coming until you turn them off: close a tip with its × , press Turn off tips , or press Turn tips off here. Once off they stay off on this device. To turn them back on, press Turn tips on here. Take the tour at the top of this guide rings each toolbar button in turn and says what it is for. Most sections of this guide have Show me in the app , which does the same for that feature. What you have seen and used is kept on this device only, never sent anywhere. Help (bottom right on a computer, the round ? beside the toolbar on a phone) answers how to find or use a part of OSAP, from this guide only and within your plan. Its buttons point you to a tool, open this guide or show the plans; it never changes your data or settings, and it does not answer about the news. Answers are AI generated where AI is switched on; otherwise it shows the matching parts of this guide. Your question is sent to OSAP's server to answer and is not saved. − makes it small again. Your tour , below, ticks off each tour step you have seen. Resume picks up at the first step you have not seen, and you can tap any step to start there. A Show me in the app button you have used shows a tick."
   },
   {
    "id": "g:reading:1",
@@ -592,7 +592,7 @@ export const KB = {
    "title": "Quick answers",
    "tier": "free",
    "tools": [],
-   "text": "The map is blank or stuck. Check the Data badge, then close and reopen OSAP. If it stays blank, open the reset page. It resets the layout and keeps your saved work. A news search finds nothing. It reads the last few days first. Press Search older days to look further back, or widen the period. A layer shows nothing. Check the period: 24 h may hide older reports. Some layers draw only when you zoom in. “Point not saved: storage is full”. Delete some saved items or workspaces you no longer need, then try again. No alerts arrive. On iPhone, open OSAP from the Home Screen. For alerts while OSAP is closed, use Push to phone. New phone. Use Settings, Move to another device before you reset the old one. Where did the data come from? Settings, Credits and data sources."
+   "text": "The map is blank or stuck. Check the Data badge, then close and reopen OSAP. If it stays blank, open the reset page. It resets the layout and keeps your saved work. A news search finds nothing. It reads the last few days first. Press Search older days to look further back, or widen the period. A layer shows nothing. Check the period: 24 h may hide older reports. Some layers draw only when you zoom in. “Point not saved: storage is full”. Delete some saved items or workspaces you no longer need, then try again. No alerts arrive. On iPhone, open OSAP from the Home Screen. For alerts while OSAP is closed, use Push to phone. New phone. Use Settings, Sync my devices , Move or back up with a file before you reset the old one. Where did the data come from? Settings, Credits and data sources."
   },
   {
    "id": "f:acct-signup",
@@ -691,7 +691,7 @@ export const KB = {
    "tools": [
     "Settings"
    ],
-   "text": "Leave a review. Where: Settings > Reviews."
+   "text": "Leave a review. Where: Settings > User guide > Reviews."
   },
   {
    "id": "f:start-load",
@@ -708,10 +708,8 @@ export const KB = {
    "title": "First-time questions and My countries",
    "area": "Getting started",
    "tier": "free",
-   "tools": [
-    "Settings"
-   ],
-   "text": "First-time questions and My countries. Where: First open, or Settings > My countries and setup."
+   "tools": [],
+   "text": "First-time questions and My countries. Where: First open, or the country list > My countries and setup."
   },
   {
    "id": "f:start-country",
@@ -762,7 +760,7 @@ export const KB = {
    "tools": [
     "Settings"
    ],
-   "text": "Tips and the tour. Where: Settings > Show tips, Take the tour."
+   "text": "Tips and the tour. Where: Settings > User guide > Take the tour; Tips and the tour."
   },
   {
    "id": "f:start-guide",
@@ -1292,9 +1290,9 @@ export const KB = {
    "tools": [
     "Weather",
     "Area",
-    "Plans"
+    "Reports"
    ],
-   "text": "Airport weather (METAR/TAF). Where: Plans > Weather brief (or Area > Weather brief), Observed now."
+   "text": "Airport weather (METAR/TAF). Where: Reports > Weather > One page (or Area > Weather brief), Observed now."
   },
   {
    "id": "f:wx-heatdates",
@@ -1668,7 +1666,7 @@ export const KB = {
     "Today",
     "Search"
    ],
-   "text": "Seen it before? (has this photo run before). Where: Today > Tools > Seen it before?; Search; Photo check > Seen it before?."
+   "text": "Seen it before? (has this photo run before). Where: Today > Tools > Photo and video check; Search; Photo check > Seen it before?."
   },
   {
    "id": "f:tool-skyline",
@@ -1800,7 +1798,7 @@ export const KB = {
    "tools": [
     "Settings"
    ],
-   "text": "Move to another device (passphrase backup). Where: Settings > Move to another device."
+   "text": "Move to another device (passphrase backup). Where: Settings > Sync my devices > Move or back up with a file."
   },
   {
    "id": "f:plan-medplan",
@@ -1929,9 +1927,10 @@ export const KB = {
    "tier": "free",
    "tools": [
     "Weather",
-    "Plans"
+    "Plans",
+    "Reports"
    ],
-   "text": "Weather brief. Where: Plans > Weather brief."
+   "text": "Weather brief. Where: Weather > Weather reports and night light > One-page weather brief; or Reports > Weather > One page; or long-press > Plans > Weather brief here."
   },
   {
    "id": "f:rep-menu",
