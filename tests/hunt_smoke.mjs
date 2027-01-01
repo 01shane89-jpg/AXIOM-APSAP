@@ -45,7 +45,7 @@ const text = (p, s) => p.evaluate((q) => (document.querySelector(q) || {}).textC
 async function before() {
   const { ctx, p } = await start({ viewport: { width: 1300, height: 900 } }, "2027-01-07T23:59:00Z", "?hunt=1");
   await p.evaluate(() => window.OSAP_GUIDE.open());
-  ok(await p.evaluate(() => window.OSAP_GUIDE.hunt === null && !document.querySelector("[data-ghunt]") && !document.querySelector("#hunt") && !window.OSAP_HUNT) && !(await p.evaluate(() => { window.OSAP_GUIDE.close(); document.querySelector('[data-tidy="set"]').click(); return !!document.querySelector('[data-tp="@hunt"]') || !document.querySelector('[data-tp="@guide"]'); })), "before 15 January, 9 AM in Tokyo, it is nowhere, even with the link");
+  ok(await p.evaluate(() => window.OSAP_GUIDE.hunt === null && !document.querySelector("[data-ghunt]") && !document.querySelector("#hunt") && !window.OSAP_HUNT) && !(await p.evaluate(() => { window.OSAP_GUIDE.close(); document.querySelector('[data-tidy="set"]').click(); return !!document.querySelector('[data-tp="@hunt"]') || !document.querySelector('[data-tp="@guide"]'); })), "before 8 January, 9 AM in Tokyo, it is nowhere, even with the link");
   await ctx.close();
 }
 /* the owner and the testers, before the day: in the User guide and in Search with no special link, and the server agrees */
