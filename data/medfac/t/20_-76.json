@@ -64,7 +64,6 @@
 ["w1348856474",20.36508,-75.9115,"cu",{"amenity":"hospital","healthcare":"hospital","operator":"MINSAP","operator:type":"public"}],
 ["w1364418191",21.02621,-75.99526,"cu",{"name":"Policlínico Mario Muñoz Monroy","name:en":"Clinic Mario Muñoz Monroy","amenity":"clinic","healthcare":"clinic","operator":"Ministerio de Salud Pública","operator:type":"public","addr:street":"15","opening_hours":"24/7"}],
 ["w1389634739",20.7558,-75.64889,"cu",{"name":"Policlínico","amenity":"clinic","healthcare":"clinic","operator":"Ministerio de Salud Pública","operator:type":"public"}],
-["w1410529736",20.23657,-75.12294,"cu",{"name":"Aeropuerto Militar","aeroway":"aerodrome","military":"airfield"}],
 ["w1418470414",20.9652,-75.73726,"cu",{"emergency":"ambulance_station"}],
 ["w1442472301",20.03695,-75.81652,"cu",{"name":"Policlínico Especialidades Pediátrico Norte","amenity":"clinic","healthcare":"clinic","operator":"Ministerio de Salud Pública","operator:type":"public"}],
 ["w1442476641",20.33984,-74.48934,"cu",{"name":"Policlínico La Pasada","amenity":"clinic","healthcare":"clinic","operator":"Ministerio de Salud Pública","operator:type":"public","addr:street":"José Marti","addr:postcode":"97310"}],

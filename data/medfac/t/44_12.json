@@ -312,6 +312,7 @@
 ["w1583598811",45.91121,13.3349,"it",{"name":"Elipiazzola Protezione Civile FVG","operator":"Protezione Civile FVG","aeroway":"helipad","surface":"concrete"}],
 ["w1588533993",44.10142,12.52039,"it",{"name":"Villa Salus","amenity":"hospital","healthcare":"hospital","emergency":"no","phone":"+39 0541 72 0315"}],
 ["w159246019",45.14146,13.62916,"hr",{"name":"Zračna luka Vrsar","aeroway":"aerodrome","icao":"LDPV","wikidata":"Q1319721"}],
+["w1594865382",45.00483,13.74836,"hr",{"aeroway":"helipad"}],
 ["w162062226",45.69857,12.25603,"it",{"name":"Centro di Medicina","amenity":"hospital","healthcare":"hospital","emergency":"no","phone":"+39 042 26 98 111","website":"https://centrodimedicina.com/","addr:housenumber":"10b","addr:street":"Viale della Repubblica","addr:postcode":"31050"}],
 ["w163410735",45.22741,13.60585,"hr",{"name":"Dom zdravlja Poreč","amenity":"clinic","healthcare":"clinic"}],
 ["w164814114",44.12456,12.06507,"it",{"name":"Istituto Scientifico Romagnolo per lo Studio e la Cura dei Tumori","amenity":"hospital","healthcare":"hospital"}],
