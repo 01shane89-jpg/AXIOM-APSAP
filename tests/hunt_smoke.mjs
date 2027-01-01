@@ -1,6 +1,6 @@
 // Headless check of the Easter egg hunt (assets/osap-hunt.js), on a computer and a phone: out of sight before its opening day; after it, in
 // the User guide and Search, never opening by itself; each tool button opens its tool with the card still usable; wrong answers bring the
-// hint; the shadow is really drawn on the map; the last clue reads the story the player opened; progress is kept; closing it is final.
+// hint; the sun's height is read from Photo check; the last clue reads the story the player opened; progress is kept; closing it is final.
 // The news story is a fixture. External hosts are blocked. SHOTS=dir saves screenshots.
 // Run from the repo root: node tests/hunt_smoke.mjs   (needs playwright and Chromium)
 import { createServer } from "node:http";
@@ -28,7 +28,7 @@ async function start(opts, when, query) {
   await ctx.addInitScript(() => { try { localStorage.setItem("osap-home", "map"); } catch (e) {} });
   const p = await ctx.newPage(), errors = []; p.on("pageerror", (e) => errors.push(e.message)); p.setDefaultTimeout(15000);
   await p.goto(base + (query || "") + "#us/news", { waitUntil: "domcontentloaded" });
-  await p.waitForFunction(() => window.OSAP_GUIDE && window.OSAP_ILLUM && window.OSAP_PHOTOCHECK && window.OSAP_THREADSQ && window.TSAP && window.__asapMap, null, { timeout: 90000 });
+  await p.waitForFunction(() => window.OSAP_GUIDE && window.OSAP_PHOTOCHECK && window.OSAP_THREADSQ && window.TSAP && window.__asapMap, null, { timeout: 90000 });
   return { ctx, p, errors };
 }
 const shot = async (p, n) => { if (SHOTS) await p.screenshot({ path: join(SHOTS, n + ".png") }); };
@@ -43,29 +43,25 @@ async function play(name, opts) {
   const say = (c, m) => ok(c, name + ": " + m), phone = name === "phone";
   const { ctx, p, errors } = await start(opts, "2027-01-15T00:00:30Z");
   const press = (k) => p.click(H + `[data-hunt="${k}"]`), big = async () => { if (await p.$("#hunt.small")) await press("small"); };
-  const ans = async (v) => { await big(); await p.fill(H + "input", v); await p.click(H + "form button"); return text(p, "#hunt .huntwon, #hunt .huntmsg"); };
+  const ans = async (v) => { await big(); if (await p.$(H + "select")) await p.selectOption(H + "select", v); else await p.fill(H + "input", v); await p.click(H + "form button"); return text(p, "#hunt .huntwon, #hunt .huntmsg"); };
   const go = async () => { await big(); if (await p.$(H + '[data-hunt="hint"]')) await press("hint"); await press("go"); };
   const hit = () => p.evaluate(() => { const b = document.querySelector("#hunt .hunthead button").getBoundingClientRect(), e = document.elementFromPoint(b.x + b.width / 2, b.y + b.height / 2); return !!(e && e.closest("#hunt")); });
   await p.waitForTimeout(1500); say(!(await p.$("#hunt")) && !(await p.evaluate(() => !!window.OSAP_HUNT)), "open day: it does not open or load by itself");
   await p.evaluate(() => window.OSAP_GUIDE.open()); await p.click("[data-ghunt]"); await p.waitForSelector("#hunt"); await shot(p, name + "-1");
   say(/0 of 5/.test(await text(p, "#hunt")) && !(await p.evaluate(() => window.OSAP_GUIDE.isOpen())), "the User guide starts it");
   say(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1 && (() => { const r = document.querySelector("#hunt").getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth && r.top >= 0 && r.bottom <= innerHeight; })()), "the card fits the screen");
-  // 1: the night tool, on a phone too, where an open report is the whole page
-  say(/Not quite/.test(await ans(K.late[0])) && !(await p.$(H + ".hunthint")), "one wrong answer: try again"); await ans(K.late[2]); say(!!(await p.$(H + ".hunthint")), "a second one brings the hint");
-  await go(); await p.waitForSelector("#brief input[name=start]"); await p.fill("#brief input[name=start]", K.night); await p.click("#brief form button[type=submit]");
-  await p.waitForFunction((t) => ((document.querySelector("#brief table.ilt tbody tr") || {}).textContent || "").includes(t), K.moonRow); await shot(p, name + "-2");
-  say((await text(p, "#brief table.ilt tbody tr")).includes(K.moonRow) && await hit(), "Night illumination gives the time, with the card in reach"); say(/^Solved/.test(await ans(K.moon)), "and that solves it");
-  await press("next"); say(await p.evaluate(() => !document.documentElement.classList.contains("briefing")), "the next clue closes the tool it opened");
-  // 2, 3
-  await go(); say(await p.evaluate((a) => { const c = window.__asapMap.getCenter(); return Math.abs(c.lat - a[0]) < .001 && Math.abs(c.lng - a[1]) < .001; }, K.grid), "the canal button goes to the grid"); await ans(K.canal[1]); await press("next");
-  await go(); await p.waitForFunction(() => window.OSAP_DISASTERX.list().some((x) => x.id === "heat" && x.on)); say(await hit(), "the heat layer opens, with the card in reach"); say(/Not quite/.test(await ans(K.lavaNot[1])) && /^Solved/.test(await ans(K.lava)), "the first day with heat solves it"); await press("next");
-  say(!(await p.evaluate(() => window.OSAP_DISASTERX.list().some((x) => x.id === "heat" && x.on))), "the heat layer is switched off again");
-  // 4: the shadow, drawn on the map
-  say(await p.evaluate(async () => { const i = document.querySelector("#hunt img"); await i.decode(); return i.naturalWidth > 300; }), "the satellite picture is shown");
-  await go(); await p.waitForFunction(() => window.OSAP_PHOTOCHECK.isOpen()); await p.fill("#phc-d", K.day); await p.fill("#phc-o", K.off); await p.click('#phc [data-phc="draw"]'); await p.waitForTimeout(700);
-  for (const [lat, lon] of [K.foot, K.tip]) { const q = await p.evaluate(([a, b]) => { const m = window.__asapMap, c = m.latLngToContainerPoint([a, b]), r = m.getContainer().getBoundingClientRect(); return [r.left + c.x, r.top + c.y]; }, [lat, lon]); await (phone ? p.touchscreen.tap(...q) : p.mouse.click(...q)); await p.waitForTimeout(600); }
-  await shot(p, name + "-3"); const run = ((await text(p, "#phc .phc-runs b")).match(/\d\d:\d\d/) || [""])[0];
-  say(run.slice(0, 4) === K.shadow[0].slice(0, 4), "the shadow drawn on the map gives the time" + (run ? "" : ": nothing read")); say(/^Solved/.test(await ans(run || "0:00")), "and that solves it"); await press("next");
+  const near = (at, d) => p.evaluate(([a, d]) => { const c = window.__asapMap.getCenter(); return Math.abs(c.lat - a[0]) < d && Math.abs(c.lng - a[1]) < d; }, [at, d]), solved = async (v) => /^Solved/.test(await ans(v));
+  // 1
+  say(/Not quite/.test(await ans(K.isleNot[0])) && !(await p.$(H + ".hunthint")), "one wrong answer: try again"); await ans(K.isleNot[1]); say(!!(await p.$(H + ".hunthint")), "a second one brings the hint");
+  await go(); say(await near(K.isleAt, .01) && await hit(), "1: the button goes to the place, with the card in reach"); say(await solved(K.isle), "1: solved"); await press("next");
+  // 2
+  await go(); say(await near(K.wreck, .01), "2: the button goes to the place"); say(!(await solved(K.shipNot[0])) && await solved(K.ship[0]), "2: solved"); await press("next");
+  // 3
+  await go(); await p.waitForFunction(() => window.OSAP_DISASTERX.list().some((x) => x.id === "heat" && x.on) && document.querySelector(".hdcard")); await p.fill(".hdcard input[type=date]", K.fireDay); say(await p.inputValue(".hdcard input[type=date]") === K.fireDay && await hit(), "3: the heat layer opens and takes the date, with the card in reach"); await shot(p, name + "-2");
+  say(!(await solved(K.fireNot[0])) && await solved(K.fire[0]), "3: solved"); await press("next"); say(!(await p.evaluate(() => window.OSAP_DISASTERX.list().some((x) => x.id === "heat" && x.on))), "3: the heat layer is switched off again");
+  // 4: the height is read from Photo check, not assumed
+  await go(); await p.waitForFunction(() => window.OSAP_PHOTOCHECK.isOpen()); await p.fill("#phc-d", K.day); await p.fill("#phc-t", K.time); await p.fill("#phc-o", K.off); await p.press("#phc-o", "Enter"); await p.waitForTimeout(500); await shot(p, name + "-3");
+  const el = ((await text(p, "#phc .phc-sun")).match(/elevation (-?[\d.]+)/) || [])[1]; say(await hit(), "4: the card stays in reach"); say(await solved(el || "90"), "4: solved with the height Photo check gives"); await press("next"); say(!(await p.evaluate(() => window.OSAP_PHOTOCHECK.isOpen())), "4: the next clue closes the tool it opened");
   // 5: a real trail, here a fixture
   say(/trail first/.test(await ans("Outlet 0")), "the last clue asks for a story first");
   await p.evaluate((id) => window.OSAP_THREADSQ.load("us", () => window.OSAP_THREADSQ.open("us", id)), TID); await p.waitForSelector("#thv [data-thtab=all]"); await p.click("#thv [data-thtab=all]"); await shot(p, name + "-4");
