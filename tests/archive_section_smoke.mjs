@@ -141,6 +141,14 @@ await p.click(".arcrow .arcpick"); await p.waitForTimeout(800);
 ok(await p.isVisible(".arcside .arcprov"), "phone: a report opens as a sheet with its provenance");
 if (OUT) await p.screenshot({ path: OUT + "/archive-phone.png" });
 await ctx.close();
+/* phone: the way in from Today (hidden there until 2027-01-01; owner: "Is the archive on phone?") */
+({ ctx, p } = await page({ width: 390, height: 844 }, "", { isMobile: true, hasTouch: true }));
+await p.evaluate(() => window.OSAP_TODAY.show()); await p.waitForTimeout(2500);
+const pb = p.locator('#today .tdtop [data-go="@archive"]');
+ok(await pb.isVisible(), "phone: Today shows the Archive button");
+ok(await p.evaluate(() => document.querySelector("#today .tdtop").scrollWidth <= 390), "phone: the top of Today still fits the screen");
+if (await pb.isVisible()) { await pb.tap(); await p.waitForTimeout(300); ok(await p.evaluate(() => window.OSAP_ARCHIVE.isOpen()), "phone: a tap opens the Archive"); }
+await ctx.close();
 ok(!errors.length, "no page errors" + (errors.length ? ": " + errors.slice(0, 3).join(" | ") : ""));
 await browser.close(); server.close();
 console.log(fails ? `\n${fails} FAILED` : "\nall passed");
