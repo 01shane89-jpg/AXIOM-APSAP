@@ -35,6 +35,7 @@
     kh: "kampuchea", sy: "syrian arab republic", gm: "the gambia", bs: "the bahamas", bn: "brunei darussalam",
     ba: "bosnia,herzegovina", kg: "kirghizia", jp: "nippon,nihon", de: "deutschland", es: "espana", pg: "png",
     sa: "ksa", xk: "kosova", eh: "sahrawi", oki: "ryukyu,ryukyus", md: "moldova", ie: "eire", nz: "aotearoa",
+    gu: "guam,saipan,tinian,rota,cnmi,northern mariana islands,northern marianas,marianas,hagatna,andersen",
     "st:DC": "dc,d c,district of columbia,washington dc", "st:WA": "washington state", "st:NY": "new york state"
   };
   var GRP_RANK = { country: 0, state: 1, conflict: 2, action: 3 };

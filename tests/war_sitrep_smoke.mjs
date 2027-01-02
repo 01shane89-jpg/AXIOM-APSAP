@@ -35,7 +35,7 @@ const ITEMS = [
 ];
 const OLDER = [it({ title: "Bridge at Dunstable closed after shelling", date: at(5, "07:00"), link: "https://c.example/1", outlet: "Outlet C" })];
 const TAB = { id: "russia-ukraine", name: "Russia–Ukraine war", short: "Russia–Ukraine war", countries: ["ua", "ru"], since: "2022-02-24", kind: "interstate war", parties: ["Ukraine", "Russia"], bounds: [[44, 22], [53, 41.5]], tier: 1, note_data: "",
-  asof: at(0, "00:00").replace("T", " ") + "Z", keep_days: 180, sources: [], stats: { reports: { d1: 1, d7: 6, d30: 6, all: 6 }, kinds7: {} }, items: ITEMS, ucdp: [], ucdp_key: "x", ucdp_files: [], kind_names: { attack: "Attacks", talks: "Talks and ceasefires" }, older: { from: day(90), items: 1, ucdp: 0 } };
+  asof: new Date().toISOString().slice(0, 16).replace("T", " ") + "Z", keep_days: 180, sources: [], stats: { reports: { d1: 1, d7: 6, d30: 6, all: 6 }, kinds7: {} }, items: ITEMS, ucdp: [], ucdp_key: "x", ucdp_files: [], kind_names: { attack: "Attacks", talks: "Talks and ceasefires" }, older: { from: day(90), items: 1, ucdp: 0 } };
 const F = ["cc", "date", "title", "orig", "outlet", "link", "summary", "flags", "topics", "views"];
 const js = (s) => ({ contentType: "text/javascript", body: s });
 

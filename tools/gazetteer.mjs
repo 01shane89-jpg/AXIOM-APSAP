@@ -65,6 +65,16 @@ const SPELLINGS = {
 // Gallabat, on the Ethiopian border, had no pin or stood at Khartoum. GeoNames has Gallabat with no population and Khashm el Girba
 // under Gedaref (it is in Kassala state). Positions checked against GeoNames and OpenStreetMap; shown as approximate like any town.
 const ADDED_TOWNS = {
+  // the Mariana Islands: GeoNames calls Guam's villages "Dededo Village", and headlines leave "Village" out
+  gu: [
+    ["Dededo", 13.518, 144.839, "GU.GU"], ["Yigo", 13.536, 144.889, "GU.GU"], ["Mangilao", 13.448, 144.801, "GU.GU"], ["Barrigada", 13.469, 144.799, "GU.GU"],
+    ["Tumon", 13.512, 144.806, "GU.GU", "Tumon Bay"], ["Hagåtña", 13.476, 144.749, "GU.GU", "Agana"], ["Santa Rita", 13.386, 144.672, "GU.GU"],
+    ["Inarajan", 13.274, 144.748, "GU.GU", "Inalåhan"], ["Talofofo", 13.355, 144.758, "GU.GU", "Talo'fo'fo"], ["Merizo", 13.266, 144.669, "GU.GU", "Malesso"],
+    ["Apra Harbor", 13.443, 144.66, "GU.GU", "Naval Base Guam", "Port of Guam"], ["Andersen Air Force Base", 13.584, 144.93, "GU.GU", "Andersen AFB", "Andersen Base"],
+    ["Camp Blaz", 13.583, 144.84, "GU.GU"], ["Garapan", 15.205, 145.72, "MP.110"], ["Susupe", 15.156, 145.703, "MP.110"], ["Tanapag", 15.242, 145.756, "MP.110"],
+    ["Songsong", 14.14, 145.141, "MP.100"], ["Rota", 14.153, 145.206, "MP.100", "Rota Island"], ["Tinian", 14.99, 145.633, "MP.120", "Tinian Island"],
+    ["Tinian North Field", 15.074, 145.638, "MP.120", "North Field"], ["Pagan Island", 18.11, 145.77, "MP.085"],
+  ],
   // the U.S. base, 20 km from the city whose name it carries (29 Dec 2026: base stories stood in the city)
   cu: [["Guantanamo Naval Base", 19.906, -75.149, "CU.10", "Guantánamo Naval Base", "Naval Base Guantanamo", "Naval Base Guantánamo", "Naval Station Guantanamo Bay",
     "Guantanamo Bay", "Guantánamo Bay", "Base Naval de Guantánamo", "Base Naval de Guantanamo", "Base Naval en Guantánamo", "Base Naval Guantánamo", "Base de Guantánamo"]],
@@ -80,6 +90,11 @@ const ADDED_TOWNS = {
 const STOP_IN = { cu: new Set(["minas"]) };
 const COUNTRY_NAMES = new Set(COUNTRIES.map((c) => fold(c.name)));
 const isCountryName = (k) => COUNTRY_NAMES.has(fold(k));
+
+// GeoNames' first-level areas of Guam are its villages; here the whole island is one region named Guam, so a headline that names only
+// Guam is placed on the island, and a village named with it still counts. Saipan is a seat, not a second capital of the islands.
+const a1Of = (f) => (f[8] === "GU" ? "GU.GU" : f[10] ? f[8] + "." + f[10] : ""), GUAM_A1 = "\nGU.GU\tGuam\tGuam\t4043988";
+const isCap = (f) => f[7] === "PPLC" && f[8] !== "MP";
 
 let LOADED = null, WORLD = null;
 export function loadGazetteer(get = fetchBuf) {
@@ -108,13 +123,13 @@ export function loadGazetteer(get = fetchBuf) {
     for (const line of txt.split("\n")) {
       const f = line.split("\t"); if (f.length < 15) continue;
       const cc = ccFromA2(f[8]); if (!cc) continue;
-      const p = { name: f[1], lat: +f[4], lon: +f[5], pop: +f[14] || 0, kind: "city", cap: f[7] === "PPLC", seat: f[7] === "PPLA" || f[7] === "PPLC",
-        a1: f[10] ? f[8] + "." + f[10] : "" };
+      const p = { name: f[1], lat: +f[4], lon: +f[5], pop: +f[14] || 0, kind: "city", cap: isCap(f), seat: f[7] === "PPLA" || f[7] === "PPLC",
+        a1: a1Of(f) };
       for (const n of new Set([f[1], f[2]])) { const k = n.toLowerCase(), o = world.get(k) || []; o.push({ cc, pop: p.pop, cap: p.cap }); world.set(k, o); }
       for (const n of new Set([f[1], f[2]])) { put(cc, n, p); if (f[8] === "JP" && f[10] === "47") put("oki", n, p); }   // Okinawa Prefecture is JP.47
-      if (f[10]) { const k = f[8] + "." + f[10], g = (regions[k] = regions[k] || { w: 0, la: 0, lo: 0 }), w = Math.max(p.pop, 1); g.w += w; g.la += p.lat * w; g.lo += p.lon * w; }
+      if (f[10]) { const k = a1Of(f), g = (regions[k] = regions[k] || { w: 0, la: 0, lo: 0 }), w = Math.max(p.pop, 1); g.w += w; g.la += p.lat * w; g.lo += p.lon * w; }
     }
-    for (const line of adm.split("\n")) {
+    for (const line of (adm + GUAM_A1).split("\n")) {
       const f = line.split("\t"); if (f.length < 3) continue;
       const g = regions[f[0]], cc = ccFromA2(f[0].split(".")[0]); if (!g || !cc) continue;
       const p = { name: f[2] || f[1], lat: g.la / g.w, lon: g.lo / g.w, pop: 0, kind: "region", a1: f[0] };
@@ -369,7 +384,7 @@ export async function addSmallPlaces(idx, ccs, get = fetchBuf, cacheDir = proces
     const names = new Set([f[1], f[2]].flatMap((n) => [n, n.replace(/-/g, " "), n.replace(/ /g, "-")]));
     for (const n of names) { const k = n.toLowerCase(), o = seen.get(k) || new Set(); o.add(cc); seen.set(k, o); }
     if (!want.has(cc) || !idx[cc]) continue;
-    const p = { name: f[1], lat: +f[4], lon: +f[5], pop: +f[14] || 0, kind: "small", a1: f[10] ? f[8] + "." + f[10] : "" };
+    const p = { name: f[1], lat: +f[4], lon: +f[5], pop: +f[14] || 0, kind: "small", a1: a1Of(f) };
     const m = (byCc[cc] = byCc[cc] || new Map());
     for (const n of names) {
       const k = n.toLowerCase();

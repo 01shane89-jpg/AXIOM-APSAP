@@ -110,6 +110,7 @@
         b("Earthquakes") + " (in Overlays, after Land, sea and night lights): " + b("How hard the ground shook") + " colors the area round each earthquake of magnitude 5 and up in the last 30 days by shaking intensity, from USGS ShakeMap; tap it for the strongest shaking on land, what each color means and the USGS impact alert. It is a model estimate that USGS revises for days, not a damage report. " + b("Plate boundaries and trenches") + " and " + b("Fault lines") + " show the geology underneath: purple where the ground is pushed together, red where it pulls apart, green where it slides past. Teeth on a trench point to the plate on top. No fault line does not mean no fault.",
         "At the top of Overlays, " + b("Find a layer") + " narrows the panel to what you type (ships, power, borders), and a chip for each section jumps straight to it, with how many of its switches are on. Tap a section's heading to fold it away; " + b("Fold all") + " and " + b("Open all") + " do every section. What you fold stays folded on this device.",
         b("Load only in a box") + ", also at the top of Overlays (and of the Layers list on a wide screen), makes a busy map lighter: drag a box, and aircraft, ships, power lines and the other layers that load for the area on screen are asked for inside the box only. Layers published as one whole file still download whole, but only what is in the box is drawn. The base map, your own points and drawings always show. A dashed line marks the box and a button on the map clears it; it also ends when you close OSAP.",
+        b("Light mode") + " (Settings, under Display) is for a slow or restricted network, such as an office one. The map asks for its pictures once it has stopped moving, zooming goes straight to the level, and the offline copy is not fetched in the background. On Auto it turns itself on when OSAP's files are slow to arrive. " + b("Check the speed here") + ", below it, shows how long this network makes OSAP wait.",
         b("Base map") + ": Gray, Streets, Topographic, Satellite, Hybrid, Sentinel-2 cloudless, Daily satellite and Offline map. Streets are labeled in English. Changing the map keeps the spot, the zoom and everything drawn on it. " + b("Google, Yandex, Bing and more") + " opens the map center in Google Maps, Street View, Google Earth, Yandex Maps, Yandex Panoramas, Bing, 2GIS, OpenStreetMap, Mapillary or Panoramax, in a new tab. For any other spot, right-click it (long-press on a phone) and choose " + b("Open in") + ". That site sees the spot you open.",
         b("Map keys") + " (on a computer; in View, or press " + b("?") + "): keys " + b("1") + " to " + b("9") + " each switch to a map, and you choose which. Hold the " + b("space bar") + " to see the previous map at the same view, and let go to come back. " + b("H") + " hides every panel round the map and brings them back. " + b("O") + " opens the map center in another map service. One switch turns the keys off.",
         b("Street pictures") + " (in Overlays, Map display): zoomed in to street level, a dot for every photo that KartaView, Panoramax or Mapillary holds there, with a line showing which way the camera faced. Tap a dot for the picture, the day it was taken and its direction. A thick white ring is a 360° picture: tap it, then " + b("Look around") + ", and drag or use the arrow keys to turn; the yellow wedge on the map is what you are looking at. Where Mapillary has several in one spot, the dot is the newest: zoom in for the rest. The note under the switch says when a source holds more than it can list.",
@@ -135,6 +136,7 @@
         b("NAI/TAI") + " and " + b("Watch") + " draw a circle of the chosen " + b("Radius") + " and open the save form or the watch form. They replace any area already drawn.",
         b("Plans") + " offers " + b("Med plan from here") + (ROADS ? ", " + b("Hospital assessment here") + " and " + b("Evacuate from here") : " and " + b("Hospital assessment here")) + ".",
         b("Find LZ") + " searches for landing zones round the point. " + b("Terrain") + " opens viewshed, line of sight, elevation and radio coverage.",
+        b("Satellite") + " opens " + b("Satellite before/after") + " for about 8 km round the point.",
         b("Copy") + " copies the grid. Tap the grid chip to copy it too."]) +
       tip("The ring does not open while you are measuring or while you are drawing an area.") },
 
@@ -172,7 +174,7 @@
         b("Save (NAI/TAI)") + " keeps the area with a type, a name and notes. Saved areas appear under Overlays, where you can use one as the map filter, watch it, zoom to it, edit or delete it."]) },
 
     { id: "satba", t: "Satellite before/after", h:
-      ul(["Draw an area, then " + b("Area") + ", " + b("Satellite before/after") + ". Or open Overlays, " + b("Satellite imagery") + ", " + b("Open Satellite before/after") + " (the drawn area, or the map view when none is drawn).",
+      ul(["Draw an area, then " + b("Area") + ", " + b("Satellite before/after") + ". Or open Overlays, " + b("Satellite imagery") + ", " + b("Open Satellite before/after") + " (the drawn area, or the map view when none is drawn). Or long-press the map and tap " + b("Satellite") + " for about 8 km round that spot.",
         "OSAP lists the Sentinel-2 passes over the area for the last 90 days with the time in Zulu and local time and the cloud %. It picks the newest clear pass as " + b("After") + " and one about 30 days earlier as " + b("Before") + ". Press " + b("Before") + " or " + b("After") + " on any pass to change them, filter by cloud, or " + b("Look 90 days further back") + ".",
         b("Side by side") + " shows the two pictures in the window. " + b("Swipe on map") + " lays them on the map: drag the round handle, before on the left, after on the right.",
         "Each picture shows its scene id with a link to its catalog entry, the time and the cloud %. Pictures are about 10 m, true color, read straight from the open Copernicus archive on this device.",
@@ -443,17 +445,17 @@
         "<b>Where did the data come from?</b> Settings, " + b("Credits and data sources") + "."]) }
   ];
   if (!ROADS) S = S.filter(function (x) { return x.id !== "evac"; });
-  /* the Easter egg hunt (assets/osap-hunt.js, loaded only when opened). Out of sight until its opening day, 9 AM in Tokyo on 15 January
-     2027; the owner and the testers see it before then (OSAP_TIER.hunt()), and ?hunt=preview shows the card earlier in that visit. It never opens by itself: only from here, Search or a ?hunt=1 link */
+  /* the Easter egg hunt (assets/osap-hunt.js, loaded only when opened). Out of sight until its opening day, 9 AM in Tokyo on 8 January
+     2027; the owner and the testers see it before then (OSAP_TIER.hunt()), and ?hunt=preview shows the card earlier in that visit. It never opens by itself: only from here, Settings, Search or a ?hunt=1 link */
   var HUNT = (function () {
     var q = /[?&]hunt=(1|preview)(&|$)/.exec(location.search || ""), early = false, was = false;
     try { if (q && q[1] === "preview") sessionStorage.setItem("osap-hunt-early", "1"); early = sessionStorage.getItem("osap-hunt-early") === "1"; was = sessionStorage.getItem("osap-hunt-open") === "1"; } catch (e) { early = !!q && q[1] === "preview"; }
-    return { on: early || Date.now() >= Date.UTC(2027, 0, 15), asked: !!q || was };
+    return { on: early || Date.now() >= Date.UTC(2027, 0, 8), asked: !!q || was };
   })();
   var HUNTSEC = { id: "hunt", t: "Easter egg hunt", h:
-    "<p>Five new eggs every Friday, each one a real case. You work out who, what, when and where from evidence anyone can open. Every tool you need is in the Free plan. Nothing in OSAP was added or changed for the game.</p>" +
+    "<p>Five new eggs every Friday, each one a real case. In most of them you work out who, what, when and where from evidence anyone can open; the last one follows the day's news. Every tool you need is in the Free plan. Nothing in OSAP was added or changed for the game.</p>" +
       '<p><button type="button" class="gshow" data-ghunt>See the eggs</button></p>' +
-      "<ul><li>Clicking an egg starts its clock. Old eggs stay open.</li><li>A solved case gives up to 100 points: 50 for the answers, 25 for speed and 25 for using the right tools. Each hint costs 5.</li><li>Your score and badges are kept on your account. Only you see them.</li><li>It stays in a small card while you work.</li></ul>" };
+      "<ul><li>Clicking an egg starts its clock. Old eggs stay open.</li><li>A solved case gives up to 100 points: 50 for the answers, 25 for speed and 25 for using the right tools. Each hint costs 5.</li><li>Your score and badges are kept on your account. Other users can't see them.</li><li>It stays in a small card while you work.</li></ul>" };
   function hunt() {
     if (!HUNT.on) return;
     if (W.OSAP_HUNT) { W.OSAP_HUNT.open(); return; }
