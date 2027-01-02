@@ -16,7 +16,7 @@
   "items": 0
  },
  "usd_today": 0,
- "asof": "2027-01-02 09:05Z",
+ "asof": "2027-01-02 09:29Z",
  "state": "off",
  "why": "no VOYAGE_API_KEY secret"
 }
