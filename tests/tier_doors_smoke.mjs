@@ -58,6 +58,7 @@ const DOORS = [
   ["ring > Point", "full", (p) => ring(p, "Point"), "#pt-ed"],
   ["ring > NAI/TAI", "full", (p) => ring(p, "NAI/TAI"), "#area-ctl, #rail-feat"],
   ["ring > Watch", "full", (p) => ring(p, "Watch"), "#watchdlg"],
+  ["ring > Satellite", "full", (p) => ring(p, "Satellite"), "#satba"],
   ["ring > Plans > Med plan", "full", (p) => ringPlans(p, "medplan"), "#medplan"],
   ["ring > Plans > Evacuate", "full", (p) => ringPlans(p, "evac"), "#epe"],
   ["Reports > Medical plan", "full", (p) => report(p, "Medical plan"), "#medplan"],

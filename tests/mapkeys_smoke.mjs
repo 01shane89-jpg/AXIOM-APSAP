@@ -137,7 +137,7 @@ const C = [14.81234, 100.61234];
   if (process.env.SHOTS) await p.screenshot({ path: process.env.SHOTS + "/ring-phone.png" });
   const r = await p.evaluate(() => { const b = [...document.querySelectorAll("#atk-ring [data-rk]")].filter((x) => x.getAttribute("data-rk") !== "close").map((x) => x.getBoundingClientRect()); let hit = 0;
     b.forEach((a, i) => b.forEach((c, j) => { if (j > i && Math.hypot(a.x - c.x, a.y - c.y) < 51) hit++; })); return { n: b.length, in: b.every((q) => q.left >= 0 && q.right <= innerWidth), hit }; });
-  ok(r.n === 10 && r.in && !r.hit, "phone: ten ring buttons, all on screen, none touching (" + JSON.stringify(r) + ")");
+  ok(r.n === 11 && r.in && !r.hit, "phone: eleven ring buttons, all on screen, none touching (" + JSON.stringify(r) + ")");
   await p.tap('#atk-ring [data-rk="outmap"]'); await p.waitForTimeout(200);
   const l = await p.evaluate(() => { const q = document.getElementById("atk-pop").getBoundingClientRect(); return !document.getElementById("atk-pop").hidden && q.left >= 0 && q.right <= innerWidth; });
   if (process.env.SHOTS) await p.screenshot({ path: process.env.SHOTS + "/openin-phone.png" });

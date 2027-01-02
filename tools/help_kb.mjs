@@ -148,7 +148,7 @@ export const KB = {
     "Watch",
     "Plans"
    ],
-   "text": "Press and hold anywhere on the map (right-click with a mouse) for a ring of actions at that point. Measure and Route start from the point. Point drops a mark there. NAI/TAI and Watch draw a circle of the chosen Radius and open the save form or the watch form. They replace any area already drawn. Plans offers Med plan from here and Hospital assessment here. Find LZ searches for landing zones round the point. Terrain opens viewshed, line of sight, elevation and radio coverage. Copy copies the grid. Tap the grid chip to copy it too. The ring does not open while you are measuring or while you are drawing an area."
+   "text": "Press and hold anywhere on the map (right-click with a mouse) for a ring of actions at that point. Measure and Route start from the point. Point drops a mark there. NAI/TAI and Watch draw a circle of the chosen Radius and open the save form or the watch form. They replace any area already drawn. Plans offers Med plan from here and Hospital assessment here. Find LZ searches for landing zones round the point. Terrain opens viewshed, line of sight, elevation and radio coverage. Satellite opens Satellite before/after for about 8 km round the point. Copy copies the grid. Tap the grid chip to copy it too. The ring does not open while you are measuring or while you are drawing an area."
   },
   {
    "id": "g:measure:0",
@@ -196,7 +196,7 @@ export const KB = {
    "tools": [
     "Area"
    ],
-   "text": "Draw an area, then Area , Satellite before/after. Or open Overlays, Satellite imagery , Open Satellite before/after (the drawn area, or the map view when none is drawn). OSAP lists the Sentinel-2 passes over the area for the last 90 days with the time in Zulu and local time and the cloud %. It picks the newest clear pass as After and one about 30 days earlier as Before. Press Before or After on any pass to change them, filter by cloud, or Look 90 days further back. Side by side shows the two pictures in the window. Swipe on map lays them on the map: drag the round handle, before on the left, after on the right. Each picture shows its scene id with a link to its catalog entry, the time and the cloud %. Pictures are about 10 m, true color, read straight from the open Copernicus archive on this device. NASA daily true color (here or in Overlays, Satellite imagery) lays one day's whole-world VIIRS or MODIS picture, about 250 m, on the map. Day of the after pass sets its day to the after picture's. The cloud % is for the whole 110 km tile, so a pass can still be cloudy over a small area, or clear over it. Areas up to about 250 km across. Contains modified Copernicus Sentinel data."
+   "text": "Draw an area, then Area , Satellite before/after. Or open Overlays, Satellite imagery , Open Satellite before/after (the drawn area, or the map view when none is drawn). Or long-press the map and tap Satellite for about 8 km round that spot. OSAP lists the Sentinel-2 passes over the area for the last 90 days with the time in Zulu and local time and the cloud %. It picks the newest clear pass as After and one about 30 days earlier as Before. Press Before or After on any pass to change them, filter by cloud, or Look 90 days further back. Side by side shows the two pictures in the window. Swipe on map lays them on the map: drag the round handle, before on the left, after on the right. Each picture shows its scene id with a link to its catalog entry, the time and the cloud %. Pictures are about 10 m, true color, read straight from the open Copernicus archive on this device. NASA daily true color (here or in Overlays, Satellite imagery) lays one day's whole-world VIIRS or MODIS picture, about 250 m, on the map. Day of the after pass sets its day to the after picture's. The cloud % is for the whole 110 km tile, so a pass can still be cloudy over a small area, or clear over it. Areas up to about 250 km across. Contains modified Copernicus Sentinel data."
   },
   {
    "id": "g:point:0",
@@ -1255,11 +1255,11 @@ export const KB = {
   {
    "id": "f:map-longpress",
    "src": "feature",
-   "title": "Long-press ring (What's here, Drop a point, Plans, Find LZ, Copy)",
+   "title": "Long-press ring (What's here, Drop a point, Plans, Find LZ, Satellite, Copy)",
    "area": "Map screen",
    "tier": "free",
    "tools": [],
-   "text": "Long-press ring (What's here, Drop a point, Plans, Find LZ, Copy). Where: Long-press the map."
+   "text": "Long-press ring (What's here, Drop a point, Plans, Find LZ, Satellite, Copy). Where: Long-press the map."
   },
   {
    "id": "f:map-health",
@@ -1643,7 +1643,7 @@ export const KB = {
    "tools": [
     "Area"
    ],
-   "text": "Satellite before/after (side by side, swipe). Where: Area > Satellite before/after."
+   "text": "Satellite before/after (side by side, swipe). Where: Area > Satellite before/after, or long-press the map > Satellite."
   },
   {
    "id": "f:tool-draw",
