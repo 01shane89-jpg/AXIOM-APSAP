@@ -10,7 +10,7 @@ import { seal, open } from "./seal_lib.mjs";
 
 /* Every store OSAP uses is in exactly one of these lists (tests/backup.test.mjs reads the code for store names), so a new store
    cannot be left out of the backup without someone deciding so. */
-export const KEEP = ["osap-admin", "osap-cases", "osap-codes", "osap-darkfleet", "osap-deletions", "osap-entities", "osap-hunt", "osap-owner-passkeys", "osap-planeref",
+export const KEEP = ["osap-admin", "osap-board", "osap-cases", "osap-codes", "osap-darkfleet", "osap-deletions", "osap-entities", "osap-hunt", "osap-owner-passkeys", "osap-planeref",
   "osap-push", "osap-qa", "osap-qa-fixes", "osap-report-requests", "osap-reviews", "osap-team-watches", "osap-teams", "osap-usage", "osap-webpush", "ceo-metrics", "osap-ais-stations"];
 export const SKIP = {
   "ceo-secrets": "holds access tokens: made again after a loss, never copied",

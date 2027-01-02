@@ -1,0 +1,220 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>AXIOM OSAP community</title>
+<link rel="icon" href="favicon.ico">
+<!-- The OSINT chat board and the Easter egg hunt's leaderboard (owner 2 Jan 2027). Shown inside the Community page of the company website
+     (netlify.toml lets that one site frame it) and on its own at /community.html. The rules are the server's: tools/board.mjs. This page
+     only draws what /api/osap-board sends. Signed in with the OSAP account of this browser; signed out it shows nothing but the way in.
+     Kept on this device: the people someone chose to hide ("osap-board-hide"). tests/board_smoke.mjs -->
+<style>
+:root{--bg:#f7f9fc;--surface:#fff;--alt:#eef2f7;--text:#0d1b2e;--muted:#4c5d74;--line:#d8e0ea;--accent:#1b5fa8;--on:#fff;--soft:#e3edf8;--bad:#a32b2b;color-scheme:light}
+@media (prefers-color-scheme:dark){:root{--bg:#0a1424;--surface:#101e33;--alt:#0d192b;--text:#e6edf6;--muted:#9fb0c6;--line:#22344f;--accent:#5cb4ea;--on:#06121f;--soft:#16304d;--bad:#ff9b9b;color-scheme:dark}}
+*{box-sizing:border-box}[hidden]{display:none!important}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--text);font:15px/1.5 "IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-text-size-adjust:100%}
+#app{display:flex;flex-direction:column;height:100dvh;max-width:920px;margin:0 auto;background:var(--surface);border-inline:1px solid var(--line)}
+.framed #app{max-width:none;border:0}.framed header{display:none}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 16px;border-bottom:1px solid var(--line)}
+h1{font-size:18px;margin:0}h2{font-size:17px;margin:0 0 6px}p{margin:0 0 10px}a{color:var(--accent)}
+button,input,textarea{font:inherit;color:inherit}
+button{min-height:44px;padding:0 14px;border:1px solid var(--line);border-radius:6px;background:var(--surface);cursor:pointer}
+button.pri,a.pri{display:inline-flex;align-items:center;min-height:44px;padding:0 18px;border-radius:6px;background:var(--accent);border:1px solid var(--accent);color:var(--on);font-weight:600;text-decoration:none}
+button:disabled{opacity:.5;cursor:default}:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+nav{display:flex;gap:4px;overflow-x:auto;padding:0 8px;border-bottom:1px solid var(--line);flex:none}
+nav button{flex:none;border:0;border-bottom:3px solid transparent;border-radius:0;background:none;padding:0 10px;color:var(--muted);font-weight:600}
+nav button[aria-current]{color:var(--text);border-color:var(--accent)}
+#list{flex:1;overflow-y:auto;padding:12px 16px;overflow-wrap:anywhere}
+.m{padding:8px 0 4px;border-bottom:1px solid var(--line)}.m:last-child{border:0}
+.m .h{display:flex;flex-wrap:wrap;gap:2px 8px;align-items:baseline}.m .h time{color:var(--muted);font-size:13px}
+.tag{font-size:12px;font-weight:600;padding:0 7px;border-radius:9px;background:var(--soft)}
+.m .x{white-space:pre-wrap;margin:2px 0}.q{border-left:3px solid var(--line);padding-left:8px;margin:4px 0;color:var(--muted);font-size:14px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.m .a{display:flex;flex-wrap:wrap;gap:0 4px;margin-left:-8px}.m .a .note{align-self:center;padding:0 8px;font-size:13px}.m .a button,.link{border:0;background:none;color:var(--accent);padding:0 8px;font-size:13px}
+.mid{max-width:520px;margin:32px auto;padding:0 16px}.note{color:var(--muted);font-size:14px}
+#foot{flex:none;border-top:1px solid var(--line);padding:10px 16px max(10px,env(safe-area-inset-bottom));background:var(--alt)}
+#foot form{display:flex;gap:8px;align-items:flex-end}textarea,input[type=text]{width:100%;padding:9px 12px;border:1px solid var(--muted);border-radius:6px;background:var(--surface);font-size:16px}
+textarea{resize:none;min-height:44px;max-height:160px}#say{min-height:0;margin:0;color:var(--bad);font-weight:600}#say:not(:empty){margin:0 0 8px}
+#re{display:flex;align-items:center;gap:8px;color:var(--muted);font-size:14px}#re span{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.under{display:flex;flex-wrap:wrap;align-items:center;gap:0 4px;color:var(--muted);font-size:13px;margin:2px 0 0 -8px}.under>span{padding-left:8px}
+table{width:100%;border-collapse:collapse;margin:0 0 14px}th,td{text-align:left;padding:10px 8px;border-bottom:1px solid var(--line)}th{color:var(--muted);font-size:13px}td:first-child,th:first-child{width:64px}td:last-child,th:last-child{text-align:right;font-variant-numeric:tabular-nums}tr.me td{background:var(--soft);font-weight:600}
+dialog{max-width:560px;width:calc(100% - 24px);border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--text);padding:18px}dialog::backdrop{background:rgba(5,11,22,.55)}dialog ul{padding-left:20px;margin:0 0 14px}dialog li{margin:5px 0}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+</style>
+</head>
+<body>
+<div id="app">
+  <header><h1>AXIOM OSAP community</h1><a href="./">Open OSAP</a></header>
+  <nav id="tabs" aria-label="Rooms" hidden></nav>
+  <main id="list" tabindex="-1"><p class="mid note" role="status">Loading the board.</p></main>
+  <div id="foot" hidden></div>
+</div>
+<dialog id="dlg" aria-labelledby="dt"></dialog>
+<noscript><p class="mid">The board needs JavaScript.</p></noscript>
+<script>
+(function () {
+  "use strict";
+  var W = window, D = document, API = "/api/osap-board", K_AUTH = "osap-auth", K_HIDE = "osap-board-hide", LEAD = "hunt", EVERY = 30000;
+  var $ = function (i) { return D.getElementById(i); }, list = $("list"), foot = $("foot"), tabs = $("tabs"), dlg = $("dlg");
+  var S = null, L = null, room = "general", re = null, draft = {}, busy = false, skew = 0, quiet = Date.now(), last = 0, hide = [];
+  var h0 = /^#([a-z]+)$/.exec(location.hash); if (h0) room = h0[1] === "leaderboard" ? LEAD : h0[1];
+  if (W.top !== W) D.documentElement.classList.add("framed");
+  try { var q0 = JSON.parse(localStorage.getItem(K_HIDE)); if (Array.isArray(q0)) hide = q0; } catch (e) { /* none hidden */ }
+  function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
+  /* words with their web links live; only http and https, and the whole address is shown, so nobody is sent somewhere unseen */
+  function words(s) {
+    return String(s).split(/(https?:\/\/[^\s<>"']+)/i).map(function (t, i) {
+      if (i % 2 === 0) return esc(t);
+      var end = /[.,;:!?)\]]+$/.exec(t), tail = end ? end[0] : ""; if (tail.indexOf(")") === 0 && t.indexOf("(") >= 0) tail = tail.slice(1); var u = tail ? t.slice(0, -tail.length) : t;
+      return '<a href="' + esc(u) + '" target="_blank" rel="noopener noreferrer nofollow ugc">' + esc(u) + "</a>" + esc(tail);
+    }).join("");
+  }
+
+  /* ---------- the OSAP sign-in of this browser, kept by assets/osap-tier.js. A refresh token works once, so when a renewal is refused
+     another tab may have renewed it a moment before: look again. This page never signs anyone out. ---------- */
+  function auth() { try { return JSON.parse(localStorage.getItem(K_AUTH) || "null"); } catch (e) { return null; } }
+  var renewing = null;
+  function token() {
+    var a = auth(); if (!a || !a.access_token) return Promise.resolve(null);
+    if (a.until - Date.now() > 120000) return Promise.resolve(a.access_token);
+    if (!a.refresh_token) return Promise.resolve(a.until > Date.now() ? a.access_token : null);
+    if (renewing) return renewing;
+    var again = function () { var b = auth(); return b && b.until - Date.now() > 60000 ? b.access_token : null; };
+    var go = function () {
+      if (again()) return again(); a = auth(); if (!a) return null;
+      return fetch("/.netlify/identity/token", { method: "POST", headers: { "content-type": "application/x-www-form-urlencoded" }, body: "grant_type=refresh_token&refresh_token=" + encodeURIComponent(a.refresh_token) }).then(function (r) {
+        if (!r.ok) return again();
+        return r.json().then(function (t) {
+          if (!t || !t.access_token) return again();
+          var n = { access_token: t.access_token, refresh_token: t.refresh_token, until: Date.now() + (t.expires_in || 3600) * 1000 }; if (a.pass) n.pass = a.pass;
+          try { localStorage.setItem(K_AUTH, JSON.stringify(n)); } catch (e) { /* this visit only */ }
+          D.cookie = "nf_jwt=" + encodeURIComponent(n.access_token) + "; max-age=" + Math.floor((n.until - Date.now()) / 1000) + "; path=/; secure; samesite=lax";
+          return n.access_token;
+        });
+      });
+    };
+    renewing = Promise.resolve(navigator.locks ? navigator.locks.request("osap-auth", go) : go()).then(function (t) { renewing = null; return t; }, function (e) { renewing = null; throw e; });
+    return renewing;
+  }
+  function call(body, q) {
+    return token().then(function (t) {
+      if (!t) { var e = new Error("out"); e.out = 1; throw e; }
+      return fetch(API + (q || ""), { method: body ? "POST" : "GET", headers: { authorization: "Bearer " + t, "content-type": "application/json" }, body: body ? JSON.stringify(body) : undefined, cache: "no-store" });
+    }).then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) {
+      if (r.ok) return j; var e = new Error(j.error || "The board could not be reached. Try again in a minute."); if (r.status === 401) e.out = 1; throw e; }); },
+      function (e) { throw e.out ? e : new Error("The board could not be reached. Check your connection and try again."); });
+  }
+
+  /* ---------- screens with no board on them ---------- */
+  function plain(t, p, b) { S = null; L = null; tabs.hidden = true; foot.hidden = true; list.innerHTML = '<div class="mid"><h2>' + t + "</h2><p>" + p + "</p>" + (b || "") + "</div>"; }
+  function out() { plain("Sign in to read and post", "The board is for people with an OSAP account. A free one is enough.", '<p><a class="pri" href="./" target="_blank" rel="noopener">Sign in or create an account</a></p><p class="note">It opens in a new tab. This page updates when you are signed in.</p>'); }
+  function off() { plain("The chat board opens soon", "It will be here, on this page."); }
+  function failed(e) { if (e.out) return out(); if (S) return say(e.message); plain("The board did not load", esc(e.message), '<button type="button" class="pri" data-do="again">Try again</button>'); }
+
+  /* ---------- the board ---------- */
+  function when(t) { var d = new Date(t), n = new Date(Date.now() + skew), h = d.toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
+    return d.toDateString() === n.toDateString() ? "Today " + h : d.toLocaleDateString("en-US", { day: "numeric", month: "short", year: d.getFullYear() === n.getFullYear() ? undefined : "numeric" }) + " " + h; }
+  function btn(k, id, t) { return '<button type="button" data-do="' + k + '" data-id="' + esc(id) + '">' + t + "</button>"; }
+  function message(m) {
+    var mod = S.me.mod, a = "";
+    if (!m.wait && !m.mine && S.me.name && !S.me.ban) a += btn("reply", m.id, "Reply");
+    if (m.mine || mod) a += btn("remove", m.id, "Delete");
+    if (!m.mine && !mod) a += (S.me.name && !S.me.ban && !m.team ? (m.told ? '<span class="note">Reported</span>' : btn("report", m.id, "Report")) : "") + btn("mute", m.who, "Hide this person");
+    if (mod && (m.wait || m.reports) && !m.ban) a += btn("show", m.id, m.wait ? "Show to everyone" : "Keep it");
+    if (mod && !m.mine) a += btn(m.ban ? "unban" : "ban", m.who, m.ban ? "Let them post again" : "Stop them posting");
+    return '<article class="m"><div class="h"><b>' + esc(m.n) + "</b>" + (m.team ? '<span class="tag">Axiom</span>' : "") + "<time>" + esc(when(m.at)) + "</time>" +
+      (m.ban ? '<span class="tag">Stopped from posting</span>' : m.wait ? '<span class="tag">' + (mod ? "Waiting for you" : "Waiting to be read") + "</span>" : "") + (mod && m.reports ? '<span class="tag">' + m.reports + " reported it</span>" : "") + "</div>" +
+      (m.re ? '<div class="q">' + (m.re.n ? "<b>" + esc(m.re.n) + "</b> " + esc(m.re.x) : "A message that is no longer here") + "</div>" : "") + '<div class="x">' + words(m.x) + '</div><div class="a">' + a + "</div></article>";
+  }
+  function drawTabs() {
+    tabs.hidden = false;
+    tabs.innerHTML = S.rooms.concat([[LEAD, "Egg hunt leaderboard"]]).map(function (r) { var w = S.me.mod ? S.msgs.filter(function (m) { return m.r === r[0] && m.wait && !m.ban; }).length : 0;
+      return '<button type="button" data-room="' + esc(r[0]) + '"' + (r[0] === room ? ' aria-current="true"' : "") + ">" + esc(r[1]) + (w ? " (" + w + ")" : "") + "</button>"; }).join("");
+  }
+  function drawList(end) {
+    if (room === LEAD) return drawLead();
+    var y = list.scrollTop, low = end || list.scrollHeight - y - list.clientHeight < 60, all = S.msgs.filter(function (m) { return m.r === room; }), M = all.filter(function (m) { return hide.indexOf(m.who) < 0; });
+    list.innerHTML = (M.length ? M.map(message).join("") : '<div class="mid"><h2>Nothing here yet</h2><p>Be the first to post.</p></div>') +
+      (all.length > M.length ? '<p class="note">' + (all.length - M.length) + " from people you hid. " + '<button type="button" class="link" data-do="unmute">Show them</button></p>' : "");
+    list.scrollTop = low ? list.scrollHeight : y;
+  }
+  function row(x) { return "<tr" + (x.mine ? ' class="me"' : "") + "><td>" + x.place + "</td><td>" + esc(x.n) + (x.mine ? " (you)" : "") + (S.me.mod && !x.mine ? " " + '<button type="button" class="link" data-do="ban" data-id="' + esc(x.who) + '">Remove and stop posting</button>' : "") + "</td><td>" + x.pts + "</td></tr>"; }
+  function drawLead() {
+    if (!L) { list.innerHTML = '<p class="note" role="status">Loading the leaderboard.</p>'; return; }
+    var on = S.me.lead, own = L.own && !L.rows.some(function (x) { return x.mine; });
+    list.innerHTML = "<h2>Easter egg hunt leaderboard</h2>" + (L.opens ? "<p>The first eggs open " + esc(when(L.opens)) + ".</p>" : "") +
+      (L.rows.length ? "<table><thead><tr><th>Place</th><th>Name</th><th>Points</th></tr></thead><tbody>" + L.rows.map(row).join("") + (own ? row(L.own) : "") + "</tbody></table>" : L.opens ? "" : "<p>Nobody is on it yet.</p>") +
+      (on ? "<p>" + (L.own ? "You are on the leaderboard as " + esc(S.me.name) + "." : "You are on the list as " + esc(S.me.name) + ". Your place shows once you solve a case.") + '</p><button type="button" data-do="leave">Leave the leaderboard</button>' :
+        S.me.ban ? "" : "<p>Only people who choose to be here are listed. Other signed-in people see the name you pick, your total points and your place.</p>" + '<button type="button" class="pri" data-do="join">Put me on the leaderboard</button>') +
+      '<p class="note" style="margin-top:14px">It is for fun, with no prizes. Cases opened before their opening day do not count.</p>';
+  }
+  function drawFoot() {
+    keep(); foot.hidden = room === LEAD; if (foot.hidden) { foot.innerHTML = ""; return; }
+    if (S.me.ban) { foot.innerHTML = '<p style="margin:0">This account can no longer post here. Write to <a href="mailto:support@axiom-intelligence-systems.com">support@axiom-intelligence-systems.com</a> if you think that is a mistake.</p>'; return; }
+    if (!S.me.name) { foot.innerHTML = '<button type="button" class="pri" data-do="name">Pick a name to post</button>'; return; }
+    foot.innerHTML = '<p id="say" role="alert"></p>' + (re ? '<div id="re"><span>Replying to ' + esc(re.n) + ": " + esc(re.x) + '</span><button type="button" class="link" data-do="noreply">Cancel</button></div>' : "") +
+      '<form><textarea id="t" rows="1" maxlength="1000" aria-label="Your message" placeholder="Write a message"></textarea><button class="pri">Post</button></form>' +
+      '<div class="under"><span>Posting as ' + esc(S.me.name) + '</span><button type="button" class="link" data-do="name">Change name</button><button type="button" class="link" data-do="rules">Board rules</button></div>' +
+      (S.me.ok ? "" : '<p class="note" style="margin:0">Your first message is read by Axiom before others see it. After that, yours appear at once.</p>');
+    $("t").value = draft[room] || ""; grow();
+  }
+  function keep() { var t = $("t"); if (t) draft[t.getAttribute("data-r") || room] = t.value; }
+  function grow() { var t = $("t"); if (!t) return; t.setAttribute("data-r", room); t.style.height = "auto"; t.style.height = Math.min(160, t.scrollHeight + 2) + "px"; }
+  function say(s) { var e = dlg.open ? $("dsay") : $("say"); if (e) e.textContent = s || ""; else if (s) { ask("That did not work", "<p>" + esc(s) + "</p>", "", null); } }
+  function draw(end) { drawTabs(); drawList(end); drawFoot(); }
+
+  /* ---------- the small window: a name, the rules, a yes or no ---------- */
+  var yes = null, from = null;
+  function ask(t, h, ok, f) { yes = f; from = D.activeElement; dlg.innerHTML = '<form><h2 id="dt">' + t + "</h2>" + h + '<p id="dsay" role="alert" style="color:var(--bad);margin:8px 0 0"></p><div class="row">' + (ok ? '<button class="pri">' + ok + "</button>" : "") + '<button type="button" data-do="shut">' + (ok ? "Cancel" : "Close") + "</button></div></form>"; if (!dlg.open) dlg.showModal(); }
+  var RULES = "<ul><li><b>Show your source.</b> Link to where a claim comes from, and say what is known and what you think.</li><li><b>Never identify or track a private person,</b> and don't ask others to. No addresses, phone numbers or emails, yours included.</li>" +
+    "<li><b>Nothing classified, restricted or sensitive,</b> and nothing that helps anyone target people or places.</li><li><b>Don't name your employer, unit, rank or government role.</b></li><li><b>Nonpartisan.</b> No campaigning, and no attacks on people or groups.</li><li><b>No ads.</b></li><li><b>No egg hunt answers.</b></li></ul><p>Axiom may remove messages and stop an account from posting. What people post is their own view, not Axiom's.</p>";
+  function name(then) {
+    ask(S.me.name ? "Change your name" : "Pick a name", '<p>Other signed-in people see this name, never your email. A nickname is best.</p><input type="text" id="nm" maxlength="24" aria-label="Your name on the board" autocomplete="off" value="' + esc(S.me.name) + '">' + (S.me.name ? "" : '<h2 style="margin-top:16px">Board rules</h2>' + RULES), S.me.name ? "Save" : "Agree and use this name", function () { send({ name: $("nm").value }, function () { dlg.close(); if (then) then(); else { var t = $("t"); if (t) t.focus(); } }); });
+    $("nm").focus();
+  }
+
+  /* ---------- asking the server ---------- */
+  function take(j, end) { if (j.off) return off(); last = Date.now(); if (j.same) return; var first = !S, was = S && JSON.stringify(S.me); S = j; skew = j.now - Date.now(); if (!S.rooms.some(function (r) { return r[0] === room; }) && room !== LEAD) room = "general"; if (first) { draw(true); if (room === LEAD) lead(); return; }
+    drawTabs(); drawList(end); if (was !== JSON.stringify(S.me)) { var f = D.activeElement === $("t"); drawFoot(); if (f && $("t")) $("t").focus(); } }
+  function load() { if (busy) return; call(null, S ? "?v=" + encodeURIComponent(S.v) : "").then(function (j) { if (!busy) take(j); }, function (e) { if (!S || e.out) failed(e); }); }
+  function lead() { call(null, "?lead=1").then(function (j) { if (!j.rows) return; L = j; if (S && room === LEAD) drawLead(); }, failed); }
+  function send(b, then) { if (busy) return; busy = true; say(""); call(b).then(function (j) { busy = false; if (!j.me) return take(j); S = j; skew = j.now - Date.now(); if (then) then(); draw(!!b.post); if (room === LEAD) lead(); }, function (e) { busy = false; failed(e); }); }
+
+  D.addEventListener("click", function (e) {
+    quiet = Date.now(); var r = e.target.closest("[data-room]"), b = e.target.closest("[data-do]");
+    if (r) { keep(); room = r.getAttribute("data-room"); re = null; $("t") && $("t").remove(); history.replaceState(null, "", "#" + (room === LEAD ? "leaderboard" : room)); draw(true); var c = tabs.querySelector("[aria-current]"); if (c) { c.focus(); c.scrollIntoView({ block: "nearest", inline: "nearest" }); } if (room === LEAD) lead(); return; }
+    if (!b) return; var k = b.getAttribute("data-do"), id = b.getAttribute("data-id"), m = S && S.msgs.filter(function (x) { return x.id === id; })[0];
+    if (k === "again") { plain("Loading the board", ""); load(); }
+    else if (k === "shut") dlg.close();
+    else if (k === "name") name();
+    else if (k === "rules") ask("Board rules", RULES, "", null);
+    else if (k === "reply" && m) { re = { id: m.id, n: m.n, x: m.x }; drawFoot(); $("t").focus(); }
+    else if (k === "noreply") { re = null; drawFoot(); $("t").focus(); }
+    else if (k === "remove") ask("Delete this message?", "<p>It is removed for everyone.</p>", "Delete", function () { send({ remove: id }, function () { dlg.close(); }); });
+    else if (k === "report") ask("Report this message?", "<p>Axiom will look at it. The writer is not told who reported it.</p>", "Report", function () { send({ report: id }, function () { dlg.close(); }); });
+    else if (k === "ban") ask("Stop this person from posting?", "<p>Their messages and leaderboard entry disappear for everyone else.</p>", "Stop them", function () { send({ ban: id }, function () { dlg.close(); }); });
+    else if (k === "unban") send({ unban: id });
+    else if (k === "show") send({ show: id });
+    else if (k === "mute" || k === "unmute") { hide = k === "mute" ? hide.concat(id) : []; try { localStorage.setItem(K_HIDE, JSON.stringify(hide)); } catch (x) { /* this visit only */ } drawList(); }
+    else if (k === "join") { var j = function () { send({ lead: true }); }; if (S.me.name) j(); else name(j); }
+    else if (k === "leave") send({ lead: false });
+  });
+  D.addEventListener("submit", function (e) {
+    e.preventDefault(); quiet = Date.now();
+    if (dlg.contains(e.target)) { if (yes) yes(); return; }
+    var t = $("t"); if (!t || !t.value.trim()) return; send({ post: { room: room, text: t.value, re: re ? re.id : undefined } }, function () { re = null; draft[room] = ""; t.value = ""; }); });
+  D.addEventListener("input", function (e) { quiet = Date.now(); if (e.target.id === "t") grow(); });
+  D.addEventListener("keydown", function (e) { if (e.target.id === "t" && e.key === "Enter" && !e.shiftKey && !e.isComposing && matchMedia("(pointer:fine)").matches) { e.preventDefault(); e.target.form.requestSubmit(); } });
+  dlg.addEventListener("close", function () { yes = null; if (from && from.isConnected) from.focus(); });
+  /* signing in or out in another tab shows here at once */
+  W.addEventListener("storage", function (e) { if (e.key !== K_AUTH && e.key !== null) return; var a = auth(); if (!a) { if (dlg.open) dlg.close(); draft = {}; re = null; foot.innerHTML = ""; out(); } else if (!S) load(); });
+  D.addEventListener("visibilitychange", function () { if (!D.hidden && Date.now() - last > 5000) load(); });
+  /* every half minute while someone is here, every five minutes once nothing was touched for ten */
+  setInterval(function () { if (D.hidden || !S || busy || dlg.open) return; if (Date.now() - last > (Date.now() - quiet > 6e5 ? 3e5 : EVERY) - 1000) load(); }, 5000);
+  load();
+})();
+</script>
+</body>
+</html>

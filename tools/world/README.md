@@ -21,3 +21,7 @@ Coverage: the 193 UN members plus Taiwan, Kosovo, Palestine and Western Sahara. 
 4. `node tools/world/full-us-ru.cjs` (run from the repo root, `TOL=0.02 SMALL=0 MIN=0.001`) replaces the Pacific-edge
    slivers of the United States and Russia in country-outlines.js with their whole 1:50m outlines (Douglas-Peucker to 0.02°,
    Chukotka cut at the 180th meridian) and adds Tuvalu (1:10m) to world-outlines.js, so point feeds place them.
+5. The Mariana Islands (`gu`) are one place made of two: Guam (GU, GUM) and the Northern Mariana Islands (MP, MNP). Their two
+   outlines are one shape named "Mariana Islands" in country-outlines.js, and the entry's `also` lists the second pair of ISO
+   codes, which tools/geo_cc.mjs and the page's territorial sea line read. It is not a UN member: it is the one US territory with
+   its own page. Keep the entry, the merged outline and `also` when rebuilding these files.

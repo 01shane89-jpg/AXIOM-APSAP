@@ -36,11 +36,16 @@ const NUKE_ARMED = /^(?![\s\S]*nuclear[- ]powered)[\s\S]*(?:nuclear[- ]?(?:armed
 const UA_FORCES_EN = /^(?![\s\S]*\b(?:USSR|Soviet)\b)[\s\S]*(?:Ukrainian|Ukraine['’]s|of Ukraine\b|Ukraine(?:'s)? (?:armed|forces|army|military|troops|drones?|attacks?|strikes?)|\bAFU\b|\bKyiv['’]s|\bKiev['’]s)/i;
 // the United States in the English of a ВСУ line needs it in the original too (США, САЩ, ЗША, Washington, the Pentagon, Trump)
 const UA_FORCES = /(?<![\p{L}\p{N}])[ВЗ]СУ(?![\p{L}\p{N}])/u;
+// 2027-01-02, TASS: пострадавшим при атаках ВСУ (people hurt in attacks BY Ukraine's forces) came out as "victims of attacks on Ukrainian
+// Armed Forces", which turns the attacker into the target. In Russian the noun with no preposition names who attacks; атака на ВСУ is an attack on them.
+const UA_ATTACKS = /(?<![\p{L}])(?:атак(?:а|и|е|у|ой|ам|ах|ами)?|удар(?:а|у|ом|е|ы|ов|ам|ах|ами)?|обстрел(?:а|у|ом|е|ы|ов|ам|ах|ами)?)\s+[ВЗ]СУ(?![\p{L}])/iu;
+const AGAINST_UA = /(?<![\p{L}])(?:на|по|против|проти)\s+(?:\p{L}+\s+){0,2}[ВЗ]СУ(?![\p{L}])/iu;
+const ON_UA_EN = /\b(?:attacks?|strikes?|shelling|assaults?) (?:on|against) (?:the )?(?:Ukrainian (?:Armed Forces|army|forces|military|troops)|AFU)\b/i;
 const US_EN = /\bU\.\s?S\.?|\bUS(?:A)?\b|\bAmerica|\bUnited States\b/;
 const US_CYR = /США|САЩ|ЗША|Соедин[её]нн\p{L}*\s+Штат|Злучан\p{L}*\s+Штат|Сполучен\p{L}*\s+Штат|америк|Америк|Вашингтон|Пентагон|Трамп|Рубио|Рубіо|Уиткофф|Віткофф|Хегсет|Вэнс|Венс/u;
 const EISENKOT_EN = /\b(?:Ei[sz]|A[ijy]z)enkot/i;
 // raised when words are added below, so a conflict tab asks once more for a headline whose translation had lost one of them
-export const GLOSSARY_V = 2;
+export const GLOSSARY_V = 3;
 const KEEP = [
   [/\branjau(?:\s+laut)?\b/gi, "mine", MINE_EN, "mine"],                   // Indonesian, Malay
   [/ทุ่นระเบิด/g, "mine", MINE_EN, "mine"],                                // Thai
@@ -115,6 +120,18 @@ const KEEP = [
   [/(?<=\bSudan[\s\S]*)\bHDK\b|\bHDK\b(?=[\s\S]*\bSudan)/g, "RSF", /\bRSF\b|Rapid Support|\bHDK\b/i, "RSF (HDK)"],
   // 2026-12-26, Ukraine SITREP. Жмеринка (Zhmerynka, a rail town in Vinnytsia region) came out as "Zhytomyr", a city 130 km away.
   [/(?<![\p{L}])Жмерин(?:к|ц)\p{L}*/giu, "Zhmerynka", /Zhmer[iy]nk/i, "Zhmerynka (Жмеринка)"],
+  // 2027-01-02, Ukraine SITREP, a week of stored Russian and Ukrainian lines. Льгов (Lgov, a Russian town) came out as "Lviv", a Ukrainian city,
+  // in 5 of 28 ("the attack on Lviv by Ukrainian Armed Forces"), or as "Ligov". ЗАЭС and ЗАЕС (the occupied Zaporizhzhia nuclear plant)
+  // came out as "WAEC", "ZAEC" or "WEU" in 7 of 11. Мирошник (Russia's envoy) as "Miroshnichenko" in 6 of 8; Слюсарь (Rostov region's governor)
+  // as "the plumber"; Сальдо (the Russian-installed head of occupied Kherson region) as "Balance", so only beside a war word, since
+  // it is also an accounting term. Слюсар without the soft sign is Ukrainian for a locksmith: left alone unless a Rostov or war word is near.
+  [/(?<![\p{L}])Льгов(?:а|у|ом|е|і)?(?![\p{L}])/gu, "Lgov", /\bL['’]?gov\b/i, "Lgov, Russia (Льгов)"],
+  [/(?<![\p{L}])ЗА[ЭЕ]С(?![\p{L}])/gu, "Zaporizhzhia nuclear plant", /Zap[oa]r[io]zh|\bZNPP\b/i, "Zaporizhzhia nuclear plant (ЗАЭС)"],
+  [/(?<![\p{L}])Мирошник(?:а|у|ом|е)?(?![\p{L}])/gu, "Miroshnik", /\bMiroshnik\b/i, "Miroshnik, Russia's envoy (Мирошник)"],
+  [/(?<![\p{L}])Слюсарь(?![\p{L}])|(?<![\p{L}])Слюсар(?:я|ю|ем|е)(?![\p{L}])(?=[\s\S]*(?:Ростов|губернатор|ВСУ|Ukrainian Armed|ПВО|БПЛА))|(?<=(?:Ростов|губернатор|ВСУ|Ukrainian Armed|ПВО|БПЛА)[\s\S]*(?<![\p{L}]))Слюсар(?:я|ю|ем|е)(?![\p{L}])/gu, "Slyusar", /\bSl[iy]+u?sar/i, "Slyusar, Rostov region's governor (Слюсарь)"],
+  [/(?<![\p{L}])Сальдо(?![\p{L}])(?=[\s\S]*(?:ВСУ|Ukrainian Armed|Херсон|БПЛА|обстрел|Генич))|(?<=(?:ВСУ|Ukrainian Armed|Херсон|БПЛА|обстрел|Генич)[\s\S]*(?<![\p{L}]))Сальдо(?![\p{L}])/gu, "Saldo", /\bSaldo\b/, "Saldo, the Russian-installed head of Kherson region (Сальдо)"],
+  // тривога, тревога (an air-raid alert) came out as "a state of emergency" in Kyiv; checked, not rewritten
+  [/^(?![\s\S]*(?:надзвичайн|чрезвычайн))[\s\S]*(?:тривог|тревог)/giu, null, /^(?![\s\S]*state of emergency)/i, "an alert (тривога), not a state of emergency"],
   // 2026-12-24, Iran war SITREP. Israel's new prime minister, Gadi Eisenkot, came out as "Eisenhower" (247 different stored headlines from
   // 17 to 24 December, in 20 or so languages), "Eisenstein", "Iron Throat" (German) or "Prime Minister Benjamin Netanyahu" (Korean):
   // 284 different headlines lost his name. The name is given to the model in Latin letters; case endings (Айзенкота, আইজেনকটের,
@@ -253,6 +270,7 @@ export function termMissing(orig, en) {
   for (const [re, , must, lost] of KEEP) if (applies(orig, re) && !must.test(en)) return lost;
   if (arDrone(orig) && !DRONE_EN.test(en)) return "drone (مسيرة)";
   if (UA_FORCES.test(orig) && US_EN.test(en) && !US_CYR.test(orig)) return "Ukrainian Armed Forces (ВСУ), not the United States";
+  if (UA_ATTACKS.test(orig) && !AGAINST_UA.test(orig) && ON_UA_EN.test(en)) return "attacks by the Ukrainian Armed Forces (атаки ВСУ), not on them";
   if (/\bal[- ]?Qa[ei]da/i.test(en) && AR_FA.test(orig) && !/قاعد/.test(orig)) return "al-Qaeda (the original does not name it)";
   if (/\bIranian soldiers?\b/i.test(en) && /ایرانی/.test(orig) && !FA_MILITARY.test(orig)) return "Iranians (the original does not say soldiers)";
   if (INTRUDE.test(orig) && /\battack/i.test(en) && !ZH_ATTACK.test(orig) && !/\battack/i.test(orig)) return "attack (the original says an intrusion)";

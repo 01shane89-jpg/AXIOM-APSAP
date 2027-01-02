@@ -12,7 +12,7 @@ const A3 = { th: "THA", vn: "VNM", kh: "KHM", la: "LAO", mm: "MMR", ph: "PHL", m
 export const COUNTRIES = [
   ...[...page.matchAll(/\{ id: "([a-z]+)", name: "([^"]+)", region: "[^"]+", ne: "([^"]+)", bounds: (\[\[[^\]]+\], \[[^\]]+\]\]) \}/g)]
     .map((m) => ({ id: m[1], name: m[2], ne: m[3], bounds: JSON.parse(m[4]), a2: m[1] === "oki" ? "JP" : m[1].toUpperCase(), a3: A3[m[1]] })),
-  ...(W.ASAP_WORLD || []).map((c) => ({ id: c.id, name: c.name, ne: c.ne, bounds: c.bounds, a2: c.id.toUpperCase(), a3: c.a3 })),
+  ...(W.ASAP_WORLD || []).map((c) => ({ id: c.id, name: c.name, ne: c.ne, bounds: c.bounds, a2: c.id.toUpperCase(), a3: c.a3, ...(c.also ? { also: c.also } : {}) })),
 ];
 if (COUNTRIES.length < 150) throw new Error("country list incomplete: " + COUNTRIES.length);
 const BY_NE = {};
@@ -67,12 +67,17 @@ const ALIASES = { mm: ["Burma"], vn: ["Viet Nam"], la: ["Lao PDR", "Lao People's
   ve: ["Venezuela (Bolivarian Republic of)"], sz: ["Eswatini", "Swaziland"], cv: ["Cabo Verde", "Cape Verde"], fm: ["Micronesia, Federated States of", "Micronesia (Federated States of)", "FSM", "Pohnpei", "Chuuk", "Kosrae", "Palikir"],
   // Pacific micro-states: regional outlets often name only the capital or main atoll, never the country
   ki: ["Tarawa", "Kiritimati", "Banaba"], mh: ["Majuro", "Kwajalein", "Ebeye"], tv: ["Funafuti"], nr: ["Yaren"],
+  // Rota alone is left out: news means the US naval station at Rota, Spain
+  gu: ["Guam", "Northern Mariana Islands", "Northern Marianas", "N. Mariana Is.", "Commonwealth of the Northern Mariana Islands", "CNMI", "Marianas", "Saipan", "Tinian",
+    "Andersen Air Force Base", "Andersen AFB", "Hagåtña", "Hagatna"],
   va: ["Holy See", "Vatican"], eh: ["Western Sahara"], xk: ["Kosovo"], la2: [] };
 const NAME_IDS = {};
 const norm = (s) => String(s || "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^a-z ]+/g, " ").replace(/\s+/g, " ").trim();
 for (const c of COUNTRIES) if (c.id !== "oki") for (const n of [c.name, c.ne, ...(ALIASES[c.id] || [])]) NAME_IDS[norm(n)] = c.id;
 const BY_A2 = Object.fromEntries(COUNTRIES.filter((c) => c.id !== "oki").map((c) => [c.a2, c.id]));
 const BY_A3 = Object.fromEntries(COUNTRIES.filter((c) => c.id !== "oki" && c.a3).map((c) => [c.a3, c.id]));
+// a place made of two (the Mariana Islands: Guam and the Northern Mariana Islands) answers to both pairs of ISO codes
+for (const c of COUNTRIES) if (c.also) { for (const a of c.also.a2 || []) BY_A2[a] = c.id; for (const a of c.also.a3 || []) BY_A3[a] = c.id; }
 BY_A2.UK = "gb"; BY_A2.XK = BY_A2.XK || "xk";
 export const ccFromName = (n) => NAME_IDS[norm(n)] || null;
 export const ccFromA2 = (a) => (a ? BY_A2[String(a).toUpperCase()] || null : null);
@@ -103,13 +108,25 @@ const TEXT_IDS = { ...NAME_IDS };
 for (const [n, id] of [["American Samoa", ""], ["New Mexico", "us"], ["Nuevo México", "us"], ["Nouveau-Mexique", "us"], ["Georgia, USA", "us"]])
   for (const ids of [TEXT_IDS, OTHER_IDS]) ids[norm(n)] = id;
 
+// People, a shoe brand and a US state that carry a country's name (1 Jan 2027: "Ohio Rep. Jim Jordan prepares to lead a Republican minority",
+// the top US report, was filed under Jordan as well, so its trail said so). Read on the text as written, capitals and all. Kept to what
+// headlines really carry; assets/osap-followtrail.js has the same list, tests/followtrail.test.mjs keeps the two alike.
+export const NOT_COUNTRY = [
+  "\\b(?:Jim|Michael|Air|Rep\\.?|Congressman|Barbara|Vernon|Eddie|DeAndre|Montell|Neil|Chairman) Jordan\\b",
+  "\\bJordan (?:Bardella|Peterson|Spieth|Henderson|Pickford|Love|Poole|Davis|James|Binnington|Peele|Ayew|Clarkson|Chiles|Mailata|Brand)\\b",
+  "\\bChad (?:Smith|Bianco|Wolf|Daybell|Lowe|Michael Murray|Kroeger)\\b",
+  "\\bSouth Georgia\\b",
+  "\\b(?:Atlanta|Savannah|Augusta|Macon), Georgia\\b",
+  "\\bGeorgia (?:[Ww]ildfires?|[Mm]idterms?|Senate|House|Democrats?|Republicans?|GOP|[Gg]overnor|[Cc]ounty|Bulldogs|Tech|[Rr]unoff|[Ss]enators?|[Cc]ongress(?:man|woman))\\b"];
+const NOT_RX = new RegExp(NOT_COUNTRY.join("|"), "g");
+
 // Country ids named in free text (whole names only; longest names first so "South Sudan" wins over "Sudan").
 // otherLangs: also read the French and Spanish names above.
 const byLength = (ids) => Object.keys(ids).filter((n) => n.length > 3 || /^(uk|usa|drc|rdc|fsm)$/.test(n)).sort((a, b) => b.length - a.length);
 const NAME_LIST = byLength(TEXT_IDS), OTHER_LIST = byLength(OTHER_IDS);
 export function ccsInText(text, otherLangs = false) {
   const [list, ids] = otherLangs ? [OTHER_LIST, OTHER_IDS] : [NAME_LIST, TEXT_IDS];
-  let t = " " + norm(text) + " ";
+  let t = " " + norm(String(text == null ? "" : text).replace(NOT_RX, " ")) + " ";
   const out = [];
   for (const n of list) if (t.includes(" " + n + " ")) { const id = ids[n]; if (id && !out.includes(id)) out.push(id); t = t.split(" " + n + " ").join("  "); }
   return out;
