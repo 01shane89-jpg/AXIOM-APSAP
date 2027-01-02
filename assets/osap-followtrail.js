@@ -34,8 +34,16 @@
   }
   /** the countries a headline names, at most three, without `not`. list: [{ id, name }]. Only says where to look: a story still has to hold the report's link */
   var ALSO = [["US", "us"], ["U.S.", "us"], ["USA", "us"], ["UK", "gb"], ["Britain", "gb"], ["UAE", "ae"]];
+  /* people, a shoe brand and a US state that carry a country's name ("Jim Jordan"): tools/geo_cc.mjs has the same list */
+  var NOT_COUNTRY = [
+  "\\b(?:Jim|Michael|Air|Rep\\.?|Congressman|Barbara|Vernon|Eddie|DeAndre|Montell|Neil|Chairman) Jordan\\b",
+  "\\bJordan (?:Bardella|Peterson|Spieth|Henderson|Pickford|Love|Poole|Davis|James|Binnington|Peele|Ayew|Clarkson|Chiles|Mailata|Brand)\\b",
+  "\\bChad (?:Smith|Bianco|Wolf|Daybell|Lowe|Michael Murray|Kroeger)\\b",
+  "\\bSouth Georgia\\b",
+  "\\b(?:Atlanta|Savannah|Augusta|Macon), Georgia\\b",
+  "\\bGeorgia (?:[Ww]ildfires?|[Mm]idterms?|Senate|House|Democrats?|Republicans?|GOP|[Gg]overnor|[Cc]ounty|Bulldogs|Tech|[Rr]unoff|[Ss]enators?|[Cc]ongress(?:man|woman))\\b"], NOT_RX = new RegExp(NOT_COUNTRY.join("|"), "g");
   function named(t, list, not) {
-    var s = " " + plain(t) + " ", out = [];
+    var s = " " + plain(t).replace(NOT_RX, " ") + " ", out = [];
     (list || []).map(function (c) { return [c.name, c.id]; }).concat(ALSO).filter(function (c) { return c[0]; }).sort(function (a, b) { return b[0].length - a[0].length; }).forEach(function (c) {
       for (var i = s.indexOf(c[0]); i > 0; i = s.indexOf(c[0], i + 1)) if (!/[\p{L}\p{N}]/u.test(s.charAt(i - 1)) && !/[\p{L}\p{N}]/u.test(s.charAt(i + c[0].length))) {
         s = s.slice(0, i) + new Array(c[0].length + 1).join("_") + s.slice(i + c[0].length);   /* "South Sudan" is not also Sudan */
@@ -104,7 +112,7 @@
     if (st === "one") out.push(p.cite ? "Its headline gives " + plain(p.cite) + " as its source" : p.cite === "" ? "Its headline credits sources it does not name" : "Its headline gives no other outlet as its source: open it to see what it cites");
     return out;
   }
-  var T = { keyOf: keyOf, ledgerOf: ledgerOf, state: state, SAY: SAY, named: named, others: others, mark: mark, place: place, alone: alone, steps: steps };
+  var T = { keyOf: keyOf, ledgerOf: ledgerOf, state: state, SAY: SAY, named: named, NOT_COUNTRY: NOT_COUNTRY, others: others, mark: mark, place: place, alone: alone, steps: steps };
   if (typeof module === "object" && module.exports) module.exports = T;
   if (typeof window === "undefined") return;
 

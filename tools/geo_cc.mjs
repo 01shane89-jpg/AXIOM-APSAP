@@ -108,13 +108,25 @@ const TEXT_IDS = { ...NAME_IDS };
 for (const [n, id] of [["American Samoa", ""], ["New Mexico", "us"], ["Nuevo México", "us"], ["Nouveau-Mexique", "us"], ["Georgia, USA", "us"]])
   for (const ids of [TEXT_IDS, OTHER_IDS]) ids[norm(n)] = id;
 
+// People, a shoe brand and a US state that carry a country's name (1 Jan 2027: "Ohio Rep. Jim Jordan prepares to lead a Republican minority",
+// the top US report, was filed under Jordan as well, so its trail said so). Read on the text as written, capitals and all. Kept to what
+// headlines really carry; assets/osap-followtrail.js has the same list, tests/followtrail.test.mjs keeps the two alike.
+export const NOT_COUNTRY = [
+  "\\b(?:Jim|Michael|Air|Rep\\.?|Congressman|Barbara|Vernon|Eddie|DeAndre|Montell|Neil|Chairman) Jordan\\b",
+  "\\bJordan (?:Bardella|Peterson|Spieth|Henderson|Pickford|Love|Poole|Davis|James|Binnington|Peele|Ayew|Clarkson|Chiles|Mailata|Brand)\\b",
+  "\\bChad (?:Smith|Bianco|Wolf|Daybell|Lowe|Michael Murray|Kroeger)\\b",
+  "\\bSouth Georgia\\b",
+  "\\b(?:Atlanta|Savannah|Augusta|Macon), Georgia\\b",
+  "\\bGeorgia (?:[Ww]ildfires?|[Mm]idterms?|Senate|House|Democrats?|Republicans?|GOP|[Gg]overnor|[Cc]ounty|Bulldogs|Tech|[Rr]unoff|[Ss]enators?|[Cc]ongress(?:man|woman))\\b"];
+const NOT_RX = new RegExp(NOT_COUNTRY.join("|"), "g");
+
 // Country ids named in free text (whole names only; longest names first so "South Sudan" wins over "Sudan").
 // otherLangs: also read the French and Spanish names above.
 const byLength = (ids) => Object.keys(ids).filter((n) => n.length > 3 || /^(uk|usa|drc|rdc|fsm)$/.test(n)).sort((a, b) => b.length - a.length);
 const NAME_LIST = byLength(TEXT_IDS), OTHER_LIST = byLength(OTHER_IDS);
 export function ccsInText(text, otherLangs = false) {
   const [list, ids] = otherLangs ? [OTHER_LIST, OTHER_IDS] : [NAME_LIST, TEXT_IDS];
-  let t = " " + norm(text) + " ";
+  let t = " " + norm(String(text == null ? "" : text).replace(NOT_RX, " ")) + " ";
   const out = [];
   for (const n of list) if (t.includes(" " + n + " ")) { const id = ids[n]; if (id && !out.includes(id)) out.push(id); t = t.split(" " + n + " ").join("  "); }
   return out;
