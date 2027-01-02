@@ -66,7 +66,9 @@ const add = (p, url, act) => p.evaluate(([u, a]) => { const c = [...document.que
 const qc = (p) => p.evaluate(() => window.OSAP_RB.qc().filter((x) => x.sev === "block").map((x) => x.id));
 
 async function desktop() {
-  const { ctx, p } = await open(); let placeAsked = "";
+  const { ctx, p } = await open(); let near = false, asked = "";
+  await ctx.route(/api\/source-docs\?/, (r) => { const u = new URL(r.request().url()); asked = u.searchParams.get("q"); return r.fulfill({ contentType: "application/json", body: JSON.stringify({ rules: "srcdoc-v1", collections: [near ? { id: "newest", state: "ok", total: 1, partial: "Headlines read", items: [{ title: "Saltmere harbor reopens <b>now</b>", who: "far.example", u: "https://far.example/1", at: Date.now() - 6e5, own: false, note: "" }] } : { id: "newest", state: "failed", why: "The collection did not answer.", items: [] }] }) }); });
+  let placeAsked = "";
   await ctx.route(/^https:\/\/photon\.komoot\.io\//, (r) => { placeAsked = decodeURIComponent(r.request().url()); return r.fulfill({ contentType: "application/json", headers: { "access-control-allow-origin": "*" }, body: JSON.stringify({ type: "FeatureCollection", features: [{ type: "Feature", geometry: { type: "Point", coordinates: [31.5, 49.5] }, properties: { name: "Testholm", country: "Ukraine", type: "city", osm_value: "town" } }] }) }); });
   const before = await p.evaluate(() => JSON.stringify(window.OSAP_CF["russia-ukraine"].items.map((i) => [i.title, i.link])));
   await make(p);
@@ -81,7 +83,15 @@ async function desktop() {
   ok(await p.evaluate(() => !!document.querySelector('.wspick [data-empty="none"]')), "a search with no match says what was checked");
   await p.fill('[data-wsp="q"]', "Saltmere"); await p.selectOption('[data-wsp="src"]', "all"); await p.waitForTimeout(500);
   t = await p.evaluate(() => document.querySelector(".wsl").innerText); ok(/Saltmere/.test(t) && !/Thailand/.test(t), "searching all news finds a report filed under the war's countries only");
-  await p.fill('[data-wsp="q"]', ""); await p.waitForTimeout(500);
+  await p.selectOption('[data-wsp="src"]', "near"); await p.click('[data-rba="ds-near"]'); await p.waitForSelector(".wspick .cfbad");
+  ok(/Not searched: /.test(await p.evaluate(() => document.querySelector(".wspick").innerText)), "the newest articles worldwide: a search that fails says so");
+  near = true; await p.click('[data-rba="ds-near"]'); await p.waitForSelector('.wspick .wsl li', { timeout: 8000 }); if (OUT) await p.screenshot({ path: join(OUT, "war-sitrep-newest.png") });
+  t = await p.evaluate(() => document.querySelector(".wspick").innerText);
+  ok(/Saltmere harbor reopens <b>now<\/b>/.test(t) && /when GDELT read it/.test(t) && /1 article for “Saltmere”/.test(t) && asked === "Saltmere", "it lists them as text, says whose time it is, and sends only the words typed");
+  const kn = await add(p, "https://far.example/1", "ds-add");
+  ok(await p.evaluate((i) => { const x = window.OSAP_RB.current().ws.items.find((y) => y.id === i); return x.srcs[0].url === "https://far.example/1" && x.srcs[0].ok === null; }, kn), "an article from it is added unread, like any other");
+  await p.evaluate((i) => document.querySelector(`[data-rb="ds.t.${i}"]`).closest(".wsi").querySelector('[data-rba="ds-del"]').click(), kn);
+  await p.selectOption('[data-wsp="src"]', "tab"); await p.fill('[data-wsp="q"]', ""); await p.waitForTimeout(500);
 
   const k1 = await add(p, "https://a.example/1", "ds-add"), k2 = await add(p, "https://a.example/2", "ds-add"), t1 = await add(p, "https://a.example/1", "ds-addtl");
   ok((await qc(p)).includes("S7"), "a source nobody has read blocks the export");

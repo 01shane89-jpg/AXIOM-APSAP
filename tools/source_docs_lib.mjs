@@ -20,6 +20,7 @@ import { Readable } from "node:stream";
 import { checkable, privateAddr } from "./link_health.mjs";
 import { SEC_UA } from "./sec_ua.mjs";
 import { CLIENT, isUs } from "./client_name.mjs";
+import { newest as newestArticles, HOURS as NEWEST_HOURS } from "./newest_lib.mjs";
 
 export const RULES = "srcdoc-v1";
 export const MAX_Q = 120, PER = 8, SEARCH_MS = 9000, READ_MS = 15000, MAX_DOC = 25 * 1024 * 1024, MAX_HOPS = 4;
@@ -493,6 +494,8 @@ export const COLLECTIONS = {
     request: govSearch(PD), parse: (j) => ({ items: govinfoItems(j), total: +j.count || 0 }) },
   remarks: { name: "The president's remarks and interviews (unofficial transcripts)", covers: "Transcripts typed up and posted by the Senate Democratic Caucus, found by the words spoken", run: remarks },
   treasury: { name: "U.S. Treasury and sanctions notices (OFAC)", covers: "Press releases, and each day's sanctions listings and licenses, found by the words in their title, any of yours. State Department sanctions notices are also in the Federal Register", run: treasury },
+  // news, not a document: only when it is asked for by name (col=newest), so a search of the official collections never waits for it
+  newest: { name: "Newest articles worldwide (GDELT)", covers: "Headlines of news articles read in the last " + NEWEST_HOURS + " hours, in each article's own language. All of your words must be in the headline", asked: true, per: 40, run: newestArticles },
   usgs: { name: "U.S. Geological Survey", covers: "Reports on minerals, oil and gas, water and hazards, found by title and summary. The yearly mineral figures are in one report: search for mineral commodity summaries",
     request: ({ words, from, to }) => { const p = new URLSearchParams({ q: asQuery(words), page_size: "20" }); if (from) p.set("startYear", from.slice(0, 4)); if (to) p.set("endYear", to.slice(0, 4)); return ["https://pubs.usgs.gov/pubs-services/publication/?" + p, { headers: { ...J, "user-agent": CLIENT } }]; },
     parse: (j) => ({ items: usgsItems(j), total: +j.recordCount || 0 }) },
@@ -505,7 +508,7 @@ export async function searchOne(id, o, deps = {}) {
   const C = COLLECTIONS[id], get = deps.fetch || fetch, base = { id, name: C.name, covers: C.covers, total: 0, items: [] };
   if (C.run) {
     let x; try { x = await C.run(o, get, (deps.now || Date.now)()); } catch { x = { fail: true }; }
-    return x.fail ? { ...base, state: "failed", why: "The collection did not answer." } : { ...base, state: "ok", total: x.total, items: x.items.slice(0, PER), ...(x.partial ? { partial: x.partial } : {}) };
+    return x.fail ? { ...base, state: "failed", why: "The collection did not answer." } : { ...base, state: "ok", total: x.total, items: x.items.slice(0, C.per || PER), ...(x.partial ? { partial: x.partial } : {}) };
   }
   const [url, init] = C.request(o);
   for (let k = 0; k < 3; k++) {   // EDGAR answers the first search after a quiet spell with an error, twice at once: asked again after a pause
