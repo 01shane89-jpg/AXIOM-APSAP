@@ -278,7 +278,9 @@
      Asked from OSAP's server (/api/craft-photo, netlify/edge-functions/osap-craftpic.js), which looks on Wikimedia Commons under
      the craft's own identifier only: a ship's IMO number (check digit valid), an aircraft's registration. Never by name (names
      repeat and change), never for small private craft. Only freely licensed files come back, and the box shows the author,
-     licence and file page with the picture. Nothing found, signed out, or no server (GitHub Pages, tests): no picture, no gap. */
+     licence and file page with the picture. Nothing found, signed out, or no server (GitHub Pages, tests): no picture, no gap.
+     An aircraft with no picture of its own gets one of its type (owner, 1 Jan 2027), said to be the type and not this aircraft.
+     Every aircraft box asks through OSAP_CRAFTPIC.slot; a box that leaves the registration out on purpose passes the type only. */
   var PIC = {}, PIC_OFF = false;
   function imoOk(s) {
     s = String(s == null ? "" : s); if (!/^\d{7}$/.test(s)) return false;
@@ -286,23 +288,38 @@
     return t % 10 === +s[6];
   }
   function regOk(r) { r = String(r || "").trim().toUpperCase(); return /^([A-Z0-9]{3,8}|[A-Z0-9]{1,3}-[A-Z0-9]{1,6})$/.test(r) && /[A-Z]/.test(r) ? r : ""; }
-  function picSlot(key) { return key ? '<div class="trpic" data-trpic="' + esc(key) + '"></div>' : ""; }
+  function typeOk(t) { t = String(t || "").trim().toUpperCase(); return /^[A-Z0-9]{2,4}$/.test(t) ? t : ""; }
+  /* key: what to ask first; next: what to ask when there is no picture under it */
+  function picSlot(key, next) { return key ? '<div class="trpic" data-trpic="' + esc(key) + '"' + (next ? ' data-trpic-next="' + esc(next) + '"' : "") + "></div>" : ""; }
+  function acSlot(o) {
+    var r = regOk(o && o.reg), t = typeOk(o && o.type), rk = r ? "reg=" + encodeURIComponent(r) : "", tk = t ? "type=" + t : "";
+    return rk ? picSlot(rk, tk) : picSlot(tk);
+  }
+  W.OSAP_CRAFTPIC = { slot: acSlot };
   function picHtml(r) {
-    var what = r.basis === "imo" ? "IMO " + r.id : "registration " + r.id;
-    return '<figure class="trpicf"><a href="' + esc(r.page) + '" target="_blank" rel="noopener noreferrer"><img src="' + esc(r.thumb) + '" alt="' + esc("Picture of the craft with " + what + ", from Wikimedia Commons") + '" loading="lazy" decoding="async" referrerpolicy="no-referrer"></a>' +
-      '<figcaption>Filed on Wikimedia Commons under ' + esc(what) + (r.category && r.category.indexOf(r.id) < 0 ? " (" + esc(r.category) + ")" : "") + (r.date ? ", taken " + esc(r.date) : "") +
-      ". A picture of this " + (r.basis === "imo" ? "hull" : "airframe") + ", not of it now. Photo: " + esc(r.author) + ", " +
+    var ty = r.basis === "type", what = r.basis === "imo" ? "IMO " + r.id : "registration " + r.id;
+    return '<figure class="trpicf"><a href="' + esc(r.page) + '" target="_blank" rel="noopener noreferrer"><img src="' + esc(r.thumb) + '" alt="' + esc(ty ? "A " + r.name + ", the same type of aircraft, not this one, from Wikimedia Commons" : "Picture of the craft with " + what + ", from Wikimedia Commons") + '" loading="lazy" decoding="async" referrerpolicy="no-referrer"></a>' +
+      '<figcaption>' + (ty ? "<b>Same type, not this aircraft:</b> " + esc(r.name) + (r.date ? ", taken " + esc(r.date) : "") + ". Photo: " :
+      "Filed on Wikimedia Commons under " + esc(what) + (r.category && r.category.indexOf(r.id) < 0 ? " (" + esc(r.category) + ")" : "") + (r.date ? ", taken " + esc(r.date) : "") +
+      ". A picture of this " + (r.basis === "imo" ? "hull" : "airframe") + ", not of it now. Photo: ") + esc(r.author) + ", " +
       (r.licenceUrl ? '<a href="' + esc(r.licenceUrl) + '" target="_blank" rel="noopener noreferrer">' + esc(r.licence || "licence") + "</a>" : esc(r.licence || "free licence")) +
       ' · <a href="' + esc(r.page) + '" target="_blank" rel="noopener noreferrer">file page</a></figcaption></figure>';
+  }
+  // no picture under what was asked first: ask for the type, or take the empty slot away
+  function picNext(el) {
+    var n = el.getAttribute("data-trpic-next");
+    if (!n) { el.remove(); return; }
+    el.removeAttribute("data-trpic-next"); el.removeAttribute("data-trpic-done"); el.innerHTML = "";
+    el.setAttribute("data-trpic", n); picWant(n);
   }
   function picFill(key) {
     var r = PIC[key];
     Array.prototype.forEach.call(D.querySelectorAll('[data-trpic="' + key.replace(/["\\]/g, "") + '"]'), function (el) {
       if (el.getAttribute("data-trpic-done")) return;
+      if (!r || !r.found || !/^https:\/\/(upload|thumb)\.wikimedia\.org\/wikipedia\/commons\//.test(r.thumb) || !/^https:\/\/commons\.wikimedia\.org\//.test(r.page)) { picNext(el); return; }
       el.setAttribute("data-trpic-done", "1");
-      if (!r || !r.found || !/^https:\/\/upload\.wikimedia\.org\//.test(r.thumb) || !/^https:\/\/commons\.wikimedia\.org\//.test(r.page)) { el.remove(); return; }
       el.innerHTML = picHtml(r);
-      var im = el.querySelector("img"); if (im) im.addEventListener("error", function () { el.remove(); });
+      var im = el.querySelector("img"); if (im) im.addEventListener("error", function () { picNext(el); });
     });
   }
   function picWant(key) {
@@ -314,7 +331,7 @@
       // no server here (404), signed out (401), or the request refused: none for this page; Commons down: try again on the next tap
       if (/^HTTP (400|401|403|404|405)/.test(String(e && e.message))) { PIC_OFF = /^HTTP (401|403|404|405)/.test(String(e && e.message)); PIC[key] = null; }
       else delete PIC[key];
-    }).then(function () { if (PIC[key] !== undefined) picFill(key); else Array.prototype.forEach.call(D.querySelectorAll('[data-trpic="' + key + '"]'), function (el) { el.remove(); }); });
+    }).then(function () { if (PIC[key] !== undefined) picFill(key); else Array.prototype.forEach.call(D.querySelectorAll('[data-trpic="' + key + '"]'), picNext); });
   }
   if (!D.getElementById("trpic-css")) {
     var pcs = D.createElement("style"); pcs.id = "trpic-css";
@@ -331,7 +348,7 @@
     var s = a.S || (A.idx && A.idx.sources[a.src]) || {}, track = safeUrl(String(s.track || "").replace("{hex}", encodeURIComponent(a.hex)));
     var alt = a.fl & 4 ? "on the ground" : a.alt != null ? a.alt.toLocaleString() + " ft (barometric)" : "not sent", pos = a.pos * 1000;
     return '<div class="pop trafpop"><b>' + esc(a.fl & 1 ? "Military aircraft" : "Aircraft") + (a.cs ? " · " + esc(a.cs) : "") + "</b>" +
-      picSlot(regOk(a.reg) ? "reg=" + encodeURIComponent(regOk(a.reg)) : "") +
+      acSlot({ reg: a.reg, type: a.t }) +
       (EMERG[a.sqk] ? '<p class="obs" style="margin:4px 0;color:#d50000"><b>Squawking ' + esc(EMERG[a.sqk]) + "</b>, as broadcast. Not confirmed.</p>" : "") +
       '<p class="obs" style="margin:4px 0">' +
         (a.t ? "Type " + esc(a.t) + (a.desc ? " (" + esc(a.desc) + ")" : "") + "<br>" : "") +
