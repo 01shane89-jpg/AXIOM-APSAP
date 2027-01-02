@@ -75,4 +75,12 @@ assert.ok(google.includes("cyber") && !google.includes("infra"));
 const grid = viewsOf(C, "Cyber attack cuts power grid in two regions", ["ua"], ["cyber"]);
 assert.ok(grid.includes("cyber") && grid.includes("infra"));
 only("infra", "de", ["Iranian cyber attacks on energy networks feared", "Internet shutdown ordered ahead of vote"], ["University system hacked"]);
+// nightly run, 2 Jan 2027: about a quarter of the Sanctions tab was ordinary penalties (drivers, judges, players), laws being signed
+// ("sanciona") and Spanish "sin embargo" (however). "Sanction" and "embargo" count only beside a word that makes them international.
+only("sanctions", "fr", ["Fico criticizes EU sanctions against Russia", "US Treasury sanctions 319 Iranian targets", "China urges US to lift Cuba embargo", "L’UE bannit le GNL russe, un embargo aux enjeux multiples",
+    "L’Union européenne sanctionne Alice Uwase, directrice générale de l’Office rwandais des mines", "Yemen urges China to enforce arms embargo", "Sanctions risks: over 40 more companies liquidated in Kyrgyzstan", "Trump says he won't sign chip export control bill"],
+  ["4 policiers sanctionnés pour rançonnement", "77 drivers arrested over the weekend, 1,749 sanctioned", "Seven judges sanctioned for professional misconduct", "Lula sanciona lei que prevê aviso imediato em celulares",
+    "Pequeños milagros: el fuego es chico; sin embargo, quema", "35% of education loans sanctioned under scheme", "Angry batsman injures spectator, Markram sanctioned"]);
+only("aml", "bj", ["US sanctions Cuban state company", "Two held for laundering"], ["4 policiers sanctionnés pour rançonnement"]);
+for (const v of cfg.views) for (const b of v.beside || []) assert.ok((b.words || []).length && (cfg.companions[b.with] || []).length, v.id + ": a beside entry names words and a companion list");
 console.log("view_reports: ok");
