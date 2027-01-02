@@ -151,6 +151,7 @@ jobs:
       - run: node tests/docview.test.mjs
       # Follow the trail: what every report says about who else carried it, and that every list of reports carries the button (assets/osap-followtrail.js)
       - run: node tests/followtrail.test.mjs
+      - run: node tests/fingerprint.test.mjs
       # Claims and incident records: the incident registry (tools/incident_registry_lib.mjs, incidents-v1), machine proposals between claims and
       # records (assets/osap-incident-match.js, imatch-v1) and the analyst's owner-only link decisions (tools/claim_link_lib.mjs)
       - run: node tests/incident_registry.test.mjs

@@ -65,6 +65,8 @@ const SPELLINGS = {
 // Gallabat, on the Ethiopian border, had no pin or stood at Khartoum. GeoNames has Gallabat with no population and Khashm el Girba
 // under Gedaref (it is in Kassala state). Positions checked against GeoNames and OpenStreetMap; shown as approximate like any town.
 const ADDED_TOWNS = {
+  // GeoNames' lists spell it "L'gov". 2 Jan 2027: reports of the strike there had no pin, or stood on Lviv, Ukraine (a mistranslation)
+  ru: [["Lgov", 51.691, 35.284, "RU.41", "L'gov", "L’gov"]],
   // the Mariana Islands: GeoNames calls Guam's villages "Dededo Village", and headlines leave "Village" out
   gu: [
     ["Dededo", 13.518, 144.839, "GU.GU"], ["Yigo", 13.536, 144.889, "GU.GU"], ["Mangilao", 13.448, 144.801, "GU.GU"], ["Barrigada", 13.469, 144.799, "GU.GU"],
@@ -238,7 +240,19 @@ export const partyCcs = (parties) => (parties || []).map((p) => ccFromName(p)).f
 // 8 (2026-12-26) a town that is also a first name (Vladimir) is not read from a person's name, and a pin it left behind is dropped;
 // a front-line report that uses Russia's name for a Ukrainian place is not pinned on the Russian town of that name (FRONT_NAMES).
 // 9 (2026-12-29) with ADDED_TOWNS (Gallabat and other Sudanese towns GeoNames' lists leave out).
-export const PLACE_V = 9;
+// 10 (2027-01-02) with Lgov, a Russian town near Kursk.
+export const PLACE_V = 10;
+// A machine translation that fails the guard can leave its pin behind: "Lgov", Russia, came out as "Lviv", and when the line was
+// translated again the 16 pins stayed on Lviv, Ukraine. A pin read from a town name that only the failed line had goes with it
+// (tools/refresh_conflicts.mjs, before the report is placed again). lostEn = the failed line; returns true when the pin was dropped.
+export function dropMistranslatedPin(item, lostEn) {
+  const i = item, n = i && i.geo && i.geo.n;
+  if (!n || !/^gazetteer/.test(i.geo.b || "") || !lostEn) return false;
+  const names = (t) => new RegExp("(?<![\\p{L}\\p{N}])" + n.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "(?![\\p{L}\\p{N}])", "iu").test(String(t || ""));
+  if (!names(lostEn) || [i.title, i.title_en, i.summary, i.summary_en].some(names)) return false;
+  delete i.geo; delete i.geo_c;
+  return true;
+}
 export function placeConflictReport(gz, item, conf, site) {
   const small = !!(gz && gz.__small), v = small ? PLACE_V : 1, i = item;
   if (!gz || (i.geo_c || 0) >= v) return { changed: false };

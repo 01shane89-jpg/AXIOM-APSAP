@@ -852,7 +852,7 @@ export const QA_FEATURES = {
    "name": "Satellite before/after (side by side, swipe)",
    "tier": "full",
    "where": "Area > Satellite before/after, or long-press the map > Satellite",
-   "check": "Passes list with cloud %; swipe handle works; scene links open."
+   "check": "Passes list with cloud %; swipe handle works; scene links open. How far back: a year and Oldest clear picture each bring a dated older picture with its meters per pixel."
   },
   {
    "id": "tool-draw",
