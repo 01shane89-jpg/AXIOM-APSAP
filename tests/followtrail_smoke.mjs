@@ -66,7 +66,9 @@ const SEC = "#tl-pkg [data-pkgdeep]";
   await p.evaluate((s) => document.querySelector(s).scrollIntoView({ block: "center" }), SEC); await shot(p, "1-report");
   // the source step from a report no story holds
   await p.click(SEC + " [data-flwsrc]"); await p.waitForSelector("#srcv");
-  ok((await p.inputValue("#src-s")).length > 2 && await p.inputValue("#src-from") !== "", "the source step opens with the report's own words and dates"); await p.keyboard.press("Escape");
+  // a real headline of the day, so its first name can be two letters ("WH declassified documents", 2 Jan 2027)
+  const srcW = (await p.inputValue("#src-s")).split(" ").filter(Boolean), srcT = await p.textContent("#srcv .srcm");
+  ok(srcW.length > 0 && srcW.every((w) => srcT.includes(w)) && await p.inputValue("#src-from") !== "", "the source step opens with the report's own words and dates"); await p.keyboard.press("Escape");
   // a record that is a source's own, and one without a link
   await open(p, { u: "https://usgs.example.gov/q", t: "M 5.1", s: "USGS", d: DAY, c: "us", own: 1 }); ok(await until(p, "the source's own record", "#flwv"), "a source's own record says it has no chain of outlets"); await p.keyboard.press("Escape");
   await open(p, { u: "", t: "No link", c: "us" }); ok(await until(p, "published no web link", "#flwv") && await p.evaluate(() => !document.querySelector("#flwv .flwa")), "a report without a link says so"); await p.keyboard.press("Escape");
