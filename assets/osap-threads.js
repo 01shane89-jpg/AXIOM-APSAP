@@ -142,7 +142,11 @@
     "#thv .thck ul{margin:4px 0 0;padding:0 0 0 18px}#thv .thck li{margin:3px 0;overflow-wrap:anywhere}#thv .thck ul.ths{padding:0;list-style:none}" +
     "#thv .thoff{display:block;font-size:12px;font-weight:600;color:#9a3412;margin-top:2px}#thv .thsig-warn{font-weight:600;color:#9a3412}#thv .thtabs .thsh{display:none}#thv .thfig{font-size:15px;font-weight:700;margin:2px 0}" +
     ":root[data-map=grey] #thv .thsig-warn,:root[data-map=grey] #thv .thoff,:root[data-map=dark] #thv .thsig-warn,:root[data-map=dark] #thv .thoff{color:#fdba74}" +
-    "@media (max-width:560px){#thv .thtop{padding:8px 12px 6px}#thv .thbody{padding:8px 12px 24px}#thv h2{font-size:16px}#thv .thtabs button{font-size:12.5px;padding:4px 3px}#thv .thtabs .thl{display:none}#thv .thtabs .thsh{display:inline}}";
+    "@media (max-width:560px){#thv .thtop{padding:8px 12px 6px}#thv .thbody{padding:8px 12px 24px}#thv h2{font-size:16px}#thv .thtabs button{font-size:12.5px;padding:4px 3px}#thv .thtabs .thl{display:none}#thv .thtabs .thsh{display:inline}}" +
+    // a finger, not a mouse: every button, headline and fold in the trail is tall enough to hit, and an outlet's links do not sit on each other
+    "@media (pointer:coarse){#thv .thx{min-width:44px}#thv .thx,#thv .thbar .ofico,#thv .thshare,#thv .thtabs button,#thv .thnames button,#thv .thact button{min-height:44px}#thv .thm .thgo,#thv .thck .thgo,#thv .thbody .flwb{min-height:44px!important}" +
+      "#thv ul.ths>li>a.tht,#thv ol.thdev a.tht{display:block;padding:11px 0 5px}#thv details.threp>summary,#thv details.threp .ofx>summary{min-height:44px;box-sizing:border-box}#thv details.threp>summary{padding-top:13px}#thv details.threp .ofx>summary{padding-top:0}" +
+      "#thv details.threp li>a{display:inline-block;padding:14px 0 12px}#thv .ofx dd a,#thv .ofx .ofn a{display:inline-block;padding:6px 0}}";
 
   /* A strand whose first headline shares fewer than two words with the story (its lead headline and its event words) was most
      likely joined to it by mistake, so the reader is told before trusting it as part of this story's trail (7 Dec 2026: the US
@@ -169,7 +173,12 @@
     var S = stemsOf(txt(r[6])); if (S.length < 2) return false;
     return shared(S, stemsOf(txt(t.t))) < 2 && shared(S, (t.w || []).map(String)) < 2;
   }
-  var OFFW = '<span class="thoff">Few words in common with this story: it may be a different one (machine word match)</span>';
+  var OFFW = '<span class="thoff">May be a different story</span>';
+  /* what that line means, once at the top of the list instead of on every row: on a big story it took two lines under most headlines */
+  function offNote(t, ix) {
+    var n = ix.filter(function (i) { return t.rows[i] && fewWords(t, t.rows[i]); }).length;
+    return n ? ' <b>' + n + " of the " + plural(ix.length, "headline") + (n === 1 ? " shares" : " share") + " few words with this story's title</b> and " + (n === 1 ? "is" : "are") + " marked \u201cMay be a different story\u201d. A machine compared the words, so check before you use one." : "";
+  }
 
   /* who owns and pays for the outlet (assets/osap-outletfacts.js, its Wikidata record), when that file is in */
   function about(link) { var Q = W.OSAP_OUTLETFACTSQ; return Q && Q.of(link) ? Q.html(link) : ""; }
@@ -194,7 +203,7 @@
   function partsHtml(t) {
     var by = {}; (t.parts || []).forEach(function (p) { by[p[0]] = p[1]; });
     var first = true;
-    return '<p class="thnote">The reports on this story, sorted into the questions they answer by the words in each headline. A machine sort, not an analyst: open a report to read it in full.</p>' +
+    return '<p class="thnote">The reports on this story, sorted into the questions they answer by the words in each headline. A machine sort, not an analyst: open a report to read it in full.' + offNote(t, [].concat.apply([], (t.parts || []).map(function (p) { return p[1].map(function (q) { return q[0][0]; }); }))) + "</p>" +
       ORDER.filter(function (k) { return by[k] && by[k].length; }).map(function (k) {
         var L = by[k], n = 0; L.forEach(function (s) { n += s[0].length; });
         var h = '<details class="thpart" data-part="' + k + '"' + (first ? " open" : "") + "><summary>" + esc(PART[k][0]) + '<span class="thn">' + plural(n, "report") + "</span></summary>" +
@@ -204,7 +213,7 @@
   }
   function devHtml(t) {
     var part = {}; (t.parts || []).forEach(function (p) { p[1].forEach(function (s) { s[0].forEach(function (i) { part[i] = p[0]; }); }); });
-    return '<p class="thnote">How the story developed: the first report of each strand, oldest first, in Zulu and local time. Early reports are often wrong or incomplete.</p>' +
+    return '<p class="thnote">How the story developed: the first report of each strand, oldest first, in Zulu and local time. Early reports are often wrong or incomplete.' + offNote(t, t.dev || []) + "</p>" +
       '<ol class="thdev">' + (t.dev || []).map(function (i) {
         var r = t.rows[i]; if (!r) return ""; var u = safeUrl(r[5]);
         return '<li><span class="thwhen">' + esc(when(r[4])) + (part[i] ? '<span class="thtag">' + esc(PART[part[i]][0]) + "</span>" : "") + "</span>" +

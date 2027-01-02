@@ -77,6 +77,8 @@ async function open(opts) {
     return { want: t.dev.map((i) => Q._t.fewWords(t, t.rows[i])), got: [...document.querySelectorAll("#thv .thdev > li")].map((li) => !!li.querySelector(".thoff")) };
   }, pick);
   ok(JSON.stringify(offWant) === JSON.stringify(offGot), `the timeline marks exactly the strands with few shared words (${offGot.filter(Boolean).length} of ${offGot.length})`);
+  const offSaid = await p.evaluate(() => (document.querySelector("#thv .thbody .thnote") || {}).textContent || ""), offN = offWant.filter(Boolean).length;
+  ok(offN ? offSaid.includes(offN + " of the " + offWant.length + " headline") : !/different story/.test(offSaid), `the note above the timeline says how many are marked (${offN})`);
   const fx = await p.evaluate(() => {
     const F = window.OSAP_THREADSQ._t.fewWords, t = { t: "Bus driver killed by falling rock", u: "https://a.example/lead", w: ["rock", "bus", "driver", "fall"] };
     return [F(t, ["X", "other", "dom", "au", "2026-12-06T01:00", "https://b.example/1", "Police suspect car in street race"]),
@@ -154,6 +156,9 @@ async function open(opts) {
     const fit = await p.evaluate(() => { const b = document.querySelector("#thv .thbody"), r = document.querySelector("#thv .thp").getBoundingClientRect();
       return { sx: b.scrollWidth - b.clientWidth, w: Math.round(r.width), h: Math.round(r.height), vw: innerWidth, vh: innerHeight }; });
     ok(fit.sx <= 1 && fit.w <= fit.vw && fit.h <= fit.vh, `phone ${tab}: fits the screen, nothing sideways (${JSON.stringify(fit)})`);
+    const small = await p.evaluate(() => [...document.querySelectorAll("#thv .thbar button,#thv .thtop button,#thv .thtabs button,#thv .thbody button,#thv .threp > summary,#thv ul.ths > li > a.tht,#thv ol.thdev a.tht")]
+      .map((e) => [e, e.getBoundingClientRect().height]).filter(([e, h]) => h && h < (e.matches("a.tht") ? 35.5 : 43.5)).map(([e, h]) => e.textContent.trim().slice(0, 30) + " " + Math.round(h)));
+    ok(!small.length, `phone ${tab}: every button, fold and headline is tall enough for a finger${small.length ? ": " + small.slice(0, 5).join(" | ") : ""}`);
     if (SHOTS && tab === "parts") await p.screenshot({ path: SHOTS + "/threads-phone-parts.png" });
     if (SHOTS && tab === "check") await p.screenshot({ path: SHOTS + "/threads-phone-check.png" });
     if (SHOTS && tab === "conn") await p.screenshot({ path: SHOTS + "/threads-phone-connections.png" });
