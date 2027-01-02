@@ -101,15 +101,19 @@ const OTHER_LANG = { dz: ["Algérie"], cm: ["Cameroun"], td: ["Tchad"], gn: ["Gu
   tt: ["Trinidad y Tobago"], eh: ["Sahara occidental", "Sáhara Occidental"], us: ["Estados Unidos", "États-Unis"], cn: ["Chine"], fr: ["Francia"], es: ["Espagne", "España"] };
 const OTHER_IDS = { ...NAME_IDS };
 for (const [id, names] of Object.entries(OTHER_LANG)) for (const n of names) OTHER_IDS[norm(n)] = id;
-// places whose names contain a country's name but are not that country: matched first (longer) and counted as none
-for (const n of ["American Samoa", "New Mexico", "Nuevo México", "Nouveau-Mexique", "Georgia, USA"]) OTHER_IDS[norm(n)] = OTHER_IDS[norm(n)] || "";
+// Places whose names contain a country's name but are not in that country: matched first (longer), in every language. New Mexico and
+// Georgia, USA count for the United States, American Samoa for none. Until 1 Jan 2027 only the French and Spanish reading knew them:
+// a 30 Dec 2026 report by a New Mexico state commission led Mexico's Story coverage (21 outlets) and was missing from the United States'.
+const TEXT_IDS = { ...NAME_IDS };
+for (const [n, id] of [["American Samoa", ""], ["New Mexico", "us"], ["Nuevo México", "us"], ["Nouveau-Mexique", "us"], ["Georgia, USA", "us"]])
+  for (const ids of [TEXT_IDS, OTHER_IDS]) ids[norm(n)] = id;
 
 // Country ids named in free text (whole names only; longest names first so "South Sudan" wins over "Sudan").
 // otherLangs: also read the French and Spanish names above.
 const byLength = (ids) => Object.keys(ids).filter((n) => n.length > 3 || /^(uk|usa|drc|rdc|fsm)$/.test(n)).sort((a, b) => b.length - a.length);
-const NAME_LIST = byLength(NAME_IDS), OTHER_LIST = byLength(OTHER_IDS);
+const NAME_LIST = byLength(TEXT_IDS), OTHER_LIST = byLength(OTHER_IDS);
 export function ccsInText(text, otherLangs = false) {
-  const [list, ids] = otherLangs ? [OTHER_LIST, OTHER_IDS] : [NAME_LIST, NAME_IDS];
+  const [list, ids] = otherLangs ? [OTHER_LIST, OTHER_IDS] : [NAME_LIST, TEXT_IDS];
   let t = " " + norm(text) + " ";
   const out = [];
   for (const n of list) if (t.includes(" " + n + " ")) { const id = ids[n]; if (id && !out.includes(id)) out.push(id); t = t.split(" " + n + " ").join("  "); }
