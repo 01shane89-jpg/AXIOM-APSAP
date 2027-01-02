@@ -30,7 +30,8 @@ class Tail(io.RawIOBase):
         if e<=q.p: return b''
         o=q.t[q.p-q.a:e-q.a] if q.p>=q.a else rng(q.u,q.p,e-1).content
         q.p=e; return o
-def lines(url,zi,l0,l1):
+D=[]
+def lines(url,zi,l0,l1,wh):
     # inflate the picture only as far as line l1 and keep lines l0..l1
     h=rng(url,zi.header_offset,zi.header_offset+29).content; off=zi.header_offset+30+sum(struct.unpack('<HH',h[26:30]))
     for k in range(4):
@@ -40,13 +41,11 @@ def lines(url,zi,l0,l1):
                 if z: c=z.decompress(c)
                 if W is None:
                     head+=c
-                    if len(head)<2_000_000: continue
-                    c=head; e='<' if head[:2]==b'II' else '>'; i=struct.unpack(e+'I',head[4:8])[0]; n_=struct.unpack(e+'H',head[i:i+2])[0]; tg={}
-                    for m in range(n_):
-                        t,ty,ct,v=struct.unpack(e+'HHII',head[i+2+12*m:i+14+12*m]); tg[t]=(ty,ct,v if ty!=3 or ct>1 else struct.unpack(e+'H',head[i+10+12*m:i+12+12*m])[0])
-                    W,Hh=tg[256][2],tg[257][2]; so=struct.unpack(e+f'{tg[273][1]}I',head[tg[273][2]:tg[273][2]+4*tg[273][1]])
-                    assert len(so)==Hh and so[-1]-so[0]==(Hh-1)*W*4 and tg[259][2]==1
-                    A,B=so[l0],so[l1-1]+W*4
+                    if len(head)<65536: continue
+                    c=head; e='<' if head[:2]==b'II' else '>'; i=struct.unpack(e+'I',head[4:8])[0]; W,Hh=wh
+                    d=i-W*Hh*4
+                    if not 8<=d<4000000: raise RuntimeError(f'layout {head[:16].hex()} {d} {zi.file_size-W*Hh*4}')
+                    D.append((head[:4].hex(),d,zi.file_size-i,head[8:400].count(0))); A,B=8+l0*W*4,8+l1*W*4
                 q0,q1=max(A-pos,0),min(B-pos,len(c))
                 if q1>q0: out.append(c[q0:q1])
                 pos+=len(c)
@@ -72,11 +71,11 @@ def one(a):
         Q=F(np.array([lo-dx,lo+dx,lo-dx,lo+dx]),np.array([la-dy,la-dy,la+dy,la+dy]))@C
         W=int(pr.findtext('.//samplesPerBurst')); r0,r1=max(0,int(Q[:,0].min())-30),min(L,int(Q[:,0].max())+30); c0,c1=max(0,int(Q[:,1].min())-150),min(W,int(Q[:,1].max())+150)
         if r1-r0<60 or c1-c0<300: return 'skip'
-        z=lines(u,ti,ix*L+r0,ix*L+r1)[:,c0:c1]
+        z=lines(u,ti,ix*L+r0,ix*L+r1,(W,int(pr.findtext('.//numberOfLines'))))[:,c0:c1]
         np.savez_compressed(f'out/{b}_{t}.npz',re=z[...,0].astype('i2'),im=z[...,1].astype('i2'),w=np.array([r0,c0,L,W,ix]))
         with gzip.open(f'out/{b}_{t}.xml.gz','wb') as o: o.write(raw)
         return 'ok'
     except Exception as e: return f'{type(e).__name__} {str(e)[:120]}'
 with cf.ThreadPoolExecutor(4) as ex: R=list(ex.map(one,enumerate(J['l'])))
-import collections; print(collections.Counter(R))
+import collections; print(collections.Counter(R),set(D))
 if R.count('ok')==0: sys.exit(1)
