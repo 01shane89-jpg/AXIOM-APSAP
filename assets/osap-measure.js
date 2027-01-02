@@ -1,5 +1,7 @@
 /* AXIOM OSAP: the Measure tool, on every country and tab (a ruler button under the full-screen button, top left of the map).
    Tap the map to add points; drag a point to move it; tap the first point (three or more) to close the shape for its area.
+   Right-click ends the measurement (or Done in the full card): it stays on the map with its figures, and the map's own clicks
+   work again, until the box is closed or a new measurement is started.
    Shows each leg's distance, true and magnetic bearing (World Magnetic Model 2025), the total, the area and perimeter of a
    closed shape, and every point as an MGRS grid reference and latitude/longitude, with copy buttons. Units: km, mi or nm;
    bearings in degrees or NATO mils (6400).
@@ -11,7 +13,7 @@
   if (/[?&]watchscan=1(&|$)/.test(location.search)) return;
   var G = window.OSAP_GEO, map = window.__asapMap;
   if (!G || !map || !window.L) return;
-  var UKEY = "osap-meas-unit", phoneMq = window.matchMedia("(max-width: 700px)"), S = { on: false, more: false, off: null, pts: [], closed: false, unit: "km", mils: false, fmt: "mgrs", hover: null, down: null, dragging: false };
+  var UKEY = "osap-meas-unit", phoneMq = window.matchMedia("(max-width: 700px)"), S = { on: false, done: false, more: false, off: null, pts: [], closed: false, unit: "km", mils: false, fmt: "mgrs", hover: null, down: null, dragging: false };
   try { var u0 = JSON.parse(localStorage.getItem(UKEY) || "null"); if (u0) { if (G.UNITS[u0.unit]) S.unit = u0.unit; S.mils = !!u0.mils; if (/^(mgrs|dec|dms)$/.test(u0.fmt)) S.fmt = u0.fmt; } } catch (e) {}
   /* other tools that show distances (the drawn area's size label, saved NAI/TAI labels) listen for "osap-meas-unit" */
   function keep() { try { localStorage.setItem(UKEY, JSON.stringify({ unit: S.unit, mils: S.mils, fmt: S.fmt })); } catch (e) {} try { window.dispatchEvent(new Event("osap-meas-unit")); } catch (e) {} }
@@ -80,8 +82,8 @@
       L.polyline(line, { pane: "measpane", renderer: svg, color: "#e8590c", weight: 3, dashArray: "8 6", interactive: false }).addTo(layer);
     }
     P.forEach(function (p, i) {
-      var first = i === 0 && P.length >= 3 && !S.closed;
-      var m = L.marker(p, { pane: "measpane", draggable: true, keyboard: false, title: first ? "Point 1: tap to close the shape" : "Point " + (i + 1) + ": drag to move",
+      var first = i === 0 && P.length >= 3 && !S.closed && !S.done;
+      var m = L.marker(p, { pane: "measpane", draggable: !S.done, interactive: !S.done, keyboard: false, title: S.done ? "" : first ? "Point 1: tap to close the shape" : "Point " + (i + 1) + ": drag to move",
         icon: L.divIcon({ className: "measv" + (i === 0 ? " first" : ""), html: "<span>" + (i + 1) + "</span>", iconSize: [22, 22], iconAnchor: [11, 11] }) });
       m.on("dragstart", function () { S.dragging = true; });
       m.on("drag", function (e) { var ll = e.target.getLatLng(); S.pts[i] = [ll.lat, ll.lng]; drawLines(); });
@@ -98,6 +100,12 @@
     lbls.clearLayers(); }); }
 
   /* ---------- the card ---------- */
+  var mouseMq = window.matchMedia("(hover: hover) and (pointer: fine)"), KEPT = "Finished. It stays on the map until you close this box.";
+  /* Undo while measuring; once finished, go on with the same line (or, after a closed shape, start a new one) */
+  function back(P) {
+    if (S.done) return '<button type="button" data-m="resume">' + (S.closed ? "New" : "Add points") + "</button>";
+    return '<button type="button" data-m="undo"' + (P.length ? "" : " disabled") + ">Undo</button>";
+  }
   function ui() {
     if (!S.on) { card.hidden = true; return; }
     card.hidden = false;
@@ -109,7 +117,7 @@
         (S.closed ? " · " + esc(G.fmtArea(G.area(P), S.unit)) : "") + (P.length > 2 ? ' <span class="mtip">· ' + P.length + " pts</span>" : "");
       card.innerHTML = '<div class="mbar"><div class="msum" aria-live="polite">' + sum + "</div>" +
         '<button type="button" data-mcu="1" title="Change units">' + (S.mils ? S.unit + "·mil" : S.unit) + "</button>" +
-        '<button type="button" data-m="undo" aria-label="Undo last point"' + (P.length ? "" : " disabled") + ">↶</button>" +
+        (S.done ? '<button type="button" data-m="resume" aria-label="' + (S.closed ? "New measurement" : "Add points") + '">+</button>' : '<button type="button" data-m="undo" aria-label="Undo last point"' + (P.length ? "" : " disabled") + ">↶</button>") +
         (P.length >= 2 && window.OSAP_RULERS ? '<button type="button" data-m="save" aria-label="Save as a ruler" title="Save as a ruler">Save</button>' : "") +
         '<button type="button" data-mo="1" aria-expanded="false" aria-label="Show details">▴</button>' +
         '<button type="button" class="mx" data-m="off" aria-label="Close measure">×</button></div>';
@@ -120,9 +128,9 @@
       card.innerHTML = '<div class="mhd">' + GRIP + '<div class="msum" aria-live="polite">' + (!P.length ? '<span class="mtip">Tap the map to add points</span>' :
         esc(G.fmtDist(tot, S.unit)) + (L0.length === 1 ? " · " + esc(brg(L0[0].t)) + (S.mils ? "" : "T") : "") + (S.closed ? " · " + esc(G.fmtArea(G.area(P), S.unit)) : "")) + "</div>" +
         '<button type="button" class="mx" data-m="off" aria-label="Close measure">×</button></div>' +
-        (P.length && !S.closed ? '<p class="mptr" aria-live="off"></p>' : "") +
+        (S.done ? '<p class="mnote">' + KEPT + "</p>" : P.length && !S.closed ? '<p class="mptr" aria-live="off"></p>' : mouseMq.matches ? '<p class="mnote">Right-click to finish</p>' : "") +
         '<div class="mbtns"><button type="button" data-mcu="1" title="Change units">' + S.unit + "</button>" +
-        '<button type="button" data-m="undo"' + (P.length ? "" : " disabled") + ">Undo</button>" +
+        back(P) +
         (P.length >= 2 && window.OSAP_RULERS ? '<button type="button" data-m="save" class="pri" title="Keep this line on the map as a named ruler (in My places, with an on/off box)">Save</button>' : "") +
         '<button type="button" data-mo="1" aria-expanded="false">Details</button></div>';
       fit(); hoverUi(); return;
@@ -143,9 +151,9 @@
       var d0 = G.decl(P[0][0], P[0][1]);
       h += '<p class="mnote">Ellipsoid distances (WGS 84). Magnetic from ' + G.MODEL + ": declination " + esc(declTxt(d0)) + " at point 1. Back = bearing to return along the leg.</p>";
     }
-    h += '<p class="mptr" aria-live="off"></p>';
+    h += S.done ? '<p class="mnote">' + KEPT + "</p>" : '<p class="mptr" aria-live="off"></p>';
     var bt = '<div class="mbtns">' +
-      '<button type="button" data-m="undo"' + (P.length ? "" : " disabled") + ">Undo</button>" +
+      back(P) + (P.length >= 2 && !S.done ? '<button type="button" data-m="done" title="End the measurement and keep it on the map (or right-click the map)">Done</button>' : "") +
       '<button type="button" data-m="clear"' + (P.length ? "" : " disabled") + ">Clear</button>" +
       (P.length >= 3 ? '<button type="button" data-m="close">' + (S.closed ? "Open shape" : "Close shape") + "</button>" : "") +
       (P.length >= 2 && window.OSAP_RULERS ? '<button type="button" data-m="save" class="pri" title="Keep this line on the map as a named ruler (in My places, with an on/off box)">Save</button>' : "") +
@@ -229,7 +237,7 @@
   /* the pointer readout (mouse only): where the pointer is, and distance and bearing to it from the last point */
   var hvLine = L.polyline([], { pane: "measpane", renderer: svg, color: "#e8590c", weight: 2, opacity: 0.6, dashArray: "3 5", interactive: false });
   function hoverUi() {
-    var el = card.querySelector(".mptr"), P = S.pts, show = S.on && S.hover;
+    var el = card.querySelector(".mptr"), P = S.pts, show = S.on && !S.done && S.hover;
     if (el) {
       var hv = "";
       if (!S.more) {   /* the small box: only the distance on from the last point, in a line that is always there so the box keeps its size */
@@ -266,7 +274,9 @@
     else if (b.hasAttribute("data-mf")) { S.fmt = b.getAttribute("data-mf"); keep(); }
     else if (b.hasAttribute("data-mc")) { var p = S.pts[+b.getAttribute("data-mc")]; if (p) copy(pos(p), b); return; }
     else if (b.hasAttribute("data-md")) { S.pts.splice(+b.getAttribute("data-md"), 1); if (S.pts.length < 3) S.closed = false; }
-    else if (k === "off") return setOn(false);
+    else if (k === "off") { var fin = S.done; setOn(false); if (fin) { S.pts = []; S.closed = false; } return; }
+    else if (k === "done") return finish();
+    else if (k === "resume") { if (S.closed) { S.pts = []; S.closed = false; } return setOn(true); }
     else if (k === "undo") { if (S.closed) S.closed = false; else S.pts.pop(); }
     else if (k === "clear") { S.pts = []; S.closed = false; }
     else if (k === "close") S.closed = !S.closed;
@@ -274,29 +284,41 @@
     else if (k === "save") { if (window.OSAP_RULERS) { var id = window.OSAP_RULERS.save(S.pts.slice(), S.closed); if (id) { setOn(false); S.pts = []; S.closed = false; window.OSAP_RULERS.open(id); } } return; }
     else if (k === "profile") { if (window.OSAP_TERRAIN_ANALYSIS) window.OSAP_TERRAIN_ANALYSIS.line(S.pts.slice()); return; }
     else if (k === "route") { if (window.OSAP_ROUTE_SEED) { var pts = S.pts.slice(); setOn(false); window.OSAP_ROUTE_SEED(pts); } return; }
+    if (S.done && !S.pts.length) return setOn(false);   /* a finished measurement cleared from its box: nothing left to show */
     draw(); ui();
   });
 
   /* ---------- turning it on and taking taps ---------- */
   function setOn(on) {
     if (on && !S.on) S.more = false;   /* always opens small; it stays where it was last put until the page is reloaded */
-    S.on = on; S.hover = null;
+    S.on = on; S.done = false; S.hover = null;
     btn.setAttribute("aria-pressed", String(on)); btn.classList.toggle("on", on);
     map.getContainer().classList.toggle("measuring", on);
     if (on) { layer.addTo(map); lbls.addTo(map); } else { map.removeLayer(layer); map.removeLayer(lbls); map.removeLayer(hvLine); }
     draw(); ui();
   }
-  btn.addEventListener("click", function (e) { e.preventDefault(); setOn(!S.on); });
+  /* end the measurement: the line, its labels and the box stay, and the map's own clicks, right-click ring and keys work again.
+     Fewer than two points is not a measurement, so that just turns the tool off */
+  function finish() {
+    if (!S.on || S.done) return;
+    if (S.pts.length < 2) { S.pts = []; S.closed = false; return setOn(false); }
+    S.done = true; S.hover = null; S.down = null;
+    btn.setAttribute("aria-pressed", "false"); btn.classList.remove("on"); mapEl.classList.remove("measuring");
+    hoverUi(); draw(); ui();
+  }
+  /* the button after a finished measurement starts a new one */
+  btn.addEventListener("click", function (e) { e.preventDefault(); if (S.done) { S.pts = []; S.closed = false; setOn(true); } else setOn(!S.on); });
   /* taps are caught on the window before the page's own map-click handlers (report pop-ups, the canvas dispatcher), so a tap
      that lands on a report dot adds a point instead of opening the report. Drawing an area (Draw area) keeps its own taps. */
   var mapEl = map.getContainer();
   function mine(e) {
-    if (!S.on || !mapEl.contains(e.target)) return false;
-    if (e.target.closest && e.target.closest(".leaflet-control,.leaflet-popup,.measv")) return false;
+    if (!S.on || S.done || !mapEl.contains(e.target)) return false;
+    if (e.target.closest && e.target.closest(".leaflet-control,.leaflet-popup" + (e.type === "contextmenu" ? "" : ",.measv"))) return false;
     if (document.querySelector("#area-ctl .areahint")) return false;
     return true;
   }
-  window.addEventListener("pointerdown", function (e) { S.down = mine(e) ? [e.clientX, e.clientY] : null; }, true);
+  var rdown = null;
+  window.addEventListener("pointerdown", function (e) { rdown = [e.clientX, e.clientY]; S.down = mine(e) ? [e.clientX, e.clientY] : null; }, true);
   window.addEventListener("click", function (e) {
     if (!mine(e)) return;
     e.preventDefault(); e.stopPropagation();
@@ -309,6 +331,14 @@
     if (S.pts.length > 1) { var a = S.pts[S.pts.length - 2], b = S.pts[S.pts.length - 1]; while (b[1] - a[1] > 180) b[1] -= 360; while (a[1] - b[1] > 180) b[1] += 360; }
     draw(); ui(); clear();
   }, true);
+  /* right-click (a mouse or trackpad; a finger's long press is not one) ends it; a right-button drag does not */
+  window.addEventListener("contextmenu", function (e) {
+    if (e.pointerType === "touch" || !mine(e)) return;
+    e.preventDefault(); e.stopPropagation();
+    var d = rdown; rdown = null;
+    if (S.dragging || (d && (Math.abs(d[0] - e.clientX) > 6 || Math.abs(d[1] - e.clientY) > 6))) return;
+    finish();
+  }, true);
   /* on a phone, a point tapped close to the docked bar is moved up into view */
   function clear() {
     if (!phoneMq.matches || !S.pts.length) return;
@@ -318,13 +348,13 @@
   window.addEventListener("dblclick", function (e) { if (mine(e)) { e.preventDefault(); e.stopPropagation(); } }, true);
   var hovT = 0;
   mapEl.addEventListener("pointermove", function (e) {
-    if (e.pointerType !== "mouse" || !S.on || S.dragging || (e.target.closest && e.target.closest(".leaflet-control"))) return;
+    if (e.pointerType !== "mouse" || !S.on || S.done || S.dragging || (e.target.closest && e.target.closest(".leaflet-control"))) return;
     var ll = map.mouseEventToLatLng(e); S.hover = [ll.lat, ll.lng];
     if (!hovT) hovT = requestAnimationFrame(function () { hovT = 0; hoverUi(); });
   });
   mapEl.addEventListener("mouseleave", function () { if (S.on && S.hover) { S.hover = null; hoverUi(); } });
   document.addEventListener("keydown", function (e) {
-    if (!S.on || /^(INPUT|TEXTAREA|SELECT)$/.test((e.target && e.target.tagName) || "")) return;
+    if (!S.on || S.done || /^(INPUT|TEXTAREA|SELECT)$/.test((e.target && e.target.tagName) || "")) return;
     if (e.key === "Escape") setOn(false);
     else if ((e.key === "Backspace" || (e.key === "z" && (e.ctrlKey || e.metaKey))) && S.pts.length) { e.preventDefault(); if (S.closed) S.closed = false; else S.pts.pop(); draw(); ui(); }
   });
@@ -355,7 +385,7 @@
     "@media (max-width:700px){.leaflet-control.meascard.mdock{width:calc(100vw - 20px);max-width:none;box-sizing:border-box;padding:5px 6px 5px 10px;margin-bottom:6px}}@media (pointer:coarse){.meascard input,.meascard select{font-size:16px}}";
   document.head.appendChild(st);
 
-  window.OSAP_MEASURE = { on: function (v) { setOn(v !== false); }, state: function () { return { pts: S.pts.slice(), closed: S.closed, unit: S.unit }; },
+  window.OSAP_MEASURE = { on: function (v) { setOn(v !== false); }, state: function () { return { on: S.on, done: S.done, pts: S.pts.slice(), closed: S.closed, unit: S.unit }; },
     /* units and position format, read with no argument or set from Settings: { unit: "km"|"mi"|"nm", fmt: "mgrs"|"dec"|"dms" } */
     prefs: function (o) { if (o) { if (G.UNITS[o.unit]) S.unit = o.unit; if (/^(mgrs|dec|dms)$/.test(o.fmt)) S.fmt = o.fmt; keep(); if (S.pts.length) draw(); ui(); } return { unit: S.unit, fmt: S.fmt }; },
     set: function (pts, closed) { S.pts = (pts || []).map(function (p) { return [+p[0], +p[1]]; }); S.closed = !!closed && S.pts.length >= 3; draw(); ui(); }, text: text };

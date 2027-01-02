@@ -3,10 +3,11 @@
 // start it opens offline and updates itself exactly as the website does. This wrapper holds no data of its own.
 // Links to any other site open in the computer's normal browser; the window only ever shows OSAP.
 "use strict";
-const { app, BrowserWindow, shell, session, Menu } = require("electron");
+const { app, BaseWindow, BrowserWindow, WebContentsView, shell, session, Menu } = require("electron");
 const path = require("node:path");
 const fs = require("node:fs");
 const { startUpdates } = require("./update");
+const { attachSam, hasSam } = require("./sam");
 
 // The one place the app's address lives. OSAP_URL overrides it for testing a preview or a local server.
 // The Netlify site is the only one that can sign people in; the old GitHub Pages copy redirects there, and that
@@ -33,8 +34,8 @@ function openOutside(u) {
 // Window size and position survive a restart.
 const stateFile = () => path.join(app.getPath("userData"), "window.json");
 function loadState() { try { return JSON.parse(fs.readFileSync(stateFile(), "utf8")); } catch { return {}; } }
-function saveState(win) {
-  try { fs.writeFileSync(stateFile(), JSON.stringify({ bounds: win.getNormalBounds(), max: win.isMaximized() })); } catch {}
+function saveState(win, st = {}) {
+  try { fs.writeFileSync(stateFile(), JSON.stringify({ bounds: win.getNormalBounds(), max: win.isMaximized(), sam: !!st.sam })); } catch {}
 }
 
 // Applied to every page the program creates (web-contents-created below), the main window included.
@@ -56,25 +57,38 @@ function webPrefs() {
   return { contextIsolation: true, sandbox: true, nodeIntegration: false, webviewTag: false, spellcheck: false };
 }
 
+// The View menu: reload and zoom act on the window's OSAP page, also while Sam's panel has the focus.
+function withPage(fn) {
+  return (_item, w) => { const p = w && (w.osapPage ? w.osapPage() : w.webContents); if (p && !p.isDestroyed()) fn(p); };
+}
+
 function createWindow() {
   const st = loadState();
-  const win = new BrowserWindow({
+  // On a computer that has Sam, OSAP is one part of the window and her panel the other (sam.js). Everywhere else it is
+  // the window's own page, as always.
+  const beside = !SMOKE && hasSam();
+  const win = new (beside ? BaseWindow : BrowserWindow)({
     width: 1400, height: 900, minWidth: 360, minHeight: 480, ...(st.bounds || {}),
     title: "AXIOM OSAP", backgroundColor: "#12324a", autoHideMenuBar: true, show: SMOKE ? false : !st.max,
-    icon: path.join(__dirname, "build", "icon.png"), webPreferences: webPrefs(),
+    icon: path.join(__dirname, "build", "icon.png"), ...(beside ? {} : { webPreferences: webPrefs() }),
   });
+  const view = beside ? new WebContentsView({ webPreferences: webPrefs() }) : null;
+  // A BaseWindow has no page of its own, so OSAP's stands in under the usual name (update.js asks it for Protected mode).
+  if (view) win.webContents = view.webContents;
+  const page = win.webContents;
   if (st.max && !SMOKE) { win.maximize(); win.show(); }
-  ["resize", "move", "close"].forEach((ev) => win.on(ev, () => saveState(win)));
+  ["resize", "move", "close"].forEach((ev) => win.on(ev, () => saveState(win, st)));
+  if (view) attachSam(win, view, { url: APP_URL, prefs: webPrefs(), state: st, save: () => saveState(win, st) });
 
   // First start with no internet: the site has not been saved yet, so show a local page that explains and retries.
-  win.webContents.on("did-fail-load", (_e, code, desc, url, isMain) => {
+  page.on("did-fail-load", (_e, code, desc, url, isMain) => {
     if (!isMain || code === -3 /* aborted by a newer navigation */) return;
     if (SMOKE) {
       console.error(`OSAP smoke: failed to load ${url}: ${desc} (${code})`);
       if (process.env.OSAP_SMOKE_OUT) try { fs.writeFileSync(process.env.OSAP_SMOKE_OUT, `OSAP smoke: failed ${desc}\n`); } catch {}
       app.exit(1); return;
     }
-    win.loadFile(path.join(__dirname, "offline.html"), { query: { u: APP_URL } });
+    page.loadFile(path.join(__dirname, "offline.html"), { query: { u: APP_URL } });
   });
   if (SMOKE) {
     const t = setTimeout(() => { console.error("OSAP smoke: page did not load within 90 s"); app.exit(1); }, 90000);
@@ -89,7 +103,7 @@ function createWindow() {
       app.exit(/OSAP/.test(title) && sw ? 0 : 1);
     });
   }
-  win.loadURL(APP_URL);
+  page.loadURL(APP_URL);
   return win;
 }
 
@@ -97,7 +111,7 @@ function createWindow() {
 if (!app.requestSingleInstanceLock()) app.quit();
 else {
   app.on("second-instance", () => {
-    const w = BrowserWindow.getAllWindows()[0];
+    const w = BaseWindow.getAllWindows()[0];
     if (w) { if (w.isMinimized()) w.restore(); w.focus(); }
   });
   app.whenReady().then(() => {
@@ -107,14 +121,22 @@ else {
     // Keep the standard Edit/View menus (copy, paste, zoom, full screen, reload) but hide the bar until Alt is pressed.
     if (process.platform !== "darwin") Menu.setApplicationMenu(Menu.buildFromTemplate([
       { role: "editMenu" },
-      { label: "View", submenu: [{ role: "reload" }, { role: "forceReload" }, { type: "separator" }, { role: "resetZoom" }, { role: "zoomIn" }, { role: "zoomOut" }, { type: "separator" }, { role: "togglefullscreen" }] },
+      { label: "View", submenu: [
+        { label: "Reload", accelerator: "CmdOrCtrl+R", click: withPage((p) => p.reload()) },
+        { label: "Force Reload", accelerator: "CmdOrCtrl+Shift+R", click: withPage((p) => p.reloadIgnoringCache()) },
+        { type: "separator" },
+        { label: "Actual Size", accelerator: "CmdOrCtrl+0", click: withPage((p) => { p.zoomLevel = 0; }) },
+        { label: "Zoom In", accelerator: "CmdOrCtrl+Plus", click: withPage((p) => { p.zoomLevel += 0.5; }) },
+        { label: "Zoom In", accelerator: "CmdOrCtrl+=", visible: false, acceleratorWorksWhenHidden: true, click: withPage((p) => { p.zoomLevel += 0.5; }) },
+        { label: "Zoom Out", accelerator: "CmdOrCtrl+-", click: withPage((p) => { p.zoomLevel -= 0.5; }) },
+        { type: "separator" }, { role: "togglefullscreen" }] },
       { role: "windowMenu" },
     ]));
     app.on("web-contents-created", (_e, wc) => harden(wc));
     createWindow();
     // The wrapper keeps itself current (update.js); the site inside updates on its own.
-    startUpdates(() => BrowserWindow.getAllWindows()[0] || null, APP.origin);
-    app.on("activate", () => { if (BrowserWindow.getAllWindows().length === 0) createWindow(); });
+    startUpdates(() => BaseWindow.getAllWindows()[0] || null, APP.origin);
+    app.on("activate", () => { if (BaseWindow.getAllWindows().length === 0) createWindow(); });
   });
   app.on("window-all-closed", () => { if (process.platform !== "darwin") app.quit(); });
 }

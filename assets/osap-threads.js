@@ -98,17 +98,24 @@
   /* ---------- the view ---------- */
   var CSS = "#thv{position:fixed;inset:0;z-index:6000;display:flex;justify-content:center;background:rgba(0,0,0,.45)}" +
     "#thv .thp{position:relative;display:flex;flex-direction:column;width:min(100%,920px);height:100%;max-height:var(--app-h,100%);background:var(--surface,#fff);color:var(--ink,#111);box-shadow:0 0 30px rgba(0,0,0,.35)}" +
-    "#thv .thtop{flex:0 0 auto;padding:10px 14px 8px;border-bottom:1px solid var(--line,#ccc)}" +
-    "#thv .thbar{display:flex;align-items:center;gap:8px}#thv .thtrail{flex:1 1 auto;min-width:0;font-size:12px;color:var(--muted,#555);overflow-wrap:anywhere}" +
+    "#thv .thtop{flex:0 0 auto;padding:0 14px}#thv .thnav{flex:0 0 auto;padding:8px 14px;border-bottom:1px solid var(--line,#ccc)}" +
+    "#thv .thbar{flex:0 0 auto;padding:10px 14px 0;display:flex;align-items:center;gap:8px}#thv .thtrail{flex:1 1 auto;min-width:0;font-size:12px;color:var(--muted,#555);overflow-wrap:anywhere}" +
     "#thv .thtrail button{font:inherit;color:var(--accent,#1f5f99);background:none;border:0;padding:2px 0;cursor:pointer;text-decoration:underline}" +
     "#thv .thx{flex:0 0 auto;min-width:40px;min-height:40px;font-size:22px;line-height:1;background:none;border:1px solid var(--line,#ccc);border-radius:6px;color:var(--ink,#111);cursor:pointer}" +
     "#thv h2{margin:4px 0 2px;font-size:17px;line-height:1.3;overflow-wrap:anywhere}#thv h2 a{color:inherit}" +
     "#thv .thm{font-size:12.5px;color:var(--muted,#555);margin:2px 0}" +
     "#thv .thshare{display:inline-flex;align-items:center;min-height:36px;margin:6px 0 0;padding:4px 14px;font:inherit;font-size:13px;font-weight:700;border:1px solid var(--accent,#1D5A86);border-radius:6px;background:var(--accent-soft,#D6E3EE);color:var(--ink,#111);cursor:pointer}#thv .thshare:disabled{opacity:.7;cursor:progress}" +
-    "#thv .thtabs{display:flex;gap:2px;padding:2px;margin:8px 0 0;background:var(--surface2,#eee);border:1px solid var(--line,#ccc);border-radius:6px}" +
+    "#thv .thtabs{display:flex;gap:2px;padding:2px;background:var(--surface2,#eee);border:1px solid var(--line,#ccc);border-radius:6px}" +
     "#thv .thtabs button{flex:1 1 0;min-width:0;min-height:36px;padding:4px 6px;font:inherit;font-size:13px;font-weight:600;border:1px solid transparent;border-radius:4px;background:transparent;color:var(--muted,#555);cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}" +
     "#thv .thtabs button[aria-selected=true]{background:var(--accent-soft,#D6E3EE);color:var(--ink,#111);border-color:var(--accent,#1D5A86)}" +
     "#thv .thbody{flex:1 1 auto;overflow:auto;-webkit-overflow-scrolling:touch;padding:10px 14px 24px;font-size:13.5px;line-height:1.45}" +
+    // A small screen: the whole panel scrolls, and only the bar with Close and the tabs stay in reach. The headline, the summary lines
+    // and the buttons used to stay as well, which left about half a phone's screen for the story itself.
+    "@media (max-width:560px),(max-height:560px){#thv .thp{overflow:auto;-webkit-overflow-scrolling:touch;scroll-padding-top:110px}#thv .thbody{flex:0 0 auto;overflow:visible}" +
+      "#thv .thbar,#thv .thnav{position:sticky;background:var(--surface,#fff)}#thv .thbar{top:0;z-index:3;padding-top:6px;padding-bottom:4px}#thv .thnav{top:var(--thbar,50px);z-index:2;padding-top:6px;padding-bottom:6px}" +
+      "#thv .thp>.thbar,#thv .thp>.thnav{padding-left:12px;padding-right:12px}#thv .thp>.thtop{padding:0 12px}}" +
+    // the Find bar goes in between: without a width of its own it would run off the side of a phone, arrows and Close with it
+    "#thv .thp>.ofind{flex:0 0 auto;width:calc(100% - 16px)}" +
     "#thv details.thpart{border:1px solid var(--line,#ccc);border-radius:6px;margin:0 0 8px;background:var(--surface,#fff)}" +
     "#thv details.thpart>summary{cursor:pointer;list-style:none;padding:9px 12px;min-height:44px;box-sizing:border-box;display:flex;align-items:center;gap:8px;font-weight:700;font-size:14.5px}" +
     "#thv details.thpart>summary::-webkit-details-marker{display:none}#thv details.thpart>summary::before{content:'\\25B8';color:var(--muted,#555)}#thv details.thpart[open]>summary::before{content:'\\25BE'}" +
@@ -284,6 +291,7 @@
   function render() {
     if (!box) return;
     var top = trail[trail.length - 1], t = top && find(top.cc, top.id), f = top && get(top.cc);
+    if (t) { last = t; lastAt = { cc: top.cc, id: top.id }; }
     var p = box.querySelector(".thp"), body = "";
     if (!t) {
       body = '<p class="thnote">' + (top && files[top.cc] === 1 ? "Loading…" : "This story is no longer in the last 72 hours of news, or its file could not be read.") + "</p>";
@@ -298,8 +306,8 @@
     });
     var k = t ? t.k || {} : {}, o = t ? t.o || {} : {};
     var onX = D.activeElement && D.activeElement.classList.contains("thx") && box.contains(D.activeElement); // a file arriving redraws the view: the focus stays
-    p.innerHTML = '<div class="thtop"><div class="thbar"><div class="thtrail">' + (trail.length > 1 ? crumbs.join(" › ") : "Follow the trail") + "</div>" +
-      '<button type="button" class="thx" data-thclose aria-label="Close">×</button></div>' +
+    p.innerHTML = '<div class="thbar"><div class="thtrail">' + (trail.length > 1 ? crumbs.join(" › ") : "Follow the trail") + "</div>" +
+      '<button type="button" class="thx" data-thclose aria-label="Close">×</button></div><div class="thtop">' +
       (t ? "<h2>" + (safeUrl(t.u) ? '<a href="' + esc(t.u) + '" target="_blank" rel="noopener noreferrer">' + esc(txt(t.t)) + "</a>" : esc(txt(t.t))) + "</h2>" +
         '<p class="thm"><b>' + esc(srcSay(t.rows.map(function (r) { return r[0]; }), plural(t.n, "outlet"), t.r > t.rows.length)) + "</b>" + (named() ? "" : ", " + plural(t.r, "report")) + " · " + esc(cName(top.cc)) + " · " + esc(when(t.d0)) + " to " + esc(when(t.d)) + "</p>" +
         (named() ? "" : '<p class="thm">' + [k.state ? k.state + " state media" : "", k.public ? k.public + " public" : "", k.other ? k.other + " private or independent" : ""].filter(Boolean).join(", ") +
@@ -314,25 +322,36 @@
         (W.OSAP_LEDGERQ && W.OSAP_LEDGERQ.forThread(top.cc, top.id) ? ' <button type="button" class="thshare" data-thledger="' + esc(top.cc + ":" + W.OSAP_LEDGERQ.forThread(top.cc, top.id).id) + '" title="This story followed for up to 30 days: the earliest report OSAP holds, who else carried it, the official line, denials, figures that changed, and sensor checks. Claims, never a verdict.">Claim ledger</button>' : "") +
         // Follow it to the source (assets/osap-source-docs.js, opened by assets/osap-ledger.js): from headlines on to the document itself
         (W.OSAP_LEDGERQ ? ' <button type="button" class="thshare" data-thsource="' + esc(top.cc + ":" + top.id) + '" title="Search official documents, read the passage and record what it says next to the headline.">Follow it to the source</button>' : "") +
-        '<div class="thtabs" role="tablist">' + [["parts", "The story", "Story"], ["dev", "Timeline", "Timeline"], ["check", "Check it", "Check it"], ["conn", "Connections", "Links"], ["all", "All reports", "Reports"]].map(function (b) {
+        // no ledger: why not, once the country's ledgers are read (owner 1 Jan 2027: "there is no claim ledger anymore"; tools/ledger_lib.mjs qualifies)
+        (W.OSAP_LEDGERQ && W.OSAP_LEDGERQ.get(top.cc) && !W.OSAP_LEDGERQ.forThread(top.cc, top.id) ? '<p class="thm" data-thnoledger>This story has no claim ledger. OSAP keeps one when three or more outlets carry a story and their headlines give different figures, or deny or dispute something.</p>' : ""): "") +
+      '</div><div class="thnav">' + (t ? '<div class="thtabs" role="tablist">' + [["parts", "The story", "Story"], ["dev", "Timeline", "Timeline"], ["check", "Check it", "Check it"], ["conn", "Connections", "Links"], ["all", "All reports", "Reports"]].map(function (b) {
           return '<button type="button" role="tab" data-thtab="' + b[0] + '" aria-selected="' + (tab === b[0]) + '" aria-label="' + esc(b[1]) + '"><span class="thl">' + esc(b[1]) + '</span><span class="thsh">' + esc(b[2]) + "</span></button>"; }).join("") + "</div>" : "") +
       '</div><div class="thbody">' + body +
       (t ? '<div class="thfoot"><p>' + esc(f && f.method || "") + "</p><p>Record fingerprint (SHA-256 of every report link in this story): <code>" + esc(t.fp || "") + "</code></p>" +
         "<p>Built " + esc(when(String(f && f.asof || "").replace(" ", "T"))) + " from the last " + esc(f && f.hours || 72) + " hours of headlines.</p></div>" : "") + "</div>";
+    fitBar();
     if (onX) box.querySelector(".thx").focus();
   }
+  // Where the tabs stop on a small screen: just under the bar, which is taller when its trail of stories wraps.
+  function fitBar() { var b = box && box.querySelector(".thbar"); if (b) b.parentNode.style.setProperty("--thbar", b.offsetHeight + "px"); }
+  // A new tab starts at its beginning. On a small screen the panel itself scrolls: go back only as far as the start of the tab.
+  function toStart() {
+    var p = box.querySelector(".thp"), b = box.querySelector(".thbody"), up = b.offsetTop - box.querySelector(".thbar").offsetHeight - box.querySelector(".thnav").offsetHeight;
+    b.scrollTop = 0; if (p.scrollTop > up) p.scrollTop = up;
+  }
+  function toTop() { box.querySelector(".thp").scrollTop = 0; }
   function onClick(e) {
     var b = e.target.closest && e.target.closest("button");
     if (!b) { if (e.target === box) close(); return; }
     var top = trail[trail.length - 1];
     if (b.hasAttribute("data-thclose")) close();
-    else if (b.hasAttribute("data-thtab")) { tab = b.getAttribute("data-thtab"); render(); box.querySelector(".thbody").scrollTop = 0; }
+    else if (b.hasAttribute("data-thtab")) { tab = b.getAttribute("data-thtab"); render(); toStart(); }
     else if (b.hasAttribute("data-thshare") && W.OSAP_TRAIL && top) W.OSAP_TRAIL.share(top.cc, top.id, b);
     else if (b.hasAttribute("data-thname")) { nameSel = b.getAttribute("data-thname"); render(); }
-    else if (b.hasAttribute("data-thback")) { trail = trail.slice(0, +b.getAttribute("data-thback") + 1); tab = "parts"; nameSel = ""; render(); }
+    else if (b.hasAttribute("data-thback")) { trail = trail.slice(0, +b.getAttribute("data-thback") + 1); tab = "parts"; nameSel = ""; render(); toTop(); }
     else if (b.hasAttribute("data-thgo")) {
       var m = String(b.getAttribute("data-thgo")).split(":");
-      if (m.length === 2) { trail.push({ cc: m[0], id: m[1] }); tab = "parts"; nameSel = ""; render(); load(m[0], function () { render(); }); }
+      if (m.length === 2) { trail.push({ cc: m[0], id: m[1] }); tab = "parts"; nameSel = ""; render(); toTop(); load(m[0], function () { render(); }); }
     } else if (b.hasAttribute("data-thmark") && top) {
       var li = b.closest("li"), link = li && li.getAttribute("data-link"), v = b.getAttribute("data-thmark");
       var cur = noteOf(top.cc + ":" + top.id, nameSel, link), title = li && li.querySelector(".tht") ? li.querySelector(".tht").textContent : "";
@@ -341,7 +360,7 @@
     }
   }
   function onKey(e) { if (e.key === "Escape" && box) { e.preventDefault(); close(); } }
-  var back = null;
+  var back = null, last = null, lastAt = null;   /* the story on screen, or the one just closed, and where it is (the Easter egg hunt's echo reads it) */
   function open(cc, id) {
     if (!D.getElementById("thv-css")) { var st = D.createElement("style"); st.id = "thv-css"; st.textContent = CSS; D.head.appendChild(st); }
     back = D.activeElement;
@@ -349,7 +368,7 @@
       box = D.createElement("div"); box.id = "thv"; box.setAttribute("role", "dialog"); box.setAttribute("aria-modal", "true"); box.setAttribute("aria-label", "Follow the trail");
       box.innerHTML = '<div class="thp"></div>';
       box.addEventListener("click", onClick);
-      D.body.appendChild(box); D.addEventListener("keydown", onKey);
+      D.body.appendChild(box); D.addEventListener("keydown", onKey); W.addEventListener("resize", fitBar);
     }
     trail = [{ cc: cc, id: id }]; tab = "parts"; nameSel = "";
     if (W.OSAP_USE) W.OSAP_USE("use.trail");
@@ -361,8 +380,8 @@
   }
   function close() {
     if (!box) return;
-    box.remove(); box = null; D.removeEventListener("keydown", onKey); trail = [];
+    box.remove(); box = null; D.removeEventListener("keydown", onKey); W.removeEventListener("resize", fitBar); trail = [];
     if (back && back.focus) try { back.focus(); } catch (e) {}
   }
-  W.OSAP_THREADSQ = { load: load, get: get, find: find, ofLinks: ofLinks, open: open, close: close, isOpen: function () { return !!box; }, PART: PART, notes: notes, _t: { fewWords: fewWords, stemsOf: stemsOf } };
+  W.OSAP_THREADSQ = { load: load, get: get, find: find, ofLinks: ofLinks, open: open, close: close, isOpen: function () { return !!box; }, last: function () { return last; }, lastAt: function () { return lastAt; }, PART: PART, notes: notes, _t: { fewWords: fewWords, stemsOf: stemsOf } };
 })();

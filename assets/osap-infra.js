@@ -192,7 +192,7 @@
   function draw() {
     if (!ptL || !map) return;
     var d = (S.data && S.cc === cc() && S.data) || { items: [], lines: [] };
-    var b = map.getBounds().pad(0.25), z = map.getZoom(), inView = {}, n = { shown: {}, hidden: 0, total: {}, lines: {} };
+    var b = map.dataBounds().pad(0.25), z = map.getZoom(), inView = {}, n = { shown: {}, hidden: 0, total: {}, lines: {} };
     /* cable routes and pipelines: the ones crossing the view; what is already drawn stays (an open popup stays open) */
     var wantL = {}, sc = scopes(), P = W.OSAP_PLACES, sig = JSON.stringify(sc);
     if (sig !== cutSig) { cutSig = sig; Object.keys(haveL).forEach(function (id) { lnL.removeLayer(haveL[id]); delete haveL[id]; }); }

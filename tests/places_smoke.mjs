@@ -22,6 +22,8 @@ let fails = 0;
 function ok(c, m) { console.log((c ? "PASS " : "FAIL ") + m); if (!c) fails++; }
 const shown = (p, s) => p.evaluate((s) => { const e = document.querySelector(s); return !!e && !e.hidden && getComputedStyle(e).display !== "none" && e.getClientRects().length > 0; }, s);
 
+// a folder's options are behind its three dots (owner 1 Jan 2027)
+const dots = async (p, id) => { await p.click(`#plc [data-pldots="${id}"]`); await p.waitForSelector("#plcmenu:not([hidden])"); };
 async function open(ctx) {
   const errors = [];
   const p = await ctx.newPage(); p.on("pageerror", (e) => errors.push(e.message)); p.on("dialog", (d) => d.accept());
@@ -67,7 +69,7 @@ for (const vp of [{ width: 1400, height: 900, tag: "desktop" }, { width: 390, he
   ok(st.folders.length === 1 && st.folders[0].name === "Team A", T + ": the folder is saved as Team A");
   const fa = st.folders[0].id;
   // a folder inside it
-  await p.click(`#plc [data-f="${fa}"] > .plr [data-pl="newf"]`); await p.waitForTimeout(150);
+  await dots(p, fa); await p.click('#plcmenu [data-pl="newf"]'); await p.waitForTimeout(150);
   await p.keyboard.press("Control+A"); await p.keyboard.type("Objectives"); await p.keyboard.press("Enter"); await p.waitForTimeout(150);
   st = await p.evaluate(() => window.OSAP_PLACES.state());
   const fb = (st.folders.find((f) => f.name === "Objectives") || {}).id;
@@ -101,13 +103,15 @@ for (const vp of [{ width: 1400, height: 900, tag: "desktop" }, { width: 390, he
   ok((await marks(p)).length === 2, T + ": Go to on a hidden point shows it again");
   // move a folder: Objectives up to the top
   if (!(await shown(p, "#plc"))) { await p.click('#atk-tools [data-atk="point"]'); await p.click('#atk-pop [data-pk="places"]'); await p.waitForTimeout(200); }
-  await p.selectOption(`#plc [data-plact="${fb}"]`, "mv:"); await p.waitForTimeout(150);
+  await dots(p, fb); await p.selectOption("#plcmenu select", "mv:"); await p.waitForTimeout(150);
   ok(await p.evaluate((fb) => window.OSAP_PLACES.state().folders.find((f) => f.id === fb).parent === "", fb), T + ": a folder can be moved to another level");
-  ok(await p.evaluate((fa) => ![...document.querySelectorAll(`#plc [data-plact="${fa}"] option`)].some((o) => o.value === "mv:" + fa), fa), T + ": a folder cannot be moved into itself");
-  await p.selectOption(`#plc [data-plact="${fb}"]`, "mv:" + fa); await p.waitForTimeout(150);
+  await dots(p, fa);
+  ok(await p.evaluate((fa) => { const o = [...document.querySelectorAll("#plcmenu option")]; return o.length > 1 && !o.some((x) => x.value === "mv:" + fa); }, fa), T + ": a folder cannot be moved into itself");
+  await p.keyboard.press("Escape");
+  await dots(p, fb); await p.selectOption("#plcmenu select", "mv:" + fa); await p.waitForTimeout(150);
   ok(await p.evaluate((fb) => window.OSAP_PLACES.state().folders.find((f) => f.id === fb).parent !== "", fb), T + ": and back inside Team A");
   // rename
-  await p.selectOption(`#plc [data-plact="${fa}"]`, "ren"); await p.waitForTimeout(100);
+  await dots(p, fa); await p.click('#plcmenu [data-plv="ren"]'); await p.waitForTimeout(100);
   await p.keyboard.press("Control+A"); await p.keyboard.type("Team Alpha"); await p.keyboard.press("Enter"); await p.waitForTimeout(150);
   ok(await p.evaluate((fa) => window.OSAP_PLACES.state().folders.find((f) => f.id === fa).name === "Team Alpha", fa), T + ": Rename renames the folder");
   // reload keeps it all
@@ -116,7 +120,7 @@ for (const vp of [{ width: 1400, height: 900, tag: "desktop" }, { width: 390, he
   ok(st.folders.length === 2 && st.of["pt:pa1"] === fb && st.of["rt:rt-x1"] === fa, T + ": folders and filing survive a reload");
   // delete Team Alpha: its contents move up, nothing saved is deleted
   await p.evaluate(() => window.OSAP_PLACES.open()); await p.waitForTimeout(150);
-  await p.selectOption(`#plc [data-plact="${fa}"]`, "del"); await p.waitForTimeout(200);
+  await dots(p, fa); await p.click('#plcmenu [data-plv="del"]'); await p.waitForTimeout(200);
   st = await p.evaluate(() => window.OSAP_PLACES.state());
   const left = await p.evaluate(() => ({ pts: JSON.parse(localStorage.getItem("osap-atak-pts")).length, rts: JSON.parse(localStorage.getItem("osap-routes")).length, dz: window.OSAP_DZ.list().length }));
   ok(st.folders.length === 1 && st.folders[0].id === fb && st.folders[0].parent === "" && st.of["pt:pa1"] === fb && !st.of["rt:rt-x1"], T + ": deleting a folder moves its folder and items up a level");

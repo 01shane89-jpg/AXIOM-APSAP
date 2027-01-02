@@ -1,4 +1,4 @@
-{"cc":"td","at":"2026-12-03T04:12:32Z","base":"2026-12-03T04:10:14Z","m":[
+{"cc":"td","at":"2027-01-01T03:49:14Z","base":"2027-01-01T03:47:22Z","m":[
 ["n10098444298",12.11416,15.0784,{"man_made":"mast","tower:type":"radio"}],
 ["n10098444299",12.11432,15.0775,{"man_made":"mast","tower:type":"radio"}],
 ["n10098444300",12.11509,15.07796,{"man_made":"mast","tower:type":"radio"}],
@@ -48,6 +48,7 @@
 ["n14302564637",13.45444,14.72787,{"man_made":"mast","tower:type":"communication"}],
 ["n14302733954",13.45819,14.7109,{"man_made":"mast","tower:type":"communication"}],
 ["n14437135773",10.98391,19.93017,{"man_made":"tower","tower:type":"communication"}],
+["n14468407831",14.38574,16.88089,{"man_made":"tower","tower:type":"communication"}],
 ["n1988133078",8.68363,16.83438,{"communication:mobile_phone":"yes","man_made":"mast"}],
 ["n1990987931",7.92775,16.63322,{"man_made":"tower","tower:type":"communication"}],
 ["n2006110586",7.92364,16.63425,{"man_made":"tower","name":"Antenne Communication Interne","tower:type":"communication"}],
@@ -138,7 +139,7 @@
 ["n5097796121",11.34896,20.83744,{"man_made":"tower","tower:type":"communication"}],
 ["n5208551303",15.54537,22.91531,{"man_made":"tower","tower:type":"communication"}],
 ["n5208676017",15.5402,22.9143,{"man_made":"tower","tower:type":"communication"}],
-["n5208946069",15.40682,22.44573,{"man_made":"tower","tower:type":"communication"}],
+["n5208946069",15.4068,22.44579,{"man_made":"tower","tower:type":"communication"}],
 ["n5210740171",15.85409,20.89364,{"man_made":"tower","tower:type":"communication"}],
 ["n5210973094",15.1706,21.58477,{"man_made":"tower","tower:type":"communication"}],
 ["n5214541425",15.02191,20.66217,{"man_made":"tower","tower:type":"communication"}],
@@ -170,7 +171,7 @@
 ["n6199759267",19.56491,19.59389,{"man_made":"tower","tower:type":"communication"}],
 ["n6214422157",16.0721,22.86862,{"man_made":"tower","tower:type":"communication"}],
 ["n6223575596",15.02947,22.79595,{"man_made":"tower","tower:type":"communication"}],
-["n6223575601",15.28721,22.90281,{"man_made":"tower","tower:type":"communication"}],
+["n6223575601",15.2872,22.90281,{"man_made":"tower","tower:type":"communication"}],
 ["n6243544290",14.12503,14.12007,{"man_made":"mast","name":"Bangoutaweye","tower:type":"communication"}],
 ["n6919873726",10.66395,15.54286,{"man_made":"mast","tower:type":"communication"}],
 ["n7438185628",9.00115,18.49694,{"communication:mobile_phone":"yes","man_made":"tower","tower:type":"communication"}],

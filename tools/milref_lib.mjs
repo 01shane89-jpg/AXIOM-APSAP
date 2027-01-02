@@ -110,10 +110,19 @@ export function goodName(s) { const t = clean(s); return t && !/^Q\d+$/.test(t) 
 
 /* ---------- units (order of battle) ---------- */
 // rows: ?u ?en ?mul ?cls ?parent ?hq ?hqen ?coord ?sl (dissolved units are filtered in the query)
-export function unitsFrom(rows, clsName, cap = CAPS.units) {
+// Wikidata entries that are not a force of the country they are listed under (checked by hand, 1 Jan 2027). "countries" drops the
+// entry only there; without it, everywhere.
+export const NOT_UNITS = {
+  Q1742384: { countries: ["li"], why: "VIII Army Corps, a Prussian-era corps raised with small German states; Liechtenstein has had no army since 1868" },
+  Q19840254: { countries: ["fm"], why: "Japanese Army Headquarters, a Second World War ruin in Micronesia" },
+  Q1430230: { why: "Flotilla of Hope, a 2004 protest voyage to Nauru, not a military unit" },
+  Q6059673: { why: "Invasion of Jamaica, an event of 1655, not a unit" },
+};
+export const notUnit = (q, cc) => !!NOT_UNITS[q] && (!NOT_UNITS[q].countries || NOT_UNITS[q].countries.includes(cc));
+export function unitsFrom(rows, clsName, cap = CAPS.units, cc = "") {
   const m = new Map();
   for (const b of rows) {
-    const q = qid(b, "u"); if (!/^Q\d+$/.test(q)) continue;
+    const q = qid(b, "u"); if (!/^Q\d+$/.test(q) || notUnit(q, cc)) continue;
     const name = goodName(val(b, "en")) || goodName(val(b, "mul")); if (!name) continue;
     let u = m.get(q);
     if (!u) m.set(q, (u = { q, n: name, cls: [], p: "", hq: "", hk: "", at: null, sl: +val(b, "sl") || 0 }));

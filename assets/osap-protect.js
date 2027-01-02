@@ -28,7 +28,7 @@
     "earthquake.usgs.gov", "www.gdacs.org", "eonet.gsfc.nasa.gov", "firms.modaps.eosdis.nasa.gov", "api-v3.thaiwater.net",
     "telemetry.dwr.go.th", "gistdaportal.gistda.or.th", "earth-search.aws.element84.com", "date.nager.at",
     "planetarycomputer.microsoft.com", "cmr.earthdata.nasa.gov", "upload.wikimedia.org", "thumb.wikimedia.org", "raw.githubusercontent.com",
-    "dataforgood-fb-data.s3.amazonaws.com"
+    "dataforgood-fb-data.s3.amazonaws.com", "landsatlook.usgs.gov"
   ];
   var PATHS = { "s3.amazonaws.com": "/elevation-tiles-prod/", "storage.googleapis.com": "/global-surface-water/", "maps.mail.ru": "/osm/tools/overpass/", "www.jma.go.jp": "/bosai/jmatile/",
     "planetarycomputer.microsoft.com": "/api/", "cmr.earthdata.nasa.gov": "/search/", "upload.wikimedia.org": "/wikipedia/commons/", "thumb.wikimedia.org": "/wikipedia/commons/",

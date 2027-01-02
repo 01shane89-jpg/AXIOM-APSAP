@@ -1,9 +1,10 @@
 {
  "schema": "osap-keydates-state/1",
- "checked": "2026-12-31 02:31Z",
+ "checked": "2027-01-02 03:49Z",
  "years": [
   2026,
-  2027
+  2027,
+  2028
  ],
  "status": {
   "nager": {
@@ -13,7 +14,7 @@
   },
   "wikipedia": {
    "ok": true,
-   "pages": 2,
+   "pages": 3,
    "unmatched": [
     "Tokelau",
     "Faroe Islands",

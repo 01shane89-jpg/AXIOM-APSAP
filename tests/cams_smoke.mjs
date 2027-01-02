@@ -58,6 +58,7 @@ const sgList = JSON.parse(await readFile(join(root, "data/cams/sg-lta.json"), "u
 const ctxMode = { v: "" }; // "fail": every agency image 404s; "hang": they answer after 4 s
 async function open(opts, hash = "#th/timeline") {
   const ctx = await browser.newContext({ serviceWorkers: "block", ...opts });
+  await ctx.addInitScript(() => { try { sessionStorage.setItem("osap-mlfold-open", '{"*":1}'); } catch (e) {} }); // Map overlays starts folded: this test works inside its sections
   /* US agencies' cameras (Caltrans, NOAA buoys...) belong to a hidden area (assets/osap-lock.js): this app session is unlocked */
   await ctx.addInitScript({ content: UNLOCK });
   const errors = [], imgs = [];

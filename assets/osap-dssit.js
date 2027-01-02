@@ -76,18 +76,36 @@
     var cx = (wx(b[1], z) + wx(b[3], z)) / 2, cy = (wy(b[2], z) + wy(b[0], z)) / 2, x0 = cx - MW / 2, y0 = cy - MH / 2;
     return { z: z, x0: x0, y0: y0, lat: (b[0] + b[2]) / 2, px: function (la2, lo2) { return [wx(lo2, z) - x0, wy(la2, z) - y0]; } };
   }
-  function outlines(F) {
-    var feats = [].concat(((W.COUNTRY_BASE || {}).features) || [], ((W.WORLD_BASE || {}).features) || []), d = "", names = [];
+  /* Natural Earth's default files draw Crimea as part of Russia. It is internationally recognized as Ukraine's, so the line between the
+     two at Perekop is not drawn: an edge of that piece that also runs along Ukraine's outline is left out of both */
+  function inCrimea(r) { return inside(34.1, 45.2, r); }
+  function isthmus(feats) {
+    var cr = null, ua = [];
+    feats.forEach(function (f) { var g = f.geometry, n = f.properties && f.properties.n; if (!g || (n !== "Russia" && n !== "Ukraine")) return;
+      (g.type === "Polygon" ? [g.coordinates] : g.coordinates).forEach(function (p) { if (n === "Russia" && inCrimea(p[0])) cr = p[0]; if (n === "Ukraine") ua.push(p[0]); }); });
+    if (!cr || ua.some(inCrimea)) return null;
+    function near(c, rings) { return rings.some(function (r) { return r.some(function (q) { return Math.abs(q[0] - c[0]) < 0.13 && Math.abs(q[1] - c[1]) < 0.13; }); }); }
+    return { skip: function (ring, a, b) {
+      if (ring !== cr && ua.indexOf(ring) < 0) return false;
+      if (a[1] < 45.7 || b[1] < 45.7 || a[1] > 46.3 || b[1] > 46.3 || Math.min(a[0], b[0]) < 33.4 || Math.max(a[0], b[0]) > 35.1) return false;
+      var other = ring === cr ? ua : [cr]; return near(a, other) && near(b, other);
+    } };
+  }
+  /* d: the land, filled; l: the lines drawn over it; w and h: the picture's size when it is not this file's own map */
+  function outlines(F, w, h) {
+    var MW0 = w || MW, MH0 = h || MH;
+    var feats = [].concat(((W.COUNTRY_BASE || {}).features) || [], ((W.WORLD_BASE || {}).features) || []), d = "", l = "", names = []; var ist = isthmus(feats);
     feats.forEach(function (f) {
       var g = f.geometry; if (!g) return;
       var polys = g.type === "Polygon" ? [g.coordinates] : g.type === "MultiPolygon" ? g.coordinates : [], big = null;
       polys.forEach(function (p) { p.forEach(function (ring, ri) {
         var x1 = 1e9, x2 = -1e9, y1 = 1e9, y2 = -1e9, sx = 0, sy = 0, sn = 0;
         var pts = ring.map(function (c) { var q = F.px(c[1], c[0]); if (q[0] < x1) x1 = q[0]; if (q[0] > x2) x2 = q[0]; if (q[1] < y1) y1 = q[1]; if (q[1] > y2) y2 = q[1]; return q; });
-        if (x2 < -20 || x1 > MW + 20 || y2 < -20 || y1 > MH + 20) return;
+        if (x2 < -20 || x1 > MW0 + 20 || y2 < -20 || y1 > MH0 + 20) return;
         d += "M" + pts.map(function (q) { return q[0].toFixed(1) + " " + q[1].toFixed(1); }).join("L") + "Z";
+        var pen = false; for (var k = 1; k < ring.length; k++) { if (ist && ist.skip(ring, ring[k - 1], ring[k])) { pen = false; continue; } if (!pen) l += "M" + pts[k - 1][0].toFixed(1) + " " + pts[k - 1][1].toFixed(1); l += "L" + pts[k][0].toFixed(1) + " " + pts[k][1].toFixed(1); pen = true; }
         if (ri === 0) {   /* where the country's name goes: the middle of the part on this map */
-          var a = Math.max(x1, 0), b = Math.min(x2, MW), c = Math.max(y1, 0), e = Math.min(y2, MH), best = 0;
+          var a = Math.max(x1, 0), b = Math.min(x2, MW0), c = Math.max(y1, 0), e = Math.min(y2, MH0), best = 0;
           for (var i = 1; i < 12; i++) for (var j = 1; j < 9; j++) { var px = a + (b - a) * i / 12, py = c + (e - c) * j / 9; if (inside(px, py, pts)) { sx += px; sy += py; sn++; } }
           best = (b - a) * (e - c) * sn / 88;
           if (sn && best > 2600 && (!big || best > big.a)) { var mx = sx / sn, my = sy / sn; if (inside(mx, my, pts)) big = { a: best, x: mx, y: my }; }
@@ -95,7 +113,7 @@
       }); });
       if (big && f.properties && f.properties.n) names.push({ n: f.properties.n, x: big.x, y: big.y, a: big.a });
     });
-    return { d: d, names: names.sort(function (p, q) { return q.a - p.a; }) };
+    return { d: d, l: l, names: names.sort(function (p, q) { return q.a - p.a; }) };
   }
   function inside(x, y, P) {
     var c = false; for (var i = 0, j = P.length - 1; i < P.length; j = i++) if ((P[i][1] > y) !== (P[j][1] > y) && x < (P[j][0] - P[i][0]) * (y - P[i][1]) / (P[j][1] - P[i][1]) + P[i][0]) c = !c;
@@ -159,7 +177,7 @@
     });
     O.names.slice(0, 14).forEach(function (c) { var nm = c.n.toUpperCase(), w = nm.length * 6.2, b = [c.x - w / 2, c.y - 8, c.x + w / 2, c.y + 2]; if (free(b)) { taken.push(b); labels += txt(c.x, c.y, nm, ' text-anchor="middle" font-size="8.5" letter-spacing="1" fill="#6b7480"'); } });
     s = '<svg class="dsmap" viewBox="0 0 ' + MW + " " + MH + '" role="img" aria-label="' + esc("Map of the reports on this page: " + pl(recs.length, C.dsWord(ds)) + ", " + pl(LT.length, "place") + " named in headlines") + '" font-family="system-ui,sans-serif">' +
-      '<rect width="100%" height="100%" fill="#cfdde8"/><path d="' + O.d + '" fill="#f6f4ee" stroke="#8a96a0" stroke-width=".8" stroke-linejoin="round" fill-rule="evenodd"/>' +
+      '<rect width="100%" height="100%" fill="#cfdde8"/><path d="' + O.d + '" fill="#f6f4ee" fill-rule="evenodd"/><path d="' + O.l + '" fill="none" stroke="#8a96a0" stroke-width=".8" stroke-linejoin="round"/>' +
       circles + labels + boxes + squares + north + legend + '<rect x=".4" y=".4" width="' + (MW - 0.8) + '" height="' + (MH - 0.8) + '" fill="none" stroke="#16181d" stroke-width=".8"/></svg>';
     return { svg: s, out: M.out };
   }
@@ -330,5 +348,6 @@
     "@media print{.dsp{width:100%;max-width:703px}.dsp *{-webkit-print-color-adjust:exact;print-color-adjust:exact}}";
   D.head.appendChild(css);
 
-  W.OSAP_DSSIT = { start: start, editor: editor, page: page, input: input, click: click, after: after, changed: changed, _mapSvg: mapSvg };
+  W.OSAP_DSSIT = { start: start, editor: editor, page: page, input: input, click: click, after: after, changed: changed, _mapSvg: mapSvg,
+    lib: { wx: wx, wy: wy, outlines: outlines, txt: txt, wrap: wrap, niceKm: niceKm, esc: esc, clip: clip, hm: hm, mon: mon, PAGE_H: PAGE_H } };
 })();

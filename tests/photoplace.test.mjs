@@ -1,4 +1,4 @@
-// Find the place in a photo, the matcher (assets/osap-photoplace-lib.js, rules photoplace-v1). Run: node tests/photoplace.test.mjs
+// Find the place in a photo, the matcher (assets/osap-photoplace-lib.js, rules photoplace-v2). Run: node tests/photoplace.test.mjs
 // A made-up town seen by a satellite, and a photo of one part of it: turned, another size than the estimate, other light and
 // repainted roofs, with noise. The matcher must place it; a photo of another town, and a blank one, must get "none".
 import { createRequire } from "node:module";
@@ -6,6 +6,18 @@ import fs from "node:fs";
 import { scene, render, renderSlant } from "./photoplace_scene.mjs";
 const L = createRequire(import.meta.url)("../assets/osap-photoplace-lib.js");
 let fails = 0; const ok = (c, m) => { console.log((c ? "PASS " : "FAIL ") + m); if (!c) fails++; };
+// the bright side of an edge counts: the same outlines with every dark and bright swapped fit less well, and still fit best at the right place.
+// The half turn is read from the same transform as the plain turn, so both must find their photo
+{
+  const w = 260, h = 240, m = { d: new Float32Array(w * h), w, h }; let z = 7; const u = () => (z = (z * 16807) % 2147483647) / 2147483647;
+  for (let k = 0; k < 160; k++) { const x = u() * w | 0, y = u() * h | 0, bw = 3 + u() * 22 | 0, bh = 3 + u() * 22 | 0, v = u() * 220; for (let j = y; j < Math.min(h, y + bh); j++) for (let i = x; i < Math.min(w, x + bw); i++) m.d[j * w + i] = v; }
+  const r = [20, 200].map((rot) => [0, 1].map((neg) => {
+    const a = rot * Math.PI / 180, p = { d: new Float32Array(160 * 120), w: 160, h: 120 };
+    for (let y = 0; y < 120; y++) for (let x = 0; x < 160; x++) { const X = (x - 79.5) * 0.6, Y = (y - 59.5) * 0.6, v = m.d[Math.round(110 + X * Math.sin(a) + Y * Math.cos(a)) * w + Math.round(140 + X * Math.cos(a) - Y * Math.sin(a))] || 0; p.d[y * 160 + x] = neg ? 220 - v : v; }
+    return L.coarse({ map: m, photo: p, mpp: 1, width: 96, turns: [20], scales: [1] })[0];
+  }));
+  ok(r.every((q, i) => q.every((c) => c.rot === [20, 200][i] && Math.hypot(c.x - 140, c.y - 110) < 2) && q[1].s < q[0].s * 0.6), "bright side: both turns found, dark and bright swapped fits less: " + r.map((q) => q.map((c) => c.s.toFixed(2)).join(" and ")).join(", "));
+}
 // the Fourier transform undoes itself and moves a spike the right way
 {
   const n = 32, re = new Float32Array(n * n), im = new Float32Array(n * n); re[3 * n + 5] = 1; re[9 * n + 20] = 2;
@@ -68,6 +80,8 @@ const at = [140, -95], rot = 247, photo = render(town, 1, 400, 300, at[0], at[1]
   }
   const big = L.cells([[10, 100], [10, 100.2], [10.2, 100.2], [10.2, 100]], 3000, 500).length, thin = L.cells([[10, 100], [10.2, 100.2], [10.2, 100.201], [10, 100.001]], 3000, 500).length; ok(thin * 2 < big, `a thin diagonal line needs fewer pieces than its square: ${thin} and ${big}`);
   const c = [{ x: 0, y: 0, s: 1, odds: 5 }]; ok(L.rank(c, 1).grade === "strong" && L.rank(c, 1, 1).grade === "possible" && L.rank(c, 1, 2.5).grade === "none", "the bar rises with the ground searched");
+  const two = (s2) => L.rank([{ x: 0, y: 0, s: 0.3, odds: 2 }, { x: 500, y: 0, s: s2, odds: 0.5 }], 20), lone = two(0.15), close = two(0.29);
+  ok(lone.grade === "strong" && close.grade === "none", `seven agreeing pieces are enough only when the whole photo fits far better than anywhere else: ${lone.grade}, ${close.grade}`);
 }
 // matching by eye: marks at known places on a photo turned 100 degrees, 40 m across 1000 px
 {
@@ -83,6 +97,32 @@ const at = [140, -95], rot = 247, photo = render(town, 1, 400, 300, at[0], at[1]
   let s = 7, bad = 0; const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647;
   for (let i = 0; i < 20000; i++) if (go(spots.map(() => ({ a: [rnd() * 1000, rnd() * 750], b: [rnd() * 40, rnd() * 30] }))).grade !== "none") bad++;
   ok(bad === 0, `by eye: 20,000 sets of six random marks, ${bad} accepted`);
+}
+// where a ground photo was taken: upright edges seen by a level camera at a known spot, 40 m east and 25 m south of the fixed point
+{
+  const R = Math.PI / 180, W = 1600, H = 1200, f = 1300, cam = [40, 25], hd = 200, dirs = [[-24, 30], [-17, 62], [-9, 25], [0, 80], [8, 38], [17, 21], [26, 55]];
+  const mk = (n, g = (b) => b) => dirs.slice(0, n).map(([a, d], i) => ({ a: [W / 2 + f * Math.tan(a * R), 300 + 90 * i], b: g([cam[0] + Math.sin((hd + a) * R) * d, cam[1] - Math.cos((hd + a) * R) * d], i) })), off = (r) => Math.hypot(r.at[0] - cam[0], r.at[1] - cam[1]);
+  const wob = [[0.5, -0.4], [-0.6, 0.3], [0.3, 0.5], [-0.2, -0.6], [0.4, 0.5], [-0.5, 0.1], [0.2, 0.4]], w = (b, i) => [b[0] + wob[i][0], b[1] + wob[i][1]], t = L.stand(mk(7, w), W, H, f), u = L.stand(mk(7, w), W, H, 0);
+  ok(t.grade === "good" && off(t) < 4 && Math.abs(t.rot - hd) < 3, `ground photo: seven edges half a meter off, lens known: ${off(t).toFixed(1)} m from the camera, looking ${t.rot.toFixed(0)}`);
+  ok(u.at && off(u) < 12, `and with the lens not known: ${u.why}, ${off(u).toFixed(1)} m`);
+  // two rows of houses along a straight street: the spot is right, but other streets would fit too, so it is never a good lead
+  const row = [[-5, 7], [-5.3, 14], [-4.8, 24], [-5.1, 33], [5.5, 8], [5.2, 17], [5.6, 28], [5.4, 40]], st = L.stand(row.map(([x, y]) => ({ a: [W / 2 + f * x / y, 500], b: [x, -y] })), W, H, f);
+  ok(st.why === "alike" && st.grade === "possible" && st.alike > L.STAND.alike && Math.hypot(...st.at) < 2, `ground photo: on a straight street ${Math.round(st.alike * 100)} percent of made-up streets fit as well, so only possible`);
+  ok(L.stand(mk(5), W, H, f).grade === "possible" && L.stand(mk(4), W, H, f).grade === "none" && L.stand([], W, H, f).grade === "none", "ground photo: five edges are only possible, four are no answer");
+  ok(L.stand(mk(7, (b) => [-b[0], b[1]]), W, H, f).grade === "none", "ground photo: a mirror image does not fit");
+  ok(L.stand(mk(7, (b, i) => (i === 3 ? [b[0] + 25, b[1]] : b)), W, H, f).grade === "none", "ground photo: one edge 25 m off does not fit");
+  let s = 11, bad = 0; const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647; for (let i = 0; i < 120; i++) if (L.stand(dirs.map(() => ({ a: [rnd() * W, rnd() * H], b: [rnd() * 100, rnd() * 100] })), W, H, i % 2 ? f : 0).grade !== "none") bad++;
+  ok(bad === 0, `ground photo: 120 sets of seven random edges, ${bad} accepted`);
+}
+// suggestions from Claude or Sam are data, checked field by field
+{
+  const sha = "ab".repeat(32), good = () => ({ format: "photoplace-suggest-v1", by: "Claude, through Sam", photo_sha256: sha, view: "ground", clues: ["a tower"], places: [{ name: "Old <b>yard", why: "the tower", lat: 15, lon: 101, within_m: 200, sure: "high", marks: [{ what: "corner", x: 0.2, y: 0.5, lat: 15.0002, lon: 101.0001 }, { what: "pole", x: 0.3, y: 0.5, sx: 0.1, sy: 0.2 }] }] }), go = (f, h = sha) => { const g = good(); if (f) f(g); return L.suggest(JSON.stringify(g), h); };
+  const g = go(); ok(!g.err && g.places[0].marks.length === 1 && g.places[0].left === 1 && g.places[0].within === 200, "suggestions: read, and a mark with no position is left out and counted");
+  ok(!L.suggest("```json\n" + JSON.stringify(good()) + "\n```", sha).err, "suggestions: copied with the code fence still on, they still read");
+  ok(/different file/.test(go(null, "cd".repeat(32)).err) && /hash/.test(go(null, "").err), "suggestions for another photo are refused");
+  const no = [(q) => { q.format = "x"; }, (q) => { q.view = "up"; }, (q) => { q.places[0].lat = 91; }, (q) => { q.places[0].lat = "15"; }, (q) => { q.places[0].lat = q.places[0].lon = 0; }, (q) => { delete q.places[0].within_m; }, (q) => { q.places[0].marks[0].x = 1.2; }, (q) => { q.places[0].marks[0].lat = 16; }, (q) => { q.places = Array(6).fill(q.places[0]); }, (q) => { q.places[0].marks = Array(21).fill(q.places[0].marks[0]); }, (q) => { q.places = null; }];
+  ok(no.every((f) => go(f).err) && L.suggest("{", sha).err && L.suggest("", sha).err && L.suggest("null", sha).err && L.suggest("x".repeat(70000), sha).err, `suggestions: ${no.length + 4} broken ones are all refused`);
+  ok(go((q) => { q.places[0].sure = "certain"; }).places[0].sure === "low" && go((q) => { q.by = "a\u202eb" + "x".repeat(200); }).by.length === 80, "suggestions: an unknown confidence counts as low, long names are cut");
 }
 // owner-only, and the page keeps its promises
 const ui = fs.readFileSync("assets/osap-photoplace.js", "utf8");

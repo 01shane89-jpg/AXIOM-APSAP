@@ -52,6 +52,7 @@ const PROOF_RED = { ...PROOF_OK, ok: false, ran: "2026-12-17T03:01:00.000Z", why
 let PROOF = PROOF_OK;
 async function open(opts, on, theme) {
   const ctx = await browser.newContext({ serviceWorkers: "block", ...opts });
+  await ctx.addInitScript(() => { try { sessionStorage.setItem("osap-mlfold-open", '{"*":1}'); } catch (e) {} }); // Map overlays starts folded: this test works inside its sections
   const errors = [];
   await ctx.route(/live-air\/dark-proof\.json/, (r) => r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(PROOF) }));
   await ctx.route(/live-air\/dark\.json/, (r) => { fetched++; r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(DARK) }); });

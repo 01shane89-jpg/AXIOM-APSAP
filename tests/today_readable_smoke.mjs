@@ -2,15 +2,25 @@
 // story whose only link was behind a subscription; assets/osap-readable.js, osap-coverage.js subLine, osap-today.js subHtml). A
 // story linked to a subscription site says "May need a subscription" and names an open outlet that carried it; a story on an open
 // site says nothing; each outlet line under Who carried it is marked by its own link. Counts and order are not touched.
+// The news is made up (tests/made_news.mjs): on 31 Dec 2026 the day's own stories failed this check on six pull requests.
 // External hosts are blocked. Run from the repo root: node tests/today_readable_smoke.mjs   (needs playwright)
 import { createServer } from "node:http";
 import { readFile } from "node:fs/promises";
 import { extname, join, normalize } from "node:path";
 import { chromium } from "playwright";
+import { item, madeFile, madeNews } from "./made_news.mjs";
 const TYPES = { ".html": "text/html", ".js": "text/javascript", ".json": "application/json", ".png": "image/png", ".svg": "image/svg+xml" };
 const root = process.cwd();
+/* eight stories of one report each: no grouping, so each record's own link is its story's */
+const OUTLETS = ["Outlet A", "Outlet B", "Outlet C"];
+const NEWS = ["Bridge collapse in Baltimore closes the harbor channel", "Wildfire near Sacramento forces thousands to evacuate", "Gunman kills three at a Denver warehouse", "Ransomware attack shuts hospital network in Ohio",
+  "Chemical plant explosion injures twelve workers in Houston", "Tornado damages homes and a school in Oklahoma", "Coast Guard searches for missing crew off Alaska", "Federal agents seize fentanyl shipment in Tucson"].map((t, i) => item(t, 1 + i, OUTLETS[i % 3], "s" + i));
+const MADE = madeNews("us", OUTLETS, NEWS);
+// the day's Story coverage file is there and empty: the stories it should hold are planted below
+MADE["data/live/stories/us.js"] = "window.OSAP_STORIES=" + JSON.stringify({ schema: "osap-stories/1", cc: "us", hours: 72, outlets: 0, reports: 0, asof: new Date().toISOString().slice(0, 16), sides: {}, stories: [] }) + ";";
 const server = createServer(async (req, res) => {
   const path = normalize(decodeURIComponent(new URL(req.url, "http://x").pathname)).replace(/^([/\\])+/, "") || "index.html";
+  const made = madeFile(MADE, path); if (made !== null) { res.writeHead(made ? 200 : 404, { "Content-Type": "text/javascript" }); return res.end(made); }
   try { const body = await readFile(join(root, path)); res.writeHead(200, { "Content-Type": TYPES[extname(path)] || "application/octet-stream" }); res.end(body); }
   catch { res.writeHead(404); res.end(); }
 }).listen(0, "127.0.0.1");

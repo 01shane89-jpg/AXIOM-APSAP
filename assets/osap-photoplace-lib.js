@@ -1,4 +1,4 @@
-/* AXIOM OSAP · Find the place in a photo, pure matcher (rules "photoplace-v1"). No page code here: assets/osap-photoplace.js reads the
+/* AXIOM OSAP · Find the place in a photo, pure matcher (rules "photoplace-v2"). No page code here: assets/osap-photoplace.js reads the
    picture and the satellite tiles and draws the results, assets/osap-photoplace-worker.js runs this file off the page's thread, and
    tests/photoplace.test.mjs runs it under node. OWNER-ONLY (tools/locked.mjs "photoplace").
 
@@ -6,20 +6,23 @@
    for the turn, size and position at which the lines in the two agree.
    1. Lines, not brightness. Each pixel becomes the direction of the edge through it, as a doubled angle, weighted by how strong the
       edge is against its surroundings. A dark roof on pale ground and a pale roof on dark ground give the same value, so another
-      season, camera, year or a black and white photo does not matter much.
+      season, camera, year or a black and white photo does not matter much. Which side of the edge is brighter is kept beside it and
+      counts for less (SIDE): it usually holds too, and it tells places apart that share the same directions.
    2. Coarse search. The photo is shrunk to about 110 pixels across and compared at every turn (5 degree steps), at six sizes around
       the analyst's estimate of the ground it covers, everywhere in the box (by Fourier transform).
    3. Fine search. The best places are compared again at twice the detail with small changes of turn and size.
    4. Independent check. The photo is cut into 24 pieces and each piece is allowed to look for its own best spot nearby. At the right
-      place most pieces land where the whole photo says they should; at a wrong place they scatter. The grade rests on how many agree
-      and on the lead over the next best place.
+      place most pieces land where the whole photo says they should; at a wrong place they scatter. The grade rests on how many agree,
+      on how far the whole photo's fit stands above the next best place (GAP), and on the lead over that place.
    What it cannot do: a photo taken from the ground or at a steep slant (the outlines no longer fit a flat picture), a place outside the
    box, a place that was rebuilt, open water, forest, sand or rows of identical houses. It returns "none" when the check fails; the
    thresholds (GRADE) come from tests with known answers, docs/PHOTO_PLACE.md. */
 (function (root) {
   "use strict";
-  var RULES = "photoplace-v1", R = Math.PI / 180, WORK = 110, STEP = 5, SCALES = [0.8, 0.87, 0.94, 1.02, 1.1, 1.2], MAXN = 2048;
-  var GRADE = { strong: 4.5, lead: 1.5, possible: 3 };
+  var RULES = "photoplace-v2", R = Math.PI / 180, WORK = 110, STEP = 5, SCALES = [0.8, 0.87, 0.94, 1.02, 1.1, 1.2], MAXN = 2048;
+  var GRADE = { strong: 5, lead: 1.5, possible: 3.7 };
+  /* how far the best place stands above the next one, as GAP x log10 of the ratio, added to what the pieces say */
+  var GAP = 15;
 
   /* ---- Fourier transform: in place, radix 2, on Float32 real and imaginary parts ---- */
   var tw = {};
@@ -89,15 +92,15 @@
   }
   /* edge directions: { re, im } = weight x (cos 2a, sin 2a), weight = the edge against its surroundings, at most 2 */
   function lines(p, sm, r) {
-    var g = blur(p, sm), w = p.w, h = p.h, n = w * h, gx = new Float32Array(n), gy = new Float32Array(n), m2 = new Float32Array(n), re = new Float32Array(n), im = new Float32Array(n), d = g.d, x, y, i;
+    var g = blur(p, sm), w = p.w, h = p.h, n = w * h, gx = new Float32Array(n), gy = new Float32Array(n), m2 = new Float32Array(n), re = new Float32Array(n), im = new Float32Array(n), bx = new Float32Array(n), by = new Float32Array(n), d = g.d, x, y, i;
     for (y = 1; y < h - 1; y++) for (x = 1; x < w - 1; x++) {
       i = y * w + x;
       var a = d[i - w - 1], b = d[i - w], c = d[i - w + 1], e = d[i - 1], f = d[i + 1], q = d[i + w - 1], s = d[i + w], t = d[i + w + 1];
       gx[i] = c + 2 * f + t - a - 2 * e - q; gy[i] = q + 2 * s + t - a - 2 * b - c; m2[i] = gx[i] * gx[i] + gy[i] * gy[i];
     }
     var loc = box(m2, w, h, r);
-    for (i = 0; i < n; i++) if (m2[i] > 0) { var m = Math.sqrt(m2[i]), wt = Math.min(2, m / (Math.sqrt(loc[i]) + 4)) / m2[i]; re[i] = wt * (gx[i] * gx[i] - gy[i] * gy[i]); im[i] = wt * 2 * gx[i] * gy[i]; }
-    return { re: re, im: im, w: w, h: h };
+    for (i = 0; i < n; i++) if (m2[i] > 0) { var m = Math.sqrt(m2[i]), wt = Math.min(2, m / (Math.sqrt(loc[i]) + 4)) / m2[i]; re[i] = wt * (gx[i] * gx[i] - gy[i] * gy[i]); im[i] = wt * 2 * gx[i] * gy[i]; bx[i] = SIDE * wt * m * gx[i]; by[i] = SIDE * wt * m * gy[i]; }
+    return { re: re, im: im, bx: bx, by: by, w: w, h: h };
   }
   /* the photo turned and sized on a square of n pixels (n odd, photo centre in the middle), as lines, zero outside the photo.
      k: square pixels per photo pixel; rot: degrees the photo is turned clockwise to lie north up; hole: optional mask on the photo (1 = ignore) */
@@ -110,39 +113,46 @@
       if (u > pad && v > pad && u < ph.w - 1 - pad && v < ph.h - 1 - pad && !(hole && hole[(v | 0) * ph.w + (u | 0)])) ok[y * n + x] = 1;
     }
     var L = lines(q, SM, NEAR);
-    for (x = 0; x < n * n; x++) if (!ok[x]) { L.re[x] = 0; L.im[x] = 0; } else { cnt++; e += L.re[x] * L.re[x] + L.im[x] * L.im[x]; }
+    for (x = 0; x < n * n; x++) if (!ok[x]) L.re[x] = L.im[x] = L.bx[x] = L.by[x] = 0; else { cnt++; e += power(L, x); }
     L.e = e; L.cnt = cnt; L.ok = ok; return L;
   }
   var SM = 1.2, NEAR = 14;
+  /* how much the bright side of an edge counts beside the edge's direction. The direction alone holds when a roof is dark in one picture and
+     bright in the other; the bright side tells two edges of a road or a roof apart */
+  var SIDE = 0.7;
+  function power(L, i) { return L.re[i] * L.re[i] + L.im[i] * L.im[i] + L.bx[i] * L.bx[i] + L.by[i] * L.by[i]; }
 
   function pow2(n) { var p = 32; while (p < n) p <<= 1; return p; }
 
   /* one share of the coarse search. job { map, photo, mpp, width, hole, turns: [deg, 0..175], scales } -> best places.
      map: grey picture at mpp metres a pixel, north up. Returns [{ s, x, y, scale, rot }] with x, y in map pixels. */
   function prep(map) {
-    var n = pow2(Math.max(map.w, map.h)), L = lines(map, SM, NEAR), F = { re: new Float32Array(n * n), im: new Float32Array(n * n) }, e = new Float32Array(map.w * map.h), y, i;
-    for (y = 0; y < map.h; y++) { F.re.set(L.re.subarray(y * map.w, (y + 1) * map.w), y * n); F.im.set(L.im.subarray(y * map.w, (y + 1) * map.w), y * n); }
-    for (i = 0; i < e.length; i++) e[i] = L.re[i] * L.re[i] + L.im[i] * L.im[i];
-    fwd(F.re, F.im, n, map.h);
+    var n = pow2(Math.max(map.w, map.h)), L = lines(map, SM, NEAR), F = { re: new Float32Array(n * n), im: new Float32Array(n * n), bx: new Float32Array(n * n), by: new Float32Array(n * n) }, e = new Float32Array(map.w * map.h), y, i;
+    for (y = 0; y < map.h; y++) for (var c in F) F[c].set(L[c].subarray(y * map.w, (y + 1) * map.w), y * n);
+    for (i = 0; i < e.length; i++) e[i] = power(L, i);
+    fwd(F.re, F.im, n, map.h); fwd(F.bx, F.by, n, map.h);
     return { n: n, F: F, e: e, L: L };
   }
   function coarse(job, tick) {
-    var map = job.map, P = prep(map), n = P.n, F = P.F, N2 = n * n, out = [], done = 0, tr = new Float32Array(N2), ti = new Float32Array(N2), cr = new Float32Array(N2), ci = new Float32Array(N2);
+    var map = job.map, P = prep(map), n = P.n, F = P.F, N2 = n * n, out = [], done = 0, tr = new Float32Array(N2), ti = new Float32Array(N2), ur = new Float32Array(N2), ui = new Float32Array(N2), cr = new Float32Array(N2), ci = new Float32Array(N2);
     var ph = job.photo, k0 = Math.min(1, WORK * 1.6 / ph.w), small = resize(ph, k0), hole = job.hole ? shrinkHole(job.hole, ph, small) : null;
     job.scales.forEach(function (sc) {
       var k = job.width * sc / job.mpp / small.w, half = Math.round(Math.sqrt(small.w * small.h) * k / 2), E = box(P.e, map.w, map.h, half);
       job.turns.forEach(function (rot) {
         var T = template(small, k, rot, hole), m = T.w, c = (m - 1) / 2, x, y, i, j;
         if (m < Math.min(n, map.w, map.h) && T.cnt > 200) {
-          tr.fill(0); ti.fill(0);
-          for (y = 0; y < m; y++) { tr.set(T.re.subarray(y * m, (y + 1) * m), y * n); ti.set(T.im.subarray(y * m, (y + 1) * m), y * n); }
-          fwd(tr, ti, n, m);
+          tr.fill(0); ti.fill(0); ur.fill(0); ui.fill(0);
+          for (y = 0; y < m; y++) { tr.set(T.re.subarray(y * m, (y + 1) * m), y * n); ti.set(T.im.subarray(y * m, (y + 1) * m), y * n); ur.set(T.bx.subarray(y * m, (y + 1) * m), y * n); ui.set(T.by.subarray(y * m, (y + 1) * m), y * n); }
+          fwd(tr, ti, n, m); fwd(ur, ui, n, m);
           /* a half turn leaves edge directions as they are and mirrors the positions, so its transform is this one read backwards. Only the
              real part of each comparison is used, so both are worked out in one transform: this turn in cr, the half turn in ci */
           for (y = 0; y < n; y++) { var y1 = (n - y) & (n - 1); for (x = 0; x < n; x++) {
             i = y * n + x; j = y1 * n + ((n - x) & (n - 1));
             var fr = F.re[i], fi = F.im[i], gr = F.re[j], gi = F.im[j], pr = tr[i], pi = ti[i], qr = tr[j], qi = ti[j];
             var ar = fr * pr + fi * pi + gr * qr + gi * qi, ai = fi * pr - fr * pi - gi * qr + gr * qi, br = fr * qr + fi * qi + gr * pr + gi * pi, bi = fi * qr - fr * qi - gi * pr + gr * pi;
+            /* the bright side: a half turn swaps it, so there it counts with the other sign */
+            fr = F.bx[i]; fi = F.by[i]; gr = F.bx[j]; gi = F.by[j]; pr = ur[i]; pi = ui[i]; qr = ur[j]; qi = ui[j];
+            ar += fr * pr + fi * pi + gr * qr + gi * qi; ai += fi * pr - fr * pi - gi * qr + gr * qi; br -= fr * qr + fi * qi + gr * pr + gi * pi; bi -= fi * qr - fr * qi - gi * pr + gr * pi;
             cr[i] = (ar - bi) / 2; ci[i] = (ai + br) / 2;
           } }
           inv(cr, ci, n);
@@ -251,8 +261,8 @@
   function around(map, x, y, h) {
     h = Math.ceil(h); var cx = Math.round(x), cy = Math.round(y), pad = NEAR + 4, n = 2 * (h + pad) + 1, q = { d: new Float32Array(n * n), w: n, h: n };
     for (var j = 0; j < n; j++) for (var i = 0; i < n; i++) { var u = cx - h - pad + i, v = cy - h - pad + j; q.d[j * n + i] = map.d[(v < 0 ? 0 : v >= map.h ? map.h - 1 : v) * map.w + (u < 0 ? 0 : u >= map.w ? map.w - 1 : u)]; }
-    var L = lines(q, SM, NEAR), m = 2 * h + 1, o = { re: new Float32Array(m * m), im: new Float32Array(m * m), w: m, h: m };
-    for (j = 0; j < m; j++) { var a = (j + pad) * n + pad; o.re.set(L.re.subarray(a, a + m), j * m); o.im.set(L.im.subarray(a, a + m), j * m); }
+    var L = lines(q, SM, NEAR), m = 2 * h + 1, o = { re: new Float32Array(m * m), im: new Float32Array(m * m), bx: new Float32Array(m * m), by: new Float32Array(m * m), w: m, h: m };
+    for (j = 0; j < m; j++) { var a = (j + pad) * n + pad; ["re", "im", "bx", "by"].forEach(function (c) { o[c].set(L[c].subarray(a, a + m), j * m); }); }
     return o;
   }
   /* direct comparison of template T with the square g for shifts within r (g is 2r larger than T) */
@@ -260,7 +270,7 @@
     var pts = T.pts || (T.pts = strongest(T, 2500)), n = T.w, off = (g.w - n) / 2 | 0, best = null;
     function sc(dx, dy) {
       var s = 0, e = 0;
-      for (var i = 0; i < pts.length; i++) { var p = pts[i], x = p % n, y = (p / n) | 0, o = (y + off + dy) * g.w + x + off + dx, a = g.re[o], b = g.im[o]; s += T.re[p] * a + T.im[p] * b; e += a * a + b * b; }
+      for (var i = 0; i < pts.length; i++) { var p = pts[i], x = p % n, y = (p / n) | 0, o = (y + off + dy) * g.w + x + off + dx, a = g.re[o], b = g.im[o], a1 = g.bx[o], b1 = g.by[o]; s += T.re[p] * a + T.im[p] * b + T.bx[p] * a1 + T.by[p] * b1; e += a * a + b * b + a1 * a1 + b1 * b1; }
       return e > 0 ? s / Math.sqrt(e * T.pe) : 0;
     }
     if (!pts.length) return null;
@@ -271,7 +281,7 @@
   /* an even sample of the template's pixels (every k-th inside the photo), and their energy */
   function strongest(T, max) {
     var p = [], n = T.w * T.h, st = Math.max(1, Math.floor(T.cnt / max)), c = 0; T.pe = 0;
-    for (var i = 0; i < n; i++) if (T.ok[i] && (c++ % st) === 0) { p.push(i); T.pe += T.re[i] * T.re[i] + T.im[i] * T.im[i]; }
+    for (var i = 0; i < n; i++) if (T.ok[i] && (c++ % st) === 0) { p.push(i); T.pe += power(T, i); }
     return p;
   }
   /* the independent check: 6 x 4 pieces of the photo, each free to move up to RP pixels; a piece agrees when its best spot is within TOL */
@@ -285,11 +295,11 @@
     }
     var agree = 0, of = 0, off = (g.w - n) / 2 | 0;
     cell.forEach(function (p, ix) {
-      var e = 0; p.forEach(function (o) { e += T.re[o] * T.re[o] + T.im[o] * T.im[o]; });
-      if (p.length < 120 || e / p.length < 0.12) { out.push(null); return; }
+      var e = 0; p.forEach(function (o) { e += power(T, o); });
+      if (p.length < 120 || e / p.length < 0.12 * (1 + SIDE * SIDE)) { out.push(null); return; }
       var b = null;
       for (var dy = -RP; dy <= RP; dy++) for (var dx = -RP; dx <= RP; dx++) {
-        var s = 0, m = 0; for (i = 0; i < p.length; i++) { var X = p[i] % n, Y = p[i] / n | 0, o = (Y + off + dy) * g.w + X + off + dx, a = g.re[o], q = g.im[o]; s += T.re[p[i]] * a + T.im[p[i]] * q; m += a * a + q * q; }
+        var s = 0, m = 0; for (i = 0; i < p.length; i++) { var X = p[i] % n, Y = p[i] / n | 0, o = (Y + off + dy) * g.w + X + off + dx, a = g.re[o], q = g.im[o], a1 = g.bx[o], q1 = g.by[o], z = p[i]; s += T.re[z] * a + T.im[z] * q + T.bx[z] * a1 + T.by[z] * q1; m += a * a + q * q + a1 * a1 + q1 * q1; }
         s = m > 0 ? s / Math.sqrt(m * e) : 0; if (!b || s > b.s) b = { s: s, dx: dx, dy: dy };
       }
       of++; var ok = Math.hypot(b.dx, b.dy) <= TOL + 0.3; if (ok) agree++;
@@ -307,10 +317,10 @@
      best place counts too, as 10 x log10 of the ratio, and the bars are CAM.possible and CAM.strong on the sum. */
   function rank(list, far, extra) {
     extra = extra || 0; var cam = list.some(function (c) { return c.cam; }), top = list.slice().sort(function (a, b) { return b.s - a.s; });
-    if (cam) list.forEach(function (c) {
+    list.forEach(function (c) {
       var o = top.filter(function (t) { return t !== c && Math.hypot(t.x - c.x, t.y - c.y) > far; })[0], g = o && o.s > 0 && c.s > 0 ? Math.log(c.s / o.s) / Math.LN10 : 0;
       c.gap = c.gap == null ? g : Math.min(c.gap, g); });
-    function score(c) { return c.cam ? c.odds + 10 * c.gap : c.odds; }
+    function score(c) { return c.odds + (c.cam ? 10 : GAP) * c.gap; }
     var l = list.slice().sort(function (a, b) { return score(b) - score(a) || b.s - a.s; }), out = [];
     l.forEach(function (c) { if (!out.some(function (o) { return Math.hypot(o.x - c.x, o.y - c.y) <= far; })) out.push(c); });
     out.forEach(function (c) { c.score = score(c); });
@@ -410,7 +420,97 @@
     return { rules: EYE.rules, grade: why === "good" ? "good" : why === "some" ? "possible" : "none", why: why, n: n, rot: ((Math.atan2(f.b, f.a) / R) % 360 + 360) % 360, width: width, centre: f.at([w / 2, h / 2]), at: f.at, miss: miss, worst: worst, limit: lim, spread: sp };
   }
 
-  var api = { CAM: CAM, reach: reach, flatten: flatten, horizon: horizon, pieceOf: pieceOf, cells: cells, inside: inside, EYE: EYE, eye: eye, RULES: RULES, GRADE: GRADE, WORK: WORK, SCALES: SCALES, MAXN: MAXN, turns: turns, coarse: coarse, fine: fine, rank: rank, merge: merge, resize: resize, template: template, _: { fwd: fwd, inv: inv, tail: tail, lines: lines } };
+  /* ---------- where a ground photo was taken (photoplace-stand-v1) ----------
+     pairs [{ a: [u, v] photo pixels, b: [e, s] metres east and south of any fixed point }] of upright edges: building corners, poles. lens: the
+     lens's focal length in photo pixels from the file, or 0. For a camera held about level, an upright edge's column in the photo gives its
+     direction from the camera, whatever its height. The spot, the way it looked and the lens (kept near the file's, or near a phone's) are
+     set so the directions fit. Each edge is then tested against the spot the OTHER edges give, as in eye(), in metres sideways. The spread of
+     those spots says how exact the answer is.
+     A fit is not proof of the place: along a straight street the house corners line up, and another street's corners can fit as well. So
+     the marks on the map are moved at random along the way the camera looked, by up to 30 percent of their distance, as if the houses had
+     other widths, and fitted again. When more than 10 percent of those made-up layouts fit too, the answer is at most "possible" (why: "alike"). */
+  var STAND = { rules: "photoplace-stand-v1", few: 5, many: 7, floor: 3, share: 0.06, loose: 0.25, wide: 0.2, tries: 24, move: 0.3, near: 0.8, alike: 0.1 };
+  function gauss(A, b) {
+    var n = b.length, M = A.map(function (r, i) { return r.concat(b[i]); });
+    for (var i = 0; i < n; i++) {
+      var p = i, j, c; for (j = i + 1; j < n; j++) if (Math.abs(M[j][i]) > Math.abs(M[p][i])) p = j; if (!(Math.abs(M[p][i]) > 1e-16)) return null;
+      var t = M[i]; M[i] = M[p]; M[p] = t; for (j = 0; j < n; j++) if (j !== i) { var k = M[j][i] / M[i][i]; for (c = i; c <= n; c++) M[j][c] -= k * M[i][c]; }
+    }
+    return M.map(function (r, i) { return r[n] / r[i]; });
+  }
+  /* q: [east, south, heading, log of the lens in photo widths]; the answer is [share of the width right of the middle, metres ahead] */
+  function sight(q, b) { var x = b[0] - q[0], n = q[1] - b[1], s = Math.sin(q[2]), c = Math.cos(q[2]), z = x * s + n * c; return [Math.exp(q[3]) * (x * c - n * s) / z, z]; }
+  function stand1(ps, lens) {
+    function miss(q) { var r = []; for (var i = 0; i < ps.length; i++) { var t = sight(q, ps[i].b); if (!(t[1] > 0.5)) return null; r.push(t[0] - ps[i].u); } r.push((q[3] - lens[0]) / lens[1] * 0.004); return r; }
+    function sq(r) { return r.reduce(function (a, v) { return a + v * v; }, 0); }
+    var n = ps.length, mx = 0, my = 0, far = 5, best = [], d, a; ps.forEach(function (p) { mx += p.b[0] / n; my += p.b[1] / n; }); ps.forEach(function (p) { far = Math.max(far, Math.hypot(p.b[0] - mx, p.b[1] - my)); });
+    for (d = 0.3; d < 7; d *= 2) for (a = 0; a < 360; a += 20) {
+      var q = [mx + Math.sin(a * R) * far * d, my + Math.cos(a * R) * far * d, 0, lens[0]]; q[2] = Math.atan2(mx - q[0], q[1] - my); var r = miss(q); if (!r) continue;
+      for (var it = 0, L = 1e-3, c = sq(r), ok = 1; it < 40 && ok; it++) {
+        var J = [0.01, 0.01, 1e-5, 1e-5].map(function (e, k) { var t = q.slice(); t[k] += e; t = miss(t); return t && t.map(function (v, i) { return (v - r[i]) / e; }); }); if (J.some(function (j) { return !j; })) break;
+        var A = J.map(function (u) { return J.map(function (v) { return u.reduce(function (t, w, k) { return t + w * v[k]; }, 0); }); }), g = J.map(function (u) { return -u.reduce(function (t, w, k) { return t + w * r[k]; }, 0); }); ok = 0;
+        for (var tr = 0; tr < 6; tr++) {
+          var st = gauss(A.map(function (u, i) { return u.map(function (v, j) { return i === j ? v * (1 + L) + 1e-15 : v; }); }), g), nq = st && q.map(function (v, i) { return v + st[i]; }), nr = nq && miss(nq), nc = nr ? sq(nr) : Infinity;
+          if (nc < c) { ok = c - nc > 1e-12; q = nq; r = nr; c = nc; L = Math.max(1e-9, L / 8); break; } L *= 8;
+        }
+      }
+      best.push({ q: q, c: c });
+    }
+    return best.sort(function (x, y) { return x.c - y.c; });
+  }
+  /* the share of made-up layouts, moved along the look direction, that fit about as well as these marks do */
+  function alike(ps, pr, q, known) {
+    function rms(qs, v) { var k = Math.max(1, qs.length - (known ? 3 : 4)); return Math.sqrt(qs.reduce(function (a, p) { var t = sight(v, p.b), d = (t[0] - p.u) * t[1] / Math.exp(v[3]); return a + d * d; }, 0) / k); }
+    var lim = Math.max(STAND.near, rms(ps, q)), y = 9, hit = 0; function rnd() { y = y * 16807 % 2147483647; return y / 2147483647; }
+    for (var i = 0; i < STAND.tries; i++) {
+      var qs = ps.map(function (p) { var d = STAND.move * Math.max(8, sight(q, p.b)[1]) * (2 * rnd() - 1); return { u: p.u, b: [p.b[0] + d * Math.sin(q[2]), p.b[1] - d * Math.cos(q[2])] }; }), g = stand1(qs, pr)[0];
+      if (g && rms(qs, g.q) <= lim) hit++;
+    }
+    return hit / STAND.tries;
+  }
+  function stand(pairs, w, h, lens) {
+    var n = pairs.length, ps = pairs.map(function (p) { return { u: p.a[0] / w - 0.5, b: p.b }; }), pr = lens > 0 ? [Math.log(lens / w), 0.05] : [Math.log(0.85 * Math.max(w, h) / w), 0.3];
+    if (n < 4) return { rules: STAND.rules, grade: "none", why: "few", n: n, miss: ps.map(function () { return null; }) };
+    var all = stand1(ps, pr), f = all[0]; if (!f) return { rules: STAND.rules, grade: "none", why: "miss", n: n, miss: ps.map(function () { return null; }), worst: null, limit: STAND.floor };
+    var q = f.q, dist = ps.reduce(function (a, p) { return a + sight(q, p.b)[1]; }, 0) / n, lim = Math.max(STAND.floor, STAND.share * dist), off = 0;
+    var miss = ps.map(function (p, i) {
+      var g = stand1(ps.filter(function (_, j) { return j !== i; }), pr)[0]; if (!g) return Infinity; off = Math.max(off, Math.hypot(g.q[0] - q[0], g.q[1] - q[1]));
+      var t = sight(g.q, p.b); return t[1] > 0 ? Math.abs(t[0] - p.u) * t[1] / Math.exp(g.q[3]) : Infinity;
+    });
+    /* a second spot, well away from the first, that fits about as well */
+    var rms = Math.sqrt(f.c / n), two = all.some(function (o) { return Math.sqrt(o.c / n) < Math.max(0.006, rms * 1.5) && Math.hypot(o.q[0] - q[0], o.q[1] - q[1]) > Math.max(15, 2 * off); });
+    var us = ps.map(function (p) { return p.u; }), sp = Math.max.apply(null, us) - Math.min.apply(null, us), worst = Math.max.apply(null, miss);
+    var why = n < STAND.few ? "few" : worst > lim ? "miss" : sp < STAND.wide ? "narrow" : two ? "two" : off > Math.max(10, STAND.loose * dist) ? "loose" : n < STAND.many ? "some" : "good", like = why === "good" ? alike(ps, pr, q, lens > 0) : null, hd = (q[2] / R % 360 + 360) % 360, view = 2 * Math.atan(0.5 / Math.exp(q[3])) / R;
+    if (like > STAND.alike) why = "alike";
+    return { rules: STAND.rules, grade: why === "good" ? "good" : why === "some" || why === "alike" ? "possible" : "none", why: why, n: n, at: [q[0], q[1]], rot: hd, view: view, far: dist, off: off, miss: miss, worst: worst, limit: lim, alike: like };
+  }
+
+  /* ---------- suggestions from Claude or Sam (photoplace-suggest-v1) ----------
+     Text the analyst pastes in. It is data: read field by field, checked, never run, never an answer. Returns { err } or { by, view, clues, places }. */
+  var SUGGEST = { format: "photoplace-suggest-v1", bytes: 65536, places: 5, marks: 20, clues: 20, wide: 2000 };
+  function suggest(text, sha) {
+    function bad(m) { return { err: m }; } function str(v, n) { return typeof v === "string" ? v.replace(/[\u0000-\u001f\u007f\u200b-\u200f\u202a-\u202e\u2060-\u2069]+/g, " ").trim().slice(0, n) : ""; } function num(v, a, b) { return typeof v === "number" && v >= a && v <= b; }
+    text = String(text || "").trim().replace(/^```[a-z]*\s*|\s*```$/g, ""); if (!text) return bad("Paste the suggestions first."); if (text.length > SUGGEST.bytes) return bad("That text is too long to be suggestions for one photo.");
+    var j; try { j = JSON.parse(text); } catch (e) { return bad("That is not a set of suggestions. Copy the whole text again, from the first { to the last }."); }
+    if (!j || typeof j !== "object" || j.format !== SUGGEST.format) return bad("That is not in the form this tool reads (" + SUGGEST.format + ").");
+    if (!/^[0-9a-f]{64}$/i.test(j.photo_sha256 || "")) return bad("The suggestions do not say which photo they are for."); if (!sha) return bad("This browser could not work out the photo's hash, so OSAP cannot tell if the suggestions are for it."); if (j.photo_sha256.toLowerCase() !== sha) return bad("These suggestions are for a different file. Drop the same original file here and there.");
+    if (["above", "slant", "ground"].indexOf(j.view) < 0) return bad("The suggestions do not say how the photo was taken."); if (!Array.isArray(j.places) || j.places.length > SUGGEST.places) return bad("The suggestions must list up to " + SUGGEST.places + " places.");
+    var out = { by: str(j.by, 80) || "not said", made: str(j.made, 40), view: j.view, clues: (Array.isArray(j.clues) ? j.clues : []).slice(0, SUGGEST.clues).map(function (c) { return str(c, 200); }).filter(Boolean), places: [] };
+    for (var i = 0; i < j.places.length; i++) {
+      var p = j.places[i] || {}, at = "Place " + (i + 1), m = p.marks == null ? [] : p.marks, left = 0;
+      if (!num(p.lat, -85, 85) || !num(p.lon, -180, 180) || (p.lat === 0 && p.lon === 0)) return bad(at + " has no usable position."); if (!num(p.within_m, 1, 1e6)) return bad(at + " does not say how near the spot should be."); if (!Array.isArray(m) || m.length > SUGGEST.marks) return bad(at + " has too many marks.");
+      var q = { name: str(p.name, 120) || at, why: str(p.why, 400), lat: p.lat, lon: p.lon, within: Math.round(p.within_m), sure: ["low", "medium", "high"].indexOf(p.sure) >= 0 ? p.sure : "low", marks: [] };
+      for (var k = 0; k < m.length; k++) {
+        var t = m[k] || {}; if (!num(t.x, 0, 1) || !num(t.y, 0, 1)) return bad(at + ", mark " + (k + 1) + " is outside the photo."); if (t.lat == null && t.lon == null) { left++; continue; }
+        if (!num(t.lat, -85, 85) || !num(t.lon, -180, 180)) return bad(at + ", mark " + (k + 1) + " has no usable position."); if (Math.hypot((t.lat - p.lat) * 111195, (((t.lon - p.lon + 540) % 360 + 360) % 360 - 180) * 111195 * Math.cos(p.lat * R)) > Math.max(5000, 2 * q.within)) return bad(at + ", mark " + (k + 1) + " is far away from the place itself.");
+        q.marks.push({ x: t.x, y: t.y, lat: t.lat, lon: t.lon, what: str(t.what, 60) });
+      }
+      q.left = left; out.places.push(q);
+    }
+    return out;
+  }
+
+  var api = { STAND: STAND, stand: stand, SUGGEST: SUGGEST, suggest: suggest, CAM: CAM, reach: reach, flatten: flatten, horizon: horizon, pieceOf: pieceOf, cells: cells, inside: inside, EYE: EYE, eye: eye, RULES: RULES, GRADE: GRADE, WORK: WORK, SCALES: SCALES, MAXN: MAXN, turns: turns, coarse: coarse, fine: fine, rank: rank, merge: merge, resize: resize, template: template, _: { fwd: fwd, inv: inv, tail: tail, lines: lines } };
   root.OSAP_PHOTOPLACE_LIB = api;
   if (typeof module !== "undefined" && module.exports) module.exports = api;
 })(typeof self !== "undefined" ? self : globalThis);

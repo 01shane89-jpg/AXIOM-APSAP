@@ -136,7 +136,7 @@
   function soon() { clearTimeout(T); T = setTimeout(load, 350); }
   function load() {
     if (!map) return;
-    var my = ++run, b = map.getBounds(), v = { s: b.getSouth(), n: b.getNorth(), w: b.getWest(), e: b.getEast() }, ds = days(S.d, S.n), on = flying().filter(isOn), jobs = [], sig;
+    var my = ++run, b = map.dataBounds(), v = { s: b.getSouth(), n: b.getNorth(), w: b.getWest(), e: b.getEast() }, ds = days(S.d, S.n), on = flying().filter(isOn), jobs = [], sig;
     if (abort) abort.abort(); abort = W.AbortController ? new AbortController() : null; sig = abort ? abort.signal : undefined;
     if (!on.length) return done([], [], [], "Tick a satellite to see its detections.");
     if (map.getZoom() < ZMIN) return done([], [], [], "Zoom in to a country or closer to see each detection.");
@@ -164,7 +164,7 @@
     if (!map) return;
     /* the dot whose box is open stays while it is still among the detections, or the map settling after a tap would close the box */
     var open = null; grp.eachLayer(function (l) { if (l.isPopupOpen() && last.dots.some(function (p) { return p === l.hd || (p.s === l.hd.s && p.t === l.hd.t && p.la === l.hd.la && p.lo === l.hd.lo); })) open = l; else grp.removeLayer(l); });
-    var b = map.getBounds(), z = map.getZoom(), cx = b.getCenter().lng, list = last.dots.filter(function (p) { return p.c === 0 || p.c >= S.c; }).map(function (p) {
+    var b = map.dataBounds(), z = map.getZoom(), cx = b.getCenter().lng, list = last.dots.filter(function (p) { return p.c === 0 || p.c >= S.c; }).map(function (p) {
       /* the copy of the world on screen */
       return { p: p, x: p.lo + 360 * Math.round((cx - p.lo) / 360) };
     }).filter(function (q) { return b.contains([q.p.la, q.x]); }).sort(function (a, c) { return a.p.t - c.p.t; }), n = list.length, cnt = {};

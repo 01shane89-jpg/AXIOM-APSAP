@@ -1,4 +1,4 @@
-{"cc":"ee","at":"2026-12-04T04:20:29Z","base":"2026-12-04T04:19:03Z","m":[
+{"cc":"ee","at":"2027-01-02T03:49:44Z","base":"2027-01-02T03:47:50Z","m":[
 ["n10049755271",59.06849,25.159,{"communication:mobile_phone":"yes","height":"81","man_made":"mast","tower:construction":"guyed_lattice","tower:type":"communication"}],
 ["n10057904137",58.57797,24.15849,{"communication:mobile_phone":"yes","height":"80","man_made":"mast","tower:construction":"guyed_lattice","tower:type":"communication"}],
 ["n10059730041",59.1095,25.17265,{"communication:mobile_phone":"yes","man_made":"mast","tower:type":"communication"}],
@@ -95,7 +95,7 @@
 ["n11303248067",59.25829,23.77392,{"communication:mobile_phone":"yes","man_made":"tower","tower:type":"communication"}],
 ["n11308474879",59.09718,26.25627,{"communication:television":"yes","height":"80","man_made":"mast","tower:construction":"guyed_lattice","tower:type":"communication"}],
 ["n11339181028",58.50618,22.75845,{"communication:television":"yes","height":"100","man_made":"mast","tower:construction":"guyed_lattice","tower:type":"communication"}],
-["n11340882822",58.78399,22.49716,{"communication:television":"yes","height":"80","man_made":"mast","tower:construction":"guyed_lattice","tower:type":"communication"}],
+["n11340882822",58.78399,22.49716,{"communication:mobile_phone":"yes","communication:television":"yes","height":"80","man_made":"mast","tower:construction":"guyed_lattice","tower:type":"communication"}],
 ["n11345708140",58.40806,22.75488,{"man_made":"mast","tower:construction":"lattice","tower:type":"communication"}],
 ["n11345844773",58.51656,22.87566,{"communication:mobile_phone":"yes","man_made":"mast","tower:construction":"guyed_lattice","tower:type":"communication"}],
 ["n11345885661",58.48724,23.04575,{"communication:mobile_phone":"yes","height":"80","man_made":"mast","tower:construction":"guyed_lattice","tower:type":"communication"}],
@@ -263,6 +263,7 @@
 ["n1430852821",58.99756,24.05601,{"man_made":"tower","tower:type":"communication"}],
 ["n1433659450",58.97589,23.89697,{"communication:mobile_phone":"yes","man_made":"mast","tower:type":"communication"}],
 ["n14356762313",59.34605,24.70697,{"man_made":"tower","tower:construction":"lattice","tower:type":"communication"}],
+["n14493290123",58.07154,24.7732,{"communication:mobile_phone":"yes","man_made":"mast","tower:type":"communication"}],
 ["n1450285444",59.2344,24.28154,{"communication:mobile_phone":"yes","height":"80","man_made":"mast","tower:construction":"guyed_lattice","tower:type":"communication"}],
 ["n1547883283",59.13993,27.81703,{"height":"63","man_made":"mast","tower:construction":"guyed_lattice","tower:type":"communication"}],
 ["n1580852926",59.46714,24.46182,{"man_made":"tower","operator":"emt","tower:type":"communication"}],

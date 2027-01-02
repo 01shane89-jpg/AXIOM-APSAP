@@ -116,6 +116,9 @@ tests/signin_first_smoke.mjs */(function () {
 #osap-boot::before{content:"";position:absolute;inset:0 -3%;background:url(assets/world-watermark.svg) center/cover no-repeat;opacity:.16;pointer-events:none;animation:osap-drift 40s linear infinite alternate}
 #osap-boot>*{position:relative}
 #osap-boot.gone{opacity:0;pointer-events:none}
+/* a start OSAP makes by itself while Today is open shows the Today that was on screen, not the loading screen (OSAP_BOOT.still) */
+#osap-boot.still{gap:0}#osap-boot.still::before{display:none}#osap-boot.still>*{visibility:hidden}
+#osap-boot.still>iframe{visibility:visible;position:absolute;inset:0;width:100%;height:100%;border:0;background:none}
 :root[data-map="grey"] #osap-boot{background:#2E3640;color:#C3CCD6}:root[data-map="dark"] #osap-boot{background:#1A1F26;color:#A8B2BE}
 :root[data-map="grey"] #osap-boot::before,:root[data-map="dark"] #osap-boot::before{opacity:.22}
 .ob-stage{width:min(40vw,170px);aspect-ratio:1}
@@ -155,7 +158,7 @@ tests/signin_first_smoke.mjs */(function () {
   }
   function scripts() { prog(0.95 * Math.min(1, document.scripts.length / N)); }
   poll = setInterval(scripts, 100);
-  function lift(capped) { clearTimeout(timer); clearInterval(poll); if (capped !== true && shown < 1) try { var n1 = document.scripts.length, o1 = +localStorage.getItem("osap-boot-n"); localStorage.setItem("osap-boot-n", String(o1 > 20 && o1 < 2000 ? Math.round((o1 + n1) / 2) : n1)); } catch (e) {} prog(1); holds = 0; el.classList.add("gone"); setTimeout(function () { if (el.classList.contains("gone")) el.hidden = true; }, 300); }
+  function lift(capped) { swap(); clearTimeout(timer); clearInterval(poll); if (capped !== true && shown < 1) try { var n1 = document.scripts.length, o1 = +localStorage.getItem("osap-boot-n"); localStorage.setItem("osap-boot-n", String(o1 > 20 && o1 < 2000 ? Math.round((o1 + n1) / 2) : n1)); } catch (e) {} prog(1); holds = 0; el.classList.add("gone"); setTimeout(function () { if (el.classList.contains("gone")) el.hidden = true; }, 300); }
   /* a hold keeps the cover up while the start may still decide to load the page again (a sign-in that ran out while OSAP was
      closed, assets/osap-tier.js), so Today never shows, takes a tap on Map and is then replaced by a fresh Today
      (owner 2026-10-31: "repeats the home page after I click maps"); done() waits for the last hold, the timer still caps it */
@@ -170,6 +173,49 @@ tests/signin_first_smoke.mjs */(function () {
     /* shown again the moment another country (or a fresh copy of this one) is asked for, until the new page replaces this one */
     show: function (cc, what, name) { el.hidden = false; el.classList.remove("gone"); label(); if (fill) { shown = 0; fill.style.transition = "none"; fill.style.transform = "scaleX(0)"; } want = false; leaving = true; clearTimeout(timer); timer = setTimeout(function () { leaving = false; lift(true); }, 20000); }
   };
+  /* ---------- starting again without the loading screen ----------
+     OSAP loads itself again to bring in a new release, newer news or another device's changes. When Today is open, a picture of it as it
+     was (its own HTML and styles, in this tab's sessionStorage) stands in for the loading screen until the new Today is drawn at the
+     same place, so the person never sees OSAP go back to loading (owner 2026-12-31). The picture is a frame no script can run in; it
+     scrolls, and a tap on one of Today's own buttons is kept and pressed on the new page. tests/open_once_smoke.mjs */
+  var STILL = "osap-still", BTNS = ["data-go", "data-tdset", "data-tdtool", "data-tdplans"], pic = null, tap = null;
+  window.OSAP_BOOT.still = function () {
+    try {
+      var T = document.getElementById("today"), R = document.documentElement; if (!T || T.hidden || !R.classList.contains("td-on")) return false;
+      var pr = document.createElement("div"), S = {}; pr.style.cssText = "position:fixed;visibility:hidden;padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)";
+      document.body.appendChild(pr); var cs = getComputedStyle(pr); ["top", "right", "bottom", "left"].forEach(function (k) { S[k] = cs.getPropertyValue("padding-" + k) || "0px"; }); pr.remove();
+      /* a frame has no screen edges of its own, so the phone's are written in as they are here */
+      var css = Array.prototype.map.call(document.querySelectorAll("style"), function (x) { return x.textContent; }).join("\n").replace(/env\(\s*safe-area-inset-(top|right|bottom|left)\s*(,[^()]*)?\)/g, function (m, k) { return S[k]; }).replace(/<\/style/gi, "");
+      var c = T.cloneNode(true); Array.prototype.forEach.call(c.querySelectorAll("script,iframe,video,audio,object,embed"), function (x) { x.remove(); });
+      sessionStorage.setItem(STILL, JSON.stringify({ at: Date.now(), hash: location.hash, cls: R.className, map: R.getAttribute("data-map") || "", css: css, html: c.outerHTML, y: T.scrollTop }));
+      leaving = true; clearTimeout(timer); timer = setTimeout(function () { leaving = false; try { sessionStorage.removeItem(STILL); } catch (e) {} }, 20000);
+      return true;
+    } catch (e) { try { sessionStorage.removeItem(STILL); } catch (x) {} return false; /* no room: the loading screen, as before */ }
+  };
+  (function () {
+    var s = null; try { s = JSON.parse(sessionStorage.getItem(STILL) || "null"); sessionStorage.removeItem(STILL); } catch (e) {}
+    if (!s || !(Date.now() - s.at < 600000) || s.hash !== location.hash || !s.html) return;
+    function at(v) { return String(v || "").replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;"); }
+    var f = document.createElement("iframe"), free = window.OSAP_BOOT.hold(); pic = f; f.title = "Today"; f.tabIndex = -1;
+    f.srcdoc = '<!doctype html><html lang="en" class="' + at(s.cls) + '"' + (s.map ? ' data-map="' + at(s.map) + '"' : "") + '><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="script-src \'none\'; object-src \'none\'; frame-src \'none\'; form-action \'none\'"><link rel="stylesheet" href="assets/fonts/plex.css"><style>' + s.css + "</style><" + "/head><" + "body>" + s.html + "</body></html>";
+    f.onload = function () {
+      var d = f.contentDocument, T = d && d.getElementById("today"); if (!T) { el.classList.remove("still"); f.remove(); pic = null; free(); return; }
+      T.scrollTop = s.y;
+      d.addEventListener("click", function (e) {
+        e.preventDefault(); var b = e.target.closest && e.target.closest("[" + BTNS.join("],[") + "]"); if (!b) return;
+        BTNS.forEach(function (k) { if (b.hasAttribute(k)) tap = "[" + k + '="' + b.getAttribute(k).replace(/["\\]/g, "\\$&") + '"]'; }); b.style.opacity = ".6"; free();
+      }, true);
+    };
+    el.classList.add("still"); el.appendChild(f);
+    /* the new Today fills in for a moment after it is drawn: shown once the page's files are in */
+    window.addEventListener("load", function () { setTimeout(free, 300); });
+  })();
+  function swap() {
+    var f = pic, T = document.getElementById("today"); pic = null; if (!f) return;
+    try { if (T && !T.hidden) T.scrollTop = f.contentDocument.getElementById("today").scrollTop; } catch (e) {}
+    setTimeout(function () { el.classList.remove("still"); f.remove(); }, 320);
+    var b = tap && T && !T.hidden && T.querySelector(tap); if (b) setTimeout(function () { b.click(); }, 0);
+  }
   /* never leave the page covered if something fails while it builds */
   /* a new device that signing in has just turned sync on for (assets/osap-sync.js joinFirst) waits for the relays too */
   var joining = false; try { joining = sessionStorage.getItem("osap-sync-join") === "1"; } catch (e) {}
@@ -243,7 +289,7 @@ tests/signin_first_smoke.mjs */(function () {
 /* Times: every time on the page is shown in Zulu (UTC) and in local time, 24-hour, for example "27 Sept 2026 0340Z / 10:40 ICT".
    Local means the open country's main time zone (tzAt picks the right one inside Indonesia, Australia and Mongolia). */
 (function () {
-  var TZW = {"af":"Asia/Kabul\n","al":"Europe/Tirane\n","dz":"Africa/Algiers\n","ad":"Europe/Andorra\n","ao":"Africa/Luanda\n","ag":"America/Antigua\n","ar":"America/Argentina/Buenos_Aires","am":"Asia/Yerevan\n","at":"Europe/Vienna\n","az":"Asia/Baku\n","bs":"America/Nassau\n","bh":"Asia/Bahrain\n","bb":"America/Barbados\n","by":"Europe/Minsk\n","be":"Europe/Brussels\n","bz":"America/Belize\n","bj":"Africa/Porto-Novo\n","bo":"America/La_Paz\n","ba":"Europe/Sarajevo\n","bw":"Africa/Gaborone\n","br":"America/Sao_Paulo","bg":"Europe/Sofia\n","bf":"Africa/Ouagadougou\n","bi":"Africa/Bujumbura\n","cv":"Atlantic/Cape_Verde\n","cm":"Africa/Douala\n","ca":"America/Toronto","cf":"Africa/Bangui\n","td":"Africa/Ndjamena\n","cl":"America/Santiago","co":"America/Bogota\n","km":"Indian/Comoro\n","cr":"America/Costa_Rica\n","hr":"Europe/Zagreb\n","cu":"America/Havana\n","cy":"Asia/Nicosia","cz":"Europe/Prague\n","ci":"Africa/Abidjan\n","cd":"Africa/Kinshasa","dk":"Europe/Copenhagen\n","dj":"Africa/Djibouti\n","dm":"America/Dominica\n","do":"America/Santo_Domingo\n","ec":"America/Guayaquil","eg":"Africa/Cairo\n","sv":"America/El_Salvador\n","gq":"Africa/Malabo\n","er":"Africa/Asmara\n","ee":"Europe/Tallinn\n","sz":"Africa/Mbabane\n","et":"Africa/Addis_Ababa\n","fj":"Pacific/Fiji\n","fi":"Europe/Helsinki\n","fr":"Europe/Paris\n","ga":"Africa/Libreville\n","gm":"Africa/Banjul\n","ge":"Asia/Tbilisi\n","de":"Europe/Berlin","gh":"Africa/Accra\n","gr":"Europe/Athens\n","gd":"America/Grenada\n","gt":"America/Guatemala\n","gn":"Africa/Conakry\n","gw":"Africa/Bissau\n","gy":"America/Guyana\n","ht":"America/Port-au-Prince\n","hn":"America/Tegucigalpa\n","hu":"Europe/Budapest\n","is":"Atlantic/Reykjavik\n","ir":"Asia/Tehran\n","iq":"Asia/Baghdad\n","ie":"Europe/Dublin\n","il":"Asia/Jerusalem\n","it":"Europe/Rome\n","jm":"America/Jamaica\n","jo":"Asia/Amman\n","kz":"Asia/Almaty","ke":"Africa/Nairobi\n","ki":"Pacific/Tarawa","xk":"Europe/Belgrade","kw":"Asia/Kuwait\n","kg":"Asia/Bishkek\n","lv":"Europe/Riga\n","lb":"Asia/Beirut\n","ls":"Africa/Maseru\n","lr":"Africa/Monrovia\n","ly":"Africa/Tripoli\n","li":"Europe/Vaduz\n","lt":"Europe/Vilnius\n","lu":"Europe/Luxembourg\n","mg":"Indian/Antananarivo\n","mw":"Africa/Blantyre\n","ml":"Africa/Bamako\n","mt":"Europe/Malta\n","mh":"Pacific/Majuro","mr":"Africa/Nouakchott\n","mu":"Indian/Mauritius\n","mx":"America/Mexico_City","fm":"Pacific/Pohnpei","md":"Europe/Chisinau\n","mc":"Europe/Monaco\n","me":"Europe/Podgorica\n","ma":"Africa/Casablanca\n","mz":"Africa/Maputo\n","na":"Africa/Windhoek\n","nr":"Pacific/Nauru\n","nl":"Europe/Amsterdam\n","ni":"America/Managua\n","ne":"Africa/Niamey\n","ng":"Africa/Lagos\n","mk":"Europe/Skopje\n","no":"Europe/Oslo\n","om":"Asia/Muscat\n","pw":"Pacific/Palau\n","ps":"Asia/Hebron","pa":"America/Panama\n","py":"America/Asuncion\n","pe":"America/Lima\n","pl":"Europe/Warsaw\n","pt":"Europe/Lisbon","qa":"Asia/Qatar\n","cg":"Africa/Brazzaville\n","ro":"Europe/Bucharest\n","ru":"Europe/Moscow","rw":"Africa/Kigali\n","kn":"America/St_Kitts\n","lc":"America/St_Lucia\n","vc":"America/St_Vincent\n","ws":"Pacific/Apia\n","sm":"Europe/San_Marino\n","sa":"Asia/Riyadh\n","sn":"Africa/Dakar\n","rs":"Europe/Belgrade\n","sc":"Indian/Mahe\n","sl":"Africa/Freetown\n","sk":"Europe/Bratislava\n","si":"Europe/Ljubljana\n","sb":"Pacific/Guadalcanal\n","so":"Africa/Mogadishu\n","za":"Africa/Johannesburg\n","ss":"Africa/Juba\n","es":"Europe/Madrid","sd":"Africa/Khartoum\n","sr":"America/Paramaribo\n","se":"Europe/Stockholm\n","ch":"Europe/Zurich\n","sy":"Asia/Damascus\n","st":"Africa/Sao_Tome\n","tj":"Asia/Dushanbe\n","tz":"Africa/Dar_es_Salaam\n","tg":"Africa/Lome\n","to":"Pacific/Tongatapu\n","tt":"America/Port_of_Spain\n","tn":"Africa/Tunis\n","tm":"Asia/Ashgabat\n","tv":"Pacific/Funafuti\n","tr":"Europe/Istanbul\n","ug":"Africa/Kampala\n","ua":"Europe/Kiev","ae":"Asia/Dubai\n","gb":"Europe/London\n","us":"America/New_York","uy":"America/Montevideo\n","uz":"Asia/Tashkent","vu":"Pacific/Efate\n","ve":"America/Caracas\n","eh":"Africa/El_Aaiun\n","ye":"Asia/Aden\n","zm":"Africa/Lusaka\n","zw":"Africa/Harare\n"};
+  var TZW = {"af":"Asia/Kabul\n","al":"Europe/Tirane\n","dz":"Africa/Algiers\n","ad":"Europe/Andorra\n","ao":"Africa/Luanda\n","ag":"America/Antigua\n","ar":"America/Argentina/Buenos_Aires","am":"Asia/Yerevan\n","at":"Europe/Vienna\n","az":"Asia/Baku\n","bs":"America/Nassau\n","bh":"Asia/Bahrain\n","bb":"America/Barbados\n","by":"Europe/Minsk\n","be":"Europe/Brussels\n","bz":"America/Belize\n","bj":"Africa/Porto-Novo\n","bo":"America/La_Paz\n","ba":"Europe/Sarajevo\n","bw":"Africa/Gaborone\n","br":"America/Sao_Paulo","bg":"Europe/Sofia\n","bf":"Africa/Ouagadougou\n","bi":"Africa/Bujumbura\n","cv":"Atlantic/Cape_Verde\n","cm":"Africa/Douala\n","ca":"America/Toronto","cf":"Africa/Bangui\n","td":"Africa/Ndjamena\n","cl":"America/Santiago","co":"America/Bogota\n","km":"Indian/Comoro\n","cr":"America/Costa_Rica\n","hr":"Europe/Zagreb\n","cu":"America/Havana\n","cy":"Asia/Nicosia","cz":"Europe/Prague\n","ci":"Africa/Abidjan\n","cd":"Africa/Kinshasa","dk":"Europe/Copenhagen\n","dj":"Africa/Djibouti\n","dm":"America/Dominica\n","do":"America/Santo_Domingo\n","ec":"America/Guayaquil","eg":"Africa/Cairo\n","sv":"America/El_Salvador\n","gq":"Africa/Malabo\n","er":"Africa/Asmara\n","ee":"Europe/Tallinn\n","sz":"Africa/Mbabane\n","et":"Africa/Addis_Ababa\n","fj":"Pacific/Fiji\n","fi":"Europe/Helsinki\n","fr":"Europe/Paris\n","ga":"Africa/Libreville\n","gm":"Africa/Banjul\n","ge":"Asia/Tbilisi\n","de":"Europe/Berlin","gh":"Africa/Accra\n","gr":"Europe/Athens\n","gd":"America/Grenada\n","gt":"America/Guatemala\n","gn":"Africa/Conakry\n","gw":"Africa/Bissau\n","gy":"America/Guyana\n","ht":"America/Port-au-Prince\n","hn":"America/Tegucigalpa\n","hu":"Europe/Budapest\n","is":"Atlantic/Reykjavik\n","ir":"Asia/Tehran\n","iq":"Asia/Baghdad\n","ie":"Europe/Dublin\n","il":"Asia/Jerusalem\n","it":"Europe/Rome\n","jm":"America/Jamaica\n","jo":"Asia/Amman\n","kz":"Asia/Almaty","ke":"Africa/Nairobi\n","ki":"Pacific/Tarawa","xk":"Europe/Belgrade","kw":"Asia/Kuwait\n","kg":"Asia/Bishkek\n","lv":"Europe/Riga\n","lb":"Asia/Beirut\n","ls":"Africa/Maseru\n","lr":"Africa/Monrovia\n","ly":"Africa/Tripoli\n","li":"Europe/Vaduz\n","lt":"Europe/Vilnius\n","lu":"Europe/Luxembourg\n","mg":"Indian/Antananarivo\n","mw":"Africa/Blantyre\n","ml":"Africa/Bamako\n","mt":"Europe/Malta\n","mh":"Pacific/Majuro","mr":"Africa/Nouakchott\n","mu":"Indian/Mauritius\n","mx":"America/Mexico_City","fm":"Pacific/Pohnpei","md":"Europe/Chisinau\n","mc":"Europe/Monaco\n","me":"Europe/Podgorica\n","ma":"Africa/Casablanca\n","mz":"Africa/Maputo\n","na":"Africa/Windhoek\n","nr":"Pacific/Nauru\n","nl":"Europe/Amsterdam\n","ni":"America/Managua\n","ne":"Africa/Niamey\n","ng":"Africa/Lagos\n","mk":"Europe/Skopje\n","no":"Europe/Oslo\n","om":"Asia/Muscat\n","pw":"Pacific/Palau\n","gu":"Pacific/Guam","ps":"Asia/Hebron","pa":"America/Panama\n","py":"America/Asuncion\n","pe":"America/Lima\n","pl":"Europe/Warsaw\n","pt":"Europe/Lisbon","qa":"Asia/Qatar\n","cg":"Africa/Brazzaville\n","ro":"Europe/Bucharest\n","ru":"Europe/Moscow","rw":"Africa/Kigali\n","kn":"America/St_Kitts\n","lc":"America/St_Lucia\n","vc":"America/St_Vincent\n","ws":"Pacific/Apia\n","sm":"Europe/San_Marino\n","sa":"Asia/Riyadh\n","sn":"Africa/Dakar\n","rs":"Europe/Belgrade\n","sc":"Indian/Mahe\n","sl":"Africa/Freetown\n","sk":"Europe/Bratislava\n","si":"Europe/Ljubljana\n","sb":"Pacific/Guadalcanal\n","so":"Africa/Mogadishu\n","za":"Africa/Johannesburg\n","ss":"Africa/Juba\n","es":"Europe/Madrid","sd":"Africa/Khartoum\n","sr":"America/Paramaribo\n","se":"Europe/Stockholm\n","ch":"Europe/Zurich\n","sy":"Asia/Damascus\n","st":"Africa/Sao_Tome\n","tj":"Asia/Dushanbe\n","tz":"Africa/Dar_es_Salaam\n","tg":"Africa/Lome\n","to":"Pacific/Tongatapu\n","tt":"America/Port_of_Spain\n","tn":"Africa/Tunis\n","tm":"Asia/Ashgabat\n","tv":"Pacific/Funafuti\n","tr":"Europe/Istanbul\n","ug":"Africa/Kampala\n","ua":"Europe/Kiev","ae":"Asia/Dubai\n","gb":"Europe/London\n","us":"America/New_York","uy":"America/Montevideo\n","uz":"Asia/Tashkent","vu":"Pacific/Efate\n","ve":"America/Caracas\n","eh":"Africa/El_Aaiun\n","ye":"Asia/Aden\n","zm":"Africa/Lusaka\n","zw":"Africa/Harare\n"};
   /* some zone names arrived with a trailing newline, which failed the zone check and left those countries on Zulu only */
   Object.keys(TZW).forEach(function (k) { TZW[k] = String(TZW[k]).trim(); });
   var TZ28 = { th: "Asia/Bangkok", vn: "Asia/Ho_Chi_Minh", kh: "Asia/Phnom_Penh", la: "Asia/Vientiane", mm: "Asia/Yangon", ph: "Asia/Manila",
@@ -254,7 +300,7 @@ tests/signin_first_smoke.mjs */(function () {
   var ABBR = { "Asia/Bangkok": "ICT", "Asia/Ho_Chi_Minh": "ICT", "Asia/Phnom_Penh": "ICT", "Asia/Vientiane": "ICT", "Asia/Yangon": "MMT", "Asia/Manila": "PHT",
     "Asia/Kuala_Lumpur": "MYT", "Asia/Singapore": "SGT", "Asia/Brunei": "BNT", "Asia/Dili": "TLT", "Asia/Shanghai": "CST", "Asia/Hong_Kong": "HKT",
     "Asia/Tokyo": "JST", "Asia/Seoul": "KST", "Asia/Pyongyang": "KST", "Pacific/Port_Moresby": "PGT", "Asia/Kolkata": "IST", "Asia/Karachi": "PKT",
-    "Asia/Kathmandu": "NPT", "Asia/Thimphu": "BTT", "Indian/Maldives": "MVT", "Asia/Jakarta": "WIB", "Asia/Makassar": "WITA", "Asia/Jayapura": "WIT", "Asia/Ulaanbaatar": "ULAT" };
+    "Asia/Kathmandu": "NPT", "Asia/Thimphu": "BTT", "Indian/Maldives": "MVT", "Asia/Jakarta": "WIB", "Asia/Makassar": "WITA", "Asia/Jayapura": "WIT", "Asia/Ulaanbaatar": "ULAT", "Pacific/Guam": "ChST" };
   function cc() { var h = (location.hash || "").replace("#", "").split("/"); return h.length > 1 || (h[0] && (TZ28[h[0]] || TZW[h[0]])) ? h[0] : "th"; }
   var okZ = {};
   function valid(tz) { if (!(tz in okZ)) { try { new Intl.DateTimeFormat("en-GB", { timeZone: tz }); okZ[tz] = true; } catch (e) { okZ[tz] = false; } } return okZ[tz]; }
@@ -1432,7 +1478,11 @@ html.phone .leaflet-control-attribution{font-size:9px;line-height:1.3}
 </div>
 
 <script src="assets/vendor/leaflet-1.9.4.js"></script>
+<!-- Light mode for slow or restricted networks (assets/osap-lite.js); right after Leaflet, before the map and its layers are made -->
+<script src="assets/osap-lite.js"></script>
 <script src="assets/osap-symbols.js"></script>
+<!-- load map data only in a box the person draws (assets/osap-loadbox.js); before the map, so a kept box limits the first load too -->
+<script src="assets/osap-loadbox.js"></script>
 <script src="assets/osap-boolq.js"></script>
 <script>/* map icon; null if assets/osap-symbols.js failed to load, so callers keep their old pin */
 function osapSym(k, o) { return window.OSAP_SYM && OSAP_SYM.d[k] ? OSAP_SYM.icon(k, o) : null; }
@@ -1497,6 +1547,7 @@ if (window.OSAP_SYM) Array.prototype.forEach.call(document.querySelectorAll("[da
      wider tile that does exist (up to 3 levels up), enlarged and cropped to fit. Zooming in past the sharpest picture
      therefore stays on imagery, as Apple and Google maps do, instead of going blank. */
   var DeepTiles = L.TileLayer.extend({
+    options: { glideLive: true },   /* plain pictures, loaded as a smooth zoom goes (see "tile layers that draw their own tiles") */
     createTile: function (c, done) {
       var self = this, sz = this.getTileSize(), k = 0, tile = document.createElement("div"), img = document.createElement("img");
       tile.style.overflow = "hidden";
@@ -1568,44 +1619,59 @@ if (window.OSAP_SYM) Array.prototype.forEach.call(document.querySelectorAll("[da
      last quarter-second jump is still running, and stretches the base map until the jump ends and then redraws it, so
      zooming came in steps and pops (owner 2026-12-21: "zooming in and out on the map needs to be seamless"). Here each turn
      of the wheel moves a target level, and the map glides toward it a frame at a time, the way a two-finger pinch already
-     works on a touch screen, keeping the place under the pointer still. One notch of a mouse wheel is one level, and
-     notches turned during a glide add to it. A touchpad pinch or scroll follows the fingers, and when the fingers stop the
-     map settles on the nearest whole level (leaning a little the way it was going, so a stop just short of halfway goes on).
-     The map therefore still comes to rest on a whole level, as every layer's zoom rules and the tile pictures expect.
+     works on a touch screen, keeping the place under the pointer still. One notch of a mouse wheel is half a level (owner
+     2027-01-01, a whole level a notch was "too zoomy and fast"), and notches turned during a glide add to it. A touchpad
+     scroll moves a level for every 300 px and a pinch at a little over half the fingers' spread, and when the fingers stop
+     the map settles on the nearest half level (leaning a little the way it was going). The map comes to rest on whole or
+     half levels only: every layer's zoom rules are "closer than level N" tests, and tile pictures are shown at most 1.4
+     times their size. A fast touchpad flick sends big steps close together; those count as scrolling, not notches.
      Anything else that moves the map (a drag, a search jump, a fly-to) first finishes the glide at its target level. */
   (function () {
-    var TAU = 70;                         /* ms: how quickly the glide closes on its target */
-    var PINCH = 1 / (100 * Math.LN2);     /* a ctrl-wheel (touchpad pinch) delta of 100 is a factor e in scale (Chrome, Edge, Safari) */
-    var SCROLL = 1 / 100;                 /* a plain touchpad scroll: 100 px is one level */
-    var SETTLE = 160;                     /* ms with no touchpad input before the map settles on a whole level */
+    var TAU = 110;                        /* ms: how quickly the glide closes on its target */
+    var STEP = 0.5;                       /* levels for one mouse-wheel notch */
+    var PINCH = 0.6 / (100 * Math.LN2);   /* a ctrl-wheel (touchpad pinch) delta of 100 is a factor e in scale (Chrome, Edge, Safari); 0.6 of that */
+    var SCROLL = 1 / 300;                 /* a plain touchpad scroll: 300 px is one level */
+    var MAXPX = 100;                      /* no single scroll event moves more than MAXPX of that */
+    var BURST = 40;                       /* ms: a big step this soon after the last is a touchpad flick, not a notch */
+    var SETTLE = 160;                     /* ms with no touchpad input before the map settles on a half level */
     var H = L.Map.ScrollWheelZoom.prototype, removeHooks0 = H.removeHooks;
-    function rest(t, dir) { return Math.round(t + 0.1 * dir); }
+    function half(t) { return Math.round(t * 2) / 2; }
+    function rest(t, dir) { return half(t + 0.05 * dir); }
     L.Map.ScrollWheelZoom.include({
       removeHooks: function () { this.finish(); return removeHooks0.call(this); },
       _onWheelScroll: function (e) {
         L.DomEvent.stop(e);
         var map = this._map, px = e.deltaY * (e.deltaMode === 1 ? 20 : e.deltaMode === 2 ? 60 : 1);
         if (!px || !map._loaded) return;
-        var notch = !e.ctrlKey && (e.deltaMode !== 0 || Math.abs(px) >= 50);
+        var now = Date.now(), burst = now - (this._lastWheel || 0) < BURST; this._lastWheel = now;
+        var notch = !e.ctrlKey && !burst && (e.deltaMode !== 0 || Math.abs(px) >= 50);
         var at = map.options.scrollWheelZoom === "center" ? map.getSize().divideBy(2) : map.mouseEventToContainerPoint(e);
-        this.glide(notch ? (px < 0 ? 1 : -1) : -px * (e.ctrlKey ? PINCH : SCROLL), at, notch);
+        px = Math.max(-MAXPX, Math.min(MAXPX, px));
+        this.glide(notch ? (px < 0 ? STEP : -STEP) : -px * (e.ctrlKey ? PINCH : SCROLL), at, notch);
       },
-      /* move the target by dz levels around the container point at; whole = a notch or a button (lands on a whole level) */
+      /* move the target by dz levels around the container point at; whole = a notch or a button (lands on a half or whole level) */
       glide: function (dz, at, whole) {
         var map = this._map;
         if (!this._on) {
+          this._wasOn = false;
           if (map._animatingZoom) map._onZoomTransitionEnd();
           map._stop();
           this._on = true; this._z = this._target = map.getZoom(); this._t = 0;
           map._moveStart(true, false);
         }
-        this._at = L.point(at); this._ll = map.containerPointToLatLng(this._at);
+        /* the place to hold still is read again only when the pointer has moved: read at every notch from a part-level view
+           (its pixel origin rounded to whole pixels), it crept a pixel or so each time */
+        at = L.point(at);
+        if (!this._ll || !this._at || this._at.distanceTo(at) > 2 || !this._wasOn) this._ll = map.containerPointToLatLng(at);
+        this._at = at; this._wasOn = true;
         this._dir = dz > 0 ? 1 : -1;
-        var t = whole ? Math.round(this._target) + dz : this._target + dz;
+        var t = whole ? half(this._target) + dz : this._target + dz;
         this._target = Math.max(map.getMinZoom(), Math.min(map.getMaxZoom(), t));
         clearTimeout(this._settleT);
-        this._settled = whole;
-        if (!whole) this._settleT = setTimeout(L.Util.bind(this._settle, this), SETTLE);
+        /* Light mode (assets/osap-lite.js): straight to the level, and the pictures are asked for once the turns have stopped */
+        var lite = !!(window.OSAP_LITE && OSAP_LITE.on());
+        this._settled = whole && !lite;
+        if (!this._settled) this._settleT = setTimeout(L.Util.bind(this._settle, this), lite ? 300 : SETTLE);
         if (!this._raf) this._raf = L.Util.requestAnimFrame(this._step, this);
       },
       _settle: function () {
@@ -1618,7 +1684,7 @@ if (window.OSAP_SYM) Array.prototype.forEach.call(document.querySelectorAll("[da
         now = now || Date.now();
         var dt = this._t ? Math.min(64, now - this._t) : 16, z = this._z; this._t = now;
         z += (this._target - z) * (1 - Math.exp(-dt / TAU));
-        if (Math.abs(this._target - z) < 0.004) z = this._target;
+        if (Math.abs(this._target - z) < 0.004 || (window.OSAP_LITE && OSAP_LITE.on())) z = this._target;
         this._moveTo(z);
         if (z !== this._target) this._raf = L.Util.requestAnimFrame(this._step, this);
         else if (this._settled) this._end();
@@ -1627,13 +1693,18 @@ if (window.OSAP_SYM) Array.prototype.forEach.call(document.querySelectorAll("[da
       _moveTo: function (z) {
         var map = this._map; this._z = z;
         var c = map.unproject(map.project(this._ll, z).subtract(this._at.subtract(map.getSize().divideBy(2))), z);
-        map._move(map._limitCenter(c, z, map.options.maxBounds), z);
+        /* pinch: as a two-finger pinch does, so the tile layers keep the level in hand on screen until the next one has loaded */
+        map._move(map._limitCenter(c, z, map.options.maxBounds), z, { pinch: true, round: false });
       },
       _end: function () {
         if (!this._on) return;
+        var map = this._map;
         this._on = false; clearTimeout(this._settleT);
         if (this._raf) { L.Util.cancelAnimFrame(this._raf); this._raf = null; }
-        this._map._moveEnd(true);
+        /* every tile layer settles on the level the glide ended on, and drops the levels it kept through it; the ones that waited
+           out the glide (see "tile layers that draw their own tiles" below) make their tiles now */
+        for (var id in map._layers) { var l = map._layers[id]; if (l instanceof L.GridLayer) { l._glideHeld = false; resetView0.call(l); } }
+        map._moveEnd(true);
       },
       /* jump straight to where the glide was going and end it */
       finish: function () {
@@ -1644,6 +1715,27 @@ if (window.OSAP_SYM) Array.prototype.forEach.call(document.querySelectorAll("[da
       },
       gliding: function () { return !!this._on; }
     });
+    /* Tile layers that draw their own tiles in the page (terrain shading, slope, lidar relief, cleaned-up aerial photos: a
+       createTile of their own that reads pixels and computes every tile) wait out a glide: their pictures in hand are enlarged
+       or shrunk with the map, as in Leaflet's own zoom animation, and the tiles for the level the glide ends on are made once it
+       has stopped. Made at every whole level the glide passed through, they held up the page for a quarter to nearly a second
+       each time, right in the middle of the zoom (measured with every layer on, 1 Jan 2027). Plain picture tiles (the base
+       maps, labels, WMS) keep loading as the glide goes, since the browser fetches and decodes those off the page's thread. */
+    var resetView0 = L.GridLayer.prototype._resetView, stockTile = L.TileLayer.prototype.createTile;
+    function drawsOwnTiles(l) { return !l.options.glideLive && !(!(window.OSAP_LITE && OSAP_LITE.on()) && l instanceof L.TileLayer && (l.createTile === stockTile || l.createTile === L.TileLayer.WMS.prototype.createTile)); }
+    L.GridLayer.prototype._resetView = function (e) {
+      var map = this._map, h = map && map.scrollWheelZoom;
+      if (h && h._on && this._tileZoom !== undefined && drawsOwnTiles(this)) { this._glideHeld = true; this._setZoomTransforms(map.getCenter(), map.getZoom()); return; }
+      return resetView0.call(this, e);
+    };
+    /* nor do they fill in tiles while the map moves (Leaflet does that every 200 ms of a move, and starts a new level when the
+       zoom has drifted a whole level from the one in hand) */
+    var onMoveEnd0 = L.GridLayer.prototype._onMoveEnd;
+    L.GridLayer.prototype._onMoveEnd = function () {
+      var map = this._map, h = map && map.scrollWheelZoom;
+      if (h && h._on && drawsOwnTiles(this)) { this._glideHeld = true; return; }
+      return onMoveEnd0.apply(this, arguments);
+    };
     /* a drag, a search jump or a fly-to starting mid-glide: the glide ends first at its target level */
     var stop0 = L.Map.prototype._stop;
     L.Map.prototype._stop = function () {
@@ -1663,13 +1755,17 @@ if (window.OSAP_SYM) Array.prototype.forEach.call(document.querySelectorAll("[da
   })();
   /* the map pans round the globe without end: see "the map wraps round the globe" just below */
   var map = L.map("map", { center: [14.6, 101], zoom: 6, minZoom: 2, maxZoom: 13, preferCanvas: true });
+  /* what a layer may load for: the view, or the part of it inside the box the person drew (assets/osap-loadbox.js). A layer that
+     fetches for the area on screen reads this, not getBounds() */
+  map.dataBounds = function () { return map.getBounds(); };
+  if (window.OSAP_LOADBOX) OSAP_LOADBOX.attach(map);
   /* Crowded point layers (owner 26 Dec 2026: "so much on one of the overlays that the map was basically a blob of red").
      A layer hands over its items in view ({ la, lo, ... }); past LIMIT of them, those that share a square of PX screen pixels become
      one group, drawn by marker() as a ring with the count in it that zooms in when tapped. From zoom FREE on nothing is grouped.
      tint() makes a pane whose shapes merge into one see-through colour however many overlap. */
   window.OSAP_CROWD = {
     LIMIT: 12, PX: 34, FREE: 11,
-    inView: function (list) { var b = map.getBounds().pad(0.1); return list.filter(function (x) { return b.contains([x.la, x.lo]); }); },
+    inView: function (list) { var b = map.dataBounds().pad(0.1); return list.filter(function (x) { return b.contains([x.la, x.lo]); }); },
     groups: function (list) {
       if (map.getZoom() >= this.FREE) return list.map(function (x) { return [x]; });
       var by = {}, px = this.PX;
@@ -2427,7 +2523,7 @@ if (window.OSAP_SYM) Array.prototype.forEach.call(document.querySelectorAll("[da
     setOpacity: function (v) { if (window.OSAP_HEATDATES) window.OSAP_HEATDATES.setOpacity(v); }
   });
   var FLOODX = {
-    now: { name: "Flooding now", short: "Satellite flood map, last 3 days", note: "NASA VIIRS flood map, 3 days to yesterday, worldwide. Red = flood water, amber = seasonal flood. Satellite-derived and approximate (about 250 m); faint gray = cloud hid the ground all 3 days, so flooding there is not seen.",
+    now: { name: "Flooding now", short: "Satellite flood map, last 3 days", note: "NASA VIIRS flood map, 3 days to yesterday, worldwide. Red = flood water, amber = seasonal flood. Satellite-derived and approximate (about 250 m); faint gray = NASA did not have enough data there, often because of cloud, so flooding would not show.",
       layer: function () { return new KeyedTiles(floodUrl(new Date(Date.now() - 864e5).toISOString().slice(0, 10)),
         { pane: "fldpane", rekey: FLD_KEY.now, maxNativeZoom: 9, maxZoom: 13, opacity: fldOp("now"), attribution: "NASA LANCE VIIRS flood product (VCDWD) via GIBS" }); } },
     hist: { name: "Flood history", short: "How often each place has flooded, 1984 to 2021", note: "How often each spot was under water, 1984 to 2021 (JRC Global Surface Water, 30 m Landsat). Pale violet = rarely under water, deeper violet = often; rivers and lakes that are always wet are kept faint.",
@@ -2456,8 +2552,8 @@ if (window.OSAP_SYM) Array.prototype.forEach.call(document.querySelectorAll("[da
       else if (n && bad) { o.src = [{ name: "the rest of this view", asof: y }, { name: bad + " of " + n + " map squares did not load", ok: false }]; if (fire) o.what = "complete heat picture"; }
       else if (good && !fire && !wet && !blind) {
         if (map.getZoom() < 8) o.cant = "This view is too wide for the flood map to show a small flood. Zoom in to check a place.";
-        else if (cloud / good > 0.95) o.cant = "Cloud hid the ground in this whole view on all three days the flood map covers, so flooding here would not be seen.";
-        else o.src = [{ name: name, asof: y }].concat(cloud / good > 0.05 ? [{ name: Math.round(cloud / good * 100) + "% of this view, hidden by cloud", ok: false }] : []);
+        else if (cloud / good > 0.95) o.cant = "NASA did not have enough data for this view on the three days the flood map covers, often because of cloud, so flooding here would not show.";
+        else o.src = [{ name: name, asof: y }].concat(cloud / good > 0.05 ? [{ name: Math.round(cloud / good * 100) + "% of this view, not enough data (often cloud)", ok: false }] : []);
       }
       if (o.src || o.cant) h = E.why(o);
     }
@@ -3983,7 +4079,7 @@ if (window.OSAP_SYM) Array.prototype.forEach.call(document.querySelectorAll("[da
 <script>
 /* Per-country data. Only the country being opened is loaded (switching country reloads the page), which keeps
    startup from fetching every country's layers. Written by tools/country_loader.py; do not edit by hand. */
-window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3},"af":{"border":25,"crime":2,"flood":5,"health":3,"infra":2,"insurgency":8,"safety":6,"transport":3,"weather":2},"ag":{"health":1,"safety":1},"al":{"aml":2,"flood":1,"safety":1},"am":{"border":2,"safety":3},"ao":{"flood":1,"infra":1,"transport":1},"ar":{"aml":1,"border":5,"crime":1,"health":1,"infra":1,"insurgency":1,"safety":1},"at":{"aml":1,"crime":1,"infra":1,"safety":1},"au":{"aml":6,"border":5,"crime":8,"flood":3,"health":5,"infra":7,"insurgency":6,"safety":1,"scam":6,"transport":6,"weather":4},"az":{"border":3,"infra":1},"ba":{"border":1,"infra":1},"bb":{"aml":1,"health":1,"safety":1,"weather":1},"bd":{"aml":4,"border":8,"crime":6,"flood":4,"health":11,"infra":4,"insurgency":3,"safety":7,"scam":5,"transport":5,"weather":3},"be":{"aml":2,"crime":1,"infra":1,"insurgency":2,"safety":1,"transport":1,"weather":1},"bf":{"border":2,"insurgency":3,"safety":2},"bg":{"border":3,"crime":1,"infra":1,"safety":1},"bh":{"border":10},"bj":{"border":1,"safety":3},"bn":{"aml":5,"border":4,"crime":16,"flood":3,"health":11,"infra":7,"safety":7,"scam":5,"transport":7,"weather":6},"bo":{"aml":1,"crime":3,"infra":1,"safety":2,"transport":1},"br":{"aml":4,"crime":8,"transport":1},"bs":{"crime":1,"safety":1,"transport":1},"bt":{"border":1,"crime":2,"flood":5,"health":2,"infra":2,"safety":4,"scam":1,"transport":2,"weather":3},"by":{"border":3,"infra":1},"bz":{"border":1},"ca":{"aml":1,"border":1,"health":1,"infra":1,"insurgency":1,"safety":2,"transport":1,"weather":2},"cd":{"health":14,"insurgency":7,"transport":3},"cf":{"health":1,"safety":2},"cg":{"safety":4},"ch":{"aml":1,"border":1,"safety":3},"ci":{"flood":3,"safety":1,"transport":5},"cl":{"aml":1,"border":1,"crime":1,"flood":1,"health":1,"infra":1,"safety":2},"cm":{"insurgency":8,"safety":3,"transport":2},"cn":{"aml":6,"border":9,"crime":6,"flood":5,"health":1,"infra":5,"safety":5,"scam":7,"transport":1,"weather":3},"co":{"aml":1,"border":2,"crime":3,"health":2,"infra":2,"insurgency":3,"safety":7},"cr":{"border":2,"crime":2,"flood":1,"health":2,"insurgency":1,"safety":1,"weather":1},"cu":{"border":4,"crime":1,"health":1,"infra":5,"transport":2},"cy":{"border":1,"infra":2,"insurgency":2},"de":{"aml":2,"border":5,"crime":2,"health":3,"infra":2,"insurgency":2,"safety":3,"transport":2,"weather":4},"dj":{"safety":3,"weather":1},"dk":{"aml":1,"border":3,"infra":1,"transport":1},"dm":{"aml":1,"health":1},"do":{"border":2,"health":1,"safety":2,"transport":1},"dz":{"border":1,"safety":4,"transport":1,"weather":1},"ec":{"aml":2,"border":3,"crime":3,"insurgency":2,"weather":1},"ee":{"border":3,"crime":1},"eg":{"border":7,"crime":3,"infra":1,"safety":2,"transport":2,"weather":1},"eh":{"border":2,"transport":1},"es":{"aml":2,"border":7,"flood":1,"health":1,"infra":1,"safety":4,"scam":1,"transport":1,"weather":2},"et":{"flood":1,"insurgency":7,"safety":1,"transport":1},"fi":{"border":4,"health":1,"infra":1,"scam":1},"fj":{"border":2,"crime":7,"flood":1,"health":5,"infra":1,"transport":1,"weather":4},"fm":{"border":1,"weather":3},"fr":{"aml":1,"border":3,"crime":3,"flood":2,"health":3,"infra":5,"insurgency":1,"safety":10,"transport":2,"weather":3},"gb":{"aml":2,"border":3,"crime":2,"health":2,"infra":1,"insurgency":2,"safety":1,"scam":2,"transport":1,"weather":2},"gd":{"health":1,"safety":1},"ge":{"border":1,"safety":1,"transport":2,"weather":1},"gh":{"flood":4,"safety":1,"weather":1},"gn":{"safety":6,"transport":1},"gr":{"aml":2,"border":5,"insurgency":1,"safety":2,"weather":1},"gt":{"crime":1,"insurgency":1,"safety":2,"transport":3},"gw":{"health":1,"safety":4},"gy":{"aml":1,"border":2,"infra":1},"hn":{"aml":1,"insurgency":2,"safety":1},"hr":{"border":1,"safety":1},"ht":{"crime":2,"insurgency":7,"transport":3},"hu":{"aml":1,"border":2,"crime":1,"infra":2,"safety":2,"transport":1,"weather":1},"id":{"aml":5,"border":3,"crime":6,"flood":4,"health":2,"infra":2,"insurgency":5,"safety":4,"scam":7,"transport":3,"weather":2},"ie":{"aml":2,"border":2,"flood":1,"infra":1},"il":{"border":10},"in":{"aml":5,"border":7,"crime":2,"flood":4,"health":3,"infra":2,"insurgency":5,"safety":4,"scam":7,"transport":3,"weather":4},"iq":{"aml":1,"border":6,"insurgency":4},"ir":{"border":6,"insurgency":1,"safety":5},"is":{"border":1,"safety":2},"it":{"aml":2,"border":5,"crime":1,"flood":1},"jm":{"aml":1,"border":1,"crime":1,"flood":1,"health":1,"safety":1},"jo":{"border":8,"infra":1,"safety":1,"weather":1},"jp":{"aml":4,"border":8,"crime":1,"flood":2,"health":6,"infra":2,"safety":6,"scam":9,"transport":2,"weather":6},"ke":{"crime":1,"flood":5,"insurgency":2,"safety":3},"kg":{"aml":1,"border":1,"safety":1},"kh":{"aml":3,"border":11,"crime":7,"flood":3,"health":5,"infra":1,"safety":5,"scam":44,"transport":5,"weather":4},"ki":{"border":4,"crime":1},"kp":{"aml":7,"border":28,"crime":8,"flood":5,"health":4,"infra":3,"safety":3,"scam":3,"transport":3,"weather":5},"kr":{"aml":7,"border":11,"crime":7,"flood":8,"health":9,"infra":12,"safety":9,"scam":8,"transport":17,"weather":7},"kw":{"border":8,"infra":3},"kz":{"border":1,"crime":3,"safety":2,"transport":2},"la":{"aml":4,"border":3,"crime":6,"flood":10,"health":5,"infra":5,"safety":3,"scam":27,"transport":8,"weather":3},"lb":{"border":10,"insurgency":2},"lc":{"aml":1,"safety":1},"li":{"infra":1,"safety":1},"lk":{"aml":4,"border":5,"crime":13,"flood":7,"health":6,"infra":1,"insurgency":1,"safety":5,"scam":8,"transport":4,"weather":7},"lt":{"border":6},"lu":{"aml":2,"border":1},"lv":{"border":3,"crime":1,"infra":1,"safety":1},"ly":{"crime":2,"flood":1,"infra":2,"insurgency":4,"safety":4},"ma":{"border":5,"flood":1,"safety":1},"mc":{"aml":2,"insurgency":1},"md":{"aml":1,"border":1,"infra":1,"insurgency":1,"safety":1,"transport":1},"me":{"aml":1,"border":1,"transport":1},"mg":{"safety":1,"weather":7},"mh":{"border":4,"health":1,"infra":3},"mk":{"crime":1,"infra":1,"weather":1},"ml":{"border":1,"insurgency":6},"mm":{"aml":2,"border":6,"crime":6,"flood":5,"health":5,"infra":2,"insurgency":21,"safety":4,"scam":28,"transport":5,"weather":3},"mn":{"aml":7,"border":8,"crime":7,"flood":5,"health":8,"infra":3,"safety":10,"scam":3,"transport":5,"weather":8},"mr":{"border":1,"crime":1,"infra":1},"mt":{"border":2},"mv":{"aml":5,"border":3,"crime":5,"flood":2,"health":3,"infra":4,"insurgency":1,"safety":9,"scam":1,"transport":10,"weather":1},"mw":{"flood":1,"health":1,"weather":1},"mx":{"aml":2,"border":1,"crime":1,"health":3,"insurgency":3,"safety":3,"transport":2,"weather":2},"my":{"aml":19,"border":12,"crime":21,"flood":8,"health":11,"infra":9,"insurgency":6,"safety":15,"scam":15,"transport":11,"weather":10},"mz":{"flood":2,"health":1,"infra":1,"insurgency":1,"weather":2},"ne":{"insurgency":7},"ng":{"crime":3,"health":4,"insurgency":11,"safety":1},"ni":{"aml":1,"border":1,"insurgency":1,"safety":2},"nl":{"border":1,"flood":1,"health":1,"transport":1},"no":{"aml":1,"border":2,"infra":3,"safety":2},"np":{"aml":5,"border":9,"crime":7,"flood":13,"health":4,"infra":3,"insurgency":1,"safety":4,"scam":5,"transport":8,"weather":4},"nr":{"border":3,"crime":1},"nz":{"aml":3,"border":7,"crime":14,"flood":9,"health":6,"infra":6,"insurgency":2,"safety":9,"scam":6,"transport":10,"weather":9},"oki":{"aml":6,"border":15,"crime":18,"flood":4,"health":10,"infra":3,"safety":9,"scam":11,"transport":4,"weather":6},"om":{"border":6,"safety":1},"pa":{"border":2,"infra":1,"weather":1},"pe":{"border":1,"crime":2,"insurgency":1,"safety":3,"transport":1,"weather":1},"pg":{"aml":5,"border":7,"crime":11,"flood":1,"health":5,"infra":5,"insurgency":11,"safety":11,"scam":4,"transport":1,"weather":7},"ph":{"aml":7,"border":9,"crime":7,"flood":6,"health":14,"infra":6,"insurgency":10,"safety":7,"scam":7,"transport":7,"weather":6},"pk":{"aml":4,"border":7,"crime":4,"flood":4,"health":4,"infra":3,"insurgency":10,"safety":3,"scam":5,"transport":3,"weather":2},"pl":{"aml":2,"border":2,"infra":4,"insurgency":1,"safety":1},"ps":{"border":1,"health":1,"insurgency":7},"pt":{"border":1,"crime":2,"flood":2,"safety":1},"pw":{"border":8,"weather":1},"py":{"border":1,"crime":2},"qa":{"border":8,"infra":1},"ro":{"aml":1,"border":4,"infra":3,"safety":1,"transport":1},"rs":{"border":2,"infra":3,"safety":3},"ru":{"aml":3,"border":10,"crime":1,"infra":1,"safety":1},"sa":{"border":9,"infra":3},"sb":{"border":8,"crime":1,"health":1,"safety":2,"weather":1},"sd":{"border":1,"health":4,"insurgency":13},"se":{"aml":1,"border":1,"infra":1,"safety":1,"transport":1},"sg":{"aml":12,"border":8,"crime":15,"flood":3,"health":8,"infra":3,"insurgency":4,"safety":11,"scam":14,"transport":13,"weather":8},"si":{"weather":1},"sk":{"infra":1,"weather":1},"sn":{"health":1,"safety":6},"so":{"border":1,"flood":1,"insurgency":7,"safety":1,"weather":2},"sr":{"aml":1},"ss":{"border":1,"insurgency":5},"sv":{"crime":2,"flood":1,"health":1,"insurgency":1,"safety":1,"weather":1},"sy":{"aml":1,"border":4,"infra":1,"insurgency":7,"safety":2},"td":{"border":3,"flood":1,"insurgency":3,"safety":1},"tg":{"border":1,"insurgency":2,"transport":1},"th":{"aml":42,"crime":42,"health":44,"infra":15,"insurgency":95,"safety":39,"scam":86,"transport":42,"weather":42},"tj":{"safety":5},"tl":{"aml":3,"border":10,"crime":8,"flood":8,"health":10,"infra":6,"insurgency":4,"safety":7,"scam":11,"transport":12,"weather":5},"tn":{"crime":6,"flood":1},"to":{"crime":10,"health":6,"infra":2,"safety":2,"weather":2},"tr":{"aml":1,"crime":4,"insurgency":3,"safety":3,"scam":1},"tt":{"aml":2,"safety":1},"tv":{"border":3,"infra":2},"tw":{"aml":5,"border":16,"crime":6,"flood":8,"health":7,"infra":5,"safety":6,"scam":6,"transport":7,"weather":7},"tz":{"flood":1,"health":1,"safety":1,"transport":1},"ua":{"aml":6,"border":2,"infra":4,"insurgency":5,"transport":3},"ug":{"health":7,"transport":1,"weather":1},"us":{"aml":3,"border":3,"crime":1,"flood":1,"health":2,"weather":1},"uy":{"aml":1,"health":1},"uz":{"crime":1,"safety":5,"transport":1},"ve":{"aml":1,"border":5,"health":2,"safety":6,"transport":2},"vn":{"aml":3,"border":5,"crime":12,"flood":7,"health":6,"infra":3,"safety":6,"scam":8,"transport":6,"weather":5},"vu":{"border":6,"crime":1,"safety":8,"transport":2,"weather":6},"ws":{"crime":4,"health":2},"xk":{"border":2,"insurgency":1,"safety":1},"ye":{"border":2,"flood":1,"health":1,"insurgency":3},"za":{"crime":4,"flood":1,"safety":1,"transport":1,"weather":4},"zm":{"health":3,"safety":5},"zw":{"transport":5}},"sof":["ad","ae","af","ag","al","am","ao","ar","at","au","az","ba","bb","bd","be","bf","bg","bh","bi","bj","bn","bo","br","bs","bt","bw","by","bz","ca","cd","cf","cg","ch","ci","cl","cm","cn","co","cr","cu","cv","cy","cz","de","dj","dk","dm","do","dz","ec","ee","eg","eh","er","es","et","fi","fj","fm","fr","ga","gb","gd","ge","gh","gm","gn","gq","gr","gt","gw","gy","hn","hr","ht","hu","id","ie","il","in","iq","ir","is","it","jm","jo","jp","ke","kg","kh","ki","km","kn","kp","kr","kw","kz","la","lb","lc","li","lk","lr","ls","lt","lu","lv","ly","ma","mc","md","me","mg","mh","mk","ml","mm","mn","mr","mt","mu","mv","mw","mx","my","mz","na","ne","ng","ni","nl","no","np","nr","nz","oki","om","pa","pe","pg","ph","pk","pl","ps","pt","pw","py","qa","ro","rs","ru","rw","sa","sb","sc","sd","se","sg","si","sk","sl","sm","sn","so","sr","ss","st","sv","sy","sz","td","tg","th","tj","tl","tm","tn","to","tr","tt","tv","tw","tz","ua","ug","us","uy","uz","vc","ve","vn","vu","ws","xk","ye","za","zm","zw"],"brief":["ad","ae","af","ag","al","ar","at","au","ba","bb","bd","be","bf","bg","bh","bn","bo","br","bs","bt","by","bz","ca","cd","ch","cl","cm","cn","co","cr","cu","cy","cz","de","dk","dm","do","dz","ec","ee","eg","es","et","fi","fj","fm","fr","gb","gd","gn","gr","gt","gw","gy","hn","hr","ht","hu","id","ie","il","in","iq","ir","is","it","jm","jo","jp","ke","kh","ki","kn","kp","kr","kw","kz","la","lb","lc","li","lk","lt","lu","lv","ly","ma","mc","md","me","mg","mh","mk","ml","mm","mn","mt","mv","mx","my","mz","ne","ng","ni","nl","no","np","nr","nz","oki","om","pa","pe","pg","ph","pk","pl","pt","pw","py","qa","ro","rs","ru","sa","sb","sd","se","sg","si","sk","sm","sn","so","sr","ss","sv","sy","td","th","tl","tn","to","tr","tt","tv","tw","ua","ug","us","uy","vc","ve","vn","vu","ws","xk","ye","za","zm"]};
+window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3},"af":{"border":25,"crime":2,"flood":5,"health":3,"infra":2,"insurgency":8,"safety":6,"transport":3,"weather":2},"ag":{"health":1,"safety":1},"al":{"aml":2,"flood":1,"safety":1},"am":{"border":2,"safety":3},"ao":{"flood":1,"infra":1,"transport":1},"ar":{"aml":1,"border":5,"crime":1,"health":1,"infra":1,"insurgency":1,"safety":1},"at":{"aml":1,"crime":1,"infra":1,"safety":1},"au":{"aml":6,"border":5,"crime":8,"flood":3,"health":5,"infra":7,"insurgency":6,"safety":1,"scam":6,"transport":6,"weather":4},"az":{"border":3,"infra":1},"ba":{"border":1,"infra":1},"bb":{"aml":1,"health":1,"safety":1,"weather":1},"bd":{"aml":4,"border":8,"crime":6,"flood":4,"health":11,"infra":4,"insurgency":3,"safety":7,"scam":5,"transport":5,"weather":3},"be":{"aml":2,"crime":1,"infra":1,"insurgency":2,"safety":1,"transport":1,"weather":1},"bf":{"border":2,"insurgency":3,"safety":2},"bg":{"border":3,"crime":1,"infra":1,"safety":1},"bh":{"border":10},"bj":{"border":1,"safety":3},"bn":{"aml":5,"border":4,"crime":16,"flood":3,"health":11,"infra":7,"safety":7,"scam":5,"transport":7,"weather":6},"bo":{"aml":1,"crime":3,"infra":1,"safety":2,"transport":1},"br":{"aml":4,"crime":8,"transport":1},"bs":{"crime":1,"safety":1,"transport":1},"bt":{"border":1,"crime":2,"flood":5,"health":2,"infra":2,"safety":4,"scam":1,"transport":2,"weather":3},"by":{"border":3,"infra":1},"bz":{"border":1},"ca":{"aml":1,"border":1,"health":1,"infra":1,"insurgency":1,"safety":2,"transport":1,"weather":2},"cd":{"health":14,"insurgency":7,"transport":3},"cf":{"health":1,"safety":2},"cg":{"safety":4},"ch":{"aml":1,"border":1,"safety":3},"ci":{"flood":3,"safety":1,"transport":5},"cl":{"aml":1,"border":1,"crime":1,"flood":1,"health":1,"infra":1,"safety":2},"cm":{"insurgency":8,"safety":3,"transport":2},"cn":{"aml":6,"border":9,"crime":6,"flood":5,"health":1,"infra":5,"safety":5,"scam":7,"transport":1,"weather":3},"co":{"aml":1,"border":2,"crime":3,"health":2,"infra":2,"insurgency":3,"safety":7},"cr":{"border":2,"crime":2,"flood":1,"health":2,"insurgency":1,"safety":1,"weather":1},"cu":{"border":4,"crime":1,"health":1,"infra":5,"transport":2},"cy":{"border":1,"infra":2,"insurgency":2},"de":{"aml":2,"border":5,"crime":2,"health":3,"infra":2,"insurgency":2,"safety":3,"transport":2,"weather":4},"dj":{"safety":3,"weather":1},"dk":{"aml":1,"border":3,"infra":1,"transport":1},"dm":{"aml":1,"health":1},"do":{"border":2,"health":1,"safety":2,"transport":1},"dz":{"border":1,"safety":4,"transport":1,"weather":1},"ec":{"aml":2,"border":3,"crime":3,"insurgency":2,"weather":1},"ee":{"border":3,"crime":1},"eg":{"border":7,"crime":3,"infra":1,"safety":2,"transport":2,"weather":1},"eh":{"border":2,"transport":1},"es":{"aml":2,"border":7,"flood":1,"health":1,"infra":1,"safety":4,"scam":1,"transport":1,"weather":2},"et":{"flood":1,"insurgency":7,"safety":1,"transport":1},"fi":{"border":4,"health":1,"infra":1,"scam":1},"fj":{"border":2,"crime":7,"flood":1,"health":5,"infra":1,"transport":1,"weather":4},"fm":{"border":1,"weather":3},"fr":{"aml":1,"border":3,"crime":3,"flood":2,"health":3,"infra":5,"insurgency":1,"safety":10,"transport":2,"weather":3},"gb":{"aml":2,"border":3,"crime":2,"health":2,"infra":1,"insurgency":2,"safety":1,"scam":2,"transport":1,"weather":2},"gd":{"health":1,"safety":1},"ge":{"border":1,"safety":1,"transport":2,"weather":1},"gh":{"flood":4,"safety":1,"weather":1},"gn":{"safety":6,"transport":1},"gr":{"aml":2,"border":5,"insurgency":1,"safety":2,"weather":1},"gt":{"crime":1,"insurgency":1,"safety":2,"transport":3},"gw":{"health":1,"safety":4},"gy":{"aml":1,"border":2,"infra":1},"hn":{"aml":1,"insurgency":2,"safety":1},"hr":{"border":1,"safety":1},"ht":{"crime":2,"insurgency":7,"transport":3},"hu":{"aml":1,"border":2,"crime":1,"infra":2,"safety":2,"transport":1,"weather":1},"id":{"aml":5,"border":3,"crime":6,"flood":4,"health":2,"infra":2,"insurgency":5,"safety":4,"scam":7,"transport":3,"weather":2},"ie":{"aml":2,"border":2,"flood":1,"infra":1},"il":{"border":10},"in":{"aml":5,"border":7,"crime":2,"flood":4,"health":3,"infra":2,"insurgency":5,"safety":4,"scam":7,"transport":3,"weather":4},"iq":{"aml":1,"border":6,"insurgency":4},"ir":{"border":6,"insurgency":1,"safety":5},"is":{"border":1,"safety":2},"it":{"aml":2,"border":5,"crime":1,"flood":1},"jm":{"aml":1,"border":1,"crime":1,"flood":1,"health":1,"safety":1},"jo":{"border":8,"infra":1,"safety":1,"weather":1},"jp":{"aml":4,"border":8,"crime":1,"flood":2,"health":6,"infra":2,"safety":6,"scam":9,"transport":2,"weather":6},"ke":{"crime":1,"flood":5,"insurgency":2,"safety":3},"kg":{"aml":1,"border":1,"safety":1},"kh":{"aml":3,"border":11,"crime":7,"flood":3,"health":5,"infra":1,"safety":5,"scam":44,"transport":5,"weather":4},"ki":{"border":4,"crime":1},"kp":{"aml":7,"border":28,"crime":8,"flood":5,"health":4,"infra":3,"safety":3,"scam":3,"transport":3,"weather":5},"kr":{"aml":7,"border":11,"crime":7,"flood":8,"health":9,"infra":12,"safety":9,"scam":8,"transport":17,"weather":7},"kw":{"border":8,"infra":3},"kz":{"border":1,"crime":3,"safety":2,"transport":2},"la":{"aml":4,"border":3,"crime":6,"flood":10,"health":5,"infra":5,"safety":3,"scam":27,"transport":8,"weather":3},"lb":{"border":10,"insurgency":2},"lc":{"aml":1,"safety":1},"li":{"infra":1,"safety":1},"lk":{"aml":4,"border":5,"crime":13,"flood":7,"health":6,"infra":1,"insurgency":1,"safety":5,"scam":8,"transport":4,"weather":7},"lt":{"border":6},"lu":{"aml":2,"border":1},"lv":{"border":3,"crime":1,"infra":1,"safety":1},"ly":{"crime":2,"flood":1,"infra":2,"insurgency":4,"safety":4},"ma":{"border":5,"flood":1,"safety":1},"mc":{"aml":2,"insurgency":1},"md":{"aml":1,"border":1,"infra":1,"insurgency":1,"safety":1,"transport":1},"me":{"aml":1,"border":1,"transport":1},"mg":{"safety":1,"weather":7},"mh":{"border":4,"health":1,"infra":3},"mk":{"crime":1,"infra":1,"weather":1},"ml":{"border":1,"insurgency":6},"mm":{"aml":2,"border":6,"crime":6,"flood":5,"health":5,"infra":2,"insurgency":21,"safety":4,"scam":28,"transport":5,"weather":3},"mn":{"aml":7,"border":8,"crime":7,"flood":5,"health":8,"infra":3,"safety":10,"scam":3,"transport":5,"weather":8},"mr":{"border":1,"crime":1,"infra":1},"mt":{"border":2},"mv":{"aml":5,"border":3,"crime":5,"flood":2,"health":3,"infra":4,"insurgency":1,"safety":9,"scam":1,"transport":10,"weather":1},"mw":{"flood":1,"health":1,"weather":1},"mx":{"aml":2,"border":1,"crime":1,"health":3,"insurgency":3,"safety":3,"transport":2,"weather":2},"my":{"aml":19,"border":12,"crime":21,"flood":8,"health":11,"infra":9,"insurgency":6,"safety":15,"scam":15,"transport":11,"weather":10},"mz":{"flood":2,"health":1,"infra":1,"insurgency":1,"weather":2},"ne":{"insurgency":7},"ng":{"crime":3,"health":4,"insurgency":11,"safety":1},"ni":{"aml":1,"border":1,"insurgency":1,"safety":2},"nl":{"border":1,"flood":1,"health":1,"transport":1},"no":{"aml":1,"border":2,"infra":3,"safety":2},"np":{"aml":5,"border":9,"crime":7,"flood":13,"health":4,"infra":3,"insurgency":1,"safety":4,"scam":5,"transport":8,"weather":4},"nr":{"border":3,"crime":1},"nz":{"aml":3,"border":7,"crime":14,"flood":9,"health":6,"infra":6,"insurgency":2,"safety":9,"scam":6,"transport":10,"weather":9},"oki":{"aml":6,"border":15,"crime":18,"flood":4,"health":10,"infra":3,"safety":9,"scam":11,"transport":4,"weather":6},"om":{"border":6,"safety":1},"pa":{"border":2,"infra":1,"weather":1},"pe":{"border":1,"crime":2,"insurgency":1,"safety":3,"transport":1,"weather":1},"pg":{"aml":5,"border":7,"crime":11,"flood":1,"health":5,"infra":5,"insurgency":11,"safety":11,"scam":4,"transport":1,"weather":7},"ph":{"aml":7,"border":9,"crime":7,"flood":6,"health":14,"infra":6,"insurgency":10,"safety":7,"scam":7,"transport":7,"weather":6},"pk":{"aml":4,"border":7,"crime":4,"flood":4,"health":4,"infra":3,"insurgency":10,"safety":3,"scam":5,"transport":3,"weather":2},"pl":{"aml":2,"border":2,"infra":4,"insurgency":1,"safety":1},"ps":{"border":1,"health":1,"insurgency":7},"pt":{"border":1,"crime":2,"flood":2,"safety":1},"pw":{"border":8,"weather":1},"py":{"border":1,"crime":2},"qa":{"border":8,"infra":1},"ro":{"aml":1,"border":4,"infra":3,"safety":1,"transport":1},"rs":{"border":2,"infra":3,"safety":3},"ru":{"aml":3,"border":10,"crime":1,"infra":1,"safety":1},"sa":{"border":9,"infra":3},"sb":{"border":8,"crime":1,"health":1,"safety":2,"weather":1},"sd":{"border":1,"health":4,"insurgency":13},"se":{"aml":1,"border":1,"infra":1,"safety":1,"transport":1},"sg":{"aml":12,"border":8,"crime":15,"flood":3,"health":8,"infra":3,"insurgency":4,"safety":11,"scam":14,"transport":13,"weather":8},"si":{"weather":1},"sk":{"infra":1,"weather":1},"sn":{"health":1,"safety":6},"so":{"border":1,"flood":1,"insurgency":7,"safety":1,"weather":2},"sr":{"aml":1},"ss":{"border":1,"insurgency":5},"sv":{"crime":2,"flood":1,"health":1,"insurgency":1,"safety":1,"weather":1},"sy":{"aml":1,"border":4,"infra":1,"insurgency":7,"safety":2},"td":{"border":3,"flood":1,"insurgency":3,"safety":1},"tg":{"border":1,"insurgency":2,"transport":1},"th":{"aml":42,"crime":42,"health":44,"infra":15,"insurgency":95,"safety":39,"scam":86,"transport":42,"weather":42},"tj":{"safety":5},"tl":{"aml":3,"border":10,"crime":8,"flood":8,"health":10,"infra":6,"insurgency":4,"safety":7,"scam":11,"transport":12,"weather":5},"tn":{"crime":6,"flood":1},"to":{"crime":10,"health":6,"infra":2,"safety":2,"weather":2},"tr":{"aml":1,"crime":4,"insurgency":3,"safety":3,"scam":1},"tt":{"aml":2,"safety":1},"tv":{"border":3,"infra":2},"tw":{"aml":5,"border":16,"crime":6,"flood":8,"health":7,"infra":5,"safety":6,"scam":6,"transport":7,"weather":7},"tz":{"flood":1,"health":1,"safety":1,"transport":1},"ua":{"aml":6,"border":2,"infra":4,"insurgency":5,"transport":3},"ug":{"health":7,"transport":1,"weather":1},"us":{"aml":3,"border":3,"crime":1,"flood":1,"health":2,"weather":1},"uy":{"aml":1,"health":1},"uz":{"crime":1,"safety":5,"transport":1},"ve":{"aml":1,"border":5,"health":2,"safety":6,"transport":2},"vn":{"aml":3,"border":5,"crime":12,"flood":7,"health":6,"infra":3,"safety":6,"scam":8,"transport":6,"weather":5},"vu":{"border":6,"crime":1,"safety":8,"transport":2,"weather":6},"ws":{"crime":4,"health":2},"xk":{"border":2,"insurgency":1,"safety":1},"ye":{"border":2,"flood":1,"health":1,"insurgency":3},"za":{"crime":4,"flood":1,"safety":1,"transport":1,"weather":4},"zm":{"health":3,"safety":5},"zw":{"transport":5}},"sof":["ad","ae","af","ag","al","am","ao","ar","at","au","az","ba","bb","bd","be","bf","bg","bh","bi","bj","bn","bo","br","bs","bt","bw","by","bz","ca","cd","cf","cg","ch","ci","cl","cm","cn","co","cr","cu","cv","cy","cz","de","dj","dk","dm","do","dz","ec","ee","eg","eh","er","es","et","fi","fj","fm","fr","ga","gb","gd","ge","gh","gm","gn","gq","gr","gt","gu","gw","gy","hn","hr","ht","hu","id","ie","il","in","iq","ir","is","it","jm","jo","jp","ke","kg","kh","ki","km","kn","kp","kr","kw","kz","la","lb","lc","li","lk","lr","ls","lt","lu","lv","ly","ma","mc","md","me","mg","mh","mk","ml","mm","mn","mr","mt","mu","mv","mw","mx","my","mz","na","ne","ng","ni","nl","no","np","nr","nz","oki","om","pa","pe","pg","ph","pk","pl","ps","pt","pw","py","qa","ro","rs","ru","rw","sa","sb","sc","sd","se","sg","si","sk","sl","sm","sn","so","sr","ss","st","sv","sy","sz","td","tg","th","tj","tl","tm","tn","to","tr","tt","tv","tw","tz","ua","ug","us","uy","uz","vc","ve","vn","vu","ws","xk","ye","za","zm","zw"],"brief":["ad","ae","af","ag","al","ar","at","au","ba","bb","bd","be","bf","bg","bh","bn","bo","br","bs","bt","by","bz","ca","cd","ch","cl","cm","cn","co","cr","cu","cy","cz","de","dk","dm","do","dz","ec","ee","eg","es","et","fi","fj","fm","fr","gb","gd","gn","gr","gt","gw","gy","hn","hr","ht","hu","id","ie","il","in","iq","ir","is","it","jm","jo","jp","ke","kh","ki","kn","kp","kr","kw","kz","la","lb","lc","li","lk","lt","lu","lv","ly","ma","mc","md","me","mg","mh","mk","ml","mm","mn","mt","mv","mx","my","mz","ne","ng","ni","nl","no","np","nr","nz","oki","om","pa","pe","pg","ph","pk","pl","pt","pw","py","qa","ro","rs","ru","sa","sb","sd","se","sg","si","sk","sm","sn","so","sr","ss","sv","sy","td","th","tl","tn","to","tr","tt","tv","tw","ua","ug","us","uy","vc","ve","vn","vu","ws","xk","ye","za","zm"]};
 (function () {
   var M = window.OSAP_COUNTRY_FILES, h = (location.hash || "").replace("#", "").split("/");
   var cc = h.length > 1 && /^[a-z]{2,3}$/.test(h[0]) ? h[0] : "th", src = [];
@@ -4101,7 +4197,7 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
     var ORDER = ["World", "Mainland Southeast Asia", "Maritime Southeast Asia", "East Asia", "Oceania", "South Asia", "Western and Central Asia",
       "Europe", "Africa", "North America and Caribbean", "South America"];
     var seen = {}; COUNTRIES.forEach(function (c) { seen[c.id] = 1; });
-    (window.ASAP_WORLD || []).forEach(function (w) { if (!seen[w.id] && /^[a-z]{2}$/.test(w.id)) COUNTRIES.push({ id: w.id, name: w.name, region: w.region, ne: w.ne, a3: w.a3, bounds: w.bounds, world: true }); });
+    (window.ASAP_WORLD || []).forEach(function (w) { if (!seen[w.id] && /^[a-z]{2}$/.test(w.id)) COUNTRIES.push({ id: w.id, name: w.name, region: w.region, ne: w.ne, a3: w.a3, also: w.also, bounds: w.bounds, world: true }); });
     var pos = {}; COUNTRIES.forEach(function (c, i) { pos[c.id] = i; });
     COUNTRIES.sort(function (a, b) { var ra = ORDER.indexOf(a.region), rb = ORDER.indexOf(b.region); return ra - rb || (a.world ? 1 : 0) - (b.world ? 1 : 0) || (a.world && b.world ? a.name.localeCompare(b.name) : pos[a.id] - pos[b.id]); });
   })();
@@ -4271,7 +4367,8 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
   /* ---------- record fingerprints: SHA-256 over a fixed field list, so any change to a packaged record shows ---------- */
   var FP = {}, FP_FIELDS = ["layer", "type", "kind", "cat", "title", "detail", "ts", "datePub", "place", "district", "prov", "lat", "lon", "prec",
     "killed", "injured", "arrested", "people", "amount_thb", "value", "value_unit", "storm_name", "cases", "deaths_reported", "magnitude",
-    "mode", "route", "asset_type", "country", "agency", "target", "victims", "ongoing", "operator", "th", "derived", "cites", "url", "issued", "recorded"];
+    "mode", "route", "asset_type", "country", "agency", "target", "victims", "ongoing", "operator", "th", "derived", "cites", "url", "issued"];
+  /* "recorded", the time of the data refresh, is left out: with it every record's fingerprint changed at every refresh although the report had not (owner, 1 Jan 2027) */
   function canon(r) { return JSON.stringify(FP_FIELDS.map(function (k) { return [k, r[k] == null ? null : r[k]]; }).concat([["source", r.src ? r.src.name : null]])); }
   function sha256(str) {
     if (!(window.crypto && crypto.subtle && window.TextEncoder)) return Promise.resolve("unavailable in this browser");
@@ -4551,7 +4648,8 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
       cn: "CHN", tw: "TWN", kp: "PRK", kr: "KOR", jp: "JPN", mn: "MNG", au: "AUS", nz: "NZL", pg: "PNG", in: "IND", pk: "PAK", np: "NPL",
       bt: "BTN", bd: "BGD", lk: "LKA", mv: "MDV" };
     var cmeA3 = C.a3 || CME_A3[C.id];
-    if (cmeL && cmeA3) {
+    /* a place made of two (the Mariana Islands) has a sea line for each */
+    if (cmeL && cmeA3) [cmeA3].concat((C.also || {}).a3 || []).forEach(function (cmeA3) {
       var tsS = document.createElement("script"); tsS.async = true; tsS.src = "data/basemap/ts12/" + cmeA3.toLowerCase() + ".js";
       tsS.onload = function () {
         var d = (window.OSAP_TS12 || {})[cmeA3]; if (!d) return;
@@ -4560,7 +4658,7 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
         });
       };
       document.head.appendChild(tsS);
-    }
+    });
     if (cmeL) {
       if (window.MutationObserver) new MutationObserver(function () {
         cmeL.setStyle(cmeSt()); cmeTs.eachLayer(function (l) { l.setStyle(cmeSt(l.options.cmeKind)); });
@@ -5078,7 +5176,7 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
   function seePinClear() { if (seePin) { map.removeLayer(seePin); seePin = null; } }
   function seePinSet(r, ll, boxId) {
     seePinClear();
-    seePin = L.circleMarker(ll, { pane: "tlpane", radius: 8, color: tok("--surface"), weight: 2, fillColor: tok("--accent"), fillOpacity: 1 })
+    seePin = L.circleMarker(ll, { boxskip: true, pane: "tlpane", radius: 8, color: tok("--surface"), weight: 2, fillColor: tok("--accent"), fillOpacity: 1 })
       .bindTooltip(esc(r.title.length > 90 ? r.title.slice(0, 87) + "\u2026" : r.title), { direction: "top", offset: [0, -8] });
     seePin.on("click", function (e) {
       L.DomEvent.stopPropagation(e);
@@ -5381,7 +5479,7 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
         "<dt>Original</dt><dd>" + (ru ? outA(ru, esc(ru.replace(/^https?:\/\/(www\.)?/i, "").slice(0, 60)) + (ru.replace(/^https?:\/\/(www\.)?/i, "").length > 60 ? "\u2026" : "") + ' <span aria-hidden="true">\u2197</span>', "pkgorig") +
           '<span class="sub">Tap to open in a new tab</span>' : r.url ? esc(r.url) + '<span class="sub">Not a web address, so not a link</span>' : "No bulletin link archived") + "</dd>" +
         '<dt>Record fingerprint</dt><dd><code class="fp" data-fp="' + r.id + '">' + esc(FP[r.id] || "computing\u2026") + "</code>" +
-          '<span class="sub">SHA-256 of this record as packaged in the build. It changes if any field changes. It does not cover the source page.</span></dd>' +
+          '<span class="sub">SHA-256 of this record as packaged in the build. It changes if what OSAP holds of the report changes, and stays the same when the data is only refreshed. It does not cover the source page.</span></dd>' +
         "<dt>Recorded in OSAP</dt><dd>" + esc(window.OSAP_TIME.asofT(r.recorded || "")) + "</dd>" +
         "<dt>Validation</dt><dd>Not validated</dd>" +
         "<dt>Source reliability</dt><dd>Not rated<span class=\"sub\">Proposed " + esc(s.proposed) + " (Admiralty A–F), for an analyst to set</span></dd>" +
@@ -6044,7 +6142,9 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
   function showCrisis() {
     var a = SOF.advisory || {}, kinds = ["posts", "airports", "seaports", "hospitals", "power"];
     var an = advNow(), lvl = (an.live ? an.level : a.level) || 0, AV = window.ASAP_ADV;
-    var adv = '<div class="sec"><h2>U.S. travel advisory</h2>' +
+    /* U.S. soil (the United States, the Mariana Islands): the State Department writes advisories for foreign countries only */
+    var adv = !lvl ? '<div class="sec"><h2>U.S. travel advisory</h2><p class="obs">None. ' + (/^(us|gu)$/.test(CC) ? "This is U.S. soil, and the State Department writes advisories for foreign countries only." : "No advisory was found for this area.") + "</p></div>"
+      : '<div class="sec"><h2>U.S. travel advisory</h2>' +
       '<div class="advlvl" style="border-color:' + tok(ADV_TONE[lvl] || "--muted") + '"><b style="color:' + tok(ADV_TONE[lvl] || "--muted") + '">Level ' + lvl + "</b> " + esc((an.live ? an.level_text : a.level_text) || "") + "</div>" +
       (an.live ? '<p class="obs"><span class="badge stale">SNAPSHOT</span> State Department feed ' + esc(window.OSAP_TIME.asofT(AV.asof)) + (an.date ? ", advisory dated " + esc(fmtD(an.date)) : "") +
         (an.link ? ' · <a href="' + esc(an.link) + '" target="_blank" rel="noopener noreferrer">current advisory</a>' : "") + "</p>" +
@@ -6451,7 +6551,7 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
   var ADV_IND = { C: "Crime", T: "Terrorism", U: "Civil unrest", H: "Health", N: "Natural disaster", E: "Time-limited event", K: "Kidnapping or hostage-taking", D: "Wrongful detention", O: "Other" };
   function advOfficialHtml() {
     var L = window.ASAP_ADV && window.ASAP_ADV.items && window.ASAP_ADV.items[CC], a = (SOF && SOF.advisory) || null;
-    if (!L && !(a && a.level)) return '<div class="radv"><h3>Official travel advisory: U.S. State Department</h3><p class="bm">' + (window.ASAP_ADV ? "The State Department feed has no advisory for this country." : "The State Department feed has not loaded.") + "</p></div>";
+    if (!L && !(a && a.level)) return '<div class="radv"><h3>Official travel advisory: U.S. State Department</h3><p class="bm">' + (window.ASAP_ADV ? /^(us|gu)$/.test(CC) ? "None: this is U.S. soil, and the State Department writes advisories for foreign countries only." : "The State Department feed has no advisory for this country." : "The State Department feed has not loaded.") + "</p></div>";
     var lvl = L ? L.level : a.level, txt = L ? L.level_text : a.level_text, date = L ? L.date : (a.updated || a.issued);
     var link = (L && L.link) || (a && a.src) || "https://travel.state.gov/content/travel/en/traveladvisories/traveladvisories.html";
     /* the indicator letters: the researched copy of the official icons when its level still matches the feed, else the risks the advisory text names */
@@ -7112,7 +7212,7 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
   addWarnRecords();
   /* the areas are asked for at once, before the page's load event, when a check needs them (a hidden check copy, a watch on this
      map, an opened alert); otherwise once the page is up, so they never slow the first screen */
-  if (/^(us|jp|oki|tw)$/.test(CC) && LBY.weather && /^https?:$/.test(location.protocol)) (function () {
+  if (/^(us|gu|jp|oki|tw)$/.test(CC) && LBY.weather && /^https?:$/.test(location.protocol)) (function () {
     var src = "data/live/warn-areas/" + CC + ".js", now = SCAN_COPY || /[?&](wopen|wshow)=/.test(location.search);
     try { now = now || JSON.parse(localStorage.getItem("asap-watches") || "[]").some(function (w) { return w.on !== false && (w.cc === CC || (w.also || []).indexOf(CC) >= 0); }); } catch (e) {}
     if (!now) { window.OSAP_LATER(src, addWarnRecords); return; }
@@ -7379,7 +7479,8 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
     ph: "Philippine\\w*|Filipino\\w*|Manila", my: "Malaysia\\w*|Kuala Lumpur", sg: "Singapore\\w*", id: "Indonesia\\w*|Jakarta", bn: "Brunei\\w*", tl: "Timor\\w*|Dili",
     cn: "China|Chinese|Beijing", tw: "Taiwan\\w*|Taipei", kp: "North Korea\\w*|Pyongyang|DPRK", kr: "South Korea\\w*|Seoul", jp: "Japan\\w*|Tokyo", oki: "Okinawa\\w*|Naha",
     mn: "Mongolia\\w*|Ulaanbaatar", au: "Australia\\w*", nz: "New Zealand\\w*|Kiwis?", pg: "Papua New Guinea|PNG|Port Moresby", "in": "India|Indian|New Delhi", pk: "Pakistan\\w*|Islamabad",
-    np: "Nepal\\w*|Kathmandu", bt: "Bhutan\\w*|Thimphu", bd: "Bangladesh\\w*|Dhaka", lk: "Sri Lanka\\w*|Colombo", mv: "Maldiv\\w*|Mal[eé]" };
+    np: "Nepal\\w*|Kathmandu", bt: "Bhutan\\w*|Thimphu", bd: "Bangladesh\\w*|Dhaka", lk: "Sri Lanka\\w*|Colombo", mv: "Maldiv\\w*|Mal[eé]",
+    gu: "Guam\\w*|Mariana Islands|(?:Northern )?Marianas|CNMI|Saipan\\w*|Tinian|Hag[aå]t[nñ]a|Andersen Air Force Base" };
   /* a job of n pieces (inSlices): first every headline's words, then every headline's score */
   function newsJob(recs) {
     var w = window.ASAP_NEWS, asof = w && w.asof ? new Date(w.asof.replace(" ", "T").replace(/Z?$/, "Z")).getTime() : Date.now();
@@ -8756,7 +8857,7 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
     if (typeof still !== "function") still = null;
     var b = document.getElementById("rv-refresh"); if (b) { b.disabled = true; b.textContent = "Fetching…"; }
     var files = Array.prototype.map.call(document.querySelectorAll('script[src^="data/live/"], script[src^="data/history/"]'), function (x) { return x.getAttribute("src").split("?")[0]; });
-    var gone = false, go = function () { if (gone) return; gone = true; if (still && !still()) { if (b) { b.disabled = false; b.textContent = "Refresh now"; } return; } try { sessionStorage.setItem("osap-refreshed", String(Date.now())); } catch (e) {} if (window.OSAP_UPDATE) window.OSAP_UPDATE.keep(); if (window.OSAP_BOOT) window.OSAP_BOOT.show(CC, "Refreshing", C.name); location.reload(); };
+    var gone = false, go = function () { if (gone) return; gone = true; if (still && !still()) { if (b) { b.disabled = false; b.textContent = "Refresh now"; } return; } try { sessionStorage.setItem("osap-refreshed", String(Date.now())); } catch (e) {} if (window.OSAP_UPDATE) window.OSAP_UPDATE.keep(); if (window.OSAP_BOOT && !window.OSAP_BOOT.still()) window.OSAP_BOOT.show(CC, "Refreshing", C.name); location.reload(); };
     var t = setTimeout(go, 15000);
     Promise.all(files.map(function (f) { return fetch(f + "?fresh=" + Date.now(), { cache: "no-store" }).catch(function () {}); })).then(function () { clearTimeout(t); go(); });
   }
@@ -10605,9 +10706,10 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
   }
   /* no hits: which watches were checked, and up to when; a paused or never-checked watch has looked at nothing */
   function wNoHits() {
+    if (!WATCHES.length) return '<p class="obs" data-w-empty>Alerts show up here once you have set one.</p>';   /* nothing was asked for yet: not a failed look */
     var on = WATCHES.filter(function (w) { return w.on !== false; });
     return window.OSAP_EMPTY.why({ what: "alert", topic: "Your alerts", maxMin: 1440, src: on.map(function (w) { return { name: w.name, ok: !!w.checked && !wLeft(w).length, asof: wAsOf(w) }; }),
-      cant: !WATCHES.length ? "No alert is saved yet, so nothing can arrive." : !on.length ? "Every alert is paused, so nothing is being checked." : on.some(function (w) { return w.checked; }) ? "" : "Your alerts have not been checked yet. Each is checked when its country is opened." });
+      cant: !on.length ? "Every alert is paused, so nothing is being checked." : on.some(function (w) { return w.checked; }) ? "" : "Your alerts have not been checked yet. Each is checked when its country is opened." });
   }
   /* an alert this device was sent, as it was shown on the lock screen */
   function wPushRow(h) {
@@ -11783,6 +11885,7 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
 <script src="assets/osap-rb-core.js"></script>
 <script src="assets/osap-rb.js"></script>
 <script src="assets/osap-dssit.js"></script>
+<script src="assets/osap-wksit.js"></script>
 <script src="assets/osap-medcountry.js"></script>
 <script src="assets/osap-aoi.js"></script>
 <script src="assets/osap-mobility.js"></script>
@@ -11839,6 +11942,8 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
 <script src="assets/osap-desk.js"></script>
 <!-- the picture layer stack: each picture layer (tiles, image overlays) in a pane of its own, faded and ordered from the Layers pane (assets/osap-stack.js) -->
 <script src="assets/osap-stack.js"></script>
+<!-- On the map: what is showing and why, over the Legend, with a switch to turn each off (assets/osap-onmap.js) -->
+<script src="assets/osap-onmap.js"></script>
 <!-- Map display options in Map overlays: map scale, saved point names, grouping, points of interest (assets/osap-display.js) -->
 <script src="assets/osap-display.js"></script>
 <!-- Map overlays: a find box, section chips and folding headings (assets/osap-mlfold.js) -->
@@ -11901,7 +12006,7 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
 <script>OSAP_LOCKED_TAG("assets/osap-seis.js")</script>
 <!-- A day of military aircraft tracks (assets/osap-trackday.js, trackday-v1): locked, owner only; 404 for everyone else -->
 <script>OSAP_LOCKED_TAG("assets/osap-trackday.js")</script>
-<!-- Identity tricks (assets/osap-idtricks.js, rules idtrick-v1): locked, owner only; 404 for everyone else -->
+<!-- Identity tricks (assets/osap-idtricks.js, rules idtrick-v3): locked, owner only; 404 for everyone else -->
 <script>OSAP_LOCKED_TAG("assets/osap-idtricks.js")</script>
 <!-- Traffic thinning (assets/osap-thinning.js, rules thinning-v1): locked, owner only; 404 for everyone else -->
 <script>OSAP_LOCKED_TAG("assets/osap-thinning.js")</script>
@@ -11963,6 +12068,8 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
 <script src="assets/osap-railfeat.js"></script>
 <!-- a map item's detail box can be dragged and resized, with a line to the item (owner 28 Dec 2026) -->
 <script src="assets/osap-popmove.js"></script>
+<!-- the mouse pointer is the A from the Axiom logo (owner 1 Jan 2027) -->
+<script src="assets/osap-cursor.js"></script>
 <!-- the Area card in the Details panel / phone sheet: the panel follows the Area tool (owner 18 Dec 2026) -->
 <script src="assets/osap-areafeat.js"></script>
 <!-- MASINT section in one place (top of Map overlays, MASINT button on the map): owner and named grants only, 404 for everyone else -->
@@ -11977,5 +12084,5 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
 <!-- OSAP updates itself while it stays open: a new release and newer news, only when nothing can be lost -->
 <script src="assets/osap-update.js"></script>
 <!-- a new deploy reloads the page at once only if it has not been touched yet; otherwise assets/osap-update.js picks the moment, never under a finger -->
-<script>if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol)) window.addEventListener("load", function () { var had = !!navigator.serviceWorker.controller, reloaded = false, used = false, t0 = Date.now(), early = false; ["pointerdown", "keydown", "osap-tapped" /* a tapped alert is on screen: a reload would lose it */].forEach(function (k) { window.addEventListener(k, function () { used = true; }, { capture: true, once: true }); }); function reload(fresh) { if (!reloaded) { reloaded = true; /* a new release taking over during a fresh open: the start-up that chose this open's country ran from the old release's saved copy, and a plain reload keeps its choice (same tab, same address), so an old release that put the person on Thailand kept them there until the app was closed and opened again (owner 2026-12-03). The reload goes back to the address the app was opened at and counts as a fresh open again, so the new release's start-up chooses (assets/osap-start.js, tests/home_country_smoke.mjs section 13). A link that carried anything else (a sign-in, team or route link, already taken off the address) or the Erase this device link (#panic) is left as it is. */ var at = window.OSAP_OPENED_AT; if (fresh && typeof at === "string" && /^#?([a-z][a-z0-9-]{0,30}(\/[a-z0-9-]{0,31})?)?$/.test(at) && !/panic/.test(at)) try { sessionStorage.removeItem("osap-today"); sessionStorage.removeItem("osap-loc-go"); history.replaceState(null, "", location.pathname + location.search + at); } catch (e) { /* plain reload */ } /* covered until the new copy replaces this one, so a tap meanwhile is not lost to it */ if (window.OSAP_BOOT && document.visibilityState !== "hidden") window.OSAP_BOOT.show(); location.reload(); } } function changed() { if (!had) return; if (!used && (early || Date.now() - t0 < 8000)) reload(true); else { /* in use: assets/osap-update.js moves the page to it when nothing can be lost */ window.OSAP_RELEASED = true; window.dispatchEvent(new Event("osap-release")); document.addEventListener("visibilitychange", function () { if (!window.OSAP_UPDATE && document.visibilityState === "hidden") reload(); }); } } navigator.serviceWorker.addEventListener("controllerchange", changed); /* a new release that took over while the page was still loading, before this listener was here (its files were already saved, so it installed at once): the page still runs the older release's scripts, so it is the same case */ if (had && window.OSAP_SW0 && navigator.serviceWorker.controller !== window.OSAP_SW0) changed(); navigator.serviceWorker.register("sw.js", { updateViaCache: "none" }).then(function (reg) { /* a new release found by the first 8 seconds (often while the page was still loading, when the browser checks on opening) counts as part of this open even when the switch to it comes later: the old copy finishes what it is doing first, which has taken up to about 10 s after the load (tests/start_reload_smoke.mjs) */ if (reg.installing || reg.waiting) early = true; reg.addEventListener("updatefound", function () { if (Date.now() - t0 < 8000) early = true; }); /* the browser can leave such a release waiting until a page here loads another page (on a country, a hidden watch check happens to do that; World has none), so one still waiting a few seconds after it installed gets a tiny hidden frame load, which makes the browser hand over; the switch then reloads this page as above (tests/start_reload_smoke.mjs) */ var since = 0, polls = 0; (function stuck() { if (reloaded || polls++ > 15) return; var w = reg.waiting; since = w && w.state === "installed" ? since || Date.now() : 0; if (early && since && Date.now() - since >= 4000) { since = 0; var f = document.createElement("iframe"); f.setAttribute("aria-hidden", "true"); f.tabIndex = -1; f.title = "update check"; f.style.cssText = "position:fixed;left:-10000px;top:0;width:1px;height:1px;border:0;visibility:hidden"; f.src = "assets/update-check.html?handover=1"; /* an empty page: a frame on the manifest, which the site sends as a plain file, saved it to the person's downloads (owner 2026-12-25) */ f.onload = function () { setTimeout(function () { if (f.parentNode) f.parentNode.removeChild(f); }, 1000); }; document.body.appendChild(f); } setTimeout(stuck, 2000); })(); reg.update().catch(function () {}); navigator.serviceWorker.ready.then(function (r) { /* the offline copy is saved once the first map has filled in and the phone is idle, so it never competes with the map's pictures */ setTimeout(function () { (window.requestIdleCallback || setTimeout)(function () { if (r.active) r.active.postMessage(window.OSAP_DATA && OSAP_DATA.plan() ? { warm: OSAP_DATA.plan() } : "warm"); }, { timeout: 10000 }); }, 10000); }); document.addEventListener("visibilitychange", function () { if (document.visibilityState === "visible") reg.update().catch(function () {}); }); }).catch(function () {}); });</script>
+<script>if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol)) window.addEventListener("load", function () { var had = !!navigator.serviceWorker.controller, reloaded = false, t0 = Date.now(), early = false; function changed() { if (!had) return; /* never during an open: the page on screen is one whole release (sw.js), so it stays, and assets/osap-update.js moves it to the new one when nobody is looking or nothing can be lost. Until 2026-12-31 an untouched open loaded again here, after Today was already on screen (owner: "It opens-then goes back to loading"; tests/open_once_smoke.mjs) */ window.OSAP_RELEASED = true; window.dispatchEvent(new Event("osap-release")); document.addEventListener("visibilitychange", function () { if (!window.OSAP_UPDATE && document.visibilityState === "hidden" && !reloaded) { reloaded = true; location.reload(); } }); } navigator.serviceWorker.addEventListener("controllerchange", changed); /* a new release that took over while the page was still loading, before this listener was here (its files were already saved, so it installed at once): the page still runs the older release's scripts, so it is the same case */ if (had && window.OSAP_SW0 && navigator.serviceWorker.controller !== window.OSAP_SW0) changed(); navigator.serviceWorker.register("sw.js", { updateViaCache: "none" }).then(function (reg) { /* a new release found by the first 8 seconds (often while the page was still loading, when the browser checks on opening) is handed over to below */ if (reg.installing || reg.waiting) early = true; reg.addEventListener("updatefound", function () { if (Date.now() - t0 < 8000) early = true; }); /* the browser can leave such a release waiting until a page here loads another page (on a country, a hidden watch check happens to do that; World has none), so one still waiting a few seconds after it installed gets a tiny hidden frame load, which makes the browser hand over (tests/start_reload_smoke.mjs) */ var since = 0, polls = 0; (function stuck() { if (reloaded || polls++ > 15) return; var w = reg.waiting; since = w && w.state === "installed" ? since || Date.now() : 0; if (early && since && Date.now() - since >= 4000) { since = 0; var f = document.createElement("iframe"); f.setAttribute("aria-hidden", "true"); f.tabIndex = -1; f.title = "update check"; f.style.cssText = "position:fixed;left:-10000px;top:0;width:1px;height:1px;border:0;visibility:hidden"; f.src = "assets/update-check.html?handover=1"; /* an empty page: a frame on the manifest, which the site sends as a plain file, saved it to the person's downloads (owner 2026-12-25) */ f.onload = function () { setTimeout(function () { if (f.parentNode) f.parentNode.removeChild(f); }, 1000); }; document.body.appendChild(f); } setTimeout(stuck, 2000); })(); reg.update().catch(function () {}); navigator.serviceWorker.ready.then(function (r) { /* the offline copy is saved once the first map has filled in and the phone is idle, so it never competes with the map's pictures */ setTimeout(function () { /* not in Light mode: several hundred files in the background hold up everything else on a slow network */ if (window.OSAP_LITE && OSAP_LITE.on()) return; (window.requestIdleCallback || setTimeout)(function () { if (r.active) r.active.postMessage(window.OSAP_DATA && OSAP_DATA.plan() ? { warm: OSAP_DATA.plan() } : "warm"); }, { timeout: 10000 }); }, 10000); }); document.addEventListener("visibilitychange", function () { if (document.visibilityState === "visible") reg.update().catch(function () {}); }); }).catch(function () {}); });</script>
 </body></html>

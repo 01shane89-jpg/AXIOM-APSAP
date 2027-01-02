@@ -151,6 +151,7 @@ jobs:
       - run: node tests/docview.test.mjs
       # Follow the trail: what every report says about who else carried it, and that every list of reports carries the button (assets/osap-followtrail.js)
       - run: node tests/followtrail.test.mjs
+      - run: node tests/fingerprint.test.mjs
       # Claims and incident records: the incident registry (tools/incident_registry_lib.mjs, incidents-v1), machine proposals between claims and
       # records (assets/osap-incident-match.js, imatch-v1) and the analyst's owner-only link decisions (tools/claim_link_lib.mjs)
       - run: node tests/incident_registry.test.mjs
@@ -292,6 +293,8 @@ jobs:
       - run: node tests/craftpic.test.mjs
       # outlet pictures through OSAP's server (netlify/edge-functions/osap-pic.js): outside hosts only, pictures only, nothing of the reader's passed on
       - run: node tests/picrelay.test.mjs
+      # protected mode's relay (netlify/edge-functions/osap-px.js): OSAP's own pages only, listed addresses only, answers sent as data
+      - run: node tests/px_relay.test.mjs
       # the "Leaving OSAP" card (assets/osap-leave.js): which links are flagged, look-alikes left alone
       - run: node tests/leave.test.mjs
       # heat detections by date: NASA's vector squares, days and satellites (assets/osap-heatdates.js)
@@ -323,7 +326,7 @@ jobs:
       - run: node tests/thinning.test.mjs
       # Exercise warnings as cues: military warnings as watch cues and near gone-quiet flags (tools/exercues_lib.mjs, rules exercue-v1, owner only)
       - run: node tests/exercues.test.mjs
-      # Identity tricks: same ID in two places, impossible jumps, ID changes (tools/idtricks_lib.mjs, rules idtrick-v1, owner only)
+      # Identity tricks: same ID in two places, impossible jumps, ID changes (tools/idtricks_lib.mjs, rules idtrick-v3, owner only)
       - run: node tests/idtricks.test.mjs
       # GPS jammer locator: horizon circles of poor-GPS aircraft (tools/jamloc_lib.mjs, rules jamloc-v1, owner only)
       - run: node tests/jamloc.test.mjs
@@ -418,6 +421,8 @@ jobs:
       - run: node tests/social_replies.test.mjs
       - run: node tests/social_pulse.test.mjs
       - run: node tests/comms.test.mjs
+      - run: node tests/comms_sites.test.mjs
+      - run: python3 tests/comms_build_test.py
       - run: node tests/commsplan.test.mjs
       - run: node tests/gazetteer.test.mjs
       - run: node tests/cf_iran_sites.test.mjs
@@ -568,6 +573,19 @@ jobs:
     name: map-smoke shard ${{ matrix.shard }}/6
     runs-on: ubuntu-latest
     timeout-minutes: 45
+    # Room for the data jobs: GitHub gives this account 20 machines, and on 1 Jan 2027 about 15 pull requests under test held so many
+    # that no publish of the live data finished from 00:46Z to 04:06Z. Pull requests share two lanes for each shard number, so together
+    # they run at most 12 shards; the rest wait their turn, oldest first, and none is thrown away (queue: max). One lane is kept for
+    # pull requests labelled "goes alone" or "express lane": they merge one at a time on the newest main, so one waiting behind small
+    # fixes, which have hours until their bundle, held up every pull request after it. The label must be on before the push: it is read
+    # when the run starts. A new push still cancels that PR's own older run (top of this file). Runs on main and runs started by hand
+    # (the merge bot's bundles) get a lane of their own and never wait here
+    concurrency:
+      group: >-
+        ${{ github.event_name != 'pull_request' && format('map-smoke-{0}-{1}', github.run_id, matrix.shard)
+        || format('map-smoke-pr-{0}-{1}', matrix.shard, (contains(github.event.pull_request.labels.*.name, 'goes alone')
+        || contains(github.event.pull_request.labels.*.name, 'express lane')) && 'alone' || 'shared') }}
+      queue: max
     strategy:
       fail-fast: false
       matrix:

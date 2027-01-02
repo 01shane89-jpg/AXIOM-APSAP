@@ -1,7 +1,7 @@
 // World view (tools/world_lib.mjs): the World area's stories and headlines are a projection of every country's Story coverage.
 // No network. Run from the repo root: node tests/world.test.mjs
 import fs from "node:fs";
-import { WW, worldStories, worldNews } from "../tools/world_lib.mjs";
+import { WW, worldStories, worldNews, mostReported, MOST_KEEP } from "../tools/world_lib.mjs";
 import { splitByCountry } from "../tools/split_country.mjs";
 let fails = 0;
 function ok(c, m) { console.log((c ? "PASS " : "FAIL ") + m); if (!c) fails++; }
@@ -45,6 +45,17 @@ ok(T.includes("Ground stop ordered for all airports nationwide"), "other countri
   ok(!("b" in w1[0]), "World drops the blindspot mark, or the page would hide the story (Most covered lists unmarked stories only)");
   ok(b1.get("cn").stories[0].b === "state-silent", "the country's own story keeps its mark");
   ok(!w1.some((s) => /only state media|not covered at home/.test(s.t)), "state-only and outside-only stories stay out of World");
+}
+{
+  // a country's most reported stories, for Today's Top stories on every plan (1 Jan 2027)
+  const L = (k, n) => Array.from({ length: n }, (_, i) => "https://" + k + "/" + i), D = "2026-11-15T01:00", OLD = "2026-11-13T01:00";
+  const list = [st("p1", "Planted: commission reports on a ranch", 28, D, L("p1", 28), { b: "state-silent" }), st("p2", "Planted: big two days ago, quiet since", 60, OLD, L("p2", 60)),
+    st("p3", "Planted: smaller story today", 9, D, L("p3", 9)), st("p4", "Planted: football coach sacked", 50, D, L("p4", 50)),
+    st("p5", "Planted: only state media", 40, D, L("p5", 40), { b: "state-only" }), st("p6", "Planted: two outlets", 2, D, L("p6", 2))];
+  const M = mostReported({ stories: list }, { end: END });
+  ok(M.map((x) => x.t).join("|") === "Planted: commission reports on a ranch|Planted: smaller story today", "most reported: outlets of the last day decide, whatever the subject or words; sport, state-only, stale and two-outlet stories stay out");
+  ok(M[0].n === 28 && M[0].l.length === 28 && M[0].o.length === 3 && !M[0].st && !M[0].mt, "each keeps its outlet count, links and first outlets");
+  ok(mostReported({ stories: Array.from({ length: 20 }, (_, i) => st("q" + i, "Planted story " + i, 5, D, L("q" + i, 5))) }, { end: END }).length === MOST_KEEP && !mostReported(null).length, "a bounded list, and none for a country without stories");
 }
 {
   const big = new Map([["ir", { stories: [st("k", "Big story", 30, "2026-11-15T01:00", Array.from({ length: 30 }, (_, i) => "https://k/" + i))] }]]);

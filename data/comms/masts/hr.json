@@ -1,4 +1,4 @@
-{"cc":"hr","at":"2026-12-03T04:26:07Z","base":"2026-12-03T04:24:35Z","m":[
+{"cc":"hr","at":"2027-01-01T03:51:32Z","base":"2027-01-01T03:49:27Z","m":[
 ["n10004636620",45.26746,14.26752,{"man_made":"tower","tower:type":"communication"}],
 ["n10011841656",46.29571,16.01773,{"communication:television":"dvb-t2","frequency":"506 MHz","man_made":"tower","name":"Donja Višnjica","operator":"Odašiljači i veze d.o.o.","tower:type":"communication"}],
 ["n10040330846",45.88307,16.1757,{"man_made":"tower","tower:type":"communication"}],
@@ -239,7 +239,7 @@
 ["n13733231530",45.06773,14.34526,{"man_made":"tower","tower:type":"communication"}],
 ["n13733735041",45.70173,16.03308,{"height":"40 m","man_made":"tower","material":"wood","name":"ECOPOL-Tower","tower:type":"communication"}],
 ["n13733744315",45.22402,17.99317,{"communication:mobile_phone":"yes","height":"40 m","man_made":"tower","material":"wood","name":"ECOPOL-Tower","tower:type":"communication"}],
-["n13735381602",44.53003,15.06768,{"communication:mobile_phone":"yes","man_made":"mast","tower:type":"communication"}],
+["n13735381602",44.53004,15.06771,{"communication:mobile_phone":"yes","man_made":"mast","tower:type":"communication"}],
 ["n13735400758",44.52993,15.06763,{"communication:mobile_phone":"yes","man_made":"mast","tower:type":"communication"}],
 ["n13739517837",46.31155,16.32305,{"communication:mobile_phone":"yes","man_made":"mast","tower:type":"communication"}],
 ["n13749705614",44.4702,16.10616,{"man_made":"tower","tower:type":"communication"}],
@@ -312,7 +312,10 @@
 ["n14410781530",45.41658,17.54578,{"communication:mobile_phone":"yes","man_made":"tower","tower:type":"communication"}],
 ["n14411418250",46.04414,17.05802,{"man_made":"mast","tower:construction":"guyed_lattice","tower:type":"communication"}],
 ["n14434149378",45.19382,14.02582,{"man_made":"tower","tower:type":"communication"}],
+["n14456832757",44.73992,15.70414,{"communication:mobile_phone":"yes","man_made":"tower","tower:construction":"lattice","tower:type":"communication"}],
 ["n1447453022",42.65016,18.07206,{"man_made":"tower","tower:type":"communication"}],
+["n14512829989",43.72101,16.18482,{"communication:mobile_phone":"yes","man_made":"mast","tower:type":"communication"}],
+["n14512829990",43.7209,16.18566,{"communication:mobile_phone":"yes","man_made":"mast","tower:type":"communication"}],
 ["n1454179740",45.12482,13.74035,{"man_made":"tower","tower:type":"communication"}],
 ["n1455071468",44.12661,15.09457,{"communication:mobile_phone":"yes","ele":"15","man_made":"mast","ref":"ASP-1440","tower:type":"communication"}],
 ["n1459599659",44.04568,15.37648,{"man_made":"tower","tower:construction":"lattice","tower:type":"communication"}],

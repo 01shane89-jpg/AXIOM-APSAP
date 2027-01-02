@@ -27,6 +27,13 @@
     "files": [
       "main.js",
       "update.js",
+      "sam.js",
+      "sam-preload.js",
+      "sam-map.js",
+      "sandbox.js",
+      "sandbox.html",
+      "sam-map-preload.js",
+      "sam.html",
       "offline.html",
       "build/icon.png"
     ],

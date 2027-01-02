@@ -5,7 +5,8 @@
      Nothing here presses a tool, changes a setting or reads or writes saved work. The only thing it keeps is whether the panel
      is minimized, on this device.
    - Desktop: a panel at the bottom right. If the layout gives it a slot (an element with id "osap-help-slot", under the info
-     box), it fills that instead. It can be minimized to a small "Help" button. Phone: a round "?" in the list sheet's bar (owner
+     box), it fills that instead. Minimized, it is a round "?" in the top row of the screen in view (owner 2027-01-01: the floating
+     Help button covered text). Phone: a round "?" in the list sheet's bar (owner
      2026-12-17: the floating ? sat on top of the Timeline and Reports cards), so it rides with the sheet and never covers it;
      with no sheet bar on screen (full-screen map) it floats beside the toolbar's foot. Either way it opens a sheet.
    - Off the Netlify site (no /api), or offline, it still offers the User guide.
@@ -15,7 +16,7 @@
   var W = window, D = document;
   if (/[?&]watchscan=1(&|$)/.test(location.search) || W.OSAP_HELP) return;
   var API = "api/osap-help", KEY = "osap-help-min", MAXQ = 300;
-  var root = null, log = null, input = null, sendBtn = null, busy = false, inSlot = false, lastFocus = null, barq = null;
+  var root = null, log = null, input = null, sendBtn = null, busy = false, inSlot = false, lastFocus = null, barq = null, topq = null;
 
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
   function phone() { return D.documentElement.classList.contains("phone") || (W.matchMedia && W.matchMedia("(max-width: 767px)").matches); }
@@ -60,7 +61,8 @@
     if (W.MutationObserver) {
       new MutationObserver(function () {
         if (!inSlot && D.getElementById("osap-help-slot")) place();
-        else if (root.classList.contains("onphone") && !(barq && barq.isConnected) && D.getElementById("rail-handle")) dock();
+        else if (root.classList.contains("onphone")) { if (!(barq && barq.isConnected) && D.getElementById("rail-handle")) dock(); }
+        else if (!inSlot) { var h = deskHost(); if (h && !(topq && topq.parentNode === h)) dock(); }
       }).observe(D.body, { childList: true, subtree: true });
       /* html.mapfull hides the sheet bar; html.phone may be set after this runs */
       new MutationObserver(dock).observe(D.documentElement, { attributes: true, attributeFilter: ["class"] });
@@ -88,9 +90,35 @@
     barq.addEventListener("click", function (e) { e.stopPropagation(); open(); });
     return barq;
   }
+  /* computer: the ? sits in the row of buttons at the top of whatever is on screen (owner 2027-01-01: "the help buton is covering
+     text"), so it never lies over the map credits, a list, a story or a report. It is one button that moves: a report's own bar,
+     Today's top row, the readout strip when the map is full screen, else the page header beside Settings. This runs on every
+     page change, so it reads classes only and never measures. */
+  function deskHost() {
+    var c = D.documentElement.classList;
+    return c.contains("briefing") ? D.querySelector("#brief .bbar") : c.contains("td-on") ? D.querySelector("#today .tdtop") :
+      c.contains("mapfull") ? D.getElementById("atk-bar") : D.querySelector("header");
+  }
+  function topButton() {
+    if (topq) return topq;
+    topq = D.createElement("button"); topq.type = "button"; topq.id = "hc-topq"; topq.className = "noprint"; topq.title = "Help: how to find or use anything in OSAP";
+    topq.setAttribute("aria-label", "Open help"); topq.setAttribute("aria-controls", "hc-panel"); topq.setAttribute("aria-expanded", String(root.classList.contains("open")));
+    topq.innerHTML = '<span aria-hidden="true">?</span>';
+    topq.addEventListener("click", function () { if (root.classList.contains("open")) minimize(); else open(); });
+    return topq;
+  }
+  function dockTop(h) {
+    if (!h) { if (topq && topq.parentNode) topq.parentNode.removeChild(topq); return; }
+    if (topq && topq.parentNode === h) return;
+    var a = D.getElementById("tidy-acct"), g = D.getElementById("tidy-set");
+    a = a && a.parentNode === h ? a : g && g.parentNode === h ? g : null;
+    h.insertBefore(topButton(), a ? a.nextSibling : null);
+  }
   function dock() {
     if (!root) return;
-    var ph = root.classList.contains("onphone"), h = ph && D.getElementById("rail-handle");
+    var ph = root.classList.contains("onphone"), top = !ph && !inSlot ? deskHost() : null;
+    dockTop(top); root.classList.toggle("intop", !!top);
+    var h = ph && D.getElementById("rail-handle");
     var inBar = !!h && getComputedStyle(h).display !== "none";
     if (inBar) { var b = barButton(), chev = h.querySelector(".chev"); if (b.parentNode !== h) h.insertBefore(b, chev || null); }
     else if (barq && barq.parentNode) barq.parentNode.removeChild(barq);
@@ -105,6 +133,7 @@
     root.classList.toggle("open", !!on);
     root.querySelector(".hc-fab").setAttribute("aria-expanded", on ? "true" : "false");
     if (barq) barq.setAttribute("aria-expanded", on ? "true" : "false");
+    if (topq) topq.setAttribute("aria-expanded", on ? "true" : "false");
     D.documentElement.classList.toggle("help-open", !!on);
   }
   function open() {
@@ -116,7 +145,7 @@
   function minimize() {
     if (!root) return;
     show(false); setMin(true);
-    var f = barq && barq.isConnected ? barq : root.querySelector(".hc-fab");
+    var f = topq && topq.isConnected ? topq : barq && barq.isConnected ? barq : root.querySelector(".hc-fab");
     try { (lastFocus && lastFocus.focus && D.body.contains(lastFocus) ? lastFocus : f).focus({ preventScroll: true }); } catch (e) {}
   }
 
@@ -239,6 +268,13 @@
       "#hc-barq span{display:inline-flex;align-items:center;justify-content:center;width:32px;height:32px;border-radius:50%;background:var(--accent,#1D5A86);color:var(--on-accent,#fff);font-size:18px;font-weight:700;line-height:1}" +
       "#hc-barq:focus-visible{outline:3px solid var(--accent,#1D5A86);outline-offset:2px}" +
       "html.guide-open #hc-barq{visibility:hidden}" +
+      /* computer: the floating button goes, the ? in the top row (or the full-screen map's readout strip) stands in */
+      "#helpchat.intop:not(.open){display:none}" +
+      "#hc-topq{flex:none;display:inline-flex;align-items:center;justify-content:center;width:36px;height:36px;margin:0;padding:0;border:0;background:none;cursor:pointer;border-radius:50%}" +
+      "#hc-topq span{flex:none;box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;border-radius:50%;background:var(--accent,#1D5A86);color:var(--on-accent,#fff);font-size:17px;font-weight:700;line-height:1;font-family:inherit}" +
+      "#hc-topq:hover span{filter:brightness(1.15)}#hc-topq:focus-visible{outline:3px solid var(--accent,#1D5A86);outline-offset:1px}" +
+      "#atk-bar #hc-topq{width:28px;height:28px;padding:0;border:0}#atk-bar #hc-topq span{width:22px;height:22px;font-size:14px}" +
+      "html.guide-open #hc-topq{visibility:hidden}" +
       "#helpchat.onphone .hc-panel{width:100%;height:min(78vh,620px);border-radius:14px 14px 0 0;padding-bottom:env(safe-area-inset-bottom)}" +
       "html.guide-open #helpchat:not(.inslot){display:none}" +
       "@media print{#helpchat{display:none!important}}";

@@ -34,6 +34,7 @@ const TH = { v: 1, cc: "th", at: IX.at, items: [
 
 async function open(opts, hash = "#th/timeline", mode = "ok") {
   const ctx = await browser.newContext({ serviceWorkers: "block", ...opts });
+  await ctx.addInitScript(() => { try { sessionStorage.setItem("osap-mlfold-open", '{"*":1}'); } catch (e) {} }); // Map overlays starts folded: this test works inside its sections
   const errors = [], asked = [];
   await ctx.route(/\/data\/dc\//, async (r) => {
     const u = new URL(r.request().url()).pathname; asked.push(u);

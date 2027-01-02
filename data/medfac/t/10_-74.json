@@ -119,7 +119,7 @@
 ["n7396167834",11.54206,-72.92181,"co",{"amenity":"hospital","healthcare":"hospital"}],
 ["n7396338189",11.53469,-72.90424,"co",{"name":"Farmaplus","amenity":"hospital","healthcare":"hospital","healthcare:speciality":"general","operator":"desconocidos","addr:housenumber":"carrera 7H calle 24","addr:street":"Carrera 7H","addr:city":"Riohacha, La Guajira"}],
 ["n7399590854",11.54656,-72.91915,"co",{"name":"Ips Mulamana","amenity":"hospital","healthcare":"hospital"}],
-["n7399597131",11.54293,-72.91543,"co",{"name":"Nueva Eps","amenity":"hospital","healthcare":"hospital","phone":"+57 605 7289958","addr:street":"#- a 12b-79, Cl. 14 #121","addr:city":"Riohacha"}],
+["n7399597131",11.54293,-72.91543,"co",{"name":"Nueva Eps","amenity":"hospital","healthcare":"hospital","phone":"+57 605 7289958","addr:street":"#- a 12b-79, Cl. 14 #121","addr:city":"Riohacha","opening_hours":"Mo-Fr 07:00-19:00; Sa 07:00-12:00"}],
 ["n7399597140",11.54286,-72.91164,"co",{"name":"Unidad medica gastrica Unimegas","amenity":"clinic","healthcare":"clinic","healthcare:speciality":"Endoscopia;gastroenterologia;gostroenterologia_infantil","phone":"+57 605 7270690","addr:street":"Cl 14a 11-09","addr:city":"Riohacha, La Guajira"}],
 ["n7400728707",11.54731,-72.91398,"co",{"name":"Anas Wayuu Epsi","amenity":"clinic","healthcare":"clinic","healthcare:speciality":"general","addr:housenumber":"12-96","addr:street":"Calle 11A","addr:city":"Riohacha"}],
 ["n7400728709",11.54727,-72.91372,"co",{"name":"Unidad Medica Radiologica del Carmen","amenity":"clinic","healthcare":"clinic","healthcare:speciality":"radiology","phone":"+57 605 7274471","addr:housenumber":"Cra. 12 #44","addr:street":"Calle 10","addr:city":"Riohacha"}],

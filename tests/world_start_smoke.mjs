@@ -46,7 +46,7 @@ async function open(hash, opt = {}) {
     top: document.querySelectorAll("#today .tdnews .tdst, #today .tdnews .tdrow, #today .tdnews li, #today .tdnews button[data-rec]").length,
     cover: document.querySelectorAll("#td-cover .cvlist > li").length,
     daily: (function (d) { return d && !d.hidden ? { h: (d.querySelector("h2") || {}).textContent, ev: d.querySelectorAll(".dlev li").length, bluf: d.querySelectorAll(".dlbluf p").length - 1,
-      where: d.querySelectorAll(".dlev li .dlmeta").length && /^[A-Z][a-z]+[^·]* · \d+ outlets/.test(d.querySelector(".dlev li .dlmeta").textContent) } : null; })(document.getElementById("td-daily")), blindTab: !!document.querySelector('#td-cover [data-cvview="blind"]'),
+      where: d.querySelectorAll(".dlev li .dlmeta").length && /^\p{Lu}\p{L}[^·]* · \d+ outlets/u.test(d.querySelector(".dlev li .dlmeta").textContent) } : null; })(document.getElementById("td-daily")), blindTab: !!document.querySelector('#td-cover [data-cvview="blind"]'),
     sideways: document.documentElement.scrollWidth - window.innerWidth
   }));
   ok(s.hash === "#ww/timeline" && s.cc === "ww", "first open with nothing saved starts on World (" + s.hash + ", " + s.cc + ")");
@@ -55,6 +55,7 @@ async function open(hash, opt = {}) {
   ok(s.quakes > 0, "global earthquakes are on World (" + s.quakes + ")");
   // a phone opens with the first 4 (assets/osap-coverage.js first()); "Show more" adds the rest (tests/coverage_smoke.mjs)
   ok(s.cover >= 4 && !s.blindTab, "Story coverage lists the world's most-covered stories, no blindspot tab (" + s.cover + ")");
+  // a country's name can hold letters outside A to Z (Türkiye, Côte d'Ivoire) or two capitals (DR Congo)
   ok(s.daily && s.daily.h === "Daily summary" && s.daily.ev >= 3 && s.daily.bluf >= 1 && s.daily.where, "World has a daily summary like a country's: top lines and key events, each naming its country (" + JSON.stringify(s.daily) + ")");
   ok(s.sideways <= 0, "no sideways scroll on a phone (" + s.sideways + " px)");
   await page.click(".tdmap");

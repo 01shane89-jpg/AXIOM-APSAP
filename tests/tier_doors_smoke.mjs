@@ -25,6 +25,7 @@ function ok(c, m) { console.log((c ? "PASS " : "FAIL ") + m); if (!c) fails++; }
 
 async function open(tier, owner = false) {
   const ctx = await browser.newContext({ serviceWorkers: "block", viewport: { width: 1440, height: 900 } });
+  await ctx.addInitScript(() => { try { sessionStorage.setItem("osap-mlfold-open", '{"*":1}'); } catch (e) {} }); // Map overlays starts folded: this test works inside its sections
   await ctx.addInitScript(() => { try { localStorage.setItem("osap-home", "map"); localStorage.setItem("osap-auth", JSON.stringify({ access_token: "tok", refresh_token: "tok", until: Date.now() + 36e5 })); } catch (e) {} });
   await ctx.route(/^https?:\/\/(?!127\.0\.0\.1)/, (r) => r.abort());
   const acct = { gate: true, signedIn: true, uid: "u1", email: "tester@example.com", tier, owner, staff: null, qa: null, terms: { version: 999, accepted: true, at: "2026-12-21T00:00:00Z" }, rules: { ...rulesForPage(), course: null }, stripe: null };
@@ -57,6 +58,7 @@ const DOORS = [
   ["ring > Point", "full", (p) => ring(p, "Point"), "#pt-ed"],
   ["ring > NAI/TAI", "full", (p) => ring(p, "NAI/TAI"), "#area-ctl, #rail-feat"],
   ["ring > Watch", "full", (p) => ring(p, "Watch"), "#watchdlg"],
+  ["ring > Satellite", "full", (p) => ring(p, "Satellite"), "#satba"],
   ["ring > Plans > Med plan", "full", (p) => ringPlans(p, "medplan"), "#medplan"],
   ["ring > Plans > Evacuate", "full", (p) => ringPlans(p, "evac"), "#epe"],
   ["Reports > Medical plan", "full", (p) => report(p, "Medical plan"), "#medplan"],
