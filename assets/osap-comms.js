@@ -355,7 +355,7 @@ function main() {
   }
   function loadSites() {
     if (!S.on.gov || S.ctx.map.getZoom() < MASTZ) { siteIndex().catch(function () {}); return; }
-    var b = S.ctx.map.getBounds(), v = S.siteVer;
+    var b = S.ctx.map.dataBounds(), v = S.siteVer; if (b.off) return;
     ensureSites(b.getSouth(), b.getWest(), b.getNorth(), b.getEast()).then(function () { if (active() && (v !== S.siteVer || S.siteErr)) drawMasts(); });
   }
   /* the government site a mapped mast duplicates: within 60 m, and the mapper named no network the list does not have there */
@@ -397,7 +397,8 @@ function main() {
   }
   function loadFcc() {
     if (!S.on.fcc || !fccHere() || S.ctx.map.getZoom() < MASTZ) return;
-    var b = S.ctx.map.getBounds(), a = cell(b.getNorth(), Math.max(-180, b.getWest())), c = cell(b.getSouth(), Math.min(180, b.getEast())), d = CZ - SZ, jobs = [];
+    var b = S.ctx.map.dataBounds(); if (b.off) return;
+    var a = cell(b.getNorth(), Math.max(-180, b.getWest())), c = cell(b.getSouth(), Math.min(180, b.getEast())), d = CZ - SZ, jobs = [];
     for (var y = a[1] >> d; y <= c[1] >> d; y++) for (var x = a[0] >> d; x <= c[0] >> d; x++) { var q = quadkey(x, y, SZ); if (!S.fccQ[q]) jobs.push(fccShard(q)); }
     if (jobs.length) Promise.all(jobs).then(function () { if (active()) drawMasts(); }, function () { if (active()) { drawMasts(); paintStatus(); } });
   }
@@ -937,7 +938,7 @@ function main() {
     var map = S.ctx.map, pop = map._popup, keep = pop && map.hasLayer(pop) && pop._source && mastLayer.hasLayer(pop._source) ? pop._source : null;
     mastLayer.eachLayer(function (l) { if (l !== keep) mastLayer.removeLayer(l); });
     if (!seeMasts()) { S.drawn = S.fccDrawn = S.siteDrawn = 0; drawPcov(); paintCounts(); paintStatus(); return; }
-    var z = map.getZoom(), b = map.getBounds().pad(0.1), n = 0, rad = z < 7 ? 0.6 : z < 9 ? 0.75 : z < 11 ? 1.4 : 1.8;
+    var z = map.getZoom(), b = map.dataBounds().pad(0.1), n = 0, rad = z < 7 ? 0.6 : z < 9 ? 0.75 : z < 11 ? 1.4 : 1.8;
     shown = []; hoverOff();
     Object.keys(S.masts).forEach(function (id) {
       var m = S.masts[id]; if (!S.on[m.kind] || !provOn(m) || !b.contains([m.lat, m.lon])) return;
@@ -971,7 +972,7 @@ function main() {
     var map = S.ctx.map;
     loadStored(S.ctx.cc); loadFcc(); loadSites();
     if (map.getZoom() < MASTZ) { drawMasts(); paintStatus(); return; }
-    var b = map.getBounds(), all = boxesFor(b.getSouth(), b.getWest(), b.getNorth(), b.getEast()).length;
+    var b = map.dataBounds(), all = boxesFor(b.getSouth(), b.getWest(), b.getNorth(), b.getEast()).length;
     S.partial = all > VIEW_BOXES;
     var cb = S.ctx.bounds && (typeof S.ctx.bounds === "function" ? S.ctx.bounds() : S.ctx.bounds);
     if (storedHere() && cb && L.latLngBounds(cb).contains(b)) { S.partial = false; drawMasts(); paintStatus(); return; }
@@ -1105,7 +1106,7 @@ function main() {
   }
   function paintCounts() {
     if (!S.ctx) return;
-    var map = S.ctx.map, b = map.getBounds(), c = { cell: 0, bcast: 0, comm: 0 }, ops = {}, nm = 0, all = 0;
+    var map = S.ctx.map, b = map.dataBounds(), c = { cell: 0, bcast: 0, comm: 0 }, ops = {}, nm = 0, all = 0;
     var z = seeMasts(), gv = S.on.gov && map.getZoom() >= MASTZ;
     if (z) Object.keys(S.masts).forEach(function (id) {
       var m = S.masts[id]; if (!b.contains([m.lat, m.lon]) || (gv && siteAt(m))) return;

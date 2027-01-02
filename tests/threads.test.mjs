@@ -118,7 +118,7 @@ fs.mkdirSync(path.join(dir, "ix"));
 const row = (r) => [r.ccs.join(","), r.date, r.title, r.orig, r.outlet, r.link, "", r.flags, "", ""];
 const day = at(0).slice(0, 10);
 fs.writeFileSync(path.join(dir, "ix", day + ".js"), "window.OSAP_NEWSIX_DAY=window.OSAP_NEWSIX_DAY||{};window.OSAP_NEWSIX_DAY[\"" + day + "\"]=" + JSON.stringify([...bg, ...ev, ...other].map(row)) + ";");
-execFileSync("node", ["tools/news_stories.mjs"], { env: { ...process.env, STORIES_IX: path.join(dir, "ix"), STORIES_OUT: path.join(dir, "stories"), STORIES_END: new Date(END).toISOString(), STORIES_PLACES: "0" }, stdio: "pipe" });
+execFileSync("node", ["tools/news_stories.mjs"], { env: { ...process.env, STORIES_IX: path.join(dir, "ix"), STORIES_OUT: path.join(dir, "stories"), STORIES_END: new Date(END).toISOString(), STORIES_PLACES: "0", STORIES_NEWS: path.join(dir, "no-news") }, stdio: "pipe" });
 const read = (f) => { const w = {}; new Function("window", fs.readFileSync(f, "utf8"))(w); return w; };
 const tf = read(path.join(dir, "threads", "xx.js")).OSAP_THREADS, sf = read(path.join(dir, "stories", "xx.js")).OSAP_STORIES;
 assert.equal(tf.cc, "xx"); assert.equal(tf.schema, "osap-threads/1"); assert.ok(tf.threads.some((t) => /ground stop/i.test(t.t)));

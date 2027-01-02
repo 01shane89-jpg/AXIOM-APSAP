@@ -108,7 +108,7 @@
     function moved() {
       if (!drawn || (!lyr && !hl)) return true;
       if (mode() !== drawn.mode) return true;
-      return !drawn.b.contains(map.getBounds());
+      return !drawn.b.contains(map.dataBounds());
     }
     function clear() { if (lyr && map) map.removeLayer(lyr); lyr = null; if (hl && map) map.removeLayer(hl); hl = null; drawn = null; if (W.OSAP_LEGEND) W.OSAP_LEGEND.set(o.lg, ""); }
     // the year files shown load one by one; the map is redrawn as each arrives, so the picture fills in rather than waiting
@@ -137,7 +137,7 @@
         hl = W.OSAP_HEAT.layer({ pane: o.pane, onTap: function (ll) { map.closePopup(); map.setView(ll, Math.min(map.getZoom() + 2, PINZ)); } });
         hl.setData(pts).addTo(map);
       }
-      var b = map.getBounds().pad(0.2), all = ev.length; ev = ev.filter(function (e) { return b.contains([e[0][3], e[0][4]]); });
+      var b = map.dataBounds().pad(0.2), all = ev.length; ev = ev.filter(function (e) { return b.contains([e[0][3], e[0][4]]); });
       if (ev.length > MAXPINS) { ev.sort(function (a, c) { return c[0][6] - a[0][6]; }); note = (note ? note + " " : "") + "Dots: the " + num(MAXPINS) + " deadliest of " + num(ev.length) + " events in view; zoom in for the rest."; ev = ev.slice(0, MAXPINS); }
       /* zoomed out the dots stay small, so the heat map's clusters show round them */
       var small = map.getZoom() < 7;
