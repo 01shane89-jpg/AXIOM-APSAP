@@ -393,7 +393,7 @@
     var sug = suggest(o.rows, o.seeds), names = sug.filter(function (x) { return x.name; }), heads = [], seen = {};
     [o.title].concat((o.rows || []).map(function (r) { return r[5]; })).forEach(function (h) { h = plain(h); if (h && !seen[h] && heads.length < 40) { seen[h] = 1; heads.push(h); } });
     /* a filing or a transcript often comes before the reports about it, and a rule or a hearing record after them */
-    S = { o: o, sug: sug, heads: heads, c: 0, q: (names.length ? names.slice(0, 2) : sug.slice(0, 2)).map(function (x) { return x.w; }).join(" "), from: shift(o.d0, -90), to: [shift(o.d, 30), new Date().toISOString().slice(0, 10)].sort()[0], u: "", at: "", w: "", res: null, one: null, doc: null, co: null, rec: blank(), run: {}, err: {}, need: "", saved: "", jump: "" };
+    S = { o: o, sug: sug, heads: heads, c: 0, q: (names.length ? names.slice(0, 2) : sug.slice(0, 2)).map(function (x) { return x.w; }).join(" "), from: shift(o.d0, -90), to: [shift(o.d, 30), new Date().toISOString().slice(0, 10)].sort()[0], u: safeUrl(o.u), at: "", w: "", res: null, one: null, doc: null, co: null, rec: blank(), run: {}, err: {}, need: "", saved: "", jump: "" };
     box = D.createElement("div"); box.id = "srcv"; box.className = "srcv"; box.setAttribute("role", "dialog"); box.setAttribute("aria-modal", "true"); box.setAttribute("aria-label", "Follow it to the source");
     box.innerHTML = '<div class="srcbox"><div class="srctop"><h2>Follow it to the source</h2><button type="button" class="srcx" data-srcclose aria-label="Close">×</button></div><div class="srcbody"></div></div>';
     box.addEventListener("click", onClick); D.body.appendChild(box); W.addEventListener("keydown", onKey, true);

@@ -247,11 +247,12 @@
       (c.items.length ? '<details class="rbil"><summary>Items and their numbers</summary><ul>' + c.items.map(function (it) {
         return "<li><b>[F" + (i + 1) + "." + esc(it.no) + "]</b> " + esc(it.title) + ' <span class="rbcm">' + esc([it.src || host(it.url), it.pub ? dual(it.pub) : it.when].filter(Boolean).join(" · ")) + "</span></li>"; }).join("") + "</ul></details>" : "") + "</li>";
   }
-  /* a data set SITREP (made from a data set tab) has its own editor, page and check: assets/osap-dssit.js */
-  function isDs(p) { return !!(p && p.tpl === "dataset"); }
-  function DS() { return W.OSAP_DSSIT || null; }
+  /* a data set SITREP (made from a data set tab, assets/osap-dssit.js) and a war SITREP (made from a conflict tab,
+     assets/osap-wksit.js) each have their own editor, page and check */
+  function isDs(p) { return !!(p && (p.tpl === "dataset" || p.tpl === "weekly")); }
+  function DS(p) { return (p && p.tpl === "weekly" ? W.OSAP_WKSIT : W.OSAP_DSSIT) || null; }
   function editorHtml(p) {
-    if (isDs(p)) return DS() ? DS().editor(p) : '<section class="rbed"><p class="obs">The data set sitrep is still loading.</p></section>';
+    if (isDs(p)) return DS(p) ? DS(p).editor(p) : '<section class="rbed"><p class="obs">This sitrep’s editor is still loading.</p></section>';
     if (!p) return '<section class="rbed"><h3>No product yet</h3><p class="bm">Start a SITREP, then add snips from the sandbox and write the bottom line. The QC check tells you what is missing before anything exports.</p>' +
       '<button type="button" class="refresh primary" data-rba="new">New SITREP</button></section>';
     var byId = clipsById(), b = p.blocks;
@@ -284,7 +285,7 @@
       (s.warns ? '<label class="rbck"><input type="checkbox" data-rb="ack"> I have read the warnings</label>' : "") +
       (s.pass ? "" : '<label class="rbov">Export anyway: why (recorded in the product)<textarea data-rb="override" rows="2" placeholder="At least 10 characters"></textarea></label>') +
       '<button type="button" class="refresh primary" data-rba="export">Export PDF</button> <span class="rbcm" data-rb-msg></span>' +
-      '<details><summary>Rules this check applies</summary><p class="rbcm">' + (isDs(CUR && prod(CUR)) ? "Header: title, product number, as-of time. Something is ticked. BLUF present and cited; every number in the text is on the page. Information only: words that read as a judgment are flagged. News days read, age of the newest researched record and unchecked machine translations are flagged and printed. Every line has a link. One page." :
+      '<details><summary>Rules this check applies</summary><p class="rbcm">' + (CUR && prod(CUR) && prod(CUR).tpl === "weekly" ? "Header: title, product number, as-of time, period. BLUF present and cited. Every item and timeline line has a link, and at least one source you opened and ticked; sources not opened stay off the page. Headlines left as they were, figures without an owner, judgments, words like “yesterday” and selling words are flagged. Map marks have a position and a place name. The timeline has a day on every line." : isDs(CUR && prod(CUR)) ? "Header: title, product number, as-of time. Something is ticked. BLUF present and cited; every number in the text is on the page. Information only: words that read as a judgment are flagged. News days read, age of the newest researched record and unchecked machine translations are flagged and printed. Every line has a link. One page." :
         'Header: title, product number, as-of DTG, handling line, area, author. Analysis: BLUF (4 sentences, cited); every key judgment has an ICD 203 likelihood word, a confidence level and citations, and no hedging words; gaps and outlook. Sourcing: every citation resolves; every source has a link, publisher type, publish time and SHA-256; figures in the situation are cited. Maps: caption, area, base map credit, capture time, a key that lists exactly the symbols shown, readable density, snips no older than 24 h before the as-of time. AI: no AI-drafted text leaves without analyst approval.') + '</p></details></section>';
   }
   function render() {
@@ -293,7 +294,7 @@
     LAST_QC = list;
     el.innerHTML = '<div class="bbar noprint"><button type="button" class="refresh" data-rba="close">Close</button> <span class="obs">Report builder: snips and sources in the sandbox, one product at a time. Kept in this workspace on this device.</span></div>' +
       '<div class="rb arp"><h2 tabindex="-1">Report builder</h2><div class="rbgridl">' + sandboxHtml(p) + editorHtml(p) + (p ? qcHtml(list) : "") + "</div></div>";
-    if (isDs(p) && DS()) DS().after(el, p);
+    if (isDs(p) && DS(p)) DS(p).after(el, p);
   }
   /* refresh the QC panel only, so typing keeps its place */
   function refreshQc() {
@@ -316,7 +317,7 @@
     var li;
     if (k === "title" || k === "aoi" || k === "author" || k === "handling") p[k] = t.value.slice(0, k === "handling" ? 300 : 140);
     else if (k === "asOf") { var ms = Date.parse(t.value + "Z"); if (isFinite(ms)) p.asOf = ms; }
-    else if (isDs(p) && k.indexOf("ds.") === 0) { if (DS()) DS().input(k.slice(3), t, p); }
+    else if (isDs(p) && k.indexOf("ds.") === 0) { if (DS(p)) DS(p).input(k.slice(3), t, p); }
     else if (k.indexOf("b.") === 0) { var bk = k.slice(2); if (p.blocks[bk].auto) p.blocks[bk].auto = false; p.blocks[bk].text = t.value.slice(0, 6000); if (p.blocks[bk].origin === "ai") p.blocks[bk].approved = false; }
     else if (k.indexOf("kj.") === 0 && (li = t.closest("[data-kj]"))) { var kj = p.kjs[+li.getAttribute("data-kj")]; if (kj) kj[k.slice(3)] = t.value.slice(0, 1200); }
     else if (k === "fig.grid" && (li = t.closest("[data-fig]"))) { var fg = p.figs[+li.getAttribute("data-fig")]; if (fg) { fg.grid = t.value === "mgrs" ? "mgrs" : "ll"; touch(p); save(); render(); return; } }
@@ -329,7 +330,7 @@
       if (f2 !== "stype") { s.fp = ""; srcFp(s).then(function (h) { s.fp = h; save(); var m = li.querySelector(".rbcm"); if (m) m.textContent = "Captured " + dual(s.cap) + " · SHA-256 " + (h || "not available in this browser"); refreshQc(); }); }
     }
     touch(p); refreshQc();
-    if (isDs(p) && DS()) DS().changed(el, p);
+    if (isDs(p) && DS(p)) DS(p).changed(el, p);
   }
   function onChange(e) { var k = e.target && e.target.getAttribute && e.target.getAttribute("data-rb"); if (k && /^(kj\.|src\.stype|asOf)/.test(k)) { if (k === "asOf") render(); } }
   function addSource(p, s) {
@@ -366,7 +367,7 @@
     }
     if (act === "addfig" && li && p) { p.figs.push({ clip: li.getAttribute("data-clip"), caption: "" }); touch(p); save(); return render(); }
     if (!p) return;
-    if (isDs(p) && act.indexOf("ds-") === 0) { if (DS() && DS().click(act.slice(3), b, p)) { touch(p); save(); render(); } return; }
+    if (isDs(p) && act.indexOf("ds-") === 0) { if (DS(p) && DS(p).click(act.slice(3), b, p)) { touch(p); save(); render(); } return; }
     if (act === "now") { p.asOf = now; touch(p); return render(); }
     if (act === "addkj") { p.kjs.push(C.newKj(now)); touch(p); return render(); }
     if (act === "delkj" && (li = b.closest("[data-kj]"))) { p.kjs.splice(+li.getAttribute("data-kj"), 1); touch(p); return render(); }
@@ -398,7 +399,7 @@
   function paras(text) { return String(text || "").split(/\n\s*\n|\n/).filter(function (x) { return x.trim(); }).map(function (x) { return '<p class="bm">' + citeHtml(x.trim()) + "</p>"; }).join(""); }
   function originTag(bk) { return bk && bk.origin === "ai" ? ' <span class="aitag">AI generated, approved by the analyst</span>' : ""; }
   function productHtml(p, rel) {
-    if (isDs(p)) return DS() ? DS().page(p, rel) : "";
+    if (isDs(p)) return DS(p) ? DS(p).page(p, rel) : "";
     var byId = clipsById(), b = p.blocks, T = C.TEMPLATES[p.tpl];
     var head = '<div class="rbhand">' + esc(p.handling) + "</div>" +
       '<header class="rbph"><div><div class="rbpk">' + esc(T.long.toUpperCase()) + " · " + esc(p.no) + " · v" + rel.v + "</div><h1>" + esc(p.title) + "</h1>" +
@@ -596,10 +597,20 @@
     return open({ product: p.id });
   }
 
+  /* a new draft of another kind (assets/osap-wksit.js): fill(p) sets its content; false when this browser has no room to keep it */
+  function addDraft(tpl, opts, fill) {
+    ST = load();
+    var p = C.newProduct(ST, tpl, { id: uid("p"), title: opts.title, aoi: opts.aoi }, Date.now()); fill(p, ST.products);
+    ST.products.unshift(p);
+    if (!save()) { ST.products.shift(); return false; }
+    CUR = p.id; setUi({ cur: CUR });
+    return open({ product: p.id });
+  }
+
   /* ---------- entry points ---------- */
   (W.OSAP_AREA_TOOLS = W.OSAP_AREA_TOOLS || []).push({ id: "rbsnip", label: "Snip to report (map with sources)", run: function () {
     snipArea().then(function (c) { if (c) { toast("Snipped " + c.items.length + " items to the report sandbox."); open(); } });
   } });
-  W.OSAP_RB = { open: open, close: close, planOk: planOk, addDataset: addDataset, sha: sha, refreshQc: refreshQc, redraw: function () { save(); render(); }, sendRecord: sendRecord, toast: toast, snipArea: snipArea, snipView: snipView, rerender: rerender, isOpen: isOpen,
+  W.OSAP_RB = { open: open, close: close, planOk: planOk, addDataset: addDataset, addDraft: addDraft, touch: touch, sha: sha, refreshQc: refreshQc, redraw: function () { save(); render(); }, sendRecord: sendRecord, toast: toast, snipArea: snipArea, snipView: snipView, rerender: rerender, isOpen: isOpen,
     store: function () { return ST; }, current: function () { return CUR ? prod(CUR) : null; }, qc: function () { return LAST_QC.slice(); }, _productHtml: productHtml };
 })();
