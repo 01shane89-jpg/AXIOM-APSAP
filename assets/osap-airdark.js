@@ -11,7 +11,8 @@
      flag whose dead-reckoned position now lies in one says so ("now in a receiver gap").
    - What it is not: proof of anything. Transponders are switched off or set to stop broadcasting lawfully (routine for many
      military and state flights), they fail, aircraft drop below receivers' line of sight or land at unlisted strips, volunteer
-     receivers drop out. Registrations are not shown; call sign and type are as broadcast.
+     receivers drop out. Registrations are not shown; call sign and type are as broadcast. The picture is of the type only, for
+     the same reason (OSAP_CRAFTPIC in assets/osap-traffic.js; the request names the type and nothing else).
    - Export for a deep dive (owner deep dives, owner 15 Dec 2026): the latest file plus dark-history.json, seven days of flags
      and one line per sweep, both through the locked path, saved as one JSON by this browser.
    - Licence: adsb.fi (its own terms, NC) and adsb.lol (ODbL 1.0), as for All air traffic.
@@ -74,7 +75,7 @@
     var last = e.last_t * 1000, b = e.back, quietMin = Math.round(((b ? b.t : Date.now() / 1000) - e.last_t) / 60);
     // Title in the text colour with a ring that matches the map marker: the marker colours read at under 3:1 as text
     // (orange on light, purple on dark). The gap comes first, then where it was last heard, then the guess.
-    return '<div class="pop adpop"><b class="adh"><span class="adsw" style="border-color:' + (b ? COL.back : COL.quiet) + '"></span>' + (b ? "Reappeared after going quiet: " : "Gone quiet mid-flight: ") + name(e) + "</b>" +
+    return '<div class="pop adpop"><b class="adh"><span class="adsw" style="border-color:' + (b ? COL.back : COL.quiet) + '"></span>' + (b ? "Reappeared after going quiet: " : "Gone quiet mid-flight: ") + name(e) + "</b>" + (W.OSAP_CRAFTPIC ? W.OSAP_CRAFTPIC.slot({ type: e.type }) : "") +
       '<p class="obs adgap">' + (b ? "<b>Heard again after " + esc(b.gap_min) + " min</b>, " + esc(b.nm) + " nm away (" + esc(ago(b.t * 1000)) + ")" :
         "<b>Not heard for " + esc(quietMin) + " min</b> by " + esc(e.misses) + " sweeps that asked the receivers there") + "</p>" +
       '<p class="obs" style="margin:4px 0"><span class="adk">Last heard</span> ' + esc(zt(last)) + " (" + esc(ago(last)) + ") at " + ll(e.lat, e.lon) + "<br>" +

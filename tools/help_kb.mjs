@@ -562,7 +562,7 @@ export const KB = {
    "title": "Reading what you see: Fingerprints",
    "tier": "free",
    "tools": [],
-   "text": "A Record fingerprint is a SHA-256 code made from the record as OSAP holds it. If any field changes, the code changes. Use it to show that a report you cite is the same one you saw. It does not cover the source page itself. Photos and drawn shapes have fingerprints too."
+   "text": "A Record fingerprint is a SHA-256 code made from the record as OSAP holds it. If the report's title, text, time, place, link or source changes, or the category OSAP puts it in, the code changes. A refresh alone does not change it. Use it to show that a report you cite is the same one you saw. It does not cover the source page itself. Photos and drawn shapes have fingerprints too."
   },
   {
    "id": "g:reading:5",

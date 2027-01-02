@@ -426,7 +426,7 @@
       ul(["Each report links to the original. Open it to read the source in full.",
         b("Machine translated") + " means OSAP translated the headline; check the original for the exact words."]) +
       "<h3>Fingerprints</h3>" +
-      ul(["A " + b("Record fingerprint") + " is a SHA-256 code made from the record as OSAP holds it. If any field changes, the code changes.",
+      ul(["A " + b("Record fingerprint") + " is a SHA-256 code made from the record as OSAP holds it. If the report's title, text, time, place, link or source changes, or the category OSAP puts it in, the code changes. A refresh alone does not change it.",
         "Use it to show that a report you cite is the same one you saw. It does not cover the source page itself.",
         "Photos and drawn shapes have fingerprints too."]) +
       "<h3>AI generated, Automatic and Automatic draft</h3>" +

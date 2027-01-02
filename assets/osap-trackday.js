@@ -50,7 +50,7 @@
   function label(hex, a) { return (a.cs || a.reg || hex.toUpperCase()) + (a.type ? " · " + a.type : ""); }
   function pop(hex, a) {
     var p = a.p, f = p[0], l = p[p.length - 1];
-    return '<div class="pop"><b>' + esc(label(hex, a)) + "</b>" +
+    return '<div class="pop"><b>' + esc(label(hex, a)) + "</b>" + (W.OSAP_CRAFTPIC ? W.OSAP_CRAFTPIC.slot({ reg: a.reg, type: a.type }) : "") +
       '<p class="obs" style="margin:4px 0">ICAO ' + esc(hex.toUpperCase()) + (a.reg ? " · registration " + esc(a.reg) : "") + " · area " + esc(a.area) + "</p>" +
       '<p class="obs" style="margin:4px 0">First heard ' + esc(zt(f[0])) + "<br>Last heard " + esc(zt(l[0])) + (l[3] != null ? " at " + esc(l[3]) + " ft" : "") + "<br>" + esc(p.length) + " positions</p>" +
       (evs(a).length ? '<p class="obs osap-locked-orbit" style="margin:4px 0;color:' + ORB + '"><b>Flagged by the orbit finder</b><br>' + evs(a).map(evLine).join("<br>") +
