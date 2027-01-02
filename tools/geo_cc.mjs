@@ -12,7 +12,7 @@ const A3 = { th: "THA", vn: "VNM", kh: "KHM", la: "LAO", mm: "MMR", ph: "PHL", m
 export const COUNTRIES = [
   ...[...page.matchAll(/\{ id: "([a-z]+)", name: "([^"]+)", region: "[^"]+", ne: "([^"]+)", bounds: (\[\[[^\]]+\], \[[^\]]+\]\]) \}/g)]
     .map((m) => ({ id: m[1], name: m[2], ne: m[3], bounds: JSON.parse(m[4]), a2: m[1] === "oki" ? "JP" : m[1].toUpperCase(), a3: A3[m[1]] })),
-  ...(W.ASAP_WORLD || []).map((c) => ({ id: c.id, name: c.name, ne: c.ne, bounds: c.bounds, a2: c.id.toUpperCase(), a3: c.a3 })),
+  ...(W.ASAP_WORLD || []).map((c) => ({ id: c.id, name: c.name, ne: c.ne, bounds: c.bounds, a2: c.id.toUpperCase(), a3: c.a3, ...(c.also ? { also: c.also } : {}) })),
 ];
 if (COUNTRIES.length < 150) throw new Error("country list incomplete: " + COUNTRIES.length);
 const BY_NE = {};
@@ -67,12 +67,17 @@ const ALIASES = { mm: ["Burma"], vn: ["Viet Nam"], la: ["Lao PDR", "Lao People's
   ve: ["Venezuela (Bolivarian Republic of)"], sz: ["Eswatini", "Swaziland"], cv: ["Cabo Verde", "Cape Verde"], fm: ["Micronesia, Federated States of", "Micronesia (Federated States of)", "FSM", "Pohnpei", "Chuuk", "Kosrae", "Palikir"],
   // Pacific micro-states: regional outlets often name only the capital or main atoll, never the country
   ki: ["Tarawa", "Kiritimati", "Banaba"], mh: ["Majuro", "Kwajalein", "Ebeye"], tv: ["Funafuti"], nr: ["Yaren"],
+  // Rota alone is left out: news means the US naval station at Rota, Spain
+  gu: ["Guam", "Northern Mariana Islands", "Northern Marianas", "N. Mariana Is.", "Commonwealth of the Northern Mariana Islands", "CNMI", "Marianas", "Saipan", "Tinian",
+    "Andersen Air Force Base", "Andersen AFB", "Hagåtña", "Hagatna"],
   va: ["Holy See", "Vatican"], eh: ["Western Sahara"], xk: ["Kosovo"], la2: [] };
 const NAME_IDS = {};
 const norm = (s) => String(s || "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^a-z ]+/g, " ").replace(/\s+/g, " ").trim();
 for (const c of COUNTRIES) if (c.id !== "oki") for (const n of [c.name, c.ne, ...(ALIASES[c.id] || [])]) NAME_IDS[norm(n)] = c.id;
 const BY_A2 = Object.fromEntries(COUNTRIES.filter((c) => c.id !== "oki").map((c) => [c.a2, c.id]));
 const BY_A3 = Object.fromEntries(COUNTRIES.filter((c) => c.id !== "oki" && c.a3).map((c) => [c.a3, c.id]));
+// a place made of two (the Mariana Islands: Guam and the Northern Mariana Islands) answers to both pairs of ISO codes
+for (const c of COUNTRIES) if (c.also) { for (const a of c.also.a2 || []) BY_A2[a] = c.id; for (const a of c.also.a3 || []) BY_A3[a] = c.id; }
 BY_A2.UK = "gb"; BY_A2.XK = BY_A2.XK || "xk";
 export const ccFromName = (n) => NAME_IDS[norm(n)] || null;
 export const ccFromA2 = (a) => (a ? BY_A2[String(a).toUpperCase()] || null : null);

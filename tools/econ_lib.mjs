@@ -24,7 +24,7 @@ export const CURRENCY = {
   ee: "eur", sz: "szl", et: "etb", fj: "fjd", fi: "eur", fr: "eur", ga: "xaf", gm: "gmd", ge: "gel", de: "eur", gh: "ghs", gr: "eur",
   gd: "xcd", gt: "gtq", gn: "gnf", gw: "xof", gy: "gyd", ht: "htg", hn: "hnl", hu: "huf", is: "isk", ir: "irr", iq: "iqd", ie: "eur",
   il: "ils", it: "eur", jm: "jmd", jo: "jod", kz: "kzt", ke: "kes", ki: "aud", xk: "eur", kw: "kwd", kg: "kgs", lv: "eur", lb: "lbp",
-  ls: "lsl", lr: "lrd", ly: "lyd", li: "chf", lt: "eur", lu: "eur", mg: "mga", mw: "mwk", ml: "xof", mt: "eur", mh: "usd", mr: "mru",
+  ls: "lsl", lr: "lrd", ly: "lyd", li: "chf", lt: "eur", lu: "eur", mg: "mga", mw: "mwk", ml: "xof", mt: "eur", mh: "usd", gu: "usd", mr: "mru",
   mu: "mur", mx: "mxn", fm: "usd", md: "mdl", mc: "eur", me: "eur", ma: "mad", mz: "mzn", na: "nad", nr: "aud", nl: "eur", ni: "nio",
   ne: "xof", ng: "ngn", mk: "mkd", no: "nok", om: "omr", pw: "usd", ps: "ils", pa: "usd", py: "pyg", pe: "pen", pl: "pln", pt: "eur",
   qa: "qar", cg: "xaf", ro: "ron", ru: "rub", rw: "rwf", kn: "xcd", lc: "xcd", vc: "xcd", ws: "wst", sm: "eur", sa: "sar", sn: "xof",
