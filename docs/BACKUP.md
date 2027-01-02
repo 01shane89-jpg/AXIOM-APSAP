@@ -31,7 +31,7 @@ Download one day's folder from the bucket to your computer, then:
 - `node tools/backup_restore.mjs check <folder> <key file>` opens everything, compares every hash and count, and prints counts only. Do this monthly.
 - `node tools/backup_restore.mjs restore <folder> <key file> <site id>` copies the stores into a new, empty Netlify project whose name starts with `osap-restore-test-`. Any other site is refused. Owner-only stores are left out unless you add `--with-locked`. Delete that project and the downloaded folder afterward.
 
-## Privacy page wording (published in version 2026-12-31, effective 2 January 2027: no run before then, and email account holders first)
+## Privacy page wording (published in version 2026-12-31, effective 8 January 2027: no run before then, and email account holders first)
 Section 6, after Netlify:
 
 > **Cloudflare, Inc.**, which stores our encrypted daily backup of account and server records. The backup is encrypted before it is sent, and Cloudflare does not hold the key.

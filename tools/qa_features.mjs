@@ -533,7 +533,7 @@ export const QA_FEATURES = {
   {
    "id": "map-longpress",
    "area": "Map screen",
-   "name": "Long-press ring (What's here, Drop a point, Plans, Find LZ, Copy)",
+   "name": "Long-press ring (What's here, Drop a point, Plans, Find LZ, Satellite, Copy)",
    "tier": "free",
    "where": "Long-press the map",
    "check": "Each ring button works; no text-select bubble on iPhone."
@@ -851,7 +851,7 @@ export const QA_FEATURES = {
    "area": "Map tools",
    "name": "Satellite before/after (side by side, swipe)",
    "tier": "full",
-   "where": "Area > Satellite before/after",
+   "where": "Area > Satellite before/after, or long-press the map > Satellite",
    "check": "Passes list with cloud %; swipe handle works; scene links open."
   },
   {

@@ -243,24 +243,24 @@
   {
    "col": "osap",
    "period": "2026-12",
-   "tag": "wix-osap-2026-12-b05a4cd104",
+   "tag": "wix-osap-2026-12-859308e0af",
    "asset": "wix-osap-2026-12.bin",
    "first": "2026-12-01",
-   "last": "2026-12-03",
-   "days": 3,
-   "n": 142181,
-   "terms": 303335,
-   "bytes": 27476942,
-   "src": "b05a4cd10464d8b0fc81e09de16bb8d5b39fb37f8c50c8325b7b2c8d9de64e1c",
-   "built_at": "2027-01-01T00:40:56Z"
+   "last": "2026-12-04",
+   "days": 4,
+   "n": 187947,
+   "terms": 361963,
+   "bytes": 35740791,
+   "src": "859308e0af3c5a47ab13ceb2590c1eb9bcdd2322eb57dfae360ae0517b110b4f",
+   "built_at": "2027-01-02T00:35:59Z"
   }
  ],
  "retired": [
   {
-   "tag": "wix-osap-2026-12-cbc746ed73",
-   "at": "2027-01-01T00:40:56Z"
+   "tag": "wix-osap-2026-12-b05a4cd104",
+   "at": "2027-01-02T00:35:59Z"
   }
  ],
- "asof": "2027-01-01T23:20:20Z",
- "n": 67681495
+ "asof": "2027-01-02T02:23:24Z",
+ "n": 67727261
 }

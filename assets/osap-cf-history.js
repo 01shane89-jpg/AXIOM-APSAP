@@ -73,7 +73,9 @@
       need().forEach(function (c) { var k = chunk(c); if (!k) return; k.rows.forEach(function (r) { if (inSel(r[1], r[5])) out.push([r, k]); }); });
       return out;
     }
-    function loaded() { var n = need(); return n.length && n.every(function (c) { return !!chunk(c); }); }
+    // no year file covers the span (the first days of January, before the source has any event of the new year): there is nothing
+    // to wait for, and the count is 0. It used to say it was loading for ever (main went red on 1 Jan 2027)
+    function loaded() { return !!idx() && need().every(function (c) { return !!chunk(c); }); }
 
     /* ---------- totals for the selection (from the per-year figures, so they need no chunk) ---------- */
     function totals() {
@@ -119,7 +121,7 @@
       });
     }
     var bad = {};   // year files that failed to load: tried again only when another conflict or the layer is reopened
-    function soon() { clearTimeout(redrawT); redrawT = setTimeout(function () { if (on && id) { draw(); panel(); } }, 120); }
+    function soon() { clearTimeout(redrawT); redrawT = setTimeout(function () { if (on && id) { panel(); draw(); } }, 120); }   // panel first: it empties the note that draw() writes ("could not be loaded")
     // UCDP places some events only at a province's centre (precision 4 or wider); the heat map leaves those out, so it shows
     // only where things were placed to a town or district. They stay as pins, with a note, when zoomed in.
     function rough(r) { return r[14] >= 4; }

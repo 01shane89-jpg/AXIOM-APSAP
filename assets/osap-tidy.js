@@ -138,6 +138,9 @@
     if (M && M.prefs) h += seg("unit", "Distance units", [["km", "km"], ["mi", "miles"], ["nm", "nautical mi"]], M.prefs().unit);
     /* the mouse pointer as the A from the Axiom logo (assets/osap-cursor.js), on a device with a mouse or touchpad */
     if (W.OSAP_CURSOR) h += '<label class="tpchk"><input type="checkbox" data-tset="pointer"' + (W.OSAP_CURSOR.on() ? " checked" : "") + "> Axiom pointer<span>The mouse pointer is the A from the logo. Off shows your computer's own pointer</span></label>";
+    /* fewer requests and less motion on a slow or restricted network (assets/osap-lite.js) */
+    if (W.OSAP_LITE) h += seg("lite", "Light mode, for slow networks", [["auto", "Auto" + (W.OSAP_LITE.mode() === "auto" && W.OSAP_LITE.on() ? " (on)" : "")], ["on", "On"], ["off", "Off"]], W.OSAP_LITE.mode()) +
+      '<button type="button" role="menuitem" data-tp="@speed">Check the speed here<span>How long this network makes OSAP wait</span></button>';
     if (LOC || W.OSAP_PROTECT) h += hd("Location and privacy");
     if (LOC) h += '<label class="tpchk"><input type="checkbox" data-tset="loc"' + (LOC.on() ? " checked" : "") + '> Use my location<span>Kept on this device only</span></label>';
     /* protected mode: the page contacts no outside service itself; maps, weather and search go through OSAP (assets/osap-protect.js) */
@@ -160,6 +163,8 @@
     h += hd("Setup, help and safety");
     /* installing OSAP as an app on this device, hidden once it is (assets/osap-install.js) */
     if (W.OSAP_INSTALL && !W.OSAP_INSTALL.installed()) h += '<button type="button" role="menuitem" data-tp="@install">Install OSAP as an app</button>';
+    /* the Easter egg hunt (assets/osap-guide.js says when it may show): the owner looked for it here, 1 Jan 2027 */
+    if (W.OSAP_GUIDE && W.OSAP_GUIDE.hunt) h += '<button type="button" role="menuitem" data-tp="@hunt">Easter egg hunt<span>Five real cases to solve each week</span></button>';
     /* the user guide, offline and printable (assets/osap-guide.js) */
     if (W.OSAP_GUIDE) h += '<button type="button" role="menuitem" data-tp="@guide">User guide<span>With tips, the tour, staying hidden online and reviews</span></button>';
     /* areas hidden from everyone but the owner, unlocked with Face ID (assets/osap-lock.js); listed only while an area is hidden
@@ -241,6 +246,7 @@
         if (W.OSAP_ATAK && W.OSAP_ATAK.posFmt) W.OSAP_ATAK.posFmt(kv[1]);
         if (W.OSAP_MEASURE && W.OSAP_MEASURE.prefs) W.OSAP_MEASURE.prefs({ fmt: kv[1] === "dd" ? "dec" : kv[1] });
       } else if (kv[0] === "unit" && W.OSAP_MEASURE && W.OSAP_MEASURE.prefs) W.OSAP_MEASURE.prefs({ unit: kv[1] });
+      else if (kv[0] === "lite" && W.OSAP_LITE) W.OSAP_LITE.set(kv[1]);
       Array.prototype.forEach.call(t.parentNode.children, function (x) { x.setAttribute("aria-pressed", String(x === t)); });
       return;
     }
@@ -251,10 +257,12 @@
     else if (sel === "@move") { if (W.OSAP_MOVE) W.OSAP_MOVE.open(); }
     else if (sel === "@vault") { if (W.OSAP_VAULT) W.OSAP_VAULT.open(); }
     else if (sel === "@identity") { if (W.OSAP_SAFETY) W.OSAP_SAFETY.identity(); }
+    else if (sel === "@speed") { if (W.OSAP_LITE) W.OSAP_LITE.open(); }
     else if (sel === "@wipe") { if (W.OSAP_WIPE) W.OSAP_WIPE.open(); }
     else if (sel === "@sync") { if (W.OSAP_SYNC) W.OSAP_SYNC.open(); }
     else if (sel === "@ai") { if (W.OSAP_AI) W.OSAP_AI.open(); }
     else if (sel === "@install") { if (W.OSAP_INSTALL) W.OSAP_INSTALL.open(); }
+    else if (sel === "@hunt") { if (W.OSAP_GUIDE && W.OSAP_GUIDE.hunt) W.OSAP_GUIDE.hunt(); }
     else if (sel === "@guide") { if (W.OSAP_GUIDE) W.OSAP_GUIDE.open(); }
     else if (sel === "@lock") { if (W.OSAP_LOCK) W.OSAP_LOCK.open(); }
     else if (sel === "@plan") { if (W.OSAP_TIER) W.OSAP_TIER.open(); }

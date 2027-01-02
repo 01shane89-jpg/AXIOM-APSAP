@@ -258,7 +258,7 @@ tests/railfeat_smoke.mjs
 # the phone's drag-up sheet follows the last tool used (the Area card), and the data sets note is never over the map (owner 2026-12-18)
 tests/sheet_last_tool_smoke.mjs
 tests/guide_smoke.mjs
-# the Easter egg hunt on a computer and a phone: hidden before 15 January 2027, never opens by itself, each clue's tool opens and solves it (owner 2027-01-01)
+# the Easter egg hunt on a computer and a phone: hidden before 8 January 2027, never opens by itself, each clue's tool opens and solves it (owner 2027-01-01)
 tests/hunt_smoke.mjs
 # tips, the tour and Show me in the app: Settings switch, follow-ups, never over a window, fits a phone (assets/osap-tips.js)
 tests/tips_smoke.mjs
@@ -503,7 +503,7 @@ tests/quiet_smoke.mjs
 # possible explosions on seismometers (assets/osap-seis.js, rules seis-v1, owner only): row in MASINT, own switch, escaped pop-up, file missing, not the owner
 tests/seis_smoke.mjs
 tests/trackday_smoke.mjs
-# identity tricks (assets/osap-idtricks.js, rules idtrick-v1, owner only): row in MASINT, own switch, planted case gate per file, escaped list and pop-up, files missing, not the owner
+# identity tricks (assets/osap-idtricks.js, rules idtrick-v3, owner only): row in MASINT, own switch, planted case gate per file, escaped list and pop-up, files missing, not the owner
 tests/idtricks_smoke.mjs
 # traffic thinning (assets/osap-thinning.js, rules thinning-v1, owner only): MASINT row, off until switched on, areas table, spells, Show moves the map, pop-up line, planted case gate, not the owner
 tests/thinning_smoke.mjs
@@ -590,3 +590,5 @@ tests/toolbar_panel_scroll_smoke.mjs
 tests/loadbox_smoke.mjs
 # the mouse pointer is the A from the Axiom logo; crosshair, resize, text and drag pointers stay (owner 1 Jan 2027)
 tests/cursor_smoke.mjs
+# a slow, restricted network: the joined site starts the same features, and Light mode (assets/osap-lite.js)
+tests/slow_network_smoke.mjs
