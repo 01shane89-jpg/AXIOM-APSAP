@@ -137,6 +137,7 @@
         b("Plans") + " offers " + b("Med plan from here") + (ROADS ? ", " + b("Hospital assessment here") + " and " + b("Evacuate from here") : " and " + b("Hospital assessment here")) + ".",
         b("Find LZ") + " searches for landing zones round the point. " + b("Terrain") + " opens viewshed, line of sight, elevation and radio coverage.",
         b("Satellite") + " opens " + b("Satellite before/after") + " for about 8 km round the point.",
+        b("History") + " lists the English Wikipedia articles about places within 10 km, with a short summary of each and the sources the article cites. It is background, not evidence: open the sources to check it. Wikipedia sees OSAP's server, not you.",
         b("Copy") + " copies the grid. Tap the grid chip to copy it too."]) +
       tip("The ring does not open while you are measuring or while you are drawing an area.") },
 

@@ -84,7 +84,7 @@ const ringBtn = (p, k) => p.click(`#atk-ring [data-rk="${k}"]`);
   // long-press radial menu
   await longPress(p);
   ok(await shown(p, "#atk-ring"), "phone: long-press opens the radial menu");
-  ok(await p.evaluate(() => document.querySelectorAll("#atk-ring [data-rk]").length) === 12, "phone: radial has 11 actions (Plans, Find LZ, Terrain, Satellite and Open in included) and close");
+  ok(await p.evaluate(() => document.querySelectorAll("#atk-ring [data-rk]").length) === 13, "phone: radial has 12 actions (Plans, Find LZ, Terrain, Satellite, History and Open in included) and close");
   // a long-press must not select map text (iPhone Copy / Look Up bubble over the radius "km"); fields and text outside the map still select
   ok(await p.evaluate(() => { const us = (e) => e && getComputedStyle(e).userSelect, sc = document.querySelector("#map .leaflet-control-scale-line");
     return us(document.querySelector("#atk-ring .atk-rr span:last-child")) === "none" && us(document.querySelector("#atk-ring [data-rk] span")) === "none" && (!sc || us(sc) === "none"); }), "phone: map labels (radius km, ring names, scale) are not selectable");

@@ -53,6 +53,7 @@
     cam: ic('<path d="M3 8h4l2-3h6l2 3h4v11H3z"/><circle cx="12" cy="13" r="3.5"/>'),
     lock: ic('<circle cx="12" cy="12" r="3.2" fill="currentColor"/><circle cx="12" cy="12" r="7.5"/><path d="M12 1.5v3M12 19.5v3M1.5 12h3M19.5 12h3"/>'),
     x: ic('<path d="M6 6l12 12M18 6 6 18"/>'),
+    book: ic('<path d="M12 6.5C10 5 7 4.5 3.5 5v13.5c3.5-.5 6.5 0 8.5 1.5 2-1.5 5-2 8.5-1.5V5C17 4.5 14 5 12 6.5z"/><path d="M12 6.5V20"/>'),
     pen: ic('<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/>'),
     search: ic('<circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/>'),
     view: ic('<rect x="3" y="4" width="18" height="13" rx="1.5"/><path d="M8 21h8M12 17v4"/>'),
@@ -716,7 +717,8 @@
   var RAD = [
     ["measure", "Measure", I.ruler], ["route", "Route", I.route], ["pin", "Point", I.pin],
     ["nai", "NAI/TAI", I.nai], ["watch", "Watch", I.eye], ["plans", "Plans", I.plans], ["lz", "Find LZ", I.heli], ["terrain", "Terrain", I.mtn],
-    ["satba", "Satellite", I.ba, "Satellite before/after"], ["outmap", "Open in", I.out], ["copy", "Copy", I.copy]
+    ["satba", "Satellite", I.ba, "Satellite before/after"], ["hist", "History", I.book, "Background on this place (Wikipedia)"],
+    ["outmap", "Open in", I.out], ["copy", "Copy", I.copy]
   ];
   /* "Open in": the same spot and zoom in Google, Yandex, Bing and other map services (assets/osap-mapkeys.js, which loads after this file) */
   function outItems() { return W.OSAP_MAPKEYS ? [[null, "Open this spot in"]].concat(W.OSAP_MAPKEYS.items, [null, [null, "New tab. That site sees the spot."]]) : []; }
@@ -791,6 +793,8 @@
     else if (k === "terrain") { if (W.OSAP_TERRAIN_ANALYSIS) W.OSAP_TERRAIN_ANALYSIS.menu(P); else toast("Terrain analysis is still loading. Try again in a moment."); }
     /* Satellite before/after (assets/osap-sat.js, which loads after this file) for a box about 8 km across round this point */
     else if (k === "satba") { if (!W.OSAP_SAT) toast("Satellite pictures are still loading. Try again in a moment."); else if (!W.OSAP_SAT.openPoint(P[0], P[1])) toast("No Sentinel-2 pictures this close to the pole."); }
+    /* background on the spot (assets/osap-placehist.js): the Wikipedia articles near it and the sources they cite */
+    else if (k === "hist") { if (W.OSAP_PLACEHIST) W.OSAP_PLACEHIST.open(P[0], P[1]); else toast("Background is still loading. Try again in a moment."); }
     else if (k === "copy") copy(fmtPt(P[0], P[1]));
     else if (k === "clear") clrAll();
     /* the medical plan from this point as the point of injury; no drawn area needed */

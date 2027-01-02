@@ -81,3 +81,5 @@ tests/cf_week.test.mjs
 tests/live_files.test.mjs
 # the repository is named in one place (tools/repo_home.mjs), and which jobs and which login the server and the decision jobs trust
 tests/repo_home.test.mjs
+# background on a place: what may be asked, the sources read from an article, waits and failures (netlify/edge-functions/osap-placehist.js, owner 2027-01-02)
+tests/placehist.test.mjs

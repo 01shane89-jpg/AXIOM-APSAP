@@ -148,7 +148,7 @@ export const KB = {
     "Watch",
     "Plans"
    ],
-   "text": "Press and hold anywhere on the map (right-click with a mouse) for a ring of actions at that point. Measure and Route start from the point. Point drops a mark there. NAI/TAI and Watch draw a circle of the chosen Radius and open the save form or the watch form. They replace any area already drawn. Plans offers Med plan from here and Hospital assessment here. Find LZ searches for landing zones round the point. Terrain opens viewshed, line of sight, elevation and radio coverage. Satellite opens Satellite before/after for about 8 km round the point. Copy copies the grid. Tap the grid chip to copy it too. The ring does not open while you are measuring or while you are drawing an area."
+   "text": "Press and hold anywhere on the map (right-click with a mouse) for a ring of actions at that point. Measure and Route start from the point. Point drops a mark there. NAI/TAI and Watch draw a circle of the chosen Radius and open the save form or the watch form. They replace any area already drawn. Plans offers Med plan from here and Hospital assessment here. Find LZ searches for landing zones round the point. Terrain opens viewshed, line of sight, elevation and radio coverage. Satellite opens Satellite before/after for about 8 km round the point. History lists the English Wikipedia articles about places within 10 km, with a short summary of each and the sources the article cites. It is background, not evidence: open the sources to check it. Wikipedia sees OSAP's server, not you. Copy copies the grid. Tap the grid chip to copy it too. The ring does not open while you are measuring or while you are drawing an area."
   },
   {
    "id": "g:measure:0",
@@ -1260,6 +1260,15 @@ export const KB = {
    "tier": "free",
    "tools": [],
    "text": "Long-press ring (What's here, Drop a point, Plans, Find LZ, Satellite, Copy). Where: Long-press the map."
+  },
+  {
+   "id": "f:map-placehist",
+   "src": "feature",
+   "title": "History: background on a place (Wikipedia)",
+   "area": "Map screen",
+   "tier": "free",
+   "tools": [],
+   "text": "History: background on a place (Wikipedia). Where: Long-press the map > History."
   },
   {
    "id": "f:map-health",
