@@ -10,6 +10,7 @@ import { getStore } from "@netlify/blobs";
 import { isOwner } from "../../tools/owner.mjs";
 import { ownerStep } from "../../tools/stepup.mjs";
 import { CASES, read, view, run, HuntError } from "../../tools/hunt.mjs";
+import { isOpen } from "../../tools/board.mjs";
 
 const MAX_BODY = 4096;
 const env = (k) => (typeof Netlify !== "undefined" ? Netlify.env.get(k) : process.env[k]);
@@ -43,10 +44,11 @@ export default async (req) => {
   const u = await ownerStep(req, await whoFor(req), env); // the owner only with the second step, as everywhere else
   if (!u || !u.id) return json({ error: "Sign in first." }, 401);
   const early = new URL(req.url).searchParams.get("early") === "1" && (isOwner(u, env("OSAP_OWNERS")) || isOwner(u, env("OSAP_HUNT_TESTERS"))), now = nowFor();
+  const board = isOpen(env("OSAP_BOARD"), u, env("OSAP_OWNERS"), isOwner) ? { board: 1 } : {};   // the chat board is open to this person, so "Share my score" leads somewhere
   let cmd = req.method;
   try {
     const store = storeFor();
-    if (req.method === "GET") return json(view(await read(store, u.id), now, early));
+    if (req.method === "GET") return json({ ...view(await read(store, u.id), now, early), ...board });
     if (req.method !== "POST") return json({ error: "method not allowed" }, 405);
     const text = await req.text();
     if (text.length > MAX_BODY) return json({ error: "too large" }, 413);
@@ -54,7 +56,7 @@ export default async (req) => {
     cmd = body && ["start", "hint", "answer"].find((k) => body[k]) || "unknown";
     const story = body && CASES.some((c) => c.echo && c.id === body.answer) ? await storyFor(req, body.story) : null, out = await run(store, u.id, body, { now, early, story });
     console.log("osap hunt", cmd, out.result ? (out.result.ok ? "solved" : "not yet") : "ok");
-    return json(out);
+    return json({ ...out, ...board });
   } catch (e) {
     const status = e instanceof HuntError ? e.status : 500;
     console.log("osap hunt", cmd, status);

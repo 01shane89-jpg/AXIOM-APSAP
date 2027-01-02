@@ -77,6 +77,7 @@
         return n ? "<details" + (w.c.some(running) ? " open" : "") + "><summary>" + t + ": " + d + " of " + w.c.length + " solved</summary>" + h + "</details>" : "<h3>" + (Date.now() + skew - w.o < 7 * 864e5 ? "This week" : t) + "</h3>" + h; }).join("") +
       (ST.next ? "<p>" + (C.length ? "Five new eggs: " : "The first eggs open on ") + esc(when(ST.next)) + ".</p>" : "") +
       '<h3>Your score: ' + ST.score + "</h3><p>" + ST.solved + " of " + C.length + " solved. Your score and badges are kept on your account.</p>" +
+      (ST.board && ST.score ? '<div class="huntb"><button type="button" data-hunt="tell">Share my score</button></div>' : "") +
       '<ul class="huntbadges">' + ST.badges.map(function (b) { return "<li>" + (b.at ? '<button type="button" data-hunt="badge" data-id="' + esc(b.id) + '"><b>&#10003; ' + esc(b.name) + "</b></button>" : "<b>" + esc(b.name) + "</b>") + "<span>" + esc(b.how) + "</span></li>"; }).join("") + "</ul>" +
       (pic ? '<canvas class="huntbadge" width="1200" height="1200" role="img" aria-label="Badge: ' + esc(pic.name) + '"></canvas><div class="huntb"><button type="button" class="pri" data-hunt="save">Save the badge</button><button type="button" data-hunt="share">Share on LinkedIn</button></div><p>Save the picture first, then add it to your post.</p>' : got.length ? "<p>Click a badge to save or share it.</p>" : "") + note2(msg);
   }
@@ -140,6 +141,7 @@
     else if (k === "hint") ask({ hint: c.id }, function () { want = ".hunthint"; });
     else if (k === "go") { try { shut(); GO[c.go.do](c.go.at); if (W.innerWidth < 700) small = true; msg = null; } catch (x) { msg = "That tool is not ready yet. Try again in a moment."; } draw(); }
     else if (k === "save") saveBadge();
+    else if (k === "tell") W.open("community.html#share", "_blank", "noopener");   /* the chat board shows the message and asks first (owner 3 Jan 2027) */
     else if (k === "share") W.open("https://www.linkedin.com/sharing/share-offsite/?url=" + encodeURIComponent("https://osap.axiom-intelligence-systems.com/?hunt=1"), "_blank", "noopener");
   }
   function style() {

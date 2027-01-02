@@ -23,7 +23,8 @@ let fails = 0; const ok = (c, m) => { console.log((c ? "PASS " : "FAIL ") + m); 
 const DAY = new Date().toISOString().slice(0, 10), U = (i) => "https://news.example.com/" + i, TID = "9e7493c08f0c";
 const THREADS = { schema: "osap-threads/1", asof: DAY + " 10:00Z", method: "fixture", cc: "us", hours: 72, threads: [{ id: TID, t: "Fixture story", u: U(0), s: "Outlet 0", d0: DAY + "T01:18", d: DAY + "T03:13", n: 3, r: 3, k: { state: 0, public: 0, other: 3 }, o: { dom: 3, out: 0, unk: 0 }, w: ["fixture"], fp: "0".repeat(64),
   rows: [0, 1, 2].map((i) => ["Outlet " + i, "other", "dom", "us", DAY + "T01:18", U(i), "Fixture story " + i, 0, 0]), parts: [], dev: [], names: [], links: [], lin: { rules: "lineage-v1", o: 3, k: [2, 0], a: [[1, "n", "Outlet 0", 0, "", ""], [2, "n", "Outlet 0", 0, "", ""]] } }] };
-globalThis.Netlify = { env: { get: (k) => (k === "OSAP_HUNT_TESTERS" ? "id:tester" : "") } };
+let chat = "";   // who the chat board is open to: nobody, until a check below adds its own player (the computer and the phone run at once)
+globalThis.Netlify = { env: { get: (k) => (k === "OSAP_HUNT_TESTERS" ? "id:tester" : k === "OSAP_BOARD" ? chat : "") } };
 const DB = new Map(); let now = Date.UTC(2027, 0, 8, 0, 0, 30);
 FN.useStore(() => ({ get: async (k) => DB.get(k) || null, getWithMetadata: async (k) => (DB.has(k) ? { data: structuredClone(DB.get(k)), etag: "x" } : null), setJSON: async (k, v) => { DB.set(k, structuredClone(v)); return { modified: true }; } }));
 FN.useWho(async (r) => ({ id: (r.headers.get("authorization") || "").slice(7) })); FN.useNow(() => now); FN.useStory(async (r, s) => (s && s.cc === "us" && s.id === TID ? THREADS.threads[0] : null));
@@ -102,6 +103,9 @@ async function play(name, opts) {
   const [dl] = await Promise.all([p.waitForEvent("download"), press("save")]); say(/\.png$/.test(dl.suggestedFilename()) && +score > 350, "five of five, and a badge saves as a picture");
   // kept on the account, and closed for good
   await p.evaluate(() => localStorage.removeItem("osap-hunt")); await p.reload({ waitUntil: "domcontentloaded" }); await p.waitForSelector(H + ".hunteggs", { timeout: 60000 }); say((await text(p, "#hunt")).includes("Your score: " + score) && /5 of 5/.test(await text(p, "#hunt")), "the score and badges come back from the account, with nothing kept on the device");
+  /* Share my score: only while the chat board is open, and it only opens the board, which asks first */
+  const tell = H + '[data-hunt="tell"]', none = await p.locator(tell).count(); chat += ",id:" + name; await p.evaluate(() => { window.OSAP_HUNT.close(); window.OSAP_HUNT.open(); }); await idle(); await p.waitForSelector(tell); await p.evaluate(() => { window.__went = []; window.open = (...a) => { window.__went.push(a); return null; }; }); await p.$eval(tell, (e) => e.scrollIntoView({ block: "center" })); await shot(p, name + "-7"); await p.click(tell);
+  say(!none && JSON.stringify(await p.evaluate(() => window.__went)) === '[["community.html#share","_blank","noopener"]]', "Share my score is there only while the chat board is open, and opens it");
   say(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), "nothing runs off the screen");
   await press("close"); await p.reload({ waitUntil: "domcontentloaded" }); await p.waitForFunction(() => window.TSAP && window.__asapMap && window.OSAP_GUIDE, null, { timeout: 60000 }); await p.waitForTimeout(1500); say(!(await p.$("#hunt")), "once closed it stays closed");
   say(!errors.length, "no page errors" + (errors.length ? ": " + errors.join("; ") : "")); await ctx.close();

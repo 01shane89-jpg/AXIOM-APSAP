@@ -9,7 +9,8 @@
 <!-- The OSINT chat board and the Easter egg hunt's leaderboard (owner 2 Jan 2027). Shown inside the Community page of the company website
      (netlify.toml lets that one site frame it) and on its own at /community.html. The rules are the server's: tools/board.mjs. This page
      only draws what /api/osap-board sends. Signed in with the OSAP account of this browser; signed out it shows nothing but the way in.
-     Kept on this device: the people someone chose to hide ("osap-board-hide"). tests/board_smoke.mjs -->
+     Kept on this device: the people someone chose to hide ("osap-board-hide") and when each topic was last looked at ("osap-board-seen").
+     #share (from the egg hunt) asks about posting the score; nothing is posted until the person says so. tests/board_smoke.mjs -->
 <style>
 :root{--bg:#f7f9fc;--surface:#fff;--alt:#eef2f7;--text:#0d1b2e;--muted:#4c5d74;--line:#d8e0ea;--accent:#1b5fa8;--on:#fff;--soft:#e3edf8;--bad:#a32b2b;color-scheme:light}
 @media (prefers-color-scheme:dark){:root{--bg:#0a1424;--surface:#101e33;--alt:#0d192b;--text:#e6edf6;--muted:#9fb0c6;--line:#22344f;--accent:#5cb4ea;--on:#06121f;--soft:#16304d;--bad:#ff9b9b;color-scheme:dark}}
@@ -24,9 +25,14 @@ button,input,textarea{font:inherit;color:inherit}
 button{min-height:44px;padding:0 14px;border:1px solid var(--line);border-radius:6px;background:var(--surface);cursor:pointer}
 button.pri,a.pri{display:inline-flex;align-items:center;min-height:44px;padding:0 18px;border-radius:6px;background:var(--accent);border:1px solid var(--accent);color:var(--on);font-weight:600;text-decoration:none}
 button:disabled{opacity:.5;cursor:default}:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-nav{display:flex;gap:4px;overflow-x:auto;padding:0 8px;border-bottom:1px solid var(--line);flex:none}
-nav button{flex:none;border:0;border-bottom:3px solid transparent;border-radius:0;background:none;padding:0 10px;color:var(--muted);font-weight:600}
-nav button[aria-current]{color:var(--text);border-color:var(--accent)}
+#mid{flex:1;min-height:0;display:flex}#room{flex:1;min-width:0;display:flex;flex-direction:column}
+nav{flex:none;width:232px;overflow-y:auto;padding:8px;border-right:1px solid var(--line);background:var(--alt)}
+nav button{display:flex;align-items:center;gap:8px;width:100%;border:0;background:none;padding:0 10px;text-align:left;color:var(--text)}nav button:hover{background:var(--soft)}
+nav button[aria-current]{background:var(--soft);font-weight:600;box-shadow:inset 3px 0 var(--accent)}nav span{flex:1}nav hr{border:0;border-top:1px solid var(--line);margin:8px 0}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}.n{flex:none;min-width:22px;padding:0 6px;border-radius:11px;background:var(--accent);color:var(--on);font-size:12px;font-weight:600;line-height:22px;text-align:center}.n.h{background:var(--bad)}
+#pick{display:none}
+@media (max-width:719px){#mid{flex-direction:column}#pick{display:flex;align-items:center;gap:8px;flex:none;width:100%;min-height:48px;border:0;border-bottom:1px solid var(--line);border-radius:0;font-weight:600;text-align:left}#pick span{flex:1}#pick[hidden]{display:none}#pick svg{transition:transform .15s}#pick[aria-expanded=true] svg{transform:rotate(180deg)}
+nav{display:none;width:auto;max-height:70%;border-right:0;border-bottom:1px solid var(--line)}nav.open{display:block}}
 #list{flex:1;overflow-y:auto;padding:12px 16px;overflow-wrap:anywhere}
 .m{padding:8px 0 4px;border-bottom:1px solid var(--line)}.m:last-child{border:0}
 .m .h{display:flex;flex-wrap:wrap;gap:2px 8px;align-items:baseline}.m .h time{color:var(--muted);font-size:13px}
@@ -47,21 +53,27 @@ dialog{max-width:560px;width:calc(100% - 24px);border:1px solid var(--line);bord
 <body>
 <div id="app">
   <header><h1>AXIOM OSAP community</h1><a href="./">Open OSAP</a></header>
-  <nav id="tabs" aria-label="Rooms" hidden></nav>
-  <main id="list" tabindex="-1"><p class="mid note" role="status">Loading the board.</p></main>
-  <div id="foot" hidden></div>
+  <div id="mid">
+    <button type="button" id="pick" aria-expanded="false" aria-controls="tabs" hidden></button>
+    <nav id="tabs" aria-label="Topics" hidden></nav>
+    <div id="room">
+      <main id="list" tabindex="-1"><p class="mid note" role="status">Loading the board.</p></main>
+      <div id="foot" hidden></div>
+    </div>
+  </div>
 </div>
 <dialog id="dlg" aria-labelledby="dt"></dialog>
 <noscript><p class="mid">The board needs JavaScript.</p></noscript>
 <script>
 (function () {
   "use strict";
-  var W = window, D = document, API = "/api/osap-board", K_AUTH = "osap-auth", K_HIDE = "osap-board-hide", LEAD = "hunt", EVERY = 30000;
-  var $ = function (i) { return D.getElementById(i); }, list = $("list"), foot = $("foot"), tabs = $("tabs"), dlg = $("dlg");
-  var S = null, L = null, room = "general", re = null, draft = {}, busy = false, skew = 0, quiet = Date.now(), last = 0, hide = [];
-  var h0 = /^#([a-z]+)$/.exec(location.hash); if (h0) room = h0[1] === "leaderboard" ? LEAD : h0[1];
+  var W = window, D = document, API = "/api/osap-board", K_AUTH = "osap-auth", K_HIDE = "osap-board-hide", K_SEEN = "osap-board-seen", LEAD = "leaderboard";
+  var $ = function (i) { return D.getElementById(i); }, list = $("list"), foot = $("foot"), tabs = $("tabs"), pick = $("pick"), dlg = $("dlg");
+  var S = null, L = null, room = "general", kept = {}, seen = null, sharing = false, turn = 0, re = null, draft = {}, busy = false, skew = 0, quiet = Date.now(), last = 0, hide = [];
+  var h0 = /^#([a-z]+)$/.exec(location.hash); if (h0) { sharing = h0[1] === "share"; room = sharing ? LEAD : h0[1]; }
   if (W.top !== W) D.documentElement.classList.add("framed");
   try { var q0 = JSON.parse(localStorage.getItem(K_HIDE)); if (Array.isArray(q0)) hide = q0; } catch (e) { /* none hidden */ }
+  try { var q1 = JSON.parse(localStorage.getItem(K_SEEN)); if (q1 && typeof q1 === "object" && q1.from) seen = q1; } catch (e) { /* first visit */ }
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
   /* words with their web links live; only http and https, and the whole address is shown, so nobody is sent somewhere unseen */
   function words(s) {
@@ -108,7 +120,7 @@ dialog{max-width:560px;width:calc(100% - 24px);border:1px solid var(--line);bord
   }
 
   /* ---------- screens with no board on them ---------- */
-  function plain(t, p, b) { S = null; L = null; tabs.hidden = true; foot.hidden = true; list.innerHTML = '<div class="mid"><h2>' + t + "</h2><p>" + p + "</p>" + (b || "") + "</div>"; }
+  function plain(t, p, b) { S = null; L = null; kept = {}; tabs.hidden = true; pick.hidden = true; foot.hidden = true; list.innerHTML = '<div class="mid"><h2>' + t + "</h2><p>" + p + "</p>" + (b || "") + "</div>"; }
   function out() { plain("Sign in to read and post", "The board is for people with an OSAP account. A free one is enough.", '<p><a class="pri" href="./" target="_blank" rel="noopener">Sign in or create an account</a></p><p class="note">It opens in a new tab. This page updates when you are signed in.</p>'); }
   function off() { plain("The chat board opens soon", "It will be here, on this page."); }
   function failed(e) { if (e.out) return out(); if (S) return say(e.message); plain("The board did not load", esc(e.message), '<button type="button" class="pri" data-do="again">Try again</button>'); }
@@ -119,23 +131,35 @@ dialog{max-width:560px;width:calc(100% - 24px);border:1px solid var(--line);bord
   function btn(k, id, t) { return '<button type="button" data-do="' + k + '" data-id="' + esc(id) + '">' + t + "</button>"; }
   function message(m) {
     var mod = S.me.mod, a = "";
-    if (!m.wait && !m.mine && S.me.name && !S.me.ban) a += btn("reply", m.id, "Reply");
+    if (!m.hid && !m.mine && S.me.name && !S.me.ban) a += btn("reply", m.id, "Reply");
     if (m.mine || mod) a += btn("remove", m.id, "Delete");
     if (!m.mine && !mod) a += (S.me.name && !S.me.ban && !m.team ? (m.told ? '<span class="note">Reported</span>' : btn("report", m.id, "Report")) : "") + btn("mute", m.who, "Hide this person");
-    if (mod && (m.wait || m.reports) && !m.ban) a += btn("show", m.id, m.wait ? "Show to everyone" : "Keep it");
+    if (mod && (m.hid || m.reports) && !m.ban) a += btn("show", m.id, m.hid ? "Show to everyone" : "Keep it");
     if (mod && !m.mine) a += btn(m.ban ? "unban" : "ban", m.who, m.ban ? "Let them post again" : "Stop them posting");
     return '<article class="m"><div class="h"><b>' + esc(m.n) + "</b>" + (m.team ? '<span class="tag">Axiom</span>' : "") + "<time>" + esc(when(m.at)) + "</time>" +
-      (m.ban ? '<span class="tag">Stopped from posting</span>' : m.wait ? '<span class="tag">' + (mod ? "Waiting for you" : "Waiting to be read") + "</span>" : "") + (mod && m.reports ? '<span class="tag">' + m.reports + " reported it</span>" : "") + "</div>" +
+      (m.ban ? '<span class="tag">Stopped from posting</span>' : m.hid ? '<span class="tag">' + (mod ? "Hidden after reports" : "Hidden from others") + "</span>" : "") + (m.score ? '<span class="tag">Shared from the hunt</span>' : "") + (mod && m.reports ? '<span class="tag">' + m.reports + " reported it</span>" : "") + "</div>" +
       (m.re ? '<div class="q">' + (m.re.n ? "<b>" + esc(m.re.n) + "</b> " + esc(m.re.x) : "A message that is no longer here") + "</div>" : "") + '<div class="x">' + words(m.x) + '</div><div class="a">' + a + "</div></article>";
   }
-  function drawTabs() {
-    tabs.hidden = false;
-    tabs.innerHTML = S.rooms.concat([[LEAD, "Egg hunt leaderboard"]]).map(function (r) { var w = S.me.mod ? S.msgs.filter(function (m) { return m.r === r[0] && m.wait && !m.ban; }).length : 0;
-      return '<button type="button" data-room="' + esc(r[0]) + '"' + (r[0] === room ? ' aria-current="true"' : "") + ">" + esc(r[1]) + (w ? " (" + w + ")" : "") + "</button>"; }).join("");
+  /* how many messages came to a topic since it was last looked at on this device; a first visit starts at nothing new */
+  function fresh(r) { var t = Math.max(seen[r] || 0, seen.from); return (S.newest[r] || []).filter(function (x) { return x[0] > t && hide.indexOf(x[1]) < 0; }).length; }
+  function look() {
+    var now = Date.now() + skew, was = JSON.stringify(seen); if (!seen) seen = { from: now };
+    (S.newest[room] || []).forEach(function (x) { if (x[0] > (seen[room] || 0)) seen[room] = x[0]; });
+    if (JSON.stringify(seen) !== was) try { localStorage.setItem(K_SEEN, JSON.stringify(seen)); } catch (e) { /* this visit only */ }
   }
+  function badge(n, h) { return (h ? '<b class="n h" title="Hidden after reports">' + h + "</b>" : "") + (n ? '<b class="n">' + (n > 19 ? "20+" : n) + '<i class="sr"> new</i></b>' : ""); }
+  function drawTabs() {
+    look(); tabs.hidden = false; pick.hidden = false; var all = 0, H = S.hidden || {}, name = "Egg hunt leaderboard", b = function (k, t, n) { if (k === room) name = t; else all += n; return '<button type="button" data-room="' + esc(k) + '"' + (k === room ? ' aria-current="true"' : "") + "><span>" + esc(t) + "</span>" + badge(k === room ? 0 : n, H[k]) + "</button>"; };
+    var f = tabs.contains(D.activeElement) && D.activeElement.getAttribute("data-room");
+    tabs.innerHTML = S.rooms.map(function (r) { return b(r[0], r[1], fresh(r[0])); }).join("") + "<hr>" + b(LEAD, "Egg hunt leaderboard", 0);
+    pick.innerHTML = "<span>" + esc(name) + "</span>" + badge(all) + '<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 6l5 5 5-5"/></svg>'; pick.setAttribute("aria-label", "Topic: " + name + (all ? ", " + all + " new in other topics" : ""));
+    if (f) { var e = tabs.querySelector('[data-room="' + f + '"]'); if (e) e.focus(); }
+  }
+  function topics(open) { tabs.classList.toggle("open", open); pick.setAttribute("aria-expanded", String(open)); }
   function drawList(end) {
     if (room === LEAD) return drawLead();
-    var y = list.scrollTop, low = end || list.scrollHeight - y - list.clientHeight < 60, all = S.msgs.filter(function (m) { return m.r === room; }), M = all.filter(function (m) { return hide.indexOf(m.who) < 0; });
+    var y = list.scrollTop, low = end || list.scrollHeight - y - list.clientHeight < 60, all = kept[room], M = (all || []).filter(function (m) { return hide.indexOf(m.who) < 0; });
+    if (!all) { list.innerHTML = '<p class="note" role="status">Loading the messages.</p>'; return; }
     list.innerHTML = (M.length ? M.map(message).join("") : '<div class="mid"><h2>Nothing here yet</h2><p>Be the first to post.</p></div>') +
       (all.length > M.length ? '<p class="note">' + (all.length - M.length) + " from people you hid. " + '<button type="button" class="link" data-do="unmute">Show them</button></p>' : "");
     list.scrollTop = low ? list.scrollHeight : y;
@@ -148,6 +172,7 @@ dialog{max-width:560px;width:calc(100% - 24px);border:1px solid var(--line);bord
       (L.rows.length ? "<table><thead><tr><th>Place</th><th>Name</th><th>Points</th></tr></thead><tbody>" + L.rows.map(row).join("") + (own ? row(L.own) : "") + "</tbody></table>" : L.opens ? "" : "<p>Nobody is on it yet.</p>") +
       (on ? "<p>" + (L.own ? "You are on the leaderboard as " + esc(S.me.name) + "." : "You are on the list as " + esc(S.me.name) + ". Your place shows once you solve a case.") + '</p><button type="button" data-do="leave">Leave the leaderboard</button>' :
         S.me.ban ? "" : "<p>Only people who choose to be here are listed. Other signed-in people see the name you pick, your total points and your place.</p>" + '<button type="button" class="pri" data-do="join">Put me on the leaderboard</button>') +
+      (!S.me.ban && L.score.pts ? '<p style="margin-top:16px">You have ' + L.score.pts + ' points.' + (on ? "" : " Others see that only if you share it.") + '</p><button type="button" data-do="share">Share my score</button>' : "") +
       '<p class="note" style="margin-top:14px">It is for fun, with no prizes. Cases opened before their opening day do not count.</p>';
   }
   function drawFoot() {
@@ -156,8 +181,7 @@ dialog{max-width:560px;width:calc(100% - 24px);border:1px solid var(--line);bord
     if (!S.me.name) { foot.innerHTML = '<button type="button" class="pri" data-do="name">Pick a name to post</button>'; return; }
     foot.innerHTML = '<p id="say" role="alert"></p>' + (re ? '<div id="re"><span>Replying to ' + esc(re.n) + ": " + esc(re.x) + '</span><button type="button" class="link" data-do="noreply">Cancel</button></div>' : "") +
       '<form><textarea id="t" rows="1" maxlength="1000" aria-label="Your message" placeholder="Write a message"></textarea><button class="pri">Post</button></form>' +
-      '<div class="under"><span>Posting as ' + esc(S.me.name) + '</span><button type="button" class="link" data-do="name">Change name</button><button type="button" class="link" data-do="rules">Board rules</button></div>' +
-      (S.me.ok ? "" : '<p class="note" style="margin:0">Your first message is read by Axiom before others see it. After that, yours appear at once.</p>');
+      '<div class="under"><span>Posting as ' + esc(S.me.name) + '</span><button type="button" class="link" data-do="name">Change name</button><button type="button" class="link" data-do="rules">Board rules</button></div>';
     $("t").value = draft[room] || ""; grow();
   }
   function keep() { var t = $("t"); if (t) draft[t.getAttribute("data-r") || room] = t.value; }
@@ -176,16 +200,31 @@ dialog{max-width:560px;width:calc(100% - 24px);border:1px solid var(--line);bord
   }
 
   /* ---------- asking the server ---------- */
-  function take(j, end) { if (j.off) return off(); last = Date.now(); if (j.same) return; var first = !S, was = S && JSON.stringify(S.me); S = j; skew = j.now - Date.now(); if (!S.rooms.some(function (r) { return r[0] === room; }) && room !== LEAD) room = "general"; if (first) { draw(true); if (room === LEAD) lead(); return; }
-    drawTabs(); drawList(end); if (was !== JSON.stringify(S.me)) { var f = D.activeElement === $("t"); drawFoot(); if (f && $("t")) $("t").focus(); } }
-  function load() { if (busy) return; call(null, S ? "?v=" + encodeURIComponent(S.v) : "").then(function (j) { if (!busy) take(j); }, function (e) { if (!S || e.out) failed(e); }); }
-  function lead() { call(null, "?lead=1").then(function (j) { if (!j.rows) return; L = j; if (S && room === LEAD) drawLead(); }, failed); }
-  function send(b, then) { if (busy) return; busy = true; say(""); call(b).then(function (j) { busy = false; if (!j.me) return take(j); S = j; skew = j.now - Date.now(); if (then) then(); draw(!!b.post); if (room === LEAD) lead(); }, function (e) { busy = false; failed(e); }); }
+  function q(v) { return "?room=" + encodeURIComponent(room === LEAD ? "general" : room) + (v ? "&v=" + encodeURIComponent(v) : ""); }
+  function put(j) { S = j; kept[j.room] = j.msgs; skew = j.now - Date.now(); last = Date.now(); }
+  function take(j, end) {
+    if (j.off) return off(); last = Date.now(); if (j.same) return; var first = !S, was = S && JSON.stringify(S.me), had = !!kept[room]; put(j);
+    if (room !== LEAD && !S.rooms.some(function (r) { return r[0] === room; })) room = j.room;
+    if (first) { draw(true); if (room === LEAD) lead(); return; }
+    drawTabs(); if (room !== LEAD) drawList(end || !had); if (was !== JSON.stringify(S.me)) { var f = D.activeElement === $("t"); drawFoot(); if (f && $("t")) $("t").focus(); }
+  }
+  /* an answer to a question asked before the person went to another topic, or posted, is not drawn */
+  function load() { if (busy) return; var n = ++turn, v = S && (room === LEAD || S.room === room) ? S.v : ""; call(null, q(v)).then(function (j) { if (!busy && n === turn) take(j); }, function (e) { if (n === turn && (!S || e.out)) failed(e); }); }
+  function lead() { call(null, "?lead=1").then(function (j) { if (!j.rows) return; L = j; if (S && room === LEAD) drawLead(); if (S && sharing) { sharing = false; share(); } }, failed); }
+  function send(b, then) { if (busy) return; busy = true; turn++; say(""); call(b, q()).then(function (j) { busy = false; if (!j.me) return take(j); put(j); if (then) then(); draw(!!b.post); if (room === LEAD) lead(); }, function (e) { busy = false; failed(e); }); }
+  function go(r) { keep(); room = r; re = null; if ($("t")) $("t").remove(); history.replaceState(null, "", "#" + room); topics(false); draw(true); if (room === LEAD) lead(); else load(); }
+  /* the egg hunt score: shown word for word first, posted only on a yes */
+  function share() {
+    if (!L || S.me.ban) return; if (!L.score.pts) return ask("No points to share yet", "<p>Solve a case first. Cases opened before their opening day do not count.</p>", "", null);
+    if (!S.me.name) return name(share);
+    ask("Share your score in the chat?", '<p>This goes in the Easter egg hunt topic, as ' + esc(S.me.name) + ':</p><p class="q" style="display:block;color:inherit">' + esc(L.score.text) + "</p>", "Share it", function () { send({ share: true }, function () { dlg.close(); go("hunt"); }); });
+  }
 
   D.addEventListener("click", function (e) {
     quiet = Date.now(); var r = e.target.closest("[data-room]"), b = e.target.closest("[data-do]");
-    if (r) { keep(); room = r.getAttribute("data-room"); re = null; $("t") && $("t").remove(); history.replaceState(null, "", "#" + (room === LEAD ? "leaderboard" : room)); draw(true); var c = tabs.querySelector("[aria-current]"); if (c) { c.focus(); c.scrollIntoView({ block: "nearest", inline: "nearest" }); } if (room === LEAD) lead(); return; }
-    if (!b) return; var k = b.getAttribute("data-do"), id = b.getAttribute("data-id"), m = S && S.msgs.filter(function (x) { return x.id === id; })[0];
+    if (e.target.closest("#pick")) return topics(!tabs.classList.contains("open"));
+    if (r) { go(r.getAttribute("data-room")); if (matchMedia("(max-width:719px)").matches) pick.focus(); else { var c = tabs.querySelector("[aria-current]"); if (c) c.focus(); } return; }
+    if (!b) return; var k = b.getAttribute("data-do"), id = b.getAttribute("data-id"), m = S && (kept[room] || []).filter(function (x) { return x.id === id; })[0];
     if (k === "again") { plain("Loading the board", ""); load(); }
     else if (k === "shut") dlg.close();
     else if (k === "name") name();
@@ -199,6 +238,7 @@ dialog{max-width:560px;width:calc(100% - 24px);border:1px solid var(--line);bord
     else if (k === "show") send({ show: id });
     else if (k === "mute" || k === "unmute") { hide = k === "mute" ? hide.concat(id) : []; try { localStorage.setItem(K_HIDE, JSON.stringify(hide)); } catch (x) { /* this visit only */ } drawList(); }
     else if (k === "join") { var j = function () { send({ lead: true }); }; if (S.me.name) j(); else name(j); }
+    else if (k === "share") share();
     else if (k === "leave") send({ lead: false });
   });
   D.addEventListener("submit", function (e) {
@@ -206,13 +246,13 @@ dialog{max-width:560px;width:calc(100% - 24px);border:1px solid var(--line);bord
     if (dlg.contains(e.target)) { if (yes) yes(); return; }
     var t = $("t"); if (!t || !t.value.trim()) return; send({ post: { room: room, text: t.value, re: re ? re.id : undefined } }, function () { re = null; draft[room] = ""; t.value = ""; }); });
   D.addEventListener("input", function (e) { quiet = Date.now(); if (e.target.id === "t") grow(); });
-  D.addEventListener("keydown", function (e) { if (e.target.id === "t" && e.key === "Enter" && !e.shiftKey && !e.isComposing && matchMedia("(pointer:fine)").matches) { e.preventDefault(); e.target.form.requestSubmit(); } });
-  dlg.addEventListener("close", function () { yes = null; if (from && from.isConnected) from.focus(); });
+  D.addEventListener("keydown", function (e) { if (e.key === "Escape" && tabs.classList.contains("open")) { topics(false); pick.focus(); } if (e.target.id === "t" && e.key === "Enter" && !e.shiftKey && !e.isComposing && matchMedia("(pointer:fine)").matches) { e.preventDefault(); e.target.form.requestSubmit(); } });
+  dlg.addEventListener("close", function () { if (dlg.open) return; /* the next question is already up */ yes = null; if (from && from.isConnected) from.focus(); });
   /* signing in or out in another tab shows here at once */
   W.addEventListener("storage", function (e) { if (e.key !== K_AUTH && e.key !== null) return; var a = auth(); if (!a) { if (dlg.open) dlg.close(); draft = {}; re = null; foot.innerHTML = ""; out(); } else if (!S) load(); });
-  D.addEventListener("visibilitychange", function () { if (!D.hidden && Date.now() - last > 5000) load(); });
-  /* every half minute while someone is here, every five minutes once nothing was touched for ten */
-  setInterval(function () { if (D.hidden || !S || busy || dlg.open) return; if (Date.now() - last > (Date.now() - quiet > 6e5 ? 3e5 : EVERY) - 1000) load(); }, 5000);
+  D.addEventListener("visibilitychange", function () { if (!D.hidden && Date.now() - last > 2000) load(); });
+  /* new messages come by themselves: within 5 seconds while someone is here, then every 15, and every minute once nothing was touched for ten */
+  setInterval(function () { if (D.hidden || !S || busy || dlg.open) return; var idle = Date.now() - quiet; if (Date.now() - last > (idle > 6e5 ? 6e4 : idle > 12e4 ? 15e3 : 5e3) - 600) load(); }, 1000);
   load();
 })();
 </script>
