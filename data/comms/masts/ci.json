@@ -1,4 +1,4 @@
-{"cc":"ci","at":"2026-12-04T03:57:10Z","base":"2026-12-04T03:54:36Z","m":[
+{"cc":"ci","at":"2027-01-02T03:47:43Z","base":"2027-01-02T03:45:51Z","m":[
 ["n1048398387",6.84235,-5.25916,{"man_made":"tower","name":"Relai radio-tv","tower:type":"communication"}],
 ["n10612864971",5.63267,-4.08586,{"man_made":"tower","tower:type":"communication"}],
 ["n10635100661",5.93922,-3.94184,{"man_made":"mast","tower:type":"communication"}],
@@ -143,6 +143,14 @@
 ["n14231095369",7.1264,-3.20117,{"man_made":"communications_tower","tower:construction":"lattice","tower:type":"communication"}],
 ["n14292661870",8.54808,-3.11813,{"man_made":"tower","tower:type":"communication"}],
 ["n14292732474",8.55224,-3.11442,{"man_made":"tower","tower:type":"communication"}],
+["n14453057373",5.7358,-3.39669,{"man_made":"tower","tower:type":"communication"}],
+["n14453242309",5.17552,-3.54955,{"man_made":"tower","tower:type":"communication"}],
+["n14453242310",5.17483,-3.54933,{"man_made":"tower","tower:type":"communication"}],
+["n14453242317",5.17414,-3.54932,{"man_made":"tower","tower:type":"communication"}],
+["n14477345948",5.4146,-4.02071,{"man_made":"tower","tower:type":"communication"}],
+["n14489763731",9.81781,-7.49982,{"man_made":"mast","tower:type":"communication"}],
+["n14492041488",9.61411,-5.18993,{"man_made":"mast","tower:type":"communication"}],
+["n14504412723",9.49174,-7.56435,{"man_made":"tower","tower:type":"communication"}],
 ["n2131429767",4.97148,-6.64808,{"man_made":"tower","tower:type":"communication"}],
 ["n2131535291",4.87077,-6.60616,{"man_made":"tower","tower:type":"communication"}],
 ["n2131535319",4.87105,-6.60632,{"man_made":"tower","tower:type":"communication"}],
