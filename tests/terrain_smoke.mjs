@@ -502,8 +502,9 @@ const tapLos = (p, ll) => p.evaluate((ll) => window.OSAP_TERRAIN_ANALYSIS.losTo(
   await p.waitForFunction((was) => window.OSAP_3D.gl.getStyle().layers.some((l) => /^pic/.test(l.id) && l.id !== was), a3.id, { timeout: 20000 }).catch(() => {}); await p.waitForTimeout(1000);
   const b3 = await look();
   ok(b3.id && b3.id !== a3.id && green(b3.east), "3D: a recalculation changes the colours there as well " + JSON.stringify(b3));
-  await p.click('#terrain [data-ts="clear"]'); await p.waitForTimeout(900);
-  ok(await p.evaluate(() => !window.OSAP_3D.gl.getStyle().layers.some((l) => /^pic/.test(l.id)) && !document.querySelector("#o3d .vspt") && !document.querySelector("#o3d .vsaz") && !window.OSAP_TERRAIN_ANALYSIS.state().az.length), "3D: Clear takes the colours, the observer and the azimuths off");
+  await p.click('#terrain [data-ts="clear"]');
+  /* the 3D view redraws a moment after the flat map: wait for that, not a fixed time, so a slow runner does not fail it (2 Jan 2027) */
+  ok(await p.waitForFunction(() => !window.OSAP_3D.gl.getStyle().layers.some((l) => /^pic/.test(l.id)) && !document.querySelector("#o3d .vspt") && !document.querySelector("#o3d .vsaz") && !window.OSAP_TERRAIN_ANALYSIS.state().az.length, null, { timeout: 20000 }).then(() => true, () => false), "3D: Clear takes the colours, the observer and the azimuths off");
   ok(errors.length === 0, "3D: no page errors " + JSON.stringify(errors.slice(0, 3)));
   await ctx.close();
 }

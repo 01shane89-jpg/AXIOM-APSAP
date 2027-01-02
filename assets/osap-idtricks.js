@@ -1,5 +1,5 @@
 /* AXIOM OSAP · Identity tricks: aircraft and ships whose ID or position does not add up (Map overlays > MASINT > "Identity tricks
-   (spoofing)"). Rules "idtrick-v3" in tools/idtricks_lib.mjs (owner 16 Dec 2026, idea 2 of 7: "Spoofing is the more common way
+   (spoofing)"). Rules "idtrick-v4" in tools/idtricks_lib.mjs (owner 16 Dec 2026, idea 2 of 7: "Spoofing is the more common way
    to hide now").
    - Data: ids.json on the live-air branch (tools/refresh_air.mjs, every sweep) and on the live-ais branch
      (tools/refresh_darkships.mjs, every sweep), both sealed for the owner and read through /locked/live-air/ids.json and
@@ -37,11 +37,12 @@
   var ANS = { odd: "Stands out", ok: "Ordinary", none: "Not checked" };
   function looked(e) { return e.k === "cs_change" && Array.isArray(e.look) ? e.look.filter(function (l) { return Array.isArray(l) && CHECK[l[0]]; }) : null; }
   function odds(e) { return (looked(e) || []).filter(function (l) { return l[1] === "odd"; }); }
+  function title(e) { return e.k === "cs_change" && e.mix ? "Call sign mixed up by a receiver (likely)" : TITLE[e.k] || e.k; }
   // one line for the list; "" for other kinds of event
   function lookLine(e) {
     if (e.k !== "cs_change") return "";
     var l = looked(e), o = odds(e);
-    return !l ? "no closer look (older event)" : o.length ? "stands out: " + o.map(function (x) { return CHECK[x[0]].toLowerCase(); }).join(", ") : "nothing stands out";
+    return !l ? "no closer look (older event)" : o.length ? "stands out: " + o.map(function (x) { return CHECK[x[0]].toLowerCase(); }).join(", ") : e.mix ? "most likely " + String(e.mix.id || "").toUpperCase() + "'s call sign" : "nothing stands out";
   }
   function lookTable(e) {
     var l = looked(e); if (!l) return "";
@@ -92,14 +93,14 @@
   // hand the flag to the Dark fleet register (assets/osap-darkfleet.js) in the shape it keeps; nothing is added without the owner's press and reason
   function fleetBtn(e, d) {
     var F = W.OSAP_DARKFLEET, p = pt(e.b) || pt(e.a); if (!F || !F.popButton || !p) return "";
-    var ev = { last_t: e.t, lat: p[0], lon: p[1], desc: "Identity trick: " + (TITLE[e.k] || e.k) + (odds(e).length ? " (" + lookLine(e).replace("stands out: ", "") + ")" : "") };
+    var ev = { last_t: e.t, lat: p[0], lon: p[1], desc: "Identity trick: " + title(e) + (odds(e).length ? " (" + lookLine(e).replace("stands out: ", "") + ")" : "") };
     if (e.kind === "air") { ev.hex = e.id; if (e.cs) ev.cs = e.cs; if (e.type) ev.type = e.type; if (e.alt) ev.alt = e.alt; }
     else { ev.mmsi = e.id; if (e.name) ev.name = e.name; }
-    return F.popButton(ev, e.kind, { src: { file: (e.kind === "air" ? "live-air" : "live-ais") + "/ids.json", rules: (d && d.rules) || "idtrick-v3", built: (d && d.built) || "" } });
+    return F.popButton(ev, e.kind, { src: { file: (e.kind === "air" ? "live-air" : "live-ais") + "/ids.json", rules: (d && d.rules) || "idtrick-v4", built: (d && d.built) || "" } });
   }
   function pop(e) {
     var d = DATA[e.kind], en = watched(e);
-    return '<div class="pop idpop"><b>' + esc(TITLE[e.k] || e.k) + ": " + who(e) + "</b>" +
+    return '<div class="pop idpop"><b>' + esc(title(e)) + ": " + who(e) + "</b>" + (e.kind === "air" && W.OSAP_CRAFTPIC ? W.OSAP_CRAFTPIC.slot({ type: e.type }) : "") +
       '<p class="obs" style="margin:4px 0">' + what(e) + "</p>" +
       (en ? '<p class="obs" style="margin:4px 0"><b>In your Dark fleet</b> (' + esc(en.status) + ").</p>" : "") + fleetBtn(e, d) +
       '<p class="obs" style="margin:4px 0;font-size:11px">Possible reasons, not ranked: ' + esc(((d && d.reasons) || {})[e.k] || "") + ". " + esc(CAVEAT) + " Rules " + esc(d && d.rules) + ".</p></div>";
@@ -116,7 +117,7 @@
         if (!p || (i === 0 && e.k !== "two_places")) return;
         var m = L.circleMarker(p, { pane: "idtpane", radius: 7, color: c, weight: 3, fillColor: "#fff", fillOpacity: 0.8, opacity: looked(e) && !odds(e).length ? 0.45 : 1 });
         m.idt = e.k; m.bindPopup(function () { return pop(e); }, { maxWidth: 360 });
-        m.bindTooltip(esc(TITLE[e.k]) + " · " + esc(e.kind === "air" ? e.cs || e.id.toUpperCase() : e.name || e.id), { direction: "top" });
+        m.bindTooltip(esc(title(e)) + " · " + esc(e.kind === "air" ? e.cs || e.id.toUpperCase() : e.name || e.id), { direction: "top" });
         grp.addLayer(m);
       });
     });
@@ -137,7 +138,7 @@
     var s = D.getElementById("idt-st"); if (s) s.innerHTML = status();
     var l = D.getElementById("idt-list");
     if (l) l.innerHTML = st.on ? list().slice(0, 12).map(function (e, i) {
-      return '<button type="button" class="idtrow" data-idtgo="' + i + '"><span class="idtsw" style="border-color:' + (COL[e.k] || "#334155") + '"></span><b>' + esc(TITLE[e.k]) + "</b> · " + who(e) + "<i>" + esc(zt(e.t)) + (lookLine(e) ? " · " + esc(lookLine(e)) : "") + (watched(e) ? " · in your Dark fleet" : "") + "</i></button>";
+      return '<button type="button" class="idtrow" data-idtgo="' + i + '"><span class="idtsw" style="border-color:' + (COL[e.k] || "#334155") + '"></span><b>' + esc(title(e)) + "</b> · " + who(e) + "<i>" + esc(zt(e.t)) + (lookLine(e) ? " · " + esc(lookLine(e)) : "") + (watched(e) ? " · in your Dark fleet" : "") + "</i></button>";
     }).join("") : "";
     if (W.OSAP_LEGEND) W.OSAP_LEGEND.set("idtricks", st.on ? "<h3>Identity tricks</h3>" + Object.keys(TITLE).map(function (k) {
       return '<p class="mlkey" style="margin:2px 0"><span style="background:#fff;border:3px solid ' + COL[k] + ';border-radius:50%;box-sizing:border-box"></span>' + esc(TITLE[k]) + "</p>";
