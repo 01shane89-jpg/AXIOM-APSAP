@@ -163,6 +163,8 @@
     h += hd("Setup, help and safety");
     /* installing OSAP as an app on this device, hidden once it is (assets/osap-install.js) */
     if (W.OSAP_INSTALL && !W.OSAP_INSTALL.installed()) h += '<button type="button" role="menuitem" data-tp="@install">Install OSAP as an app</button>';
+    /* the Easter egg hunt (assets/osap-guide.js says when it may show): the owner looked for it here, 1 Jan 2027 */
+    if (W.OSAP_GUIDE && W.OSAP_GUIDE.hunt) h += '<button type="button" role="menuitem" data-tp="@hunt">Easter egg hunt<span>Five real cases to solve each week</span></button>';
     /* the user guide, offline and printable (assets/osap-guide.js) */
     if (W.OSAP_GUIDE) h += '<button type="button" role="menuitem" data-tp="@guide">User guide<span>With tips, the tour, staying hidden online and reviews</span></button>';
     /* areas hidden from everyone but the owner, unlocked with Face ID (assets/osap-lock.js); listed only while an area is hidden
@@ -260,6 +262,7 @@
     else if (sel === "@sync") { if (W.OSAP_SYNC) W.OSAP_SYNC.open(); }
     else if (sel === "@ai") { if (W.OSAP_AI) W.OSAP_AI.open(); }
     else if (sel === "@install") { if (W.OSAP_INSTALL) W.OSAP_INSTALL.open(); }
+    else if (sel === "@hunt") { if (W.OSAP_GUIDE && W.OSAP_GUIDE.hunt) W.OSAP_GUIDE.hunt(); }
     else if (sel === "@guide") { if (W.OSAP_GUIDE) W.OSAP_GUIDE.open(); }
     else if (sel === "@lock") { if (W.OSAP_LOCK) W.OSAP_LOCK.open(); }
     else if (sel === "@plan") { if (W.OSAP_TIER) W.OSAP_TIER.open(); }

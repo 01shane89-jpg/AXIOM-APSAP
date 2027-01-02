@@ -17,7 +17,7 @@ import { nameBook, connect, TSCHEMA, stems } from "./threads_lib.mjs";
 import { prepChecks, factMatch, figures } from "./factcheck_lib.mjs";
 import { ccsInText } from "./geo_cc.mjs";
 import { compileRelevance } from "./topics_lib.mjs";
-import { WW, PER_COUNTRY, worldStories, worldNews } from "./world_lib.mjs";
+import { WW, PER_COUNTRY, worldStories, worldNews, mostReported } from "./world_lib.mjs";
 import { dayTrail } from "./trail_day.mjs";
 import { breakingFirst, spreadBreaking, BRULES, BR_WORLD } from "./breaking_lib.mjs";
 import { loadPics, cachedPic } from "./news_pics.mjs";
@@ -181,6 +181,14 @@ for (const [cc, t] of trails) writeTrails(cc, t);
   const one = dayTrail(prev, world.stories, (cc) => (built.get(cc) || {}).threads || [], END, { asof: stamp, method: TMETHOD, hours: H });
   if (one) { fs.writeFileSync(DAY, "window.OSAP_TRAIL_DAY=" + JSON.stringify(one).replace(/<\//g, "<\\/") + ";\n"); console.log(`stories: trail of the day ${one.day} ${one.cc}:${one.threads[0].id}, ${one.threads[0].r} reports`); }
   const NEWS = process.env.STORIES_NEWS || "data/live/news";
+  // each country's most reported stories go in its news file ("most"), which every plan loads, for Today's Top stories
+  let nMost = 0;
+  for (const [cc, c] of built) {
+    const f = NEWS + "/" + cc + ".js"; if (!fs.existsSync(f)) continue;
+    try { const j = readJs(f); j.most = mostReported(c, { R, end: END }); nMost += j.most.length; fs.writeFileSync(f, "window.ASAP_NEWS=" + JSON.stringify(j).replace(/<\//g, "<\\/") + ";\n"); }
+    catch (e) { console.error("stories: most reported not added to", f, e.message); }
+  }
+  console.log(`stories: ${nMost} most reported stories added to the country news files`);
   const newsOf = (cc) => { try { return (readJs(NEWS + "/" + cc + ".js").items || {})[cc] || []; } catch (e) { return []; } };
   // a lead headline that has left its country's snapshot keeps the outlet's picture from the picture cache or the history
   const cache = loadPics(), hist = new Map();
