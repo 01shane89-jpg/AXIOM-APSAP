@@ -106,7 +106,7 @@
     ask(qs).then(function (j) { if (!box || !S || S.run[what] !== me) return; S.run[what] = 0; done(j); draw(); },
       function (e) { if (!box || !S || S.run[what] !== me) return; S.run[what] = 0; S.err[what] = e.message; S.need = e.status === 402 ? e.need : e.status === 401 ? "signin" : ""; draw(); });
   }
-  function find() { keep(); if (!S.q.trim()) { S.err.find = "Type a name or a few words first."; draw(); return; } S.res = null; go("find", new URLSearchParams({ q: S.q, from: S.from, to: S.to }).toString(), function (j) { S.res = j; }); }
+  function find(news) { keep(); if (!S.q.trim()) { S.err.find = "Type a name or a few words first."; draw(); return; } S.res = null; go("find", new URLSearchParams(news ? { q: S.q, col: "newest" } : { q: S.q, from: S.from, to: S.to }).toString(), function (j) { S.res = j; }); }
   function site() {
     keep(); if (!S.q.trim()) { S.err.site = "Type a name or a few words first."; draw(); return; }
     if (!S.at.trim()) { S.err.site = "Type the site's address, such as example.com."; draw(); return; }
@@ -248,7 +248,7 @@
       '<section><h3>1. Find the document</h3><p class="srcm">' + esc(S.o.title) + '</p><label for="src-s">A name or a few words the document would use. All of them must be in it.</label><input type="text" id="src-s" maxlength="120" value="' + esc(S.q) + '">' +
       S.sug.map(function (x) { return '<button type="button" class="srcchip" data-srcadd="' + esc(x.w) + '">+ ' + esc(x.w) + "</button>"; }).join("") +
       '<div class="srcrow"><div><label for="src-from">Dated from</label><input type="date" id="src-from" value="' + esc(S.from) + '"></div><div><label for="src-to">to</label><input type="date" id="src-to" value="' + esc(S.to) + '"></div></div>' +
-      '<button type="button" class="srcb srcp" data-srcfind' + (S.run.find ? " disabled" : "") + ">Search official documents</button>" + errHtml("find") + resHtml() + siteHtml() + elsewhere() + "</section>" +
+      '<button type="button" class="srcb srcp" data-srcfind' + (S.run.find ? " disabled" : "") + '>Search official documents</button> <button type="button" class="srcb" data-srcnews title="Headlines of news articles read in the last 3 hours, in each article’s own language"' + (S.run.find ? " disabled" : "") + ">Search the newest news articles</button>" + errHtml("find") + resHtml() + siteHtml() + elsewhere() + "</section>" +
       "<section>" + docHtml() + "</section>" + recHtml();
     b.scrollTop = top;
     if (S.jump) { var e = box.querySelector(S.jump); if (e) { S.jump = ""; e.scrollIntoView({ block: "start" }); } }
@@ -274,6 +274,7 @@
     var has = function (a) { return b.hasAttribute(a); }, get = function (a) { return b.getAttribute(a); }, el;
     if (has("data-srcclose")) close();
     else if (has("data-srcfind")) find();
+    else if (has("data-srcnews")) find(true);
     else if (has("data-srcsite")) site();
     else if (has("data-srcadd")) { el = D.getElementById("src-s"); var w = get("data-srcadd"); if ((" " + el.value.toLowerCase() + " ").indexOf(" " + w.toLowerCase() + " ") < 0) el.value = (el.value.trim() + " " + w).trim(); keep(); el.focus(); }
     else if (has("data-srcread")) { var p = get("data-srcread").split(":"), it = (p[0] === "site" ? S.one : S.res.collections[+p[0]]).items[+p[1]]; keep(); S.w = S.q; el = D.getElementById("src-w"); if (el) el.value = S.w; read(it.read || it.u, it); }
@@ -400,5 +401,7 @@
     draw(); viewer(function () {}); box.querySelector(".srcx").focus();
   }
   function close() { if (!box) return; box.remove(); box = null; S = null; W.removeEventListener("keydown", onKey, true); if (back && back.focus && D.contains(back)) try { back.focus(); } catch (e) {} }
-  W.OSAP_SOURCE = { library: library, all: every, list: list, open: open, question: question, close: close, isOpen: function () { return !!box; }, readings: readings, adopt: adopt, html: html, lines: lines, _t: T };
+  /* the newest articles worldwide for a few words, for a page that lists them itself (assets/osap-wksit.js): that one collection, or an error that says why */
+  function newest(q) { return ask(new URLSearchParams({ q: String(q || "").slice(0, 120), col: "newest" }).toString()).then(function (j) { var c = (j.collections || [])[0]; if (!c || c.state !== "ok") throw new Error((c && c.why) || "The newest articles could not be read."); return c; }); }
+  W.OSAP_SOURCE = { newest: newest, library: library, all: every, list: list, open: open, question: question, close: close, isOpen: function () { return !!box; }, readings: readings, adopt: adopt, html: html, lines: lines, _t: T };
 })();

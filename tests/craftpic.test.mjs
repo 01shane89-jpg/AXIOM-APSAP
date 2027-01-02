@@ -2,6 +2,7 @@
 // Usage: node tests/craftpic.test.mjs
 import assert from "node:assert/strict";
 import handler, { imoOk, categoryOf, freeLicence, pick, config } from "../netlify/edge-functions/osap-craftpic.js";
+import { CRAFT_TYPES } from "../tools/craft_types.mjs";
 
 assert.equal(config.path, "/api/craft-photo");
 const Q = (s) => new URLSearchParams(s);
@@ -12,7 +13,7 @@ assert.deepEqual(categoryOf(Q("imo=9321483")), { cat: "IMO 9321483", basis: "imo
 assert.deepEqual(categoryOf(Q("reg=g-eupt")), { cat: "G-EUPT (aircraft)", basis: "reg", id: "G-EUPT" });
 assert.deepEqual(categoryOf(Q("reg=N747NA")), { cat: "N747NA (aircraft)", basis: "reg", id: "N747NA" });
 // names, wildcards, other namespaces, both at once, serials with no letter: refused
-for (const bad of ["imo=9321484", "name=EMMA", "reg=", "reg=1234", "reg=N747NA|Category:X", "reg=G-EUPT/../x", "reg=ABCDEFGHIJ", "imo=9321483&reg=G-EUPT", "reg=Category:Foo", ""])
+for (const bad of ["imo=9321484", "name=EMMA", "reg=", "reg=1234", "reg=N747NA|Category:X", "reg=G-EUPT/../x", "reg=ABCDEFGHIJ", "imo=9321483&reg=G-EUPT", "type=B748&reg=G-EUPT", "type=B7480", "type=", "type=B7|8", "reg=Category:Foo", ""])
   assert.equal(categoryOf(Q(bad)), null, bad);
 
 // licences: free ones pass, anything non-commercial, no-derivatives, non-free or restricted does not
@@ -36,6 +37,9 @@ assert.equal(x.thumb, "https://upload.wikimedia.org/wikipedia/commons/thumb/a/ab
 assert.equal(x.author, "Jane Doe", "the author's name without HTML");
 assert.equal(x.licenceUrl, "https://creativecommons.org/licenses/by-sa/4.0");
 assert.equal(x.page, "https://commons.wikimedia.org/wiki/File:Ship.jpg");
+// Commons serves thumbnails from thumb.wikimedia.org since about the turn of 2027: no picture showed until this was let through
+assert.equal(pick(page("Ship.jpg", { ii: { thumburl: "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/ab/Ship.jpg/960px-Ship.jpg?utm_source=x" } })).thumb, "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/ab/Ship.jpg/960px-Ship.jpg");
+assert.equal(pick(page("Evil.jpg", { ii: { thumburl: "https://thumb.wikimedia.org.evil.example/wikipedia/commons/x.jpg" } })), null, "a look-alike host is refused");
 assert.equal(pick(page("Ship.svg", { ii: { mime: "image/svg+xml" } })), null, "pictures only");
 assert.equal(pick(page("Evil.jpg", { ii: { thumburl: "https://evil.example/x.jpg" } })), null, "only Commons' own picture server");
 assert.equal(pick(page("Evil.jpg", { ii: { descriptionurl: "javascript:alert(1)" } })), null, "only Commons' own file pages");
@@ -96,4 +100,26 @@ const before = commons().length;
 r = await handler(req("reg=G-EUPT"));
 assert.equal(r.status, 200);
 assert.ok(commons().length > before, "asked again after a failure");
+
+// an aircraft type: the kept picture, with its credit, and Commons is never asked; no row: found false; signed out: refused
+const asked = commons().length;
+assert.equal((await handler(req("type=B748", null))).status, 401);
+r = await handler(req("type=b748"));
+assert.equal(r.status, 200);
+j = await r.json();
+assert.equal(j.found, true); assert.equal(j.basis, "type"); assert.equal(j.id, "B748"); assert.match(j.name, /747-8/);
+j = await (await handler(req("type=ZZZZ"))).json();
+assert.deepEqual(j, { found: false, basis: "type", id: "ZZZZ" });
+assert.equal(commons().length, asked, "Commons is not asked about types");
+// every kept picture: a free licence, its author, and only Commons' own addresses
+assert.ok(Object.keys(CRAFT_TYPES).length >= 190);
+for (const [t, x] of Object.entries(CRAFT_TYPES)) {
+  assert.match(t, /^[A-Z0-9]{2,4}$/, t);
+  assert.ok(x.name && x.author && x.w > 0 && x.h > 0, t + ": name, author and size");
+  assert.ok(x.author !== "not named on Commons" || /^(Public domain|CC0)$/.test(x.licence), t + ": a licence that asks for credit needs its author");
+  assert.ok(freeLicence(M({ LicenseShortName: x.licence })), t + ": free licence, not " + x.licence);
+  assert.ok(/^Public domain$/.test(x.licence) || /^https:\/\/creativecommons\.org\//.test(x.licenceUrl), t + ": licence link");
+  assert.match(x.thumb, /^https:\/\/(upload|thumb)\.wikimedia\.org\/wikipedia\/commons\/[^?]+$/, t);
+  assert.match(x.page, /^https:\/\/commons\.wikimedia\.org\/wiki\/File:/, t);
+}
 console.log("craftpic: all passed");

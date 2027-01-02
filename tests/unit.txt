@@ -73,3 +73,5 @@ tests/board.test.mjs
 tests/pack_scripts.test.mjs
 # the Mariana Islands: one place for Guam and the Northern Marianas, both country codes, headline places and weather warnings
 tests/mariana_islands.test.mjs
+# the newest articles worldwide (tools/newest_lib.mjs): found by headline, whose time it is, files that failed said
+tests/newest.test.mjs

@@ -67,6 +67,9 @@ on a conflict tab (`assets/osap-wksit.js`); the draft is a third template, `week
 - **The person decides.** The picker offers the tab's reports for the period and, on a search, the news filed under the
   conflict's countries. It groups them by story and ranks by how many outlets carry them, which is press attention, not
   importance. No AI; nothing is added, worded or ticked by OSAP.
+- **Newest articles worldwide** (`tools/newest_lib.mjs`, "Look in" and the source reader's second button): headlines GDELT read in
+  the last 3 hours, from its own 15-minute files, free and without a key. Asked for only by a press; the words are matched on
+  OSAP's server and never sent to GDELT. A time is the page's own or says it is when GDELT read it. Never "first".
 - **Every source is opened.** Each one carries a tick, "I opened it and it says this". An item with no ticked source blocks the
   export (S7). "Read passages here" opens it in Source documents.
 - **Information only.** Likelihood words (J1), relative days (J2) and headline words (J3) are flagged.
