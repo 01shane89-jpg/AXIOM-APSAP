@@ -78,7 +78,8 @@ only("infra", "de", ["Iranian cyber attacks on energy networks feared", "Interne
 // nightly run, 2 Jan 2027: about a quarter of the Sanctions tab was ordinary penalties (drivers, judges, players), laws being signed
 // ("sanciona") and Spanish "sin embargo" (however). "Sanction" and "embargo" count only beside a word that makes them international.
 only("sanctions", "fr", ["Fico criticizes EU sanctions against Russia", "US Treasury sanctions 319 Iranian targets", "China urges US to lift Cuba embargo", "L’UE bannit le GNL russe, un embargo aux enjeux multiples",
-    "L’Union européenne sanctionne Alice Uwase, directrice générale de l’Office rwandais des mines", "Yemen urges China to enforce arms embargo", "Sanctions risks: over 40 more companies liquidated in Kyrgyzstan", "Trump says he won't sign chip export control bill"],
+    "L’Union européenne sanctionne Alice Uwase, directrice générale de l’Office rwandais des mines", "Yemen urges China to enforce arms embargo", "Sanctions risks: over 40 more companies liquidated in Kyrgyzstan", "Trump says he won't sign chip export control bill",
+    "Britain sanctions FSB cyber unit over attacks on energy sector", "Gen. Cirillo ‘surprised’ by UK sanctions, seeks diplomatic remedy", "Au G20, Poutine affirme que les sanctions ont fragilisé l'industrie européenne"],
   ["4 policiers sanctionnés pour rançonnement", "77 drivers arrested over the weekend, 1,749 sanctioned", "Seven judges sanctioned for professional misconduct", "Lula sanciona lei que prevê aviso imediato em celulares",
     "Pequeños milagros: el fuego es chico; sin embargo, quema", "35% of education loans sanctioned under scheme", "Angry batsman injures spectator, Markram sanctioned"]);
 only("aml", "bj", ["US sanctions Cuban state company", "Two held for laundering"], ["4 policiers sanctionnés pour rançonnement"]);
