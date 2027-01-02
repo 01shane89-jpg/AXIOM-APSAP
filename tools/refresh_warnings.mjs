@@ -198,7 +198,7 @@ for (const f of feeds) {
     list = list.map((i) => ({ ...i, date: iso(i.date) })).sort((a, b) => (b.date > a.date ? 1 : -1));
     // areas: every alert goes to its own file with the area it covers, not only the newest PER_AREA; a failure there never costs the list
     if (f.areas) {
-      if (f.type === "nws") { try { await writeAreas(list, stamp, getText); } catch (e) { console.error("warn-areas: " + e.message); } }
+      if (f.type === "nws") { try { await writeAreas(list, stamp, getText, { cc: f.cc }); } catch (e) { console.error("warn-areas: " + e.message); } }
       else coded[f.cc] = list.filter((i) => i.zones).slice(0, MAX_CODED).map((i) => ({ ...i, lang: f.lang }));   // written below, once translated
       list = list.map(({ geom, zones, rings, until, ...i }) => i);
     }

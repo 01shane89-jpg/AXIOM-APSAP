@@ -321,7 +321,7 @@ saveCache();
   for (const cc of Object.keys(items)) { const n = items[cc].length; items[cc] = items[cc].filter((i) => kept(itemRelevance(R, i))); out += n - items[cc].length; }
   console.log("relevance: left out", out, "headlines (sport, celebrity, lifestyle or no relevant word)");
 }
-const NAME_ALIAS = { th: ["Thai"], af: ["Afghan"], so: ["Somali"], kg: ["Kyrgyz"], uz: ["Uzbek"], tr: ["Turk", "Türkiye"], mm: ["Myanmar", "Burm"],
+const NAME_ALIAS = { gu: ["Guam", "Chamorr", "CHamor", "CNMI", "Northern Mariana", "Saipan", "Tinian"], th: ["Thai"], af: ["Afghan"], so: ["Somali"], kg: ["Kyrgyz"], uz: ["Uzbek"], tr: ["Turk", "Türkiye"], mm: ["Myanmar", "Burm"],
   kr: ["Korea", "Seoul"], kp: ["Korea", "Pyongyang"], cn: ["China", "Chinese", "Beijing"], ru: ["Russia", "Kremlin", "Moscow"], ua: ["Ukrain", "Kyiv"],
   ir: ["Iran", "Tehran"], vn: ["Vietnam", "Viet Nam", "Hanoi"], la: ["Lao"], ng: ["Nigeria"], et: ["Ethiopia"], er: ["Eritrea"], rs: ["Serb"], br: ["Brazil", "Brasil"] };
 // Pin each item to the first town or region its headline or summary names inside its own country (GeoNames, tools/gazetteer.mjs).

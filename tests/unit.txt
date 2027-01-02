@@ -69,3 +69,5 @@ tests/pano.test.mjs
 
 # start-up scripts joined at build time (tools/pack_scripts.mjs), for slow and restricted networks
 tests/pack_scripts.test.mjs
+# the Mariana Islands: one place for Guam and the Northern Marianas, both country codes, headline places and weather warnings
+tests/mariana_islands.test.mjs
