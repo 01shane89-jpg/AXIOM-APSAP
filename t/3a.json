@@ -1,0 +1,1 @@
+{"schema":"osap-air-tracks/2","built":"2027-01-02T23:16:39.906Z","keep_s":72000,"f":["t","lat","lon","alt","gnd"],"df":["ident","name","nm","t"],"tr":{"3a4913":[[1798931066,14.605,-60.923,2475,0],[1798931548,14.98,-61.021,10175,0]]},"dep":{"3a4913":["TFFF","Martinique Aimé Césaire International Airport",4.7,1798931066]}}
