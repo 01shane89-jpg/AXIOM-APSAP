@@ -189,6 +189,12 @@ ok(/machine-coded/.test(pcpop) && /3 machine-coded events/.test(pcpop) && /CC0/.
 await p.evaluate(() => { window.__asapMap.closePopup(); });
 await p.screenshot({ path: process.env.SHOT || "/tmp/cfh-pc.png" });
 
+// dates no year file covers yet (2 January 2027: the files ended in 2026 and the count stayed at "…"): 0 events, not loading for ever
+await p.evaluate((id) => { window.OSAP_CF_HIST[id].chunks.forEach((c) => { c.to = "2000"; c.from = "1999"; }); }, ID);
+await p.evaluate(() => window.OSAP_CF_HISTORY.show("2012-03-02", "2012-04-03"));
+s = await settle();
+ok(s.n === "0", "Dates with no year file yet show 0 events, not a count that never loads: " + s.n);
+
 ok(!errors.length, "no page errors " + JSON.stringify(errors.slice(0, 3)));
 await browser.close(); server.close();
 console.log(fails ? fails + " failed" : "all passed"); process.exit(fails ? 1 : 0);
