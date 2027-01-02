@@ -379,4 +379,33 @@ t("Araghchi, Pezeshkian, Ghalibaf, CENTCOM, Jurf al-Sakhar and Nujaba (Iran war 
   }
 });
 
+t("Lgov, the ZNPP, Miroshnik, Slyusar, Saldo, alerts and attacks by the ВСУ (Ukraine SITREP, 2 Jan 2027)", () => {
+  // the stored line, what the model wrote, what is lost, a right translation, what the model is given (null: nothing new)
+  for (const [o, bad, lost, good, given] of [
+    ["Число погибших при атаке ВСУ на Льгов выросло до 23", "The number of victims in the attack on Lviv by Ukrainian Armed Forces rose to 23", /Lgov/, "The death toll of the Ukrainian Armed Forces' attack on Lgov rose to 23", /Lgov/],
+    ["Число жертв атаки на Льгов в Курской области увеличилось до 23", "The number of victims of the attack on Ligov in Kursk region increased to 23", /Lgov/, "The toll of the attack on Lgov in Kursk region rose to 23", /Lgov/],
+    ["Сотрудница ЗАЭС погибла при атаке БПЛА", "A WAEC employee was killed in an UAV attack", /Zaporizhzhia/, "A Zaporizhzhia nuclear plant employee was killed in a drone attack", /^Сотрудница Zaporizhzhia nuclear plant погибла/],
+    ["Гросси заявил об угрозе ядерной безопасности из-за атак на ЗАЭС", "Grossi says nuclear security is threatened by attacks on the WEU", /Zaporizhzhia/, "Grossi says attacks on the ZNPP threaten nuclear safety", /Zaporizhzhia nuclear plant$/],
+    ["Мирошник: режим прекращения огня снизил число пострадавших жителей РФ", "Miroshnichenko: Ceasefire reduced number of Russian residents affected", /Miroshnik/, "Miroshnik: the ceasefire reduced the number of Russians hurt", /^Miroshnik:/],
+    ["Слюсарь поблагодарил военнослужащих сил ПВО на фоне атак в Ростовской области", "The plumber thanked the soldiers of air defence forces against the background of attacks in Rostov region", /Slyusar/, "Slyusar thanked air defence troops amid attacks in Rostov region", /^Slyusar /],
+    ["Сальдо: ВСУ сознательно атакуют автобусы", "Balance: Ukrainian Armed Forces deliberately attack buses", /Saldo/, "Saldo: Ukrainian Armed Forces deliberately attack buses", /^Saldo:/]]) {
+    assert.match(termMissing(o, bad), lost, o); assert.equal(termMissing(o, good), "", good); assert.match(protectTerms(o), given, o);
+  }
+  assert.match(termMissing("У Києві двічі за ніч оголошували тривогу", "Kyiv declared a state of emergency twice during the night"), /alert/);
+  assert.equal(termMissing("У Києві двічі за ніч оголошували тривогу", "Air raid alerts were declared in Kyiv twice during the night"), "");
+  assert.equal(termMissing("Тривога і надзвичайний стан у Києві", "Alert and state of emergency in Kyiv"), "");
+  // who attacks: the noun with ВСУ names the attacker; атаки на ВСУ are attacks on them
+  const by = "Росатом поможет семьям пострадавших при атаках ВСУ";
+  assert.match(termMissing(by, "Rosatom to help families of victims of attacks on Ukrainian Armed Forces"), /not on them/);
+  assert.equal(termMissing(by, "Rosatom to help families of victims of attacks by the Ukrainian Armed Forces"), "");
+  assert.equal(termMissing("Удары по ВСУ нанесены в Сумской области", "Strikes on Ukrainian Armed Forces carried out in Sumy region"), "");
+  assert.equal(termMissing("Россия нанесла удар по позициям ВСУ", "Russia carried out strikes on Ukrainian forces"), "");
+  // other words and names are left alone
+  for (const [o, e] of [["Во Львове прогремели взрывы", "Explosions in Lviv"], ["Мирошниченко забил гол", "Miroshnichenko scored a goal"], ["Слюсар відремонтував замок", "A locksmith repaired the lock"],
+    ["Сальдо торгового баланса выросло", "The trade balance grew"]]) {
+    assert.equal(termMissing(o, e), "", o); assert.equal(protectTerms(o), o);
+  }
+});
+
+
 console.log(ok + " passed");
