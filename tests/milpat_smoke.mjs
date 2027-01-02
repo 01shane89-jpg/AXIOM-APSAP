@@ -56,7 +56,7 @@ async function open(opts, owner = true, proof = PROOF_OK) {
   if (owner) await ctx.addInitScript(() => { let t; Object.defineProperty(window, "OSAP_TIER", { configurable: true, get: () => t, set: (v) => { if (v) v.owner = () => true; t = v; } }); });
   await ctx.route(/live-drones\/drones\.json/, (r) => r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(DR) }));
   await ctx.route(/live-air\//, (r) => /index\.json$/.test(r.request().url()) ? r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(INDEX) }) : r.fulfill({ status: 404, body: "" }));
-  await ctx.route(/^https?:\/\/(?!127\.0\.0\.1)(?!raw\.githubusercontent\.com\/.*\/live-(air|drones)\/)/, (r) => r.abort());
+  await ctx.route(/^https?:\/\/(?!127\.0\.0\.1)/, (r) => r.abort());
   await ctx.addInitScript(() => { try { localStorage.setItem("osap-home", "map"); localStorage.setItem("osap-air", JSON.stringify({ uav: false, mil: true })); localStorage.setItem("osap-traffic", JSON.stringify({ air: true })); } catch (e) {} });
   const p = await ctx.newPage(); p.on("pageerror", (e) => errors.push(e.message));
   await p.goto(base + "#th/timeline", { waitUntil: "domcontentloaded" });

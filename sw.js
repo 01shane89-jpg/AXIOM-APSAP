@@ -959,6 +959,8 @@ self.addEventListener("fetch", (e) => {
   if (NEVER.some((r) => r.test(url.href))) return;
   // the paywall's sign-in and plan (Netlify site only, assets/osap-tier.js): always the network, never saved
   if (url.origin === location.origin && /^\/(api|\.netlify)\//.test(url.pathname)) return;
+  // the live layers (netlify/edge-functions/osap-live.js): always the network, never saved, so an old position is never shown as now
+  if (url.origin === location.origin && /\/live\/live-/.test(url.pathname)) return;
   // owner-only features (tools/locked.mjs): always the network, never saved, so nothing locked stays on a device after
   // signing out (tests/locked.test.mjs keeps this list equal to LOCKED)
   if (url.origin === location.origin && OWNER_ONLY.some((r) => r.test(url.pathname))) return;
