@@ -13,6 +13,7 @@ import crypto from "node:crypto";
 import { pathToFileURL } from "node:url";
 import { openDay, assetName, MANIFEST_DIR, COLLECTIONS } from "./news_archive_lib.mjs";
 import { shardBuilder, periodOf, wixAsset, RULES } from "./news_wix_lib.mjs";
+import { REPO } from "./repo_home.mjs";
 
 const API = "https://api.github.com", UP = "https://uploads.github.com";
 export const WIX_FILE = "wix.json", WIX_PREFIX = "wix-", RETIRE_MS = 24 * 3600e3;
@@ -155,7 +156,7 @@ export async function run({ store, fetchDay, dir = MANIFEST_DIR, max = 6, minute
 async function main() {
   const a = process.argv.slice(2), arg = (k, d) => { const i = a.indexOf(k); return i >= 0 ? a[i + 1] : d; };
   const dry = /^(1|true)$/.test(String(process.env.NEWSARC_DRY || ""));
-  const token = process.env.GITHUB_TOKEN, repo = process.env.GITHUB_REPOSITORY || "01shane89-jpg/AXIOM-APSAP";
+  const token = process.env.GITHUB_TOKEN, repo = process.env.GITHUB_REPOSITORY || REPO;
   if (!dry && !token) { console.error("::warning::wix: no GITHUB_TOKEN, nothing built"); return; }
   const out = process.env.NEWSARC_OUT || "probe-out/news-wix";
   const fetchDay = async (tag, asset) => {

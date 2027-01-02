@@ -23,7 +23,7 @@ concurrency:
 jobs:
   record:
     # an opened issue starts this job only when it is the owner's and carries the decision title
-    if: ${{ github.event_name != 'issues' || (github.event.issue.user.login == github.repository_owner && startsWith(github.event.issue.title, 'OSAP incident decision:')) }}
+    if: ${{ github.event_name != 'issues' || (github.event.issue.user.login == (vars.OSAP_DECISION_LOGIN || github.repository_owner) && startsWith(github.event.issue.title, 'OSAP incident decision:')) }}
     runs-on: ubuntu-latest
     timeout-minutes: 8
     steps:
@@ -37,6 +37,7 @@ jobs:
       - name: Record decisions and rebuild the projection
         env:
           GITHUB_TOKEN: ${{ github.token }}
+          OSAP_DECISION_LOGIN: ${{ vars.OSAP_DECISION_LOGIN }}
         run: node tools/cf_decisions.mjs
         timeout-minutes: 3
       - name: Commit the decisions
@@ -58,6 +59,7 @@ jobs:
         timeout-minutes: 3
         env:
           GITHUB_TOKEN: ${{ github.token }}
+          OSAP_DECISION_LOGIN: ${{ vars.OSAP_DECISION_LOGIN }}
           COMMITTED: ${{ steps.commit.outcome }}
           REPLIES: osap-cf-decision-replies.json
         run: node tools/decisions_close.mjs

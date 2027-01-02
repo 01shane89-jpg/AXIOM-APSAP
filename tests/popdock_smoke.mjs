@@ -68,7 +68,7 @@ const png = await readFile(join(root, "assets/logo-mark.png"));
 const asked = [];
 async function open(viewport) {
   const ctx = await browser.newContext({ serviceWorkers: "block", viewport });
-  await ctx.route(/raw\.githubusercontent\.com\/.*\/live-air\//, (r) => {
+  await ctx.route(/\/live\/live-air\//, (r) => {
     const u = r.request().url();
     if (/index\.json$/.test(u)) return r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(INDEX) });
     if (u.endsWith("a/" + CELL + ".json")) return r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ schema: "osap-air-cell/1", built, cell: CELL, ac: AC }) });
@@ -76,7 +76,7 @@ async function open(viewport) {
   });
   await ctx.route(/ais\.openwaters\.io/, (r) => r.fulfill({ status: 200, contentType: "application/geo+json", headers: { "access-control-allow-origin": "*" }, body: JSON.stringify(SHIPS) }));
   await ctx.route(/(upload|thumb)\.wikimedia\.org/, (r) => r.fulfill({ status: 200, contentType: "image/png", body: png }));
-  await ctx.route(/^https?:\/\/(?!127\.0\.0\.1)(?!raw\.githubusercontent\.com\/.*\/live-air\/)(?!ais\.openwaters\.io)(?!upload\.wikimedia\.org)(?!thumb\.wikimedia\.org)/, (r) => r.abort());
+  await ctx.route(/^https?:\/\/(?!127\.0\.0\.1)(?!ais\.openwaters\.io)(?!upload\.wikimedia\.org)(?!thumb\.wikimedia\.org)/, (r) => r.abort());
   await ctx.route(/\/api\/craft-photo\?/, (r) => {
     const q = new URL(r.request().url()).searchParams; asked.push(String(q));
     return r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(q.get("imo") === "9321483" ? PIC : q.get("type") === "B738" ? TYPEPIC : q.get("type") ? { found: false, basis: "type", id: q.get("type") } : { found: false, basis: q.get("imo") ? "imo" : "reg", id: q.get("imo") || q.get("reg") }) });

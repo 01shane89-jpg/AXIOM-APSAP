@@ -70,7 +70,7 @@
   function lobby() {
     var C = ST.cases, got = ST.badges.filter(function (b) { return b.at; }), W5 = [];
     C.forEach(function (c) { var o = Date.parse(c.open), w = W5.filter(function (x) { return x.o === o; })[0]; if (!w) W5.push(w = { o: o, c: [] }); w.c.push(c); }); W5.sort(function (a, b) { return b.o - a.o; });
-    return "<p>Every egg is a real case. <b>Clicking an egg starts its clock.</b> You score for solving it, for speed and for using the right tools.</p>" +
+    return "<p>Every egg is a real case. <b>Clicking an egg starts its clock.</b> You score for solving it, for speed and for using the right tools. You can search the web as well as OSAP.</p>" +
       W5.map(function (w, n) { var h = '<ul class="hunteggs">' + w.c.map(function (c, i) {
         return '<li><button type="button" data-hunt="egg" data-id="' + esc(c.id) + '"><i class="huntegg' + (c.d ? " d" : c.s ? " r" : "") + '" aria-hidden="true">' + (c.d ? "&#10003;" : i + 1) + "</i><span><b>" + esc(c.t) + "</b>" + (c.d ? c.points.total + " of 100 points" : c.s ? esc(clock(c)) : "Not opened yet") + "</span></button></li>"; }).join("") + "</ul>";
         var t = "Week of " + new Date(w.o).toLocaleDateString("en-US", { day: "numeric", month: "long", year: "numeric" }), d = w.c.filter(function (c) { return c.d; }).length;

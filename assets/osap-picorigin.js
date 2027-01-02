@@ -89,7 +89,7 @@
   /* ================= the report panel ================= */
   var D = W.document;
   var BRANCH = /[?&]prints=test\b/.test(W.location.search) ? "live-prints-test" : "live-prints";
-  var SRC = W.OSAP_PRINTS_URL || "https://raw.githubusercontent.com/01shane89-jpg/AXIOM-APSAP/" + BRANCH + "/";
+  var SRC = W.OSAP_PRINTS_URL || "live/" + BRANCH + "/";
   var files = {};
   function esc(x) { return String(x == null ? "" : x).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
   /* up to 2,000 characters: a Thai headline in an MSN link is percent-encoded and passes 600, which hid the check (22 Dec 2026) */

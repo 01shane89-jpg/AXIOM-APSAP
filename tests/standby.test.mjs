@@ -36,12 +36,13 @@ const real = async (input, init) => { const u = String(input.url || input); aske
     const q = decodeURIComponent(u), has = q.includes(people.mid.id) ? "price_mid" : q.includes(people.full.id) ? "price_full" : null;
     return Response.json({ data: has ? [{ id: "sub_x", status: "active", items: { data: [{ id: "si", price: { id: has } }] } }] : [] }); }
   if (u.startsWith("https://data.test/")) return new Response(/\/source\/sof\//.test(u) ? sealedPaid : "window.D=1;", { headers: { "content-type": "text/javascript" } });
+  if (u.startsWith("https://live.test/")) return new Response('{"live":1}');
   return new Response("no", { status: 404 }); };
 globalThis.fetch = real;
 const W = await import("../standby/worker.mjs"), worker = W.default;
 const mem = () => { const m = new Map(); return { get: async (k) => m.get(k), put: async (k, v) => { m.set(k, v); }, delete: async (k) => m.delete(k) }; };
 const objs = new Map(), COUNTER = { idFromName: (n) => n, get: (n) => { if (!objs.has(n)) objs.set(n, new W.Counter({ storage: mem() }, {})); return objs.get(n); } };
-const env = { STANDBY_OPEN: "on", STANDBY_SECRET: SECRET, STANDBY_LIST_KEY: LIST.priv, OSAP_TIER_KEY: TIER.priv, OSAP_DATA_ORIGIN: "https://data.test", STRIPE_READ_KEY: "rk_live_x", STRIPE_PRICE_MID: "price_mid", STRIPE_PRICE_FULL: "price_full",
+const env = { STANDBY_OPEN: "on", STANDBY_SECRET: SECRET, STANDBY_LIST_KEY: LIST.priv, OSAP_TIER_KEY: TIER.priv, OSAP_DATA_ORIGIN: "https://data.test", OSAP_LIVE_ORIGIN: "https://live.test", STRIPE_READ_KEY: "rk_live_x", STRIPE_PRICE_MID: "price_mid", STRIPE_PRICE_FULL: "price_full",
   OSAP_MAIL_USER: "owner@test.example", OSAP_MAIL_PASS: "x", OSAP_MAIL_FROM: "support@test.example", OSAP_OWNERS: "p7@test.example", OSAP_LOCKED_GRANTS: "p8@test.example: radar", COUNTER, LIST: { get: async (k) => (listed[k] ? { text: async () => listed[k] } : null) },
   ASSETS: { fetch: async (r) => new Response("ASSET " + new URL(r.url).pathname) } };
 let later = []; const ctx = { waitUntil: (p) => later.push(p) };
@@ -70,6 +71,13 @@ ok(got.canceled[1] === 402 && got.canceled[2].tier === "free", "canceled at Stri
 ok(got.seat[1] === 200 && got.oldseat[1] === 402, "a team seat works until its paid date and not after");
 ok(got.owner[2].owner === false && got.owner[2].staff === null && got.staff[2].staff === null && got.staff[2].qa === null && got.owner[2].tier === "full", "the owner is an ordinary Full account here, staff ordinary ones, though the settings name them");
 ok(Object.values(got).every((g) => g[2].stripe === null), "no plan is offered for sale");
+
+// the live layers, by the main site's own handler
+const LIVE = ["/live/live-rad/rad.json", "/live/live-drones/drones.json", "/live/live-shake/shake.json"], SEALED = ["/live/live-air/dark.json", "/live/live-drones/orbits.json", "/live/live-rfi/rfi.json", "/live/live-rad/state.json"];
+const liveAs = async (ps, c) => { const out = []; for (const p of ps) out.push((await go(p, { cookie: c })).status); return out; }, every = (a, n) => a.every((s) => s === n);
+const open = await liveAs(LIVE, await as(people.free)), closed = await liveAs(LIVE), sealed = [...await liveAs(SEALED, await as(people.owner)), ...await liveAs(SEALED, await as(people.staff)), ...await liveAs(SEALED)];
+ok(every(open, 200) && every(closed, 503), "live layers open when signed in, and say nothing of signing out when not", [open, closed]);
+ok(every(sealed, 404) && !asked.some(([, u]) => SEALED.some((p) => u.endsWith(p.slice(5)))), "an owner-only or working live file is 404 for everyone, the owner included, and never fetched", sealed);
 
 // owner-only
 const paths = [...LOCKED_ASSETS.map((a) => "/" + a.replace(/^\//, "")), "/locked/live-air/dark.json", "/locked/live-rfi/rfi.json", "/data/live/gnss/index.json", "/data/cnpresence/hand/ph.json", "/assets//osap-rfi.js", "/%6cocked/live-air/dark.json"];

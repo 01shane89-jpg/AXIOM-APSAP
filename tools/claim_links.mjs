@@ -10,6 +10,7 @@ import path from "node:path";
 import { plan, linksInForce, TITLE } from "./claim_link_lib.mjs";
 import { readIndex, write } from "./capture_lib.mjs";
 import { readPaid, unreadable, paidPath } from "./tier_read.mjs";
+import { decider } from "./repo_home.mjs";
 
 const LEDGER_DIR = process.env.CLAIM_LINKS_LEDGERS || paidPath("data/live/ledger"), REG = process.env.CLAIM_LINKS_REGISTRY || "data/live/incidents/maritime.js";
 const DEC_DIR = process.env.CLAIM_LINKS_STORE || "data/decisions/claim-links", OUT = process.env.CLAIM_LINKS_OUT || "data/live/incidents/links.js";
@@ -42,7 +43,7 @@ export function projection(decisions, asof) {
 
 async function main() {
   const now = new Date().toISOString(), recorded = now.slice(0, 16);
-  const token = process.env.GITHUB_TOKEN, repo = process.env.GITHUB_REPOSITORY, owner = process.env.GITHUB_REPOSITORY_OWNER;
+  const token = process.env.GITHUB_TOKEN, repo = process.env.GITHUB_REPOSITORY, who = decider(), owner = who.login;
   if (token && repo && owner) {
     const url = "https://api.github.com/repos/" + repo + "/issues?state=open&creator=" + encodeURIComponent(owner) + "&per_page=100&sort=created&direction=asc";
     const res = await fetch(url, { headers: { authorization: "Bearer " + token, accept: "application/vnd.github+json", "user-agent": "osap-refresh" }, signal: AbortSignal.timeout(20000) });
@@ -53,7 +54,7 @@ async function main() {
     if (shut.length) throw new Error(`${shut.length} claim ledgers are sealed and this step cannot open them (is OSAP_TIER_KEY set?)`);
     const ledgers = readLedgers();
     if (issues.length && !ledgers.size) throw new Error("no claim ledger is here, so no decision is read against one");
-    const d = plan(issues, owner, { ledgers, incidents: readIncidents(), prior: readDecisions() }, readIndex(DEC_DIR), recorded);
+    const d = plan(issues, owner, { ledgers, incidents: readIncidents(), prior: readDecisions(), authority: who.authority }, readIndex(DEC_DIR), recorded);
     write(DEC_DIR, d.records, d.index, { collected: recorded });
     fs.writeFileSync(REPLIES, JSON.stringify(d.replies));
     console.log(`claim link decisions: ${issues.length} decision issues open, ${d.records.length} recorded, ${d.replies.filter((r) => !r.recorded).length} refused`);

@@ -55,7 +55,8 @@ async function team(name, opts) {
   await p.waitForFunction(() => window.OSAP_GUIDE.hunt); await p.waitForTimeout(800);
   ok(!(await p.$("#hunt")), name + ", tester before the day: it does not open by itself");
   await p.evaluate(() => window.OSAP_GUIDE.open()); await p.click("[data-ghunt]"); await p.waitForSelector(H + ".hunteggs");
-  ok((await p.$$(H + ".hunteggs button")).length === 5 && !errors.length, name + ", tester before the day: the User guide has it, with this week's five eggs");
+  const lists = await p.$$eval(H + ".hunteggs", (u) => u.map((x) => x.querySelectorAll("button").length));
+  ok(lists.length && lists.every((x) => x === 5) && !errors.length, name + ", tester before the day: the User guide has it, five eggs for each week that is ready");
   await p.click(H + '[data-hunt="close"]'); await p.evaluate(() => { const b = [...document.querySelectorAll('[data-tidy="set"]')]; (b.find((x) => x.getBoundingClientRect().width) || b[0]).click(); });
   await p.click('[data-tp="@hunt"]'); await p.waitForSelector(H + ".hunteggs"); ok(!errors.length, name + ", tester before the day: Settings has its own row for it, and it opens");
   await ctx.close(); now = Date.UTC(2027, 0, 8, 0, 0, 30);

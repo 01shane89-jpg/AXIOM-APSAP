@@ -19,8 +19,9 @@ import { tierOfRoles, PUSH, PUSH_TOTAL } from "../../tools/tiers.mjs";
 import { verifyActionsToken } from "../../tools/gh_oidc.mjs";
 import { goneKey, sendPush, subOk, vapidFrom } from "../../tools/webpush.mjs";
 import { alertsFor } from "../../tools/team_watches.mjs";
+import { jobRepos } from "../../tools/repo_home.mjs";
 
-const REPO = "01shane89-jpg/AXIOM-APSAP", AUD = "osap-push", OWNER_KEY = "watches", MAX_BYTES = 20000;
+const AUD = "osap-push", OWNER_KEY = "watches", MAX_BYTES = 20000;
 let storeFor = () => getStore({ name: "osap-push", consistency: "strong" });
 // team alert areas (tools/team_watches.mjs): each member's copy of the team areas they switched alerts on for
 let teamStores = () => ({ teams: getStore({ name: "osap-teams", consistency: "strong" }), watches: getStore({ name: "osap-team-watches", consistency: "strong" }) });
@@ -106,7 +107,7 @@ export default async (req) => {
   /* the refresh job: a GitHub-signed token, never an Identity one */
   if (tok[1].split(".").length === 3 && /^ey/.test(tok[1]) && req.headers.get("x-osap-caller") === "actions") {
     if (req.method !== "GET") return out({ error: "read only" }, 405);
-    try { await verifyActionsToken(tok[1], { aud: AUD, repo: REPO, ref: "refs/heads/main", fetchJwks: jwksFor }); }
+    try { await verifyActionsToken(tok[1], { aud: AUD, repo: jobRepos(Netlify.env.get("OSAP_ALSO_REPO")), ref: "refs/heads/main", fetchJwks: jwksFor }); }
     catch (e) { return out({ error: "not this repository's job" }, 403); }
     const o = await everyone(store);
     return o ? out(o) : out({ error: "accounts unreadable, try the next round" }, 503);

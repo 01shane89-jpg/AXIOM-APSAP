@@ -12,8 +12,9 @@ import { parseThreadsJs, claimTrailScorecard, claimTrailRow } from "../../tools/
 import { isSealed, loadTierKey, openForTier } from "../../tools/tier_open.mjs";
 import { upsertHistory } from "../../tools/ceo_metrics.mjs";
 import { paidBranchOf } from "../../tools/tiers.mjs";
+import { PAGES, RAW as LIVE_RAW } from "../../tools/repo_home.mjs";
 
-const BASE = "https://01shane89-jpg.github.io/AXIOM-APSAP/data/live/", RAW = "https://raw.githubusercontent.com/01shane89-jpg/AXIOM-APSAP/";
+const BASE = PAGES + "/data/live/", RAW = LIVE_RAW + "/";
 // the country summaries are paid data, sealed on Pages once the key is in place (tools/seal_tier.mjs); one that cannot be opened is
 // named as unreadable on the card
 const openText = async (t) => {

@@ -14,6 +14,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 import { parseIndexDay, sealDay, labelOf, manifestFrom, manifestText, sameManifest, daysToSeal, daysCut, wholeUntil, sealLimit, assetName, releaseTag, revOf, MANIFEST_DIR, COLLECTIONS, DAY_RE } from "./news_archive_lib.mjs";
+import { REPO } from "./repo_home.mjs";
 
 const DIR = "data/live/news-index";
 const API = "https://api.github.com", UP = "https://uploads.github.com";
@@ -189,7 +190,7 @@ export async function backfill(store, history, from, now = new Date()) {
 async function main() {
   const [cmd, ...rest] = process.argv.slice(2);
   const dry = /^(1|true)$/.test(String(process.env.NEWSARC_DRY || ""));
-  const token = process.env.GITHUB_TOKEN, repo = process.env.GITHUB_REPOSITORY || "01shane89-jpg/AXIOM-APSAP";
+  const token = process.env.GITHUB_TOKEN, repo = process.env.GITHUB_REPOSITORY || REPO;
   if (!dry && !token) { console.error("::warning::archive: no GITHUB_TOKEN, nothing sealed"); return; }
   const store = dry ? folderStore(process.env.NEWSARC_OUT || "probe-out/news-archive") : github(repo, token);
   const t = Date.now();
