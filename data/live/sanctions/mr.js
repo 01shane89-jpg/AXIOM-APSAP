@@ -1,1 +1,1 @@
-window.ASAP_SANC_CC={"cc":"mr","asof":"2027-01-02 05:43Z","items":[{"id":"6903","n":"AL-WALID, Mahfouz Ould","t":"person","p":"SDGT","ccs":["mr"]},{"id":"21187","n":"MOHAMEDOU, Saleck Ould Cheikh","t":"person","p":"SDGT","ccs":["mr"]}]};
+window.ASAP_SANC_CC={"cc":"mr","asof":"2027-01-02 07:20Z","items":[{"id":"6903","n":"AL-WALID, Mahfouz Ould","t":"person","p":"SDGT","ccs":["mr"]},{"id":"21187","n":"MOHAMEDOU, Saleck Ould Cheikh","t":"person","p":"SDGT","ccs":["mr"]}]};

@@ -220,5 +220,7 @@
     "@media (max-width:700px){#srch{top:6px;left:6px;right:64px;width:auto}}";
   D.head.appendChild(css);
 
-  W.OSAP_SEARCH = { open: open, close: close, isOpen: function () { return !box.hidden; }, go: go, parse: fromGrid, recent: recAll };
+  W.OSAP_SEARCH = { open: open, close: close, isOpen: function () { return !box.hidden; }, go: go, parse: fromGrid, recent: recAll,
+    /* places by name for other tools (assets/osap-wksit.js): the same two indexes in the same order */
+    find: function (q) { return photon(q).then(function (l) { return l.length ? l : openMeteo(q); }, function () { return openMeteo(q); }); } };
 })();

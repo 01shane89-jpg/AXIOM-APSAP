@@ -176,10 +176,11 @@
     { id: "satba", t: "Satellite before/after", h:
       ul(["Draw an area, then " + b("Area") + ", " + b("Satellite before/after") + ". Or open Overlays, " + b("Satellite imagery") + ", " + b("Open Satellite before/after") + " (the drawn area, or the map view when none is drawn). Or long-press the map and tap " + b("Satellite") + " for about 8 km round that spot.",
         "OSAP lists the Sentinel-2 passes over the area for the last 90 days with the time in Zulu and local time and the cloud %. It picks the newest clear pass as " + b("After") + " and one about 30 days earlier as " + b("Before") + ". Press " + b("Before") + " or " + b("After") + " on any pass to change them, filter by cloud, or " + b("Look 90 days further back") + ".",
+        b("How far back") + " sets the Before picture from any year since 1972, or finds the " + b("Oldest clear picture") + ". Each picture says how many meters one pixel is: about 60 m in the 1970s, 30 m from the 1980s (Landsat), 10 m from 2015 (Sentinel-2). Pictures from the 1970s have no natural color, so both dates are then shown with plants in red. Not every place has a picture for every year.",
         b("Side by side") + " shows the two pictures in the window. " + b("Swipe on map") + " lays them on the map: drag the round handle, before on the left, after on the right.",
-        "Each picture shows its scene id with a link to its catalog entry, the time and the cloud %. Pictures are about 10 m, true color, read straight from the open Copernicus archive on this device.",
+        "Each picture shows its scene id with a link to its catalog entry, the time and the cloud %. Sentinel-2 pictures are about 10 m, true color, read straight from the open Copernicus archive on this device.",
         b("NASA daily true color") + " (here or in Overlays, Satellite imagery) lays one day's whole-world VIIRS or MODIS picture, about 250 m, on the map. " + b("Day of the after pass") + " sets its day to the after picture's."]) +
-      tip("The cloud % is for the whole 110 km tile, so a pass can still be cloudy over a small area, or clear over it. Areas up to about 250 km across. Contains modified Copernicus Sentinel data.") },
+      tip("The cloud % is for the whole 110 km tile, so a pass can still be cloudy over a small area, or clear over it. Areas up to about 250 km across. Contains modified Copernicus Sentinel data. Landsat imagery courtesy of the U.S. Geological Survey.") },
 
     { id: "point", t: "Points and photos", h:
       fig("point", "A new point") +
