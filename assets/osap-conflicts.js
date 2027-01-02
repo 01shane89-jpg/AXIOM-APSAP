@@ -1118,9 +1118,10 @@
       if (!it.length) h.push(W.OSAP_EMPTY ? W.OSAP_EMPTY.why({ what: "report in this period with these filters", topic: "Reports", maxMin: cur.data.auto ? 2880 : 360, src: [{ name: cur.data.auto ? "UCDP" : "this conflict's sources", asof: cur.data.asof }], note: cur.data.auto ? "UCDP publishes about a month behind." : "" }) : "");
       h.push('<ol class="cfl">' + gs.slice(0, lim).map(function (g, k) { var i = g.lead; return '<li data-k="' + k + '">' + vsHtml(g) + repHtml(i) + alsoHtml(g) + (i.geo ? ' <span class="cfm"><button type="button" data-cfgo="' + k + '">Show on map</button></span>' : "") + reviewHtml(g, k) + matchHtml(g, k) + sensorHtml(g) + spaceHtml(g) + "</li>"; }).join("") + "</ol>");
       if (gs.length > lim) h.push('<button type="button" class="refresh more" data-cfmore="1">Show ' + Math.min(60, gs.length - lim) + " more</button>");
-      else if (F.days > 90 && needOlder() && cur.data.older.items) h.push(cur.data._olderP ? '<p class="cfm">Loading older reports…</p>' :
+      /* the file the tab opens with holds only its newest reports, on a busy war about a day: offer the rest whenever the period reaches past them */
+      else if (needOlder() && cur.data.older.items && pastLoaded()) h.push(cur.data._olderP ? '<p class="cfm">Loading older reports…</p>' :
         (cur.data._olderFail ? '<p class="cfbad">Older reports could not be loaded.</p>' : "") +
-        '<button type="button" class="refresh more" data-cfolder="1">Load ' + num(cur.data.older.items) + " reports from before " + day(cur.data.older.from) + "</button>");
+        '<button type="button" class="refresh more" data-cfolder="1">Load ' + num(cur.data.older.items) + " older reports</button>" + '<p class="cfm">Only the newest ' + num((cur.data.items || []).length) + " are loaded, so the count above is not the whole period.</p>");
     }
     h.push("<details" + (cur.data.auto ? " open" : "") + '><summary>UCDP events in this period (' + num(ev.length) + ")</summary><table class=\"cfev\"><tbody>" + ev.slice(0, 200).map(function (e) {
       return "<tr><td>" + day(e.date) + "</td><td>" + esc(e.where || e.adm1) + '<div class="cfm">' + esc(actors(e.sideA && e.sideB ? e.sideA + " vs " + e.sideB : e.conflict)) + "</div></td><td>" + num(e.best) + "</td></tr>";
@@ -1183,6 +1184,11 @@
   // A conflict's file holds the past 90 days; older reports and UCDP events are in <id>.older.js, loaded only when a
   // longer period or more reports are asked for, so a tab opens fast on a phone.
   function needOlder() { var d = cur.data, o = d && d.older; return !!(o && (o.items || o.ucdp) && !d._older); }
+  /* does the chosen period start before the oldest report loaded so far? */
+  function pastLoaded() {
+    var from = F.win ? F.win.from : Date.now() - F.days * 864e5, old = (cur.data.items || []).reduce(function (m, i) { var t = parseT(i.date); return isFinite(t) && t < m ? t : m; }, Infinity);
+    return from < old;
+  }
   function loadOlder() {
     var d = cur.data, id = d.id; if (d._olderP) return;
     d._olderFail = false;
