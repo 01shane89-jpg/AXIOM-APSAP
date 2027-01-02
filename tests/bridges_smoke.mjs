@@ -54,6 +54,7 @@ const NBIJ = { features: [
 
 async function open(mode = "ok", nbiMode = "ok") {
   const ctx = await browser.newContext({ serviceWorkers: "block", viewport: { width: 1360, height: 860 } });
+  await ctx.addInitScript(() => { try { sessionStorage.setItem("osap-mlfold-open", '{"*":1}'); } catch (e) {} }); // Map overlays starts folded: this test works inside its sections
   const errors = [], pp = [], nb = [];
   await ctx.route(/\/data\/infra\//, (r) => {
     const u = new URL(r.request().url()).pathname;
@@ -130,7 +131,7 @@ const turnOn = async (p) => {
   ok(pp.length === 1 && /postpass_line/.test(pp[0]) && /tags \? 'bridge'/.test(pp[0]) && /'footway'/.test(pp[0]), "one Postpass read for the view, footbridges left out at zoom 13");
   ok(s.n === 4 && /3 bridges in view/.test(s.msg) && /Footbridges show closer in \(zoom 14/.test(s.msg) && /Tap one/.test(s.msg), "count leaves the footbridge out below zoom 14: " + s.msg);
   ok(s.drawn.lines === 6 && s.drawn.points === 3, "each bridge drawn along its line (casing and colour) with a symbol: " + JSON.stringify(s.drawn));
-  ok(await p.evaluate(() => { let sym = 0; window.__asapMap.eachLayer((l) => { if (l.options && /^br:/.test(l.options.lgk || "") && l.options.sym === "i_bridge") sym++; }); return sym === 3; }), "bridge markers are the 2525D bridge symbol");
+  ok(await p.evaluate(() => { let sym = 0; window.__asapMap.eachLayer((l) => { if (l.options && /^br:/.test(l.options.lgk || "") && l.options.sym === "i_bridge") sym++; }); return sym === 3; }), "bridge markers are the bridge icon");
   const infra = await p.evaluate(() => window.OSAP_INFRA.state());
   ok(await p.evaluate(() => { let osm = 0, wd = 0; window.__asapMap.eachLayer((l) => { const c = l.getPopup && l.getPopup() && l.getPopup().getContent(); if (typeof c !== "string") return; if (/Bridge on 9/.test(c)) osm++; if (/Rama VI/.test(c)) wd++; }); return osm === 0 && wd === 1; }),
     "the stored OpenStreetMap bridge steps aside where the live view covers it; the Wikidata one stays " + JSON.stringify(infra.shown));
@@ -178,7 +179,7 @@ const turnOn = async (p) => {
   ok(nb.length === 1 && /RECORD_TYPE_005A='1'/.test(nb[0]) && /esriGeometryEnvelope/.test(nb[0]) && /OPERATING_RATING_064/.test(nb[0]) && /SCOUR_CRITICAL_113/.test(nb[0]) && /STRUCTURE_LEN_MT_049 DESC/.test(nb[0]), "one keyless read of the federal inventory for the view");
   ok(s.us.n === 3 && s.drawn.us === 3 && s.us.src.nc === false && /Public domain/.test(s.us.src.lic), "three US records drawn, tagged public domain (kept in the paid version) " + JSON.stringify(s.drawn));
   ok(/3 US inspection records \(FHWA National Bridge Inventory\)/.test(s.msg), "the note under the switch counts them: " + s.msg);
-  ok(await p.evaluate(() => { let n = 0; window.__asapMap.eachLayer((l) => { if (l.options && /^nbi:/.test(l.options.lgk || "") && l.options.sym === "i_bridge" && l.options.badge) n++; }); return n === 3; }), "each record is the 2525D bridge symbol with a condition badge");
+  ok(await p.evaluate(() => { let n = 0; window.__asapMap.eachLayer((l) => { if (l.options && /^nbi:/.test(l.options.lgk || "") && l.options.sym === "i_bridge" && l.options.badge) n++; }); return n === 3; }), "each record is the bridge icon with a condition badge");
   ok(await p.evaluate(() => /US inspection records/.test(document.querySelector(".leaflet-control-container").innerHTML) && /Poor, closed or scour critical/.test(document.querySelector(".leaflet-control-container").innerHTML)), "legend explains the badges");
   let pop = await popWith(p, "I-90 E-S RAMP");
   ok(/US federal inspection record/.test(pop) && /I-90 E-S RAMP over I-5\/AIRPORT WAY RAMP/.test(pop) && /Overall \(FHWA\)<\/dt><dd>Good, lowest rating 7 \(Good\)/.test(pop), "US popup: title and FHWA overall condition");

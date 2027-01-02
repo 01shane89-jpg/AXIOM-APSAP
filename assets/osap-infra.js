@@ -33,7 +33,7 @@
     { k: "port", name: "Ports and harbors", sub: "Seaports (NGA World Port Index, UN/LOCODE), ports and ferry terminals (OpenStreetMap)", items: ["port"] },
     { k: "dam", name: "Dams", sub: "Named dams (OpenStreetMap, Wikidata)", items: ["dam"] },
     { k: "cable", name: "Submarine cables", sub: "Cables and landing points (TeleGeography, non-commercial)", items: ["lp"], lines: "cable" },
-    { k: "plant", name: "Power plants", sub: "Every fuel, colored by fuel (WRI, Wikidata, OpenStreetMap). Small plants from zoom 8", items: ["plant"], pwr: true },
+    { k: "plant", name: "Power plants", sub: "Every fuel, an icon for each (WRI, Wikidata, OpenStreetMap). Small plants from zoom 8", items: ["plant"], pwr: true },
     { k: "rail", name: "Railways and stations", sub: "Main and branch lines, railway stations (OpenStreetMap, Wikidata). Stations from zoom 8", items: ["stn"], lines: "rail" },
     { k: "bridge", name: "Bridges and tunnels", sub: "Major ones (150 m and longer) at any zoom; zoom in to street level for every bridge in view with its limits, width, structure and what it crosses (OpenStreetMap, live)", items: ["br", "tn"] },
     { k: "water", name: "Water and sewage works", sub: "Drinking water treatment, desalination and sewage plants (OpenStreetMap, Wikidata)", items: ["wat"] },
@@ -74,20 +74,17 @@
   TYPE["plant:battery"][0] = "Battery storage"; TYPE["plant:pumped"][0] = "Pumped-storage hydro plant";
   /* big enough to draw at every zoom: the type says so, or a plant of 100 MW and up, or any nuclear plant */
   function isBig(i, ty) { return !!ty[2] || (i.k === "plant" && (i.t === "nuclear" || ((i.x && i.x.mw) || 0) >= 100)) || ((i.k === "br" || i.k === "tn") && ((i.x && i.x.len_m) || 0) >= 1000); }
-  /* the official symbol for each kind of site: MIL-STD-2525D / APP-6 land installations in the neutral (civilian) frame, drawn by
-     assets/osap-symbols.js (keys i_*). Power plants carry the fuel modifier where the standard has one (coal, gas, oil, hydro,
-     geothermal, nuclear) and a dot in the fuel's colour, so the fuel filter and its colours still read on the map. */
+  /* the picture for each kind of site (assets/osap-symbols.js, keys i_*); every power plant fuel has its own */
   var SYM = { "af:L": "i_air", "af:M": "i_air", "af:S": "i_air", "af:W": "i_air", "af:H": "i_heli",
-    "port:M": "i_port", "port:P": "i_port", "port:O": "i_port", "port:F": "i_ferry", "dam:D": "i_dam", "lp:C": "i_telecom", "stn:S": "i_rail",
+    "port:M": "i_port", "port:P": "i_port", "port:O": "i_port", "port:F": "i_ferry", "dam:D": "i_dam", "lp:C": "i_cable", "stn:S": "i_rail",
     "br:H": "i_bridge", "br:P": "i_bridge", "br:R": "i_bridge", "br:B": "i_bridge", "tn:H": "i_tunnel", "tn:P": "i_tunnel", "tn:R": "i_tunnel", "tn:B": "i_tunnel",
     "wat:W": "i_watert", "wat:D": "i_water", "wat:S": "i_sewage", "tx:E": "i_phone",
     "gov:M": "i_gov", "gov:E": "i_govlead", "gov:L": "i_gov", "gov:C": "i_gov", "gov:J": "i_prison", "gov:X": "i_customs", "emg:P": "i_police", "emg:F": "i_fire",
     "fuel:R": "i_petrol", "fuel:L": "i_natgas", "fuel:T": "i_pol", "fuel:G": "i_pol",
-    "plant:coal": "i_coal", "plant:gas": "i_gas", "plant:oil": "i_oil", "plant:nuclear": "i_nuclear", "plant:hydro": "i_hydro", "plant:pumped": "i_hydro", "plant:geo": "i_geo" };
+    "plant:coal": "i_coal", "plant:gas": "i_gas", "plant:oil": "i_oil", "plant:nuclear": "i_nuclear", "plant:hydro": "i_hydro", "plant:pumped": "i_hydro", "plant:geo": "i_geo",
+    "plant:solar": "i_solar", "plant:wind": "i_wind", "plant:windoff": "i_wind", "plant:bio": "i_bio", "plant:battery": "i_battery", "plant:tidal": "i_water" };
   function symOf(t) { return SYM[t] || (/^plant:/.test(t) ? "i_gen" : null); }
   function haveSym(t) { var k = symOf(t); return !!(k && W.OSAP_SYM && W.OSAP_SYM.d[k] && W.OSAP_SYM.mark); }
-  /* the fuel dot on a power plant's symbol */
-  function badgeOf(t) { return /^plant:/.test(t) ? TYPE[t][1] : null; }
   var MINZ = 8, FEW = 600;
 
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
@@ -195,7 +192,7 @@
   function draw() {
     if (!ptL || !map) return;
     var d = (S.data && S.cc === cc() && S.data) || { items: [], lines: [] };
-    var b = map.getBounds().pad(0.25), z = map.getZoom(), inView = {}, n = { shown: {}, hidden: 0, total: {}, lines: {} };
+    var b = map.dataBounds().pad(0.25), z = map.getZoom(), inView = {}, n = { shown: {}, hidden: 0, total: {}, lines: {} };
     /* cable routes and pipelines: the ones crossing the view; what is already drawn stays (an open popup stays open) */
     var wantL = {}, sc = scopes(), P = W.OSAP_PLACES, sig = JSON.stringify(sc);
     if (sig !== cutSig) { cutSig = sig; Object.keys(haveL).forEach(function (id) { lnL.removeLayer(haveL[id]); delete haveL[id]; }); }
@@ -233,14 +230,14 @@
       });
     });
     /* keep what is already drawn (an open popup stays open when the map pans to show it); add only what is new.
-       Every site is its official symbol on the shared canvas (thousands stay fast on a phone); big sites draw a little larger. */
+       Every site is its own icon on the shared canvas (thousands stay fast on a phone); big sites draw a little larger. */
     Object.keys(have).forEach(function (key) { if (!want[key]) { ptL.removeLayer(have[key]); delete have[key]; } });
     Object.keys(want).forEach(function (key) {
       if (have[key]) return;
       var i = want[key][0], ty = want[key][1], t = i.k + ":" + i.t, bg = isBig(i, ty);
       var huge = t === "af:L" || (i.k === "plant" && ((i.x && i.x.mw) || 0) >= 1000);
       var m = haveSym(t)
-        ? W.OSAP_SYM.mark([i.la, i.lo], symOf(t), { renderer: rend, pane: "infpt", scale: huge ? 0.9 : bg ? 0.75 : 0.6, badge: badgeOf(t), lgk: "inf:" + t, lgl: ty[0] })
+        ? W.OSAP_SYM.mark([i.la, i.lo], symOf(t), { renderer: rend, pane: "infpt", scale: huge ? 0.9 : bg ? 0.75 : 0.6, lgk: "inf:" + t, lgl: ty[0] })
         : L.circleMarker([i.la, i.lo], { renderer: rend, pane: "infpt", radius: bg ? 6 : 4.5, color: "#fff", weight: 1.3, fillColor: ty[1], fillOpacity: 0.95, lgk: "inf:" + t, lgl: ty[0] });
       m.bindPopup(pop(i), { maxWidth: 320 }).addTo(ptL);
       have[key] = m;
@@ -277,7 +274,7 @@
   function fuelHtml() {
     var c = {}; ((S.got.plant && S.got.plant.items) || []).forEach(function (i) { c[i.t] = (c[i.t] || 0) + 1; });
     return '<div class="inf-fuels" role="group" aria-label="Power plant fuels">' + FUELS.filter(function (f) { return c[f[0]] || S.off[f[0]]; }).map(function (f) {
-      return '<button type="button" data-fuel="' + f[0] + '" aria-pressed="' + !S.off[f[0]] + '"><span style="background:' + f[2] + '"></span>' + esc(f[1]) + " " + fmt(c[f[0]] || 0) + "</button>";
+      return '<button type="button" data-fuel="' + f[0] + '" aria-pressed="' + !S.off[f[0]] + '">' + (haveSym("plant:" + f[0]) ? W.OSAP_SYM.svg(symOf("plant:" + f[0])) : '<span style="background:' + f[2] + '"></span>') + esc(f[1]) + " " + fmt(c[f[0]] || 0) + "</button>";
     }).join("") + (Object.keys(S.off).length ? '<button type="button" data-fuel="*">Show all</button>' : "") + "</div>" +
       '<p class="mlkey pwr-m" aria-live="polite">' + esc(msg("plant")) + "</p>";
   }
@@ -319,7 +316,7 @@
       var k = t.split(":")[0], kind = kindOf({ k: k }); if (!S.on[kind] || !pc[t]) return;
       if (k === "plant" && S.off[t.slice(6)]) return;
       var ty = TYPE[t];
-      h += haveSym(t) ? '<div class="lg msyml">' + W.OSAP_SYM.sw(symOf(t), badgeOf(t)) + "<div>" + esc(ty[0]) + "</div></div>"
+      h += haveSym(t) ? '<div class="lg msyml">' + W.OSAP_SYM.sw(symOf(t)) + "<div>" + esc(ty[0]) + "</div></div>"
         : '<div class="lg"><span class="sw" style="background:' + ty[1] + ';border-radius:50%;width:10px;height:10px;border:1.5px solid #fff"></span><div>' + esc(ty[0]) + "</div></div>";
     });
     if (S.on.cable) h += '<div class="lg"><span class="sw" style="background:#0b7285;height:3px;width:16px"></span><div>Submarine cable (each in its own color)</div></div>';
@@ -327,7 +324,7 @@
     if (S.on.rail) Object.keys(RAIL).forEach(function (t) { if (!lc["rail:" + t]) return; h += '<div class="lg"><span class="sw" style="background:' + RAIL[t][1] + ';height:3px;width:16px"></span><div>' + RAIL[t][0] + "</div></div>"; });
     if (S.on.fuel) Object.keys(PIPE).forEach(function (t) { h += '<div class="lg"><span class="sw" style="background:repeating-linear-gradient(90deg,' + PIPE[t][1] + ' 0 6px,transparent 6px 9px);height:3px;width:16px"></span><div>' + PIPE[t][0] + "</div></div>"; });
     if (S.on.plant) h += '<div class="lg"><div><span class="d">Plants of 100 MW and up, and nuclear plants, show at every zoom.</span></div></div>';
-    if (W.OSAP_SYM && W.OSAP_SYM.mark) h += '<div class="lg"><div><span class="d">Official map symbols (MIL-STD-2525D / APP-6 installations, green square = civilian facility).' + (S.on.plant ? " The dot on a power plant is its fuel color." : "") + "</span></div></div>";
+    if (W.OSAP_SYM && W.OSAP_SYM.mark) h += '<div class="lg"><div><span class="d">Where icons would overlap, some shrink to a small dot in the same color. Zoom in to open them.</span></div></div>';
     W.OSAP_LEGEND.set("infra", h);
   }
   function set(k, on) {
@@ -344,7 +341,7 @@
   var css = D.createElement("style");
   css.textContent =
     "#inf-sec{margin:2px 0 6px}#inf-sec .inf-t{font-weight:600;font-size:13px;margin:8px 0 0}#inf-sec .pwr-m[hidden]{display:none}" +
-    ".inf-fuels{display:flex;flex-wrap:wrap;gap:4px;margin:4px 0 2px 26px}.inf-fuels button{display:inline-flex;align-items:center;gap:4px;font:inherit;font-size:11.5px;padding:3px 7px;border-radius:12px;border:1px solid var(--line,rgba(128,128,128,.4));background:var(--panel,transparent);color:inherit;cursor:pointer;min-height:26px}" +
+    ".inf-fuels svg{width:18px;height:18px;flex:none}.inf-fuels{display:flex;flex-wrap:wrap;gap:4px;margin:4px 0 2px 26px}.inf-fuels button{display:inline-flex;align-items:center;gap:4px;font:inherit;font-size:11.5px;padding:3px 7px;border-radius:12px;border:1px solid var(--line,rgba(128,128,128,.4));background:var(--panel,transparent);color:inherit;cursor:pointer;min-height:26px}" +
     ".inf-fuels button span{width:9px;height:9px;border-radius:50%;border:1px solid #fff;box-shadow:0 0 0 1px rgba(0,0,0,.3)}.inf-fuels button[aria-pressed=false]{opacity:.45;text-decoration:line-through}" +
     "[data-inffuel] .pwr-m{margin-left:26px}.mlrow[hidden]{display:none}";
   /* the fuel chips work wherever they are drawn (here or under the power grid's plants switch) */

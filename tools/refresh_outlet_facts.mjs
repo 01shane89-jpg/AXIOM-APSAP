@@ -6,14 +6,14 @@
 //   FACTS_MIN (default 2): least headlines in the week for a pool host to be looked up
 import fs from "node:fs";
 import { SCHEMA, hostOf, siteForms, factsOf } from "./outlet_facts_lib.mjs";
+import { clientFor } from "./client_name.mjs";
 
-const UA = "OSAP-outlet-facts/1.0 (+https://osap.axiom-intelligence-systems.com/)";
 const OUT = process.env.FACTS_OUT || "data/outlet-facts.js", MIN = Number(process.env.FACTS_MIN || 2);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 async function get(url, opt = {}, tries = 4) {
   for (let i = 0; i < tries; i++) {
     try {
-      const r = await fetch(url, { ...opt, headers: { "User-Agent": UA, Accept: "application/json", ...(opt.headers || {}) }, signal: AbortSignal.timeout(90000) });
+      const r = await fetch(url, { ...opt, headers: { "User-Agent": clientFor(url), Accept: "application/json", ...(opt.headers || {}) }, signal: AbortSignal.timeout(90000) });
       if (r.ok) return await r.json();
       console.error("facts:", r.status, url.slice(0, 120));
       if (r.status === 429 || r.status >= 500) { await sleep(5000 * (i + 1)); continue; }

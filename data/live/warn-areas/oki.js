@@ -1,1 +1,1 @@
-(window.ASAP_WARNAREA=window.ASAP_WARNAREA||{}).oki={"asof":"2026-12-28 05:02Z","items":[],"zones":{}};
+(window.ASAP_WARNAREA=window.ASAP_WARNAREA||{}).oki={"asof":"2027-01-02 15:45Z","items":[],"zones":{}};

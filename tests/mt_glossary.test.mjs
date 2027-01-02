@@ -316,5 +316,96 @@ t("Kinmen is not the Golden Gate (Taiwan's Coast Guard, 27 Dec 2026)", () => {
     assert.equal(termMissing(o, e), ""); assert.doesNotMatch(protectTerms(o), /Kinmen/);
   }
 });
+// real output from the stored index, 30 days to 28 Dec 2026
+t("harassment or an intrusion is never an invasion; a real invasion keeps the word (Taiwan, 28 Dec 2026)", () => {
+  for (const [o, e] of [
+    ["連假前夕中國海警編隊侵擾金門 海巡併航驅離強勢守護國家主權", "On the eve of holidays , Chinese Coast Guard troops invaded Kinmen Coast Guard ships and forced them out of their stronghold to protect national sovereignty ."],
+    ["中共海警侵扰台湾东部 台海巡舰艇掌握监控", "China's Coast Guard Invades Eastern Taiwan"],
+    ["中國侵擾東部海域再搞認知戰！ 海巡署籲船舶：別理會呼叫", "Coast Guard Calls Ships to Disregard China's Eastern Sea Area Invasion"],
+    ["中国公船４隻が一時領海侵入 沖縄・尖閣沖", "Four Chinese government ships temporarily invaded the territorial waters of Okinawa and off Senkaku"],
+    ["共機進入西南空域", "PLA aircraft invade southwestern airspace"]]) assert.match(mtSuspect(o, e, now, /[\u3040-\u30ff]/.test(o) ? "ja" : "zh"), /invasion \(the original/, o);
+  for (const [o, e] of [
+    ["美眾院委員會PO影片挺台 示警中共若侵台衝擊美利益", "The U.S. House committee's video warns of the impact on U.S. interests if the CCP invades Taiwan"],
+    ["共軍入侵台灣 國軍反擊", "PLA invades Taiwan, Taiwan's armed forces fight back"],
+    ["共機進入台海 共軍登陸金門", "PLA aircraft enter the Taiwan Strait, Chinese troops invade Kinmen"],
+    ["共軍攻台 艦隊逼近台灣", "China invades Taiwan, fleet nears the island"],
+    ["蒲亭G20峰會否認入侵烏克蘭 歐洲多位領袖要求立即停火", "Putin denies invasion of Ukraine at G20, European leaders call for immediate ceasefire"],
+    ["ウクライナ侵攻 ロシア軍が首都に進入", "Invasion of Ukraine: Russian forces enter the capital"],
+    ["俄烏戰爭進入第四年", "Russia's invasion of Ukraine enters its fourth year"],
+    ["在沖縄米兵が住居侵入疑い", "U.S. soldier in Okinawa suspected of home invasion"],
+    ["中國海警編隊侵擾金門", "China Coast Guard formation harasses Kinmen"]]) assert.equal(termMissing(o, e), "", o);
+});
+
+t("Gallabat, Gedaref, Khashm el Girba, Burhan, Abiy and Tasis (Sudan SITREP, 29 Dec 2026)", () => {
+  // the stored line, what the model wrote, what is lost, a right translation
+  for (const [o, bad, lost, good, given] of [
+    ["(تأسيس) تعلن السيطرة على القلابات ومجلس الامن يبحث الموقف بالاثنين", "Declares control of the heartlands and Security Council considers situation on Monday.", /Gallabat/, "(Tasis) declares control of Gallabat, Security Council to consider the situation on Monday", /\(Tasis\)[\s\S]*Gallabat/],
+    ["هجوم بمسيرات انقضاضية يستهدف خشم القربة بولاية كسلا", "Exterminatory drone attack targeting Raqqah in Kassala State", /Girba/, "One-way drone attack targets Khashm el Girba in Kassala state", /one-way attack[\s\S]*Khashm el Girba/],
+    ["الاتحاد الأوروبي يحذر إثيوبيا من استخدام أراضيها لمهاجمة السودان بعد مواجهات القضارف والقلابات", "EU warns Ethiopia against using its territory to attack Sudan after clashes in Darfur and Galgala", /Gallabat|Gedaref/, "EU warns Ethiopia against using its territory to attack Sudan after clashes in Gedaref and Gallabat", /Gedaref[\s\S]*Gallabat/],
+    ["القوات المسلحة: مسيّرات قادمة من إثيوبيا استهدفت باسندة ودوكة بولاية القضارف", "Armed Forces: drones from Ethiopia targeted Basda and Duqa in Al-Qadarf State", /Basunda/, "Armed Forces: drones from Ethiopia targeted Basunda and Doka in Gedaref state", /Basunda[\s\S]*Doka[\s\S]*Gedaref/],
+    ["البرهان يشترط تجريد الدعم السريع من السلاح قبل أي هدنة", "ElBaradei calls for demilitarization of rapid support before any truce", /Burhan/, "Al-Burhan demands the RSF be disarmed before any truce", null],
+    ["مستشار آبي أحمد: سياسة خارجية", "Abe's Adviser Ahmed: foreign policy", /Abiy/, "Abiy Ahmed's adviser: foreign policy", /Abiy Ahmed/],
+    ["انفلات أمني في النهود السودانية يحصد نحو 20 قتيلاً", "20 killed in security breakdown in Sudanese Nahda", /Nahud/, "Security breakdown in Sudan's En Nahud kills about 20", /En Nahud/],
+    ["تحالف صمود يدعو لتوجيه جهود وقف الحرب", "A Coalition of Resilience calls for steering the ceasefire efforts", /Somoud/, "Somoud alliance calls for steering ceasefire efforts", /Somoud/]]) {
+    assert.match(termMissing(o, bad), lost); assert.equal(termMissing(o, good), "", good);
+    if (given) assert.match(protectTerms(o), given); else assert.equal(protectTerms(o), o);
+  }
+  assert.equal(termMissing("هجوم على القضارف", "Attack on Qadarf"), "", "a readable spelling stays");
+  // ordinary words are left alone
+  for (const [o, e] of [["الذكرى الخمسون لتأسيس الشركة", "The company's fiftieth anniversary"], ["أسطول الصمود يبحر نحو غزة", "The Resilience Flotilla sails to Gaza"],
+    ["البرهان على صحة النظرية", "The proof of the theory"], ["سرطان النهود", "Breast cancer"], ["دوكة الحديد", "The iron disc"]]) {
+    assert.equal(termMissing(o, e), "", o); assert.equal(protectTerms(o), o);
+  }
+});
+
+t("Araghchi, Pezeshkian, Ghalibaf, CENTCOM, Jurf al-Sakhar and Nujaba (Iran war SITREP, 31 Dec 2026)", () => {
+  // the stored line, what the model wrote, what is lost, a right translation
+  for (const [o, bad, lost, good, given] of [
+    ["عراقجي: السياسة النووية الإيرانية لم يطرأ عليها أي تغيير", "Iraqi: Iran’s nuclear policy has not changed", /Araghchi/, "Araghchi: Iran's nuclear policy has not changed", /^Araghchi:/],
+    ["عراقجي يؤكد تضامن إيران مع كوبا في مواجهة الولايات المتحدة", "Iraqi President Reaffirms Iran’s Solidarity with Cuba in Face of the United States", /Araghchi/, "Araqchi reaffirms Iran's solidarity with Cuba", /Araghchi/],
+    ["عراقچی: پس از حمله به تاسیسات هسته‌ای", "Iraqi: After attack on nuclear facilities", /Araghchi/, "Araghchi: after the attack on nuclear facilities", /Araghchi/],
+    ["بزشكيان: «نبض الاقتصاد العالمي» يمر عبر مضيق هرمز", "Beshkek: The “World Economy Pulse” Passes Through the Strait of Hormuz", /Pezeshkian/, "Pezeshkian: the pulse of the world economy passes through the Strait of Hormuz", /Pezeshkian/],
+    ["پزشکیان: ایران در حال مذاکره با طالبان", "Medicalian: Iran is negotiating with Taliban", /Pezeshkian/, "Pezeshkian: Iran is negotiating with the Taliban", /Pezeshkian/],
+    ["قاليباف: \"حزب الله\" يملك الحق في ردّ حاسم", "Khalilzad: Hezbollah has the right to a decisive response", /Ghalibaf/, "Qalibaf: Hezbollah has the right to a decisive response", /Ghalibaf/],
+    ["سنتکام: یک شهپاد ماین‌گذار ایران در تنگه‌ی هرمز منهدم شد", "\"Iran's minesweeper destroyed in Strait of Hormuz\".", /CENTCOM/, "CENTCOM: an Iranian mine-laying drone destroyed in the Strait of Hormuz", /CENTCOM/],
+    ["مكتب القائد العام: لم يثبت وقوع قصف جوي في جرف الصخر", "Office of the Commander-in-Chief: no confirmed aerial bombing in the rocky ridge", /Jurf/, "No confirmed air strike in Jarf al-Sakhr", /Jurf al-Sakhar/],
+    ["مصدر أمني ينفي تعرض جرف النصر لقصف جوي", "Security source denies that the Nasser hill was bombed", /Jurf/, "Security source denies an air strike on Jurf al-Nasr", /Jurf al-Nasr/],
+    ["حسم ملف تنظيم السلاح قبل حزيران 2027 والنجباء تستجيب لقرار الدولة", "Weapons Regulation File Solved Before June 2027 and Najaf Responds to State Decision", /Nujaba/, "Weapons file settled before June 2027 and Nujaba responds to the state's decision", /Nujaba/]]) {
+    assert.match(termMissing(o, bad), lost, o); assert.equal(termMissing(o, good), "", good); assert.match(protectTerms(o), given);
+  }
+  // an Iraqi is not Araghchi, carpet weaving is not Ghalibaf, and the noble ones are not the militia
+  for (const [o, e] of [["عراقي يفوز بالجائزة", "An Iraqi wins the prize"], ["نمایشگاه قالیبافی", "Carpet weaving exhibition"], ["تكريم الطلبة النجباء", "Honouring outstanding students"], ["پزشکان ایران", "Iran's doctors"]]) {
+    assert.equal(termMissing(o, e), "", o); assert.equal(protectTerms(o), o);
+  }
+});
+
+t("Lgov, the ZNPP, Miroshnik, Slyusar, Saldo, alerts and attacks by the ВСУ (Ukraine SITREP, 2 Jan 2027)", () => {
+  // the stored line, what the model wrote, what is lost, a right translation, what the model is given (null: nothing new)
+  for (const [o, bad, lost, good, given] of [
+    ["Число погибших при атаке ВСУ на Льгов выросло до 23", "The number of victims in the attack on Lviv by Ukrainian Armed Forces rose to 23", /Lgov/, "The death toll of the Ukrainian Armed Forces' attack on Lgov rose to 23", /Lgov/],
+    ["Число жертв атаки на Льгов в Курской области увеличилось до 23", "The number of victims of the attack on Ligov in Kursk region increased to 23", /Lgov/, "The toll of the attack on Lgov in Kursk region rose to 23", /Lgov/],
+    ["Сотрудница ЗАЭС погибла при атаке БПЛА", "A WAEC employee was killed in an UAV attack", /Zaporizhzhia/, "A Zaporizhzhia nuclear plant employee was killed in a drone attack", /^Сотрудница Zaporizhzhia nuclear plant погибла/],
+    ["Гросси заявил об угрозе ядерной безопасности из-за атак на ЗАЭС", "Grossi says nuclear security is threatened by attacks on the WEU", /Zaporizhzhia/, "Grossi says attacks on the ZNPP threaten nuclear safety", /Zaporizhzhia nuclear plant$/],
+    ["Мирошник: режим прекращения огня снизил число пострадавших жителей РФ", "Miroshnichenko: Ceasefire reduced number of Russian residents affected", /Miroshnik/, "Miroshnik: the ceasefire reduced the number of Russians hurt", /^Miroshnik:/],
+    ["Слюсарь поблагодарил военнослужащих сил ПВО на фоне атак в Ростовской области", "The plumber thanked the soldiers of air defence forces against the background of attacks in Rostov region", /Slyusar/, "Slyusar thanked air defence troops amid attacks in Rostov region", /^Slyusar /],
+    ["Сальдо: ВСУ сознательно атакуют автобусы", "Balance: Ukrainian Armed Forces deliberately attack buses", /Saldo/, "Saldo: Ukrainian Armed Forces deliberately attack buses", /^Saldo:/]]) {
+    assert.match(termMissing(o, bad), lost, o); assert.equal(termMissing(o, good), "", good); assert.match(protectTerms(o), given, o);
+  }
+  assert.match(termMissing("У Києві двічі за ніч оголошували тривогу", "Kyiv declared a state of emergency twice during the night"), /alert/);
+  assert.equal(termMissing("У Києві двічі за ніч оголошували тривогу", "Air raid alerts were declared in Kyiv twice during the night"), "");
+  assert.equal(termMissing("Тривога і надзвичайний стан у Києві", "Alert and state of emergency in Kyiv"), "");
+  // who attacks: the noun with ВСУ names the attacker; атаки на ВСУ are attacks on them
+  const by = "Росатом поможет семьям пострадавших при атаках ВСУ";
+  assert.match(termMissing(by, "Rosatom to help families of victims of attacks on Ukrainian Armed Forces"), /not on them/);
+  assert.equal(termMissing(by, "Rosatom to help families of victims of attacks by the Ukrainian Armed Forces"), "");
+  assert.equal(termMissing("Удары по ВСУ нанесены в Сумской области", "Strikes on Ukrainian Armed Forces carried out in Sumy region"), "");
+  assert.equal(termMissing("Россия нанесла удар по позициям ВСУ", "Russia carried out strikes on Ukrainian forces"), "");
+  // other words and names are left alone
+  for (const [o, e] of [["Во Львове прогремели взрывы", "Explosions in Lviv"], ["Мирошниченко забил гол", "Miroshnichenko scored a goal"], ["Слюсар відремонтував замок", "A locksmith repaired the lock"],
+    ["Сальдо торгового баланса выросло", "The trade balance grew"]]) {
+    assert.equal(termMissing(o, e), "", o); assert.equal(protectTerms(o), o);
+  }
+});
+
 
 console.log(ok + " passed");

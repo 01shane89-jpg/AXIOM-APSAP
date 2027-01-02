@@ -153,7 +153,7 @@
       var o = RX[k], p = null;
       if (e.type === "node" && e.lat != null) {
         var po = { pane: "mobrx", radius: k === "border" ? 7 : 5, color: "#fff", weight: 1.5, fillColor: o.col, fillOpacity: 0.95, lgk: "mob:" + k, lgl: o.lgl };
-        // NATO (2525D) symbol for the point, its colour kept as the dot
+        // the symbol for the point, its colour kept as the dot
         p = window.OSAP_SYM && window.OSAP_SYM.mark ? window.OSAP_SYM.mark([e.lat, e.lon], o.sym, L.extend(po, { sym: o.sym, badge: o.col, scale: k === "border" ? 0.8 : 0.65 })) : L.circleMarker([e.lat, e.lon], po);
       } else if (e.geometry && e.geometry.length > 1) {
         var pts = e.geometry.filter(function (g) { return g && g.lat != null; }).map(function (g) { return [g.lat, g.lon]; });
@@ -203,7 +203,7 @@
     rxT = 0;
     var map = window.__asapMap; if (!map || !S.rx) return;
     if (map.getZoom() < RXZ) { if (rxLayer) rxLayer.clearLayers(); rxKey = ""; rxMsg = "Zoom in closer to see restrictions (they load for the area on screen)."; note(); return; }
-    var b = map.getBounds().pad(0.15);
+    var b = map.dataBounds().pad(0.15);
     var k = [b.getSouth(), b.getWest(), b.getNorth(), b.getEast()].map(function (v) { return v.toFixed(2); }).join(",");
     if (k === rxKey) return; rxKey = k;
     if (rxCache[k]) { rxDraw(rxCache[k]); return; }

@@ -2,17 +2,22 @@
    layer options", with a picture of a phone map app's Layers switches: map scale, contact labels, clustering, points of interest,
    traffic). Each switch is remembered on this device (localStorage "osap-display"); none of them changes any saved record.
    - Map scale: the scale bar (assets/osap-3d.js, bottom right, on the flat map and the 3D view). On by default.
-   - Names on my saved points: the name beside each saved point (assets/osap-atak.js). Off hides them; pointing at a point
-     shows its name again. On by default.
+   - Labels on map items: the names beside saved points (assets/osap-atak.js), routes, drawings, rulers and points of interest.
+     Off hides them all; pointing at a point shows its name again, and tapping any item still opens its details. A text label the
+     analyst drew is the item itself, so it stays. A saved area's label already shows only while it is tapped. On by default.
+     The same switch is in View on the map toolbar and in My places (owner 2026-12-28: "when we have objects on the map, i want
+     to be able to turn on/off the labels"); "osap:labels" on the document says it changed.
    - Group crowded saved points: zoomed out, saved points that would sit on top of each other show as one symbol with a count
      (assets/osap-ptdeclutter.js). Off draws every point on its own. On by default.
    - Points of interest: hospitals and clinics, police and fire stations, fuel, embassies and government offices, banks, hotels,
      transport and more, read live from OpenStreetMap for the area on screen once zoomed in to street level (zoom 15, so on the
      imagery maps: the street and topographic maps stop at 13 and carry their own places), through
      OSAP_OSM (assets/osap-osm.js: Geofabrik's keyless Postpass first, then the public Overpass servers). Off by default.
-     Kinds can be ticked on and off. Each place keeps its NATO (2525D) symbol where one fits (red cross for hospitals and
+     Kinds can be ticked on and off. Each place keeps its own icon where one fits (red cross for hospitals and
      clinics, police, fire station, fuel point, government site, railway station, ferry terminal), else the point-of-interest
      symbol. Community-mapped reference data, not reporting: never evidence, never a data set. No phone numbers are shown.
+   - Street pictures: dots where KartaView, Panoramax and Mapillary hold a street-level picture (assets/osap-streetpics.js, loaded
+     the first time it is switched on). Off by default.
    - Live traffic is not offered: no keyless live-traffic source was found (the commercial ones need an account and a key).
      Road closures stay in Map overlays > Infrastructure > Roads.
    window.OSAP_DISPLAY { get(k), set(k, v), poiQuery(b), poiSql(b), kindOf(tags), drawPoi(elements), KINDS, POIZ }. */
@@ -33,7 +38,7 @@
     { id: "food", name: "Food and shops", on: 0 },
     { id: "edu", name: "Schools and worship", on: 0 }
   ];
-  var DEF = { scale: 1, ptlab: 1, group: 1, poi: 0 };
+  var DEF = { scale: 1, ptlab: 1, group: 1, poi: 0, street: 0 };
   KINDS.forEach(function (k) { DEF["k_" + k.id] = k.on; });
   var S = {};
   (function () {
@@ -68,7 +73,7 @@
     if (SHOP[t.shop]) return { k: "food", what: SHOP[t.shop] };
     return null;
   }
-  /* the NATO (2525D) symbol for a place, where one fits; the point-of-interest symbol otherwise */
+  /* the icon for a place, where one fits; the point-of-interest icon otherwise */
   var SYMK = { "Police station": "i_police", "Fire station": "i_fire", "Fuel station": "g_fuel", Embassy: "i_gov", Consulate: "i_gov",
     "Town hall": "i_gov", Court: "i_gov", "Government office": "i_gov", "Railway station": "i_rail", "Ferry terminal": "i_ferry" };
 
@@ -151,12 +156,12 @@
     map.getContainer().classList.toggle("osap-poi-far", z < 16);
     if (z < POIZ) {
       layer.clearLayers(); lastKey = "";
-      /* the street and topographic maps stop at zoom 13 (index.html setBase); only the imagery maps reach street level */
-      setMsg(map.getMaxZoom() < POIZ ? "Zoom in to street level to see points of interest: pick Satellite or Hybrid in Base map, which zoom that close (the street maps show their own places)." : "Zoom in to street level to see points of interest.");
+      /* a map that stops short of street level (Daily satellite, Sea floor) cannot show them */
+      setMsg(map.getMaxZoom() < POIZ ? "Zoom in to street level to see points of interest: pick Streets, Satellite or Hybrid in Base map, which zoom that close." : "Zoom in to street level to see points of interest.");
       return;
     }
     if (!W.OSAP_OSM) { setMsg("Points of interest need the OpenStreetMap reader, which did not load."); return; }
-    var b = map.getBounds().pad(0.15), w = want(), ks = Object.keys(w).sort().join("");
+    var b = map.dataBounds().pad(0.15), w = want(), ks = Object.keys(w).sort().join("");
     if (!ks) { layer.clearLayers(); lastKey = ""; setMsg("Tick at least one kind of place."); return; }
     var k = [b.getSouth(), b.getWest(), b.getNorth(), b.getEast()].map(function (v) { return v.toFixed(3); }).join(",") + "|" + ks;
     if (k === lastKey) return; lastKey = k;
@@ -183,6 +188,19 @@
   function done(n) { setMsg(n ? n + " place" + (n === 1 ? "" : "s") + " on screen." + (n >= LIMIT ? " Zoom in for the rest." : "") : "No places of the ticked kinds mapped here."); }
   function soon() { if (!timer) timer = setTimeout(load, 600); }
 
+  /* ---------- street pictures (assets/osap-streetpics.js) ---------- */
+  var smsg = "", sload = 0;
+  function setSmsg(m) { smsg = m; var el = D.querySelector("#ml-disp [data-streetmsg]"); if (el) { el.textContent = m; el.hidden = !m; } }
+  function street() {
+    var X = W.OSAP_STREETPICS;
+    if (X) { if (S.street) X.start(setSmsg); else X.stop(); return; }
+    if (!S.street || sload || !map) return;
+    sload = 1; var s = D.createElement("script"); s.src = "assets/osap-streetpics.js";
+    s.onload = function () { sload = 0; street(); };
+    s.onerror = function () { sload = 0; s.remove(); setSmsg("Street pictures did not load. Check the connection, then switch them off and on."); };
+    D.head.appendChild(s);
+  }
+
   /* ---------- applying the switches ---------- */
   function apply() {
     var h = D.documentElement;
@@ -191,13 +209,14 @@
     if (W.OSAP_PTDECLUTTER && W.OSAP_PTDECLUTTER.run) { try { W.OSAP_PTDECLUTTER.run(); } catch (e) {} }
     var k = D.querySelector("#ml-disp [data-poikinds]"); if (k) k.hidden = !S.poi;
     if (map && layer) { if (S.poi && !map.hasLayer(layer)) layer.addTo(map); else if (!S.poi && map.hasLayer(layer)) map.removeLayer(layer); }
-    load();
+    load(); street();
   }
   function set(k, v) {
     if (!(k in DEF)) return;
     S[k] = v ? 1 : 0; save();
     var i = D.querySelector('#ml-disp input[data-disp="' + k + '"]'); if (i) i.checked = !!S[k];
     apply();
+    if (k === "ptlab") D.dispatchEvent(new Event("osap:labels"));
   }
 
   /* ---------- the section in Map overlays ---------- */
@@ -213,13 +232,15 @@
     var d = D.createElement("div"); d.id = "ml-disp";
     d.innerHTML = '<div class="mlh">Map display</div>' +
       row("scale", "Map scale", "The scale bar in the corner of the map. Tap it to change between km, miles and nautical miles.") +
-      row("ptlab", "Names on my saved points", "The title beside each point's symbol. Off: point at one to see its name.") +
-      '<label class="mlrow"><input type="checkbox" data-ptgrid' + (gridOn() ? " checked" : "") + "><span><b>Grid on my saved points</b><i>Each point's MGRS grid beside its symbol, under the name. Works with the names on or off.</i></span></label>" +
+      row("ptlab", "Labels on map items", "Names beside your points, routes, drawings and rulers, and points of interest. Off: tap an item to see what it is. Also under View and in My places.") +
+      '<label class="mlrow"><input type="checkbox" data-ptgrid' + (gridOn() ? " checked" : "") + "><span><b>Grid on my saved points</b><i>Each point's MGRS grid beside its symbol, under the name. Works with the labels on or off.</i></span></label>" +
       row("group", "Group crowded saved points", "Zoomed out, points on top of each other show as one symbol with a count. Off: every point on its own.") +
       row("poi", "Points of interest", "Hospitals, police, fuel, embassies, banks, hotels and stations from OpenStreetMap, once zoomed in to street level on a satellite map.") +
       '<div class="mldisp-k" data-poikinds' + (S.poi ? "" : " hidden") + ">" + KINDS.map(function (k) {
         return '<label><input type="checkbox" data-disp="k_' + k.id + '"' + (S["k_" + k.id] ? " checked" : "") + ">" + k.name + "</label>";
       }).join("") + '<p class="mlkey" data-poimsg' + (msg ? "" : " hidden") + ">" + esc(msg) + "</p></div>" +
+      row("street", "Street pictures", "Photos taken from the road, with the day and direction, as dots once zoomed in to street level. Tap one to see it.") +
+      '<p class="mlkey" data-streetmsg role="status"' + (smsg ? "" : " hidden") + ">" + esc(smsg) + "</p>" +
       '<p class="mlkey">Live traffic is not offered: no free source without an account was found. Road closures are under Infrastructure, Roads.</p>';
     ex.parentNode.insertBefore(d, ex);
     d.addEventListener("change", function (e) {
@@ -236,6 +257,8 @@
     /* names off: the name goes; the label stays for the grid when that is on; pointing at a point shows it all */
     "html.osap-noptlab .atk-pt>span .atk-pn{display:none}html.osap-noptlab:not(.osap-ptgrid) .atk-pt>span{display:none!important}" +
     "html.osap-noptlab .atk-pt:hover>span{display:block!important}html.osap-noptlab .atk-pt:hover>span .atk-pn{display:inline}" +
+    /* the other items' labels: saved routes, drawings (never a drawn text label, nor one still being drawn), rulers, places */
+    "html.osap-noptlab .rtkn .rtkname,html.osap-noptlab .dwl[data-dw]:not(.dwl-text),html.osap-noptlab .rulbl[data-rul],html.osap-noptlab .osap-poi:not(:hover) .msym-l{display:none}" +
     ".osap-poi .msym-l{font-size:10.5px}.osap-poi-far .osap-poi .msym-l{display:none}.osap-poi-far .osap-poi:hover .msym-l{display:block}" +
     ".osap-poi-dot i{display:block;width:10px;height:10px;border-radius:50%;background:#1c7ed6;border:2px solid #fff;box-sizing:border-box}" +
     ".mldisp-k{display:flex;flex-wrap:wrap;gap:4px 12px;margin:0 0 6px 24px;font-size:12px}.mldisp-k label{display:flex;gap:4px;align-items:center;cursor:pointer}" +
@@ -249,4 +272,5 @@
   }
   apply();
   W.OSAP_DISPLAY = { get: get, set: set, poiQuery: poiQuery, poiSql: poiSql, kindOf: kindOf, drawPoi: drawPoi, KINDS: KINDS, POIZ: POIZ };
+  D.dispatchEvent(new Event("osap:labels"));
 })();

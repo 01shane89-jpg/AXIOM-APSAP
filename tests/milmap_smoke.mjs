@@ -1,6 +1,6 @@
 // Headless check of the military installations layer (assets/osap-milmap.js) in Map overlays > Infrastructure: nothing is
 // fetched until the switch is on; it sits after the transport and utility sites and before Roads; sites with a position draw as
-// 2525D symbols in the unknown frame; the kind chips filter them; popups say source claim, link Wikidata, escape tags and carry
+// map icons with no side; the kind chips filter them; popups say source claim, link Wikidata, escape tags and carry
 // the fingerprint; the legend appears and clears; a failed read is reported; a country with no file says so; works on a phone.
 // data/live/milref is answered here by a fixture.
 // Run from the repo root: node tests/milmap_smoke.mjs   (needs the playwright package and Chromium; OUT=dir saves screenshots)
@@ -34,6 +34,7 @@ const TH = { cc: "th", name: "Thailand", asof: "2026-10-23T11:27Z", kind: "sourc
 
 async function open(opts, hash = "#th/timeline", mode = "ok") {
   const ctx = await browser.newContext({ serviceWorkers: "block", ...opts });
+  await ctx.addInitScript(() => { try { sessionStorage.setItem("osap-mlfold-open", '{"*":1}'); } catch (e) {} }); // Map overlays starts folded: this test works inside its sections
   const errors = [], asked = [];
   await ctx.route(/\/data\/live\/milref\//, async (r) => {
     const u = new URL(r.request().url()).pathname; asked.push(u);
@@ -77,7 +78,7 @@ const popWith = async (p, re) => {
   ok(asked.filter((u) => /\/th\.json$/.test(u)).length === 1, "file read once: " + asked.join(" "));
   ok(s.legend, "legend on the map");
   ok(await p.evaluate(() => { let n = 0, sym = 0, keys = []; window.__asapMap.eachLayer((l) => { if (l.options && /^mil:/.test(l.options.lgk || "")) { n++; keys.push(l.options.sym); if (/^(ms_|milbase)/.test(l.options.sym || "")) sym++; } }); return n === 4 && sym === 4 && keys.includes("ms_air") && keys.includes("ms_naval") && keys.includes("ms_depot"); }),
-    "sites drawn as 2525D installation symbols in the unknown frame");
+    "sites drawn as military site icons with no side");
   const kinds = await p.evaluate(() => Array.from(document.querySelectorAll("#mil-sec [data-mmk]")).map((b) => b.getAttribute("data-mmk")));
   ok(kinds.join() === "air,naval,barracks,depot", "a chip for each kind this country has, in order: " + kinds.join());
   await p.click('#mil-sec button[data-mmk="air"]'); await p.waitForTimeout(300);
@@ -93,11 +94,6 @@ const popWith = async (p, re) => {
   pop = await popWith(p, "Camp &lt;b&gt;");
   ok(pop && !/<b>Test<\/b>/.test(pop) && /Barracks or camp/.test(pop), "popup: tags in names are escaped");
   if (OUT) await p.screenshot({ path: OUT + "/milmap-desktop.png" });
-  await p.evaluate(() => window.OSAP_SIDES && window.OSAP_SIDES.set("th", "h")); await p.waitForTimeout(400);
-  ok(await p.evaluate(() => { let k = []; window.__asapMap.eachLayer((l) => { if (l.options && /^mil:/.test(l.options.lgk || "")) k.push(l.options.sym); }); return k.length === 4 && k.every((x) => /_h$/.test(x)); }), "Country sides: a country marked hostile redraws in that frame");
-  pop = await popWith(p, "Udon Thani");
-  ok(/you marked this country hostile/.test(pop), "popup: says the frame is the user's own marking: " + pop.slice(0, 300));
-  await p.evaluate(() => window.OSAP_SIDES && window.OSAP_SIDES.set("th", null)); await p.waitForTimeout(300);
   await om(p, true);
   await p.uncheck('#mil-sec input[data-mm="on"]'); await p.waitForTimeout(300);
   s = await st(p);

@@ -27,6 +27,13 @@
     "files": [
       "main.js",
       "update.js",
+      "sam.js",
+      "sam-preload.js",
+      "sam-map.js",
+      "sandbox.js",
+      "sandbox.html",
+      "sam-map-preload.js",
+      "sam.html",
       "offline.html",
       "build/icon.png"
     ],
@@ -99,5 +106,10 @@
   },
   "dependencies": {
     "electron-updater": "6.8.11"
+  },
+  "overrides": {
+    "semver@^7.0.0": "7.8.6",
+    "tar": "8.2.3",
+    "minimatch@>=9 <11": "11.0.31"
   }
 }

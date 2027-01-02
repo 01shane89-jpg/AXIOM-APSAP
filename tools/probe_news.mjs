@@ -2,12 +2,12 @@
 // hourly job runs. Writes probe-out/news-probe.json only; never touches data/. Run with only=probe-news.
 import fs from "node:fs";
 import { parseFeed } from "./feedparse.mjs";
+import { clientFor } from "./client_name.mjs";
 
-const UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/128.0 Safari/537.36 (AXIOM-OSAP feed check)";
 async function get(url, ms = 15000) {
   const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), ms);
   try {
-    const r = await fetch(url, { signal: ctl.signal, redirect: "follow", headers: { "user-agent": UA, accept: "application/rss+xml, application/atom+xml, application/xml, text/xml, */*" } });
+    const r = await fetch(url, { signal: ctl.signal, redirect: "follow", headers: { "user-agent": clientFor(url), accept: "application/rss+xml, application/atom+xml, application/xml, text/xml, */*" } });
     const body = await r.text();
     return { status: r.status, final: r.url, body };
   } finally { clearTimeout(t); }

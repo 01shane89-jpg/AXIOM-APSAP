@@ -35,6 +35,7 @@
     kh: "kampuchea", sy: "syrian arab republic", gm: "the gambia", bs: "the bahamas", bn: "brunei darussalam",
     ba: "bosnia,herzegovina", kg: "kirghizia", jp: "nippon,nihon", de: "deutschland", es: "espana", pg: "png",
     sa: "ksa", xk: "kosova", eh: "sahrawi", oki: "ryukyu,ryukyus", md: "moldova", ie: "eire", nz: "aotearoa",
+    gu: "guam,saipan,tinian,rota,cnmi,northern mariana islands,northern marianas,marianas,hagatna,andersen",
     "st:DC": "dc,d c,district of columbia,washington dc", "st:WA": "washington state", "st:NY": "new york state"
   };
   var GRP_RANK = { country: 0, state: 1, conflict: 2, action: 3 };
@@ -137,7 +138,9 @@
   pan.setAttribute("role", "dialog"); pan.setAttribute("aria-label", "Choose a country");
   pan.innerHTML = '<div class="cpk-top"><input id="' + P + 'q" class="cpk-q" type="search" role="combobox" aria-autocomplete="list" aria-expanded="true" aria-controls="' + P + 'list"' +
     ' aria-label="' + esc(o.hint) + '" placeholder="' + esc(o.hint) + '" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="go">' +
-    '<button type="button" class="cpk-x">Cancel</button></div><div class="cpk-n" role="status" aria-live="polite"></div><ul id="' + P + 'list" class="cpk-list" role="listbox" aria-label="Countries"></ul>';
+    '<button type="button" class="cpk-x">Cancel</button></div><div class="cpk-n" role="status" aria-live="polite"></div><ul id="' + P + 'list" class="cpk-list" role="listbox" aria-label="Countries"></ul>' +
+    /* pinned countries, role and the first-run setup again (assets/osap-mycountries.js) */
+    '<button type="button" class="cpk-my">My countries and setup</button>';
   D.body.appendChild(pan);
   var inp = pan.querySelector(".cpk-q"), list = pan.querySelector(".cpk-list"), note = pan.querySelector(".cpk-n");
   var ALL = [], shown = [], act = -1;
@@ -187,6 +190,7 @@
     others(me);
     ALL = items(cs);
     inp.value = "";
+    my.hidden = !W.OSAP_MYCC;
     pan.hidden = false; root.classList.add("cpk-open");
     btn.setAttribute("aria-expanded", "true");
     place(); paint();
@@ -208,6 +212,8 @@
     cs.dispatchEvent(new Event("change", { bubbles: true }));
     label();
   }
+  var my = pan.querySelector(".cpk-my");
+  my.addEventListener("click", function () { close(false); if (W.OSAP_MYCC) W.OSAP_MYCC.openSetup(); });
   btn.addEventListener("click", function () { if (pan.hidden) open(); else close(true); });
   pan.querySelector(".cpk-x").addEventListener("click", function () { close(true); });
   inp.addEventListener("input", paint);
@@ -251,6 +257,7 @@
     ".cpk-pan .cpk-x{flex:0 0 auto;min-height:42px;padding:0 6px;font:inherit;font-size:15px;font-weight:600;border:0;background:none;color:var(--accent);cursor:pointer}" +
     ".cpk-pan .cpk-n{font-size:12px;color:var(--muted);padding:0 14px}.cpk-pan .cpk-n:empty{display:none}.cpk-pan .cpk-n:not(:empty){padding:6px 14px 2px}" +
     ".cpk-list{list-style:none;margin:0;padding:0 0 8px;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;flex:1 1 auto;min-height:0}" +
+    ".cpk-my{flex:0 0 auto;min-height:44px;padding:8px 14px;font:inherit;font-size:14px;font-weight:600;text-align:left;border:0;border-top:1px solid var(--line);background:none;color:var(--accent);cursor:pointer}.cpk-my[hidden]{display:none}" +
     ".cpk-list li[data-k]{display:flex;align-items:baseline;gap:8px;min-height:44px;box-sizing:border-box;padding:11px 14px;font-size:16px;cursor:pointer;border-bottom:1px solid var(--line)}" +
     "html:not(.phone) .cpk-list li[data-k]{min-height:34px;padding:7px 12px;font-size:14px}" +
     ".cpk-list .cpk-nm{flex:1 1 auto;min-width:0}" +

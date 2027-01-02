@@ -32,5 +32,17 @@ for (const f of files) {
     fails++;
   }
 }
+// The app's theme is [data-map] on <html> (light, grey or dark), chosen in the app and never taken from the device. A colour that
+// follows the device (prefers-color-scheme) or [data-theme] is wrong twice: pale text on the light theme when the phone is dark,
+// and dark text on the app's own dark theme when it is not (31 Dec 2026, eight files, "Few words in common" at 1.5:1 in Go deeper).
+// The files below draw a full-screen card with a background of its own, which may follow the device.
+const OWN_CARD = new Set(["hold", "install", "leave", "safety", "vault", "wipe"].map((n) => "assets/osap-" + n + ".js"));
+for (const f of files) {
+  if (OWN_CARD.has(f)) continue;
+  readFileSync(f, "utf8").split("\n").forEach((l, i) => {
+    if (!/\[data-theme=|@media[^{]*prefers-color-scheme/.test(l)) return;
+    console.log("FAIL " + f + ":" + (i + 1) + " colours follow the device or [data-theme]: use :root[data-map=grey] and :root[data-map=dark]"); fails++;
+  });
+}
 console.log(fails ? fails + " FAILED (" + uses + " light background fallbacks checked)" : "ALL PASS (" + uses + " light background fallbacks checked)");
 process.exit(fails ? 1 : 0);

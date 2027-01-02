@@ -8,7 +8,12 @@
    - Service providers: the network named on each mast (OpenStreetMap operator tags), with an on/off switch per provider; the
      masts on the map, the coloured coverage areas and the coverage check follow the switches. Measured coverage is all networks
      together: the open data does not say which network a test used. Masts with no operator tag are grouped as "Operator not mapped".
-   - Coverage by network: where phones picked up each network's cells (OpenCelliD via PMTiles, keyless), in the network's colour (ProvGrid).
+   - Coverage by network: where phones picked up each network's cells (OpenCelliD, data/comms/cells), in the network's colour (ProvGrid).
+   - US registered towers: antenna structures on the FCC's register (data/comms/fcc). Not a list of cell sites, and the register does
+     not say what a structure carries, so they are shown and never counted in the coverage check.
+   - Government site lists: where a government publishes its mobile phone sites under open terms (data/comms/sites, tools/build_comms_sites.py:
+     France, Poland, Switzerland, Luxembourg), with the networks on each and, where stated, 2G to 5G and height. They count in the
+     coverage check like mapped masts; an OpenStreetMap mast at the same spot is shown once, as the government site.
    - Coverage check for a place, a line you tap, or the route planned on the Route tab: measured tests near the place, then
      terrain line of sight from the nearest mapped masts (AWS Terrain Tiles, Earth curvature with normal radio refraction).
      The answer is an estimate shown with its method and sources: Likely, Possible (may be weak), No sign of coverage, or Unknown.
@@ -67,6 +72,13 @@
     for (i = 0; i < d.length; i++) { c += d[i]; var b = c & 3, idx = c >> 2; out.push([x0 * S + (idx % S), y0 * S + Math.floor(idx / S), b]); }
     return out;
   }
+  /* where one network was heard inside a data/comms/cells shard: sorted indexes stored as differences -> [x, y, x, y, ...], 0 to 2047 */
+  var SPOTS = (1 << CZ) * 16;
+  function decodeSpots(d) {
+    var side = SPOTS >> SZ, out = [], c = 0;
+    for (var i = 0; i < d.length; i++) { c += d[i]; out.push(c % side, Math.floor(c / side)); }
+    return out;
+  }
   /* terrain line of sight from an antenna to a person: prof = ground heights (m) at n+1 evenly spaced points from the mast (0)
      to the person (n), over dist metres. Earth bulge with 4/3 refraction. Returns { clear, worst } where worst is the smallest
      clearance in metres (negative = the ground or the Earth's curve is in the way). */
@@ -88,7 +100,7 @@
     (masts || []).forEach(function (m) {
       if (m.kind !== "cell" && m.kind !== "comm") return;
       var e = m.clear === true ? (m.d <= LIKELY_LOS ? 3 : m.d <= FRINGE_LOS ? 2 : 0) : m.d <= CLOSE_BLOCKED ? 2 : 0;
-      if (m.kind === "comm" && e === 3) e = 2;   /* not tagged as carrying mobile service */
+      if ((m.kind === "comm" || (m.m && m.m.permit)) && e === 3) e = 2;   /* not tagged as carrying mobile service, or only a permit to transmit */
       if (e > est) { est = e; best = m; }
     });
     if (meas.here >= 0) { lv = 3; why.push("here"); }
@@ -104,7 +116,7 @@
   /* words that say what a company does rather than which it is: "Globe Telecoms", "Globe Telecom" and "Globe" are one network */
   var GENERIC = /\b(telecoms?|telecommunications?|communications?|cellular|mobile|wireless|networks?|group|holdings?|bts|public|company|co)\b|株式会社/gi;
   /* the same network under its product name */
-  var ALIAS = { truemove: "true", truemoveh: "true", truecorporation: "true", truemovehuniversalcommunication: "true", dtactrinet: "dtac", totpcl: "tot" };
+  var ALIAS = { truemove: "true", truemoveh: "true", truecorporation: "true", truemovehuniversalcommunication: "true", dtactrinet: "dtac", totpcl: "tot", postluxembourg: "post" };
   function provKey(n) {
     var raw = String(n == null ? "" : n).toLowerCase().replace(SUFFIX, " "), k = raw.replace(GENERIC, " ").replace(/[^a-z0-9\u00c0-\uffff]+/g, "");
     if (!k) k = raw.replace(/[^a-z0-9\u00c0-\uffff]+/g, "");
@@ -119,7 +131,16 @@
     });
     return out;
   }
-  var LIB = { kind: kind, providers: providers, provKey: provKey, height: height, antH: antH, hav: hav, cell: cell, quadkey: quadkey, shardOf: shardOf, decodeShard: decodeShard, los: los, verdict: verdict,
+  /* FCC structure type codes in words: a leading digit is the number of towers in an array, "TA" and the last digit which one this is */
+  var FCC_T = { TOWER: "Tower, free-standing or guyed", LTOWER: "Lattice tower", MTOWER: "Monopole", GTOWER: "Guyed tower", POLE: "Pole", MAST: "Mast", BANT: "Antenna on a building", BTWR: "Tower on a building",
+    B: "Building", TANK: "Tank", UPOLE: "Utility pole or tower", TREE: "Tree-style pole", BMAST: "Mast on a building", BPOLE: "Pole on a building", SILO: "Silo", STACK: "Smokestack", PIPE: "Pipe", BPIPE: "Pipe on a building", RIG: "Oil or other rig", SIGN: "Sign", BRIDG: "Bridge" };
+  function fccType(c) {
+    var m = /^(\d+)[A-Z]*TA(\d+)$/.exec(c || "");
+    return m ? "Tower " + m[2] + " of an array of " + m[1] : FCC_T[c] || (c ? "Code " + c : "Not stated");
+  }
+  /* 2G to 5G from a site list's code: 1 = 2G, 2 = 3G, 4 = 4G, 8 = 5G; "" when the list does not say */
+  function gens(g) { return ["2G", "3G", "4G", "5G"].filter(function (x, i) { return g & (1 << i); }).join(", "); }
+  var LIB = { gens: gens, kind: kind, providers: providers, provKey: provKey, height: height, antH: antH, hav: hav, cell: cell, quadkey: quadkey, shardOf: shardOf, decodeShard: decodeShard, decodeSpots: decodeSpots, SPOTS: SPOTS, fccType: fccType, los: los, verdict: verdict,
     LIKELY_LOS: LIKELY_LOS, FRINGE_LOS: FRINGE_LOS, CLOSE_BLOCKED: CLOSE_BLOCKED };
   root.OSAP_COMMS_LIB = LIB;
   if (typeof document === "undefined") return;
@@ -142,12 +163,13 @@ function main() {
   function lsGet() { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { return {}; } }
   var sv = lsGet();
   var S = {
-    ctx: null, on: { cell: sv.cell !== false, bcast: sv.bcast !== false, comm: sv.comm !== false, cov: sv.cov !== false, pcov: sv.pcov !== false },
+    ctx: null, on: { cell: sv.cell !== false, bcast: sv.bcast !== false, comm: sv.comm !== false, cov: !W.OSAP_SOLD && sv.cov !== false, pcov: sv.pcov !== false, fcc: sv.fcc !== false, gov: sv.gov !== false },
     masts: {}, boxes: {}, boxWait: {}, mastErr: "", mastBusy: 0,
     cov: null, covIdx: null, covWait: {}, covCells: new Map(), covErr: "",
     mode: "place", line: [], result: null, token: 0,
     stored: {}, storedIdx: null, pcol: {}, pcolN: 0,
-    prov: {}, netK: {}, netSt: {}, pcolCC: "", nets: null, cellNets: {}, ocErr: false, off: (function () { try { return JSON.parse(localStorage.getItem(KEY + "-prov")) || {}; } catch (e) { return {}; } })(), drawn: 0
+    sites: {}, siteQ: {}, siteIx: null, siteErr: false, siteDrawn: 0, siteGrid: new Map(), siteVer: 0,
+    fcc: {}, fccQ: {}, fccIx: null, fccErr: false, fccDrawn: 0, cells: null, prov: {}, netK: {}, netN: {}, netSt: {}, pcolCC: "", nets: null, cellNets: {}, ocErr: false, off: (function () { try { return JSON.parse(localStorage.getItem(KEY + "-prov")) || {}; } catch (e) { return {}; } })(), drawn: 0
   };
   /* "?" stands for masts with no operator tag; broadcast towers are not switched by provider */
   function provOn(m) { if (m.kind === "bcast") return true; if (!m.p.length) return !S.off["?"]; return m.p.some(function (k) { return !S.off[k]; }); }
@@ -238,7 +260,7 @@ function main() {
   var PCOL = ["#e8590c", "#2f9e44", "#c2255c", "#f59f00", "#0c8599", "#5c940d", "#3b5bdb", "#a61e4d", "#7048e8", "#e64980", "#1098ad", "#862e9c"];
   function provCol(m) {
     if (m.kind === "bcast") return KINDS.bcast.col;
-    var k = m.p[0]; if (!k) return KINDS[m.kind].col;
+    var k = m.gov ? m.p.filter(function (x) { return !S.off[x]; })[0] || m.p[0] : m.p[0]; if (!k) return KINDS[m.kind].col;
     if (!S.pcol[k] && S.pcolN < PCOL.length) S.pcol[k] = PCOL[S.pcolN++];
     return S.pcol[k] || KINDS[m.kind].col;
   }
@@ -284,20 +306,117 @@ function main() {
   function seeMasts() { return S.ctx.map.getZoom() >= MASTZ || storedHere(); }
   function mastsNear(lat, lon, r) {
     var out = [];
-    Object.keys(S.masts).forEach(function (id) { var m = S.masts[id], d = hav([lat, lon], [m.lat, m.lon]); if (d <= r) out.push({ m: m, d: d }); });
+    Object.keys(S.masts).forEach(function (id) { var m = S.masts[id], d = hav([lat, lon], [m.lat, m.lon]); if (d <= r && !siteAt(m)) out.push({ m: m, d: d }); });
+    Object.keys(S.sites).forEach(function (id) { var m = S.sites[id], d = hav([lat, lon], [m.lat, m.lon]); if (d <= r) out.push({ m: m, d: d }); });
     return out.sort(function (a, b) { return a.d - b.d; });
   }
   function around(lat, lon, r) { var dl = r / 111320, dn = r / (111320 * Math.max(0.1, Math.cos(lat * DEG))); return [lat - dl, lon - dn, lat + dl, lon + dn]; }
 
+  /* ---------- governments' own lists of mobile phone sites ---------- */
+  var SITES = W.OSAP_COMMS_SITES || "data/comms/sites/", SAME_SITE = 60, siteP = null;
+  /* the French list covers its overseas territories too */
+  var SITE_CC = { gp: "fr", mq: "fr", gf: "fr", re: "fr", yt: "fr", pm: "fr", bl: "fr", mf: "fr", wf: "fr", pf: "fr", nc: "fr" };
+  function siteCC() { var c = S.ctx && S.ctx.cc; return SITE_CC[c] || c; }
+  function siteList() { return (S.siteIx && S.siteIx.countries[siteCC()]) || null; }
+  function gridKey(a, o) { return a * 400000 + o; }
+  function siteIndex() {
+    siteP = siteP || getJSON(SITES + "index.json").then(function (j) { S.siteIx = j; paintToggles(); paintSources(); return j; });
+    siteP.catch(function () { siteP = null; });
+    return siteP;
+  }
+  function siteShard(cc, q) {
+    var k = cc + "/" + q; if (S.siteQ[k]) return S.siteQ[k];
+    S.siteQ[k] = getJSON(SITES + k + ".json").then(function (j) {
+      var ops = S.siteIx.countries[cc].ops, permit = !!S.siteIx.countries[cc].permit;
+      j.m.forEach(function (r) {
+        var m = { id: "site/" + r[0], gov: cc, kind: "cell", lat: r[1], lon: r[2], h: Math.min(r[3] || 30, 400), hm: !!r[3], t: {}, p: [], nets: [], permit: permit };
+        for (var i = 0; i < r[4].length; i += 2) {
+          var n = ops[r[4][i]], key = provKey(n); if (!S.prov[key]) S.prov[key] = n;
+          if (m.p.indexOf(key) < 0) m.p.push(key);
+          m.nets.push([key, r[4][i + 1]]);
+        }
+        S.sites[m.id] = m;
+        var g = gridKey(Math.floor(m.lat * 1000), Math.floor((m.lon + 180) * 1000)), a = S.siteGrid.get(g); if (a) a.push(m); else S.siteGrid.set(g, [m]);
+      });
+      S.siteVer++; S.siteErr = false;
+    });
+    S.siteQ[k].catch(function () { delete S.siteQ[k]; S.siteErr = true; });
+    return S.siteQ[k];
+  }
+  /* loads the tiles of the country's list that touch the box; true when the list covers this country and every tile came in */
+  function ensureSites(s, w, n, e) {
+    var cc = siteCC(); if (!cc) return Promise.resolve(false);
+    return siteIndex().then(function (ix) {
+      var c = ix.countries[cc]; if (!c) return false;
+      var a = cell(n, Math.max(-180, w)), b = cell(s, Math.min(180, e)), d = CZ - SZ, jobs = [];
+      for (var y = a[1] >> d; y <= b[1] >> d; y++) for (var x = a[0] >> d; x <= b[0] >> d; x++) { var q = quadkey(x, y, SZ); if (c.n[q]) jobs.push(siteShard(cc, q)); }
+      return Promise.all(jobs).then(function () { return true; });
+    }).catch(function () { return false; });
+  }
+  function loadSites() {
+    if (!S.on.gov || S.ctx.map.getZoom() < MASTZ) { siteIndex().catch(function () {}); return; }
+    var b = S.ctx.map.dataBounds(), v = S.siteVer; if (b.off) return;
+    ensureSites(b.getSouth(), b.getWest(), b.getNorth(), b.getEast()).then(function () { if (active() && (v !== S.siteVer || S.siteErr)) drawMasts(); });
+  }
+  /* the government site a mapped mast duplicates: within 60 m, and the mapper named no network the list does not have there */
+  function siteAt(m) {
+    if (m.kind === "bcast" || !S.siteVer) return null;
+    if (m.sv === S.siteVer) return m.site;
+    var a = Math.floor(m.lat * 1000), o = Math.floor((m.lon + 180) * 1000), best = null, bd = SAME_SITE;
+    for (var i = a - 1; i <= a + 1; i++) for (var j = o - 1; j <= o + 1; j++) (S.siteGrid.get(gridKey(i, j)) || []).forEach(function (g) {
+      var d = hav([m.lat, m.lon], [g.lat, g.lon]);
+      if (d <= bd && m.p.every(function (k) { return g.p.indexOf(k) >= 0; })) { bd = d; best = g; }
+    });
+    m.sv = S.siteVer; m.site = best; if (best) best.osm = m.id;
+    return best;
+  }
+  function siteInfo(m) {
+    var c = S.siteIx.countries[m.gov], rows = [["Networks", m.nets.map(function (x) { var g = gens(x[1]); return provName(x[0]) + (g ? " (" + g + ")" : ""); }).join("; ")]];
+    if (!m.nets.some(function (x) { return x[1]; })) rows.push(["2G to 5G", "not stated"]);
+    rows.push(["Height", m.hm ? Math.round(m.h) + " m" : "not stated (30 m assumed)"], ["Grid", (G && G.mgrs(m.lat, m.lon)) || m.lat.toFixed(5) + ", " + m.lon.toFixed(5)]);
+    if (m.osm) rows.push(["Also mapped", "OpenStreetMap " + m.osm]);
+    rows.push(["Source", c.source + ", list of " + c.at]);
+    return "<h3>" + (c.permit ? "Mobile phone site with a radio permit" : "Mobile phone site") + '</h3><table class="comtip">' + rows.map(function (r) { return "<tr><th>" + E(r[0]) + "</th><td>" + E(r[1]) + "</td></tr>"; }).join("") + "</table>";
+  }
+
+  /* ---------- structures on the FCC's register (US states and territories) ---------- */
+  var FCC = W.OSAP_COMMS_FCC || "data/comms/fcc/", FCC_CC = { us: 1, pr: 1, vi: 1, gu: 1, as: 1, mp: 1 }, FCC_COL = "#212529", fccP = null;
+  function fccHere() { return !!(S.ctx && FCC_CC[S.ctx.cc]); }
+  function fccShard(q) {
+    if (S.fccQ[q]) return S.fccQ[q];
+    fccP = fccP || getJSON(FCC + "index.json").then(function (j) { S.fccIx = j; paintSources(); return j; });
+    fccP.catch(function () { fccP = null; });
+    S.fccQ[q] = fccP.then(function (ix) {
+      if (!ix.n[q]) return;
+      return getJSON(FCC + q + ".json").then(function (j) {
+        j.m.forEach(function (r) { S.fcc["fcc/" + r[0]] = { id: "fcc/" + r[0], kind: "fcc", lat: r[1], lon: r[2], h: r[3], type: ix.types[r[4]], owner: j.o[r[5]], built: r[6], p: [] }; });
+      });
+    }).then(function () { S.fccErr = false; });
+    S.fccQ[q].catch(function () { delete S.fccQ[q]; S.fccErr = true; });
+    return S.fccQ[q];
+  }
+  function loadFcc() {
+    if (!S.on.fcc || !fccHere() || S.ctx.map.getZoom() < MASTZ) return;
+    var b = S.ctx.map.dataBounds(); if (b.off) return;
+    var a = cell(b.getNorth(), Math.max(-180, b.getWest())), c = cell(b.getSouth(), Math.min(180, b.getEast())), d = CZ - SZ, jobs = [];
+    for (var y = a[1] >> d; y <= c[1] >> d; y++) for (var x = a[0] >> d; x <= c[0] >> d; x++) { var q = quadkey(x, y, SZ); if (!S.fccQ[q]) jobs.push(fccShard(q)); }
+    if (jobs.length) Promise.all(jobs).then(function () { if (active()) drawMasts(); }, function () { if (active()) { drawMasts(); paintStatus(); } });
+  }
+  function fccInfo(m) {
+    var rows = [["Type", fccType(m.type)], ["Owner", m.owner || "not shown (may be a private person)"], ["Height", m.h ? Math.round(m.h) + " m above ground" : "not stated"], ["Built", m.built || "date not stated"],
+      ["Grid", (G && G.mgrs(m.lat, m.lon)) || m.lat.toFixed(5) + ", " + m.lon.toFixed(5)], ["Source", "FCC register, copy of " + (S.fccIx ? S.fccIx.at : "")]];
+    return "<h3>FCC registered structure " + E(m.id.slice(4)) + '</h3><table class="comtip">' + rows.map(function (r) { return "<tr><th>" + E(r[0]) + "</th><td>" + E(r[1]) + "</td></tr>"; }).join("") + "</table>";
+  }
+
   /* ---------- measured coverage shards ---------- */
   /* Ookla Open Data is CC BY-NC-SA 4.0 (non-commercial), so the sold version (assets/osap-sold.js) neither has the tiles
-     (tools/nc_strip.mjs takes data/comms/cov out) nor asks for them, and says why instead of "could not be loaded" */
+     (tools/nc_strip.mjs takes data/comms/cov out) nor asks for them, and leaves the layer out (owner 2026-12-31) */
   var COV_SOLD = "Measured coverage is off in the paid version: Ookla's open speed-test data is for non-commercial use only";
   function covIndex() {
     if (S.covIdx) return S.covIdx;
     /* the owner's own unsold account (assets/osap-ownerfree.js) asks: the server serves it the sealed full copy that
        .github/workflows/refresh-ownerfree.yml keeps (netlify/edge-functions/osap-data.js), and a 404 when there is none yet */
-    if (W.OSAP_SOLD) { S.covErr = COV_SOLD; paintStatus(); return Promise.reject(new Error(COV_SOLD)); }
+    if (W.OSAP_SOLD) return Promise.reject(new Error(COV_SOLD));
     var c = withTimeout(30000);
     S.covIdx = fetch(COV + "index.json", c ? { signal: c.signal } : {}).then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
       .then(function (j) { S.cov = j; S.covErr = ""; paintSources(); return j; }, function (e) { S.covIdx = null; S.covErr = "Measured coverage could not be loaded"; paintStatus(); throw e; });
@@ -376,6 +495,9 @@ function main() {
   /* the masts for a place the analyst tapped: the stored copy of the country when the place is in it (no network wait),
      else a live read of the boxes round it, ahead of the view's loads and never longer than LIVE_WAIT */
   var LIVE_WAIT = 25000;
+  function withSites(p, s, w, n, e) {
+    return Promise.all([p, Promise.race([ensureSites(s, w, n, e), wait(15000)])]).then(function (r) { return r[0] || r[1] === true; });
+  }
   function placeMasts(lat, lon) {
     return storedReady(15000).then(function () {
       var cb = S.ctx && S.ctx.bounds && (typeof S.ctx.bounds === "function" ? S.ctx.bounds() : S.ctx.bounds);
@@ -389,7 +511,7 @@ function main() {
   function checkPlace(lat, lon, opt) {
     opt = opt || {};
     var bb = around(lat, lon, opt.bcast === false ? R_CHECK : R_BCAST);
-    var mp = opt.noMasts ? Promise.resolve(!!opt.mastsOk) : opt.onStage ? placeMasts(lat, lon) : ensureMasts(bb[0], bb[1], bb[2], bb[3]).then(function () { return true; }, function () { return false; });
+    var mp = opt.noMasts ? Promise.resolve(!!opt.mastsOk) : withSites(opt.onStage ? placeMasts(lat, lon) : ensureMasts(bb[0], bb[1], bb[2], bb[3]).then(function () { return true; }, function () { return false; }), bb[0], bb[1], bb[2], bb[3]);
     var mq = measured(lat, lon);
     if (opt.onStage) mq.then(function (meas) {
       if (mp.done) return;
@@ -476,7 +598,7 @@ function main() {
       if (storedHere() && (!cb || L.latLngBounds(cb).pad(0.02).contains(L.latLngBounds([[s, w], [n, e]])))) return true;
       return Promise.race([ensureMasts(s - dLat, w - dLon, n + dLat, e + dLon, 0, true).then(function () { return true; }, function () { return false; }), wait(LIVE_WAIT).then(function () { return Object.keys(S.masts).length > 0; })]);
     });
-    return pre.then(function (ok) {
+    return (big ? pre : withSites(pre, s - dLat, w - dLon, n + dLat, e + dLon)).then(function (ok) {
       var out = [], i = 0;
       function next() {
         if (i >= sm.pts.length) return Promise.resolve();
@@ -548,28 +670,31 @@ function main() {
   }
   /* ---------- coverage by network, from the cells phones have seen ----------
      OpenCelliD (community cell-ID database, CC BY-SA 4.0) records each mobile network cell that phones have picked up: its
-     network code (MCC-MNC) and a place worked out from where it was heard. The UN Smart Maps group publishes it as one PMTiles
-     file (snapshot of June 2024) that the browser reads a tile at a time, with no key. Each cell is drawn as a disc of about
-     1.5 km in its network's colour: a phone heard that network there, which is not a promise of signal. Network names come from
-     data/comms/networks.json (the MCC-MNC list, tools/build_comms_networks.mjs). Each network is painted solid on its own canvas
-     and then laid down see-through, so its own discs do not darken where they overlap and another network shows through.
-     The same cells name the networks heard round a mast that mappers left without an operator (mast info box). */
-  var OCID = W.OSAP_OCID || "https://data.source.coop/smartmaps/opencellid/cellid.pmtiles", OCID_AT = "June 2024", PMLIB = "assets/vendor/pmtiles-4.5.0.js";
-  var NETS = W.OSAP_COMMS_NETS || "data/comms/networks.json", OCZ = 14, CELL_R = 1500, NEAR_R = 500, PCOVZ = 10;
-  var ocP = null, netP = null;
-  function ocid() {
-    if (ocP) return ocP;
-    ocP = new Promise(function (ok, bad) {
-      function go() { try { ok(new W.pmtiles.PMTiles(OCID)); } catch (e) { bad(e); } }
-      if (W.pmtiles) return go();
-      var sc = D.createElement("script"); sc.src = PMLIB; sc.onload = go; sc.onerror = function () { bad(new Error("no reader")); }; D.head.appendChild(sc);
-    });
-    ocP.catch(function () { ocP = null; });
-    return ocP;
+     network code (MCC-MNC) and a place worked out from where it was heard. tools/build_comms_cells.py folds the newest monthly
+     copy into data/comms/cells: per zoom-7 tile, the spots (about 150 m at the equator) where each network was heard. Each spot is
+     drawn as a disc of about 1.5 km in its network's colour: a phone heard that network there, which is not a promise of signal.
+     Network names come from data/comms/networks.json (the MCC-MNC list, tools/build_comms_networks.mjs). Each network is painted
+     solid on its own canvas and then laid down see-through, so its own discs do not darken where they overlap and another network
+     shows through. The same spots name the networks heard round a mast that mappers left without an operator (mast info box). */
+  var CELLS = W.OSAP_COMMS_CELLS || "data/comms/cells/";
+  var NETS = W.OSAP_COMMS_NETS || "data/comms/networks.json", CELL_R = 1500, NEAR_R = 500, PCOVZ = 10;
+  var ixP = null, netP = null;
+  function getJSON(u) {
+    var c = withTimeout(60000);
+    return fetch(u, c ? { signal: c.signal } : {}).then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); });
   }
+  function cellIndex() {
+    if (ixP) return ixP;
+    ixP = getJSON(CELLS + "index.json").then(function (j) { S.cells = j; paintSources(); return j; });
+    ixP.catch(function () { ixP = null; });
+    return ixP;
+  }
+  /* "December 2026", the month the copy of the cells was made */
+  function monthOf(d) { var m = /^(\d{4})-(\d\d)/.exec(d || ""); return m ? "January February March April May June July August September October November December".split(" ")[m[2] - 1] + " " + m[1] : ""; }
+  function cellsAt() { return monthOf(S.cells && S.cells.at) || "monthly"; }
   function nets() {
     if (netP) return netP;
-    netP = fetch(NETS).then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
+    netP = Promise.all([getJSON(NETS), cellIndex().catch(function () {})]).then(function (r) { return r[0]; })
       .then(function (j) { S.nets = j.mcc || {}; S.netsAt = j.at || ""; S.pcol = {}; S.pcolN = 0; colourNets(); if (active()) drawMasts(); return S.nets; });
     netP.catch(function () { netP = null; });
     return netP;
@@ -583,6 +708,7 @@ function main() {
     if (!S.prov[k]) S.prov[k] = name;
     /* 2 a code listed as operating, 1 status unknown or not listed, 0 listed as no longer operating */
     S.netSt[k] = Math.max(S.netSt[k] == null ? -1 : S.netSt[k], r ? (r[2] === 1 ? 2 : r[2] === 2 ? 1 : 0) : 1);
+    if (S.nets && !S.netK[id]) S.netN[k] = (S.netN[k] || 0) + ((S.cells && S.cells.nets && S.cells.nets[id]) || 0);
     if (S.nets) S.netK[id] = k;
     return k;
   }
@@ -591,10 +717,12 @@ function main() {
     var out = [], seen = {}, cc = S.ctx && S.ctx.cc;
     if (!S.nets || !cc) return out;
     Object.keys(S.nets).forEach(function (mcc) {
-      var c = S.nets[mcc]; if (c.cc !== cc) return;
-      Object.keys(c.n).sort(function (a, b) { return a - b; }).forEach(function (mnc) { if (c.n[mnc][2] !== 1) return; var k = netKey(+mcc, +mnc); if (!seen[k]) { seen[k] = 1; out.push(k); } });
+      var c = S.nets[mcc]; if (c.cc !== cc && !(c.cc === "us" && FCC_CC[cc])) return; /* the US territories use the US codes */
+      Object.keys(c.n).sort(function (a, b) { return a - b; }).forEach(function (mnc) { if (c.n[mnc][2] !== 1) return; var k = netKey(+mcc, +mnc), h = (S.cells && S.cells.nets && S.cells.nets[mcc + "-" + mnc]) || 0; if (seen[k] == null) { seen[k] = 0; out.push(k); } seen[k] += h; });
     });
-    return out;
+    /* the networks heard in the most places first: a country can list more networks than there are colors, and code order gave the
+       US colors to small carriers and left Verizon and AT&T both gray */
+    return out.sort(function (a, b) { return seen[b] - seen[a]; });
   }
   /* the country's mobile networks take the first colours, then the other operators named on masts */
   function colourNets() { countryNets().forEach(function (k) { if (!S.pcol[k] && S.pcolN < PCOL.length) S.pcol[k] = PCOL[S.pcolN++]; }); colourProviders(); }
@@ -603,97 +731,62 @@ function main() {
     if (!S.pcol[k] && S.pcolN < PCOL.length) S.pcol[k] = PCOL[S.pcolN++];
     return S.pcol[k] || "#868e96";
   }
-  /* the points of a vector tile with their mcc and net (MNC) numbers: [x, y, mcc, net] in tile units of ext */
-  function decodeCells(buf) {
-    var b = new Uint8Array(buf), out = [], ext = 4096, st = { p: 0 };
-    function varint() { var v = 0, m = 1, c; do { c = b[st.p++]; v += (c & 127) * m; m *= 128; } while (c & 128 && st.p < b.length); return v; }
-    function skip(t) { if (t === 0) varint(); else if (t === 1) st.p += 8; else if (t === 2) { var l = varint(); st.p += l; } else if (t === 5) st.p += 4; else st.p = b.length; }
-    while (st.p < b.length) {
-      var tag = varint();
-      if (tag >> 3 !== 3 || (tag & 7) !== 2) { skip(tag & 7); continue; }
-      var end = varint() + st.p, keys = [], vals = [], feats = [];
-      while (st.p < end) {
-        var tg = varint(), f = tg >> 3, t = tg & 7;
-        if (f === 3 && t === 2) { var l = varint(); keys.push(new TextDecoder().decode(b.subarray(st.p, st.p + l))); st.p += l; }
-        else if (f === 4 && t === 2) {
-          var ve = varint() + st.p, v = null;
-          while (st.p < ve) {
-            var vt = varint(), vf = vt >> 3;
-            if (vf === 4 || vf === 5) v = varint(); else if (vf === 6) { var z = varint(); v = z % 2 ? -(z + 1) / 2 : z / 2; } else skip(vt & 7);
-          }
-          vals.push(v);
-        } else if (f === 5 && t === 0) ext = varint();
-        else if (f === 2 && t === 2) {
-          var fe = varint() + st.p, ft = { tags: [], geom: [], type: 0 };
-          while (st.p < fe) {
-            var g = varint(), gf = g >> 3;
-            if ((gf === 2 || gf === 4) && (g & 7) === 2) { var pe = varint() + st.p, arr = gf === 2 ? ft.tags : ft.geom; while (st.p < pe) arr.push(varint()); }
-            else if (gf === 3) ft.type = varint(); else skip(g & 7);
-          }
-          feats.push(ft);
-        } else skip(t);
-      }
-      var iM = keys.indexOf("mcc"), iN = keys.indexOf("net");
-      feats.forEach(function (ft) {
-        if (ft.type !== 1 || ft.geom.length < 3) return;
-        var mcc = null, net = null;
-        for (var i = 0; i + 1 < ft.tags.length; i += 2) { if (ft.tags[i] === iM) mcc = vals[ft.tags[i + 1]]; else if (ft.tags[i] === iN) net = vals[ft.tags[i + 1]]; }
-        if (mcc == null || net == null) return;
-        var G = ft.geom, x = 0, y = 0, k = 0;
-        while (k < G.length) {
-          var cnt = G[k] >> 3; k++;
-          for (var c = 0; c < cnt && k + 1 < G.length; c++) { var dx = G[k++], dy = G[k++]; x += (dx >>> 1) ^ -(dx & 1); y += (dy >>> 1) ^ -(dy & 1); out.push([x, y, mcc, net]); }
-        }
+  /* shards read lately: { quadkey: promise of { "bx:by" (zoom-10 tile inside the shard): [mcc, mnc, x, y, ...] } }, x and y in spots */
+  var CT = new Map(), CT_N = 16;
+  function cellShard(q) {
+    var v = CT.get(q);
+    if (v) { CT.delete(q); CT.set(q, v); return v; }
+    v = cellIndex().then(function (ix) {
+      if (!ix.n[q]) return {};
+      return getJSON(CELLS + q + ".json").then(function (j) {
+        var out = {};
+        Object.keys(j.c || {}).forEach(function (id) {
+          var n = id.split("-"), mcc = +n[0], mnc = +n[1], P = decodeSpots(j.c[id]);
+          for (var i = 0; i < P.length; i += 2) { var k = (P[i] >> 8) + ":" + (P[i + 1] >> 8); (out[k] || (out[k] = [])).push(mcc, mnc, P[i], P[i + 1]); }
+        });
+        return out;
       });
-    }
-    return { ext: ext, cells: out };
-  }
-  var OT = new Map(), OT_N = 240;
-  function ocTile(z, x, y) {
-    var n = 1 << z; x = ((x % n) + n) % n;
-    if (y < 0 || y >= n) return Promise.resolve({ ext: 4096, cells: [] });
-    var k = z + "/" + x + "/" + y, v = OT.get(k);
-    if (v) { OT.delete(k); OT.set(k, v); return v; }
-    v = ocid().then(function (p) { return p.getZxy(z, x, y); }).then(function (r) {
-      var d = r && r.data ? decodeCells(r.data) : { ext: 4096, cells: [] };
-      d.cells.forEach(function (c) { S.cellNets[netKey(c[2], c[3])] = 1; });
-      return d;
-    });
-    v.catch(function () { OT.delete(k); S.ocErr = true; paintStatus(); });
-    OT.set(k, v); while (OT.size > OT_N) OT.delete(OT.keys().next().value);
+    }).then(function (o) { S.ocErr = false; return o; });
+    v.catch(function () { CT.delete(q); S.ocErr = true; paintStatus(); });
+    CT.set(q, v); while (CT.size > CT_N) CT.delete(CT.keys().next().value);
     return v;
+  }
+  /* every spot in a box of world spot coordinates (0 to SPOTS across; x may run past an edge of the map), as each(mcc, mnc, x, y) at
+     the middle of the spot. Resolves with false when some of it could not be read. */
+  function eachSpot(x0, y0, x1, y1, each) {
+    var side = SPOTS >> SZ, jobs = [], ok = true;
+    for (var sy = Math.max(0, Math.floor(y0 / side)); sy <= Math.min((1 << SZ) - 1, Math.floor(y1 / side)); sy++) for (var sx = Math.floor(x0 / side); sx <= Math.floor(x1 / side); sx++) (function (sx, sy) {
+      var n = 1 << SZ, ox = sx * side, oy = sy * side;
+      jobs.push(cellShard(quadkey(((sx % n) + n) % n, sy, SZ)).then(function (B) {
+        for (var by = Math.max(0, (y0 - oy) >> 8); by <= Math.min(7, (y1 - oy) >> 8); by++) for (var bx = Math.max(0, (x0 - ox) >> 8); bx <= Math.min(7, (x1 - ox) >> 8); bx++) {
+          var P = B[bx + ":" + by] || [];
+          for (var i = 0; i < P.length; i += 4) { var x = ox + P[i + 2] + 0.5, y = oy + P[i + 3] + 0.5; if (x >= x0 && x <= x1 && y >= y0 && y <= y1) each(P[i], P[i + 1], x, y); }
+        }
+      }, function () { ok = false; }));
+    })(sx, sy);
+    return Promise.all(jobs).then(function () { return ok; });
   }
   var ProvGrid = W.L && L.GridLayer.extend({
     createTile: function (co, done) {
       var t = D.createElement("canvas"); t.width = t.height = 256;
       if (!S.on.pcov) { setTimeout(function () { done(null, t); }, 0); return t; }
-      /* the copy is thinned below its top zoom (14), so cells are read two zooms deeper than the map, up to 14; with the
-         tiles round this one, so a disc from a cell just over the edge still reaches in */
-      var z = co.z, pz = Math.min(OCZ, z + 2), f = Math.pow(2, pz - z), tx0 = co.x * f, ty0 = co.y * f, jobs = [], at = [];
-      var yC = (co.y + 0.5) / (1 << z), la = Math.atan(Math.sinh(Math.PI * (1 - 2 * yC)));
-      var r = Math.max(1.5, CELL_R / (40075016.686 * Math.cos(la) / (256 * (1 << z)))), pad = r / 256 * f;
-      for (var j = Math.floor(ty0 - pad); j <= Math.floor(ty0 + f + pad - 1e-9); j++) for (var i = Math.floor(tx0 - pad); i <= Math.floor(tx0 + f + pad - 1e-9); i++) {
-        jobs.push(ocTile(pz, i, j).catch(function () { return { ext: 4096, cells: [] }; })); at.push([i, j]);
-      }
-      Promise.all([nets().catch(function () {})].concat(jobs)).then(function (res) {
-        res.shift();
-        var by = {}, order = [];
-        res.forEach(function (d, q) {
-          var s = 256 / f / d.ext, bx = (at[q][0] - tx0) * 256 / f, by0 = (at[q][1] - ty0) * 256 / f;
-          d.cells.forEach(function (c) {
-            var k = netKey(c[2], c[3]); if (S.off[k]) return;
-            var X = bx + c[0] * s, Y = by0 + c[1] * s;
-            if (X < -r || X > 256 + r || Y < -r || Y > 256 + r) return;
-            if (!by[k]) { by[k] = []; order.push(k); }
-            by[k].push(X, Y);
-          });
+      /* a little beyond the tile's edge, so a disc from a spot just over it still reaches in */
+      var z = co.z, k0 = SPOTS / (256 * Math.pow(2, z)), yC = (co.y + 0.5) / Math.pow(2, z), la = Math.atan(Math.sinh(Math.PI * (1 - 2 * yC)));
+      var r = Math.max(1.5, CELL_R / (40075016.686 * Math.cos(la) / (256 * Math.pow(2, z)))), X0 = co.x * 256 * k0, Y0 = co.y * 256 * k0, by = {}, order = [];
+      nets().catch(function () {}).then(function () {
+        return eachSpot(X0 - r * k0, Y0 - r * k0, X0 + (256 + r) * k0, Y0 + (256 + r) * k0, function (mcc, mnc, x, y) {
+          var k = netKey(mcc, mnc); S.cellNets[k] = 1; if (S.off[k]) return;
+          if (!by[k]) { by[k] = []; order.push(k); }
+          by[k].push((x - X0) / k0, (y - Y0) / k0);
         });
+      }).then(function () {
         if (order.length) {
           var g = t.getContext("2d"), o = D.createElement("canvas"), og; o.width = o.height = 256; og = o.getContext("2d");
-          /* the network with the most cells first, so a small network's area is not buried under the biggest one */
-          order.sort(function (a, b) { return by[b].length - by[a].length; }).forEach(function (k) {
+          /* the biggest network first, so a small network's area is not buried under it; by its size in the whole copy, not in this
+             tile, so the colors blend in the same order in every tile and no seam shows between them */
+          order.sort(function (a, b) { return (S.netN[b] || 0) - (S.netN[a] || 0) || (a < b ? -1 : 1); }).forEach(function (k) {
             var P = by[k]; og.clearRect(0, 0, 256, 256); og.fillStyle = pcovCol(k); og.beginPath();
-            for (var m = 0; m < P.length; m += 2) { if (P[m] < -r || P[m] > 256 + r || P[m + 1] < -r || P[m + 1] > 256 + r) continue; og.moveTo(P[m] + r, P[m + 1]); og.arc(P[m], P[m + 1], r, 0, 2 * Math.PI); }
+            for (var m = 0; m < P.length; m += 2) { og.moveTo(P[m] + r, P[m + 1]); og.arc(P[m], P[m + 1], r, 0, 2 * Math.PI); }
             og.fill(); g.globalAlpha = 0.3; g.drawImage(o, 0, 0);
           });
         }
@@ -703,19 +796,17 @@ function main() {
       return t;
     }
   });
-  /* the networks heard within 500 m of a place, from the cells phones have seen (mast info box): [{ key, n }] most cells first */
+  /* the networks heard within 500 m of a place, from the cells phones have seen (mast info box): [{ key, n }] most spots first */
   function netsNear(lat, lon) {
-    var z = OCZ, n = 1 << z, fx = (lon + 180) / 360 * n, s = Math.sin(lat * DEG), fy = (0.5 - Math.log((1 + s) / (1 - s)) / (4 * Math.PI)) * n;
-    var x = Math.floor(fx), y = Math.floor(fy), jobs = [], at = [];
-    for (var j = -1; j <= 1; j++) for (var i = -1; i <= 1; i++) { jobs.push(ocTile(z, x + i, y + j)); at.push([x + i, y + j]); }
-    return Promise.all([nets().catch(function () {})].concat(jobs)).then(function (res) {
-      res.shift(); var c = {};
-      res.forEach(function (d, q) {
-        d.cells.forEach(function (e) {
-          var cx = at[q][0] + e[0] / d.ext, cy = at[q][1] + e[1] / d.ext, clon = cx / n * 360 - 180, clat = Math.atan(Math.sinh(Math.PI * (1 - 2 * cy / n))) / DEG;
-          if (hav([lat, lon], [clat, clon]) <= NEAR_R) { var k = netKey(e[2], e[3]); c[k] = (c[k] || 0) + 1; }
-        });
+    var s = Math.sin(lat * DEG), fx = (lon + 180) / 360 * SPOTS, fy = (0.5 - Math.log((1 + s) / (1 - s)) / (4 * Math.PI)) * SPOTS;
+    var d = NEAR_R / (40075016.686 * Math.cos(lat * DEG) / SPOTS) + 1, c = {};
+    return nets().catch(function () {}).then(function () {
+      return eachSpot(fx - d, fy - d, fx + d, fy + d, function (mcc, mnc, x, y) {
+        var clat = Math.atan(Math.sinh(Math.PI * (1 - 2 * y / SPOTS))) / DEG, clon = x / SPOTS * 360 - 180;
+        if (hav([lat, lon], [clat, clon]) <= NEAR_R) { var k = netKey(mcc, mnc); c[k] = (c[k] || 0) + 1; }
       });
+    }).then(function (ok) {
+      if (!ok) throw new Error("cells not read");
       return Object.keys(c).sort(function (a, b) { return c[b] - c[a]; }).map(function (k) { return { key: k, n: c[k] }; });
     });
   }
@@ -731,6 +822,8 @@ function main() {
   /* the tower's data, for the hover card and the click popup: every line comes from its OpenStreetMap tags */
   var SKIP_TAG = /^(name|name:en|man_made|tower:type|operator|owner|height|ref|brand|source.*|note.*|fixme|created_by|check_date.*|wikidata|wikipedia|image|website|url|phone|contact:.*|email|addr:.*)$/;
   function mastInfo(m) {
+    if (m.kind === "fcc") return fccInfo(m);
+    if (m.gov) return siteInfo(m);
     var t = m.t, k = KINDS[m.kind], svc = [], freq = [], other = [], rows = [];
     Object.keys(t).forEach(function (x) {
       var mm = x.match(/^communication:([a-z_]+)$/);
@@ -753,19 +846,24 @@ function main() {
     return "<h3>" + E(name || k.name) + '</h3><table class="comtip">' + rows.map(function (r) { return "<tr><th>" + E(r[0]) + "</th><td>" + E(r[1]) + "</td></tr>"; }).join("") + "</table>";
   }
   function mastPopup(m) {
+    var near = '<div class="comnear" data-comnear="' + E(m.id) + '"><p class="obs">Looking up the networks phones heard round this mast…</p></div>', chk = '<p><button type="button" class="linkish" data-comchk="' + m.lat.toFixed(5) + "," + m.lon.toFixed(5) + '">Check coverage here</button></p></div>';
+    if (m.kind === "fcc") return '<div data-keep-pop="1">' + fccInfo(m) +
+      '<p class="obs">The register holds structures that must be registered, generally over 200 feet (61 m) or near an airport. It is not a list of cell sites and does not say which networks are on this one. ' +
+      '<a href="https://wireless2.fcc.gov/UlsApp/AsrSearch/asrRegistrationSearch.jsp" target="_blank" rel="noopener noreferrer">Look up the number at the FCC</a></p>' + near + chk;
+    if (m.gov) { var gl = S.siteIx.countries[m.gov]; return '<div data-keep-pop="1">' + siteInfo(m) +
+      '<p class="obs">' + E(gl.note) + ' <a href="' + E(gl.url) + '" target="_blank" rel="noopener noreferrer">Open the source list</a> (' + E(gl.licence) + ")</p>" + near + chk; }
     var osm = "https://www.openstreetmap.org/" + m.id.replace(/^(node|way|relation)\//, "$1/");
     return '<div data-keep-pop="1">' + mastInfo(m) +
       '<p class="obs">OpenStreetMap, community-mapped; may be missing, moved or out of date. <a href="' + E(osm) + '" target="_blank" rel="noopener noreferrer">Open in OpenStreetMap</a></p>' +
-      (m.kind === "bcast" ? "" : '<div class="comnear" data-comnear="' + E(m.id) + '"><p class="obs">Looking up the networks phones heard round this mast…</p></div>') +
-      '<p><button type="button" class="linkish" data-comchk="' + m.lat.toFixed(5) + "," + m.lon.toFixed(5) + '">Check coverage here</button></p></div>';
+      (m.kind === "bcast" ? "" : near) + chk;
   }
   /* fills the mast box with the networks whose cells phones picked up within 500 m: an inference, not the mast's own tag */
   function fillNear(m) {
     netsNear(m.lat, m.lon).then(function (L) {
       var el = D.querySelector('[data-comnear="' + (W.CSS && CSS.escape ? CSS.escape(m.id) : m.id) + '"]'); if (!el) return;
-      el.innerHTML = '<p><b>Networks heard within 500 m</b> <small>(OpenCelliD cells, ' + OCID_AT + ')</small>: ' +
-        (L.length ? L.slice(0, 6).map(function (x) { return '<span class="comsw" style="background:' + pcovCol(x.key) + '"></span>' + E(provName(x.key)) + " (" + x.n + (x.n === 1 ? " cell" : " cells") + ")"; }).join(", ") : "none recorded") + "</p>" +
-        '<p class="obs">' + (m.p.length ? "Cells near a mast may be on other masts close by." : "Mappers did not name this mast's network; these are the networks phones picked up close to it, a likely match, not a record.") + "</p>";
+      el.innerHTML = '<p><b>Networks heard within 500 m</b> <small>(OpenCelliD, ' + cellsAt() + ' copy)</small>: ' +
+        (L.length ? L.slice(0, 6).map(function (x) { return '<span class="comsw" style="background:' + pcovCol(x.key) + '"></span>' + E(provName(x.key)) + " (" + x.n + (x.n === 1 ? " spot" : " spots") + ")"; }).join(", ") : "none recorded") + "</p>" +
+        '<p class="obs">' + (m.p.length ? "Cells near a mast may be on other masts close by." : m.kind === "fcc" ? "These are the networks phones picked up close to this structure; their antennas may be on it or on others close by." : "Mappers did not name this mast's network; these are the networks phones picked up close to it, a likely match, not a record.") + "</p>";
     }, function () {
       var el = D.querySelector('[data-comnear="' + (W.CSS && CSS.escape ? CSS.escape(m.id) : m.id) + '"]'); if (el) el.innerHTML = '<p class="obs">The networks heard here could not be looked up.</p>';
     });
@@ -802,10 +900,13 @@ function main() {
     _updatePath: function () {
       var R = this._renderer; if (!R._drawing || this._empty()) return;
       var c = R._ctx, p = this._point, r = this._radius, o = this.options, k = o.kind;
-      c.beginPath(); c.arc(p.x, p.y, r, 0, Math.PI * 2);
+      c.beginPath();
+      /* a structure on the FCC's register is a diamond, so it never reads as a mapped mast */
+      if (k === "fcc") { c.moveTo(p.x, p.y - r); c.lineTo(p.x + r, p.y); c.lineTo(p.x, p.y + r); c.lineTo(p.x - r, p.y); c.closePath(); }
+      else c.arc(p.x, p.y, r, 0, Math.PI * 2);
       c.fillStyle = o.fillColor; c.globalAlpha = o.fillOpacity; c.fill(); c.globalAlpha = 1;
       c.lineWidth = o.weight; c.strokeStyle = o.color; c.stroke();
-      if (r < 6) return;
+      if (r < 6 || k === "fcc") return;
       var h = r * 0.62, x = p.x, y = p.y + r * 0.08;
       c.strokeStyle = "#fff"; c.lineWidth = Math.max(1.2, r / 6); c.lineCap = "round"; c.lineJoin = "round";
       c.beginPath();
@@ -823,7 +924,7 @@ function main() {
       });
     }
   });
-  /* the checked place: the NATO (2525D) communications checkpoint, its answer's colour as the dot; the phone glyph without the symbols */
+  /* the checked place: the communications checkpoint, its answer's colour as the dot; the phone glyph without the symbols */
   function comIcon(lv, wait) {
     if (W.OSAP_SYM && W.OSAP_SYM.icon) return W.OSAP_SYM.icon("g_comcheck", { cls: "comv" + (wait ? " comv-wait" : ""), badge: LV[lv].c, scale: 0.8 });
     return L.divIcon({ className: "comv" + (wait ? " comv-wait" : ""), html: '<span style="background:' + LV[lv].c + '">' + PHONE + "</span>", iconSize: [28, 28], iconAnchor: [14, 14] });
@@ -836,27 +937,42 @@ function main() {
     /* the mast whose info box is open is kept through a redraw (a map move, a finished check), so the box stays open */
     var map = S.ctx.map, pop = map._popup, keep = pop && map.hasLayer(pop) && pop._source && mastLayer.hasLayer(pop._source) ? pop._source : null;
     mastLayer.eachLayer(function (l) { if (l !== keep) mastLayer.removeLayer(l); });
-    if (!seeMasts()) { S.drawn = 0; drawPcov(); paintCounts(); paintStatus(); return; }
-    var z = map.getZoom(), b = map.getBounds().pad(0.1), n = 0, rad = z < 7 ? 0.6 : z < 9 ? 0.75 : z < 11 ? 1.4 : 1.8;
+    if (!seeMasts()) { S.drawn = S.fccDrawn = S.siteDrawn = 0; drawPcov(); paintCounts(); paintStatus(); return; }
+    var z = map.getZoom(), b = map.dataBounds().pad(0.1), n = 0, rad = z < 7 ? 0.6 : z < 9 ? 0.75 : z < 11 ? 1.4 : 1.8;
     shown = []; hoverOff();
     Object.keys(S.masts).forEach(function (id) {
       var m = S.masts[id]; if (!S.on[m.kind] || !provOn(m) || !b.contains([m.lat, m.lon])) return;
+      if (S.on.gov && z >= MASTZ && siteAt(m)) return;
       if (keep && keep.options.mid === id) { n++; shown.push(m); return; }
       var mo = { renderer: canv, mid: id, kind: m.kind, radius: (m.kind === "bcast" ? 5.5 : 5) * rad, color: "#fff", weight: z < 9 ? 1 : 1.5, fillColor: provCol(m), fillOpacity: 0.95 };
-      // NATO (2525D) telecommunications-tower symbol, the network's (or kind's) colour as the dot
+      // the telecommunications-tower symbol, the network's (or kind's) colour as the dot
       var mk = W.OSAP_SYM && W.OSAP_SYM.mark ? W.OSAP_SYM.mark([m.lat, m.lon], "i_tower", L.extend(mo, { badge: mo.fillColor, scale: Math.min(0.85, 0.3 + rad * 0.3) })) : new MastMark([m.lat, m.lon], mo);
       mk.bindPopup(function () { if (m.kind !== "bcast") setTimeout(function () { fillNear(m); }, 0); return mastPopup(m); });
       mk.addTo(mastLayer); n++; shown.push(m);
     });
-    S.drawn = n;
+    S.drawn = n; S.fccDrawn = 0; S.siteDrawn = 0;
+    if (S.on.gov && z >= MASTZ) Object.keys(S.sites).forEach(function (id) {
+      var m = S.sites[id]; if (m.gov !== siteCC() || !provOn(m) || !b.contains([m.lat, m.lon])) return;
+      S.siteDrawn++; shown.push(m);
+      if (keep && keep.options.mid === id) return;
+      new MastMark([m.lat, m.lon], { renderer: canv, mid: id, kind: "gov", radius: z < 12 ? 3 : z < 14 ? 5 : 7, color: "#212529", weight: z < 12 ? 0.8 : 1.5, fillColor: provCol(m), fillOpacity: 0.95 })
+        .bindPopup(function () { setTimeout(function () { fillNear(m); }, 0); return mastPopup(m); }).addTo(mastLayer);
+    });
+    if (S.on.fcc && fccHere() && z >= MASTZ) Object.keys(S.fcc).forEach(function (id) {
+      var m = S.fcc[id]; if (!b.contains([m.lat, m.lon])) return;
+      S.fccDrawn++; shown.push(m);
+      if (keep && keep.options.mid === id) return;
+      new MastMark([m.lat, m.lon], { renderer: canv, mid: id, kind: "fcc", radius: z < 11 ? 4 : 6, color: "#fff", weight: 1.5, fillColor: FCC_COL, fillOpacity: 0.9 })
+        .bindPopup(function () { setTimeout(function () { fillNear(m); }, 0); return mastPopup(m); }).addTo(mastLayer);
+    });
     drawPcov(); paintCounts(); paintStatus();
   }
   function loadView() {
     if (!active()) return;
     var map = S.ctx.map;
-    loadStored(S.ctx.cc);
+    loadStored(S.ctx.cc); loadFcc(); loadSites();
     if (map.getZoom() < MASTZ) { drawMasts(); paintStatus(); return; }
-    var b = map.getBounds(), all = boxesFor(b.getSouth(), b.getWest(), b.getNorth(), b.getEast()).length;
+    var b = map.dataBounds(), all = boxesFor(b.getSouth(), b.getWest(), b.getNorth(), b.getEast()).length;
     S.partial = all > VIEW_BOXES;
     var cb = S.ctx.bounds && (typeof S.ctx.bounds === "function" ? S.ctx.bounds() : S.ctx.bounds);
     if (storedHere() && cb && L.latLngBounds(cb).contains(b)) { S.partial = false; drawMasts(); paintStatus(); return; }
@@ -917,6 +1033,8 @@ function main() {
     var Lg = W.OSAP_LEGEND; if (!Lg || !S.ctx) return;
     var h = "<h3>Comms</h3>";
     Object.keys(KINDS).forEach(function (k) { if (S.on[k]) h += '<div>' + (W.OSAP_SYM ? W.OSAP_SYM.sw("i_tower", KINDS[k].col) : '<span class="comsw" style="background:' + KINDS[k].col + '"></span>') + E(KINDS[k].plural) + (k === "cell" ? " (named networks in their own colors)" : "") + "</div>"; });
+    if (S.on.gov && siteList()) h += '<div><span class="comsw comgov"></span>Phone sites on the government list (each in a network\'s color, dark ring)</div>';
+    if (S.on.fcc && fccHere()) h += '<div><span class="comdia"></span>FCC registered structures</div>';
     if (S.on.cov) h += '<div class="comkey">Phones tested here: ' + BANDS.map(function (b, i) { return '<span class="comsq" style="background:' + BCOL[i] + '" title="' + E(b) + '"></span>'; }).join("") + " <small>slow to fast; each test cell is about 2.4 km, blended for display</small></div>";
     if (S.on.pcov) h += '<div class="comkey">Coverage by network, where phones picked up its cells (OpenCelliD): ' + Object.keys(S.pcol).filter(function (k) { return !S.off[k]; }).slice(0, 8).map(function (k) { return '<span class="comsq" style="background:' + S.pcol[k] + '" title="' + E(provName(k)) + '"></span>'; }).join("") + " <small>each network in its own color</small></div>";
     if (S.result) h += '<div class="comkey">' + [3, 2, 1].map(function (l) { return '<span class="comsw" style="background:' + LV[l].c + '"></span>' + E(LV[l].t); }).join("<br>") + "</div>";
@@ -969,7 +1087,7 @@ function main() {
     r.querySelector("#com-tg").addEventListener("change", function (e) {
       var k = e.target.getAttribute("data-comtg"); if (!k) return;
       S.on[k] = e.target.checked; lsSet();
-      if (k === "cov") drawCov(); else if (k === "pcov") drawPcov(); else drawMasts();
+      if (k === "cov") drawCov(); else if (k === "pcov") drawPcov(); else { drawMasts(); if (k === "fcc") loadFcc(); if (k === "gov") loadSites(); }
       legend();
     });
     paintToggles(); paintMode(); paintResult(); paintSources(); paintStatus();
@@ -978,23 +1096,33 @@ function main() {
     var el = S.ctx && S.ctx.rail.querySelector("#com-tg"); if (!el) return;
     el.innerHTML = Object.keys(KINDS).map(function (k) {
       return '<label class="comtg"><input type="checkbox" data-comtg="' + k + '"' + (S.on[k] ? " checked" : "") + '><span class="comsw" style="background:' + KINDS[k].col + '"></span>' + E(KINDS[k].plural) + (k === "cell" ? " (named networks in their own colors)" : "") + ' <span class="comn" data-comn="' + k + '"></span></label>';
-    }).join("") + '<label class="comtg"><input type="checkbox" data-comtg="cov"' + (S.on.cov ? " checked" : "") + '><span class="comsq" style="background:' + BCOL[2] + '"></span>Measured phone coverage (all networks)</label>' +
-      '<label class="comtg"><input type="checkbox" data-comtg="pcov"' + (S.on.pcov ? " checked" : "") + '><span class="comsq" style="background:' + PCOL[0] + '"></span>Coverage by network (cells phones have picked up)</label>';
+    }).join("") + (W.OSAP_SOLD ? "" : '<label class="comtg"><input type="checkbox" data-comtg="cov"' + (S.on.cov ? " checked" : "") + '><span class="comsq" style="background:' + BCOL[2] + '"></span>Measured phone coverage (all networks)</label>') +
+      '<label class="comtg"><input type="checkbox" data-comtg="pcov"' + (S.on.pcov ? " checked" : "") + '><span class="comsq" style="background:' + PCOL[0] + '"></span>Coverage by network (cells phones have picked up)</label>' +
+      (siteList() ? '<label class="comtg"><input type="checkbox" data-comtg="gov"' + (S.on.gov ? " checked" : "") + '><span class="comsw comgov"></span>Phone sites on the government list <span class="comn" data-comn="gov"></span></label>' +
+        '<p class="obs">' + E(siteList().source + ", " + siteList().at + ". " + siteList().note) + (siteList().permit ? " In the coverage check they count as possible, never likely." : "") + "</p>" : "") +
+      (fccHere() ? '<label class="comtg"><input type="checkbox" data-comtg="fcc"' + (S.on.fcc ? " checked" : "") + '><span class="comdia"></span>FCC registered structures <span class="comn" data-comn="fcc"></span></label>' +
+        '<p class="obs">The US register of antenna structures, generally those over 200 feet (61 m) or near an airport. It is not a list of cell sites, and the coverage check does not count them.</p>' : "");
     paintCounts();
   }
   function paintCounts() {
     if (!S.ctx) return;
-    var map = S.ctx.map, b = map.getBounds(), c = { cell: 0, bcast: 0, comm: 0 }, ops = {}, nm = 0, all = 0;
-    var z = seeMasts();
+    var map = S.ctx.map, b = map.dataBounds(), c = { cell: 0, bcast: 0, comm: 0 }, ops = {}, nm = 0, all = 0;
+    var z = seeMasts(), gv = S.on.gov && map.getZoom() >= MASTZ;
     if (z) Object.keys(S.masts).forEach(function (id) {
-      var m = S.masts[id]; if (!b.contains([m.lat, m.lon])) return;
+      var m = S.masts[id]; if (!b.contains([m.lat, m.lon]) || (gv && siteAt(m))) return;
       if (provOn(m)) c[m.kind]++;
       if (m.kind === "bcast") return;
       all++;
       if (!m.p.length) { nm++; return; }
       m.p.forEach(function (k) { ops[k] = (ops[k] || 0) + 1; });
     });
+    if (gv) Object.keys(S.sites).forEach(function (id) {
+      var m = S.sites[id]; if (m.gov !== siteCC() || !b.contains([m.lat, m.lon])) return;
+      all++; m.p.forEach(function (k) { ops[k] = (ops[k] || 0) + 1; });
+    });
+    var ge = S.ctx.rail.querySelector('[data-comn="gov"]'); if (ge) ge.textContent = map.getZoom() >= MASTZ ? "(" + S.siteDrawn + " in view)" : "(zoom in to see them)";
     Object.keys(c).forEach(function (k) { var el = S.ctx.rail.querySelector('[data-comn="' + k + '"]'); if (el) el.textContent = z ? "(" + c[k] + " in view)" : ""; });
+    var fe = S.ctx.rail.querySelector('[data-comn="fcc"]'); if (fe) fe.textContent = map.getZoom() >= MASTZ ? "(" + S.fccDrawn + " in view)" : "(zoom in to see them)";
     paintProviders(ops, nm, all, z);
     legend();
   }
@@ -1021,9 +1149,9 @@ function main() {
         return '<label class="comtg"><input type="checkbox" data-comprov="' + E(k) + '"' + (S.off[k] ? "" : " checked") + '><span class="comsw" style="background:' + pcovCol(k) + '"></span>' + E(provName(k)) + ' <span class="comn">(' + E(why) + ")</span></label>";
       }).join("") + "</div>" +
       '<p><button type="button" data-comprovall="1">All</button> <button type="button" data-comprovall="0">None</button></p>' +
-      '<p class="obs">Mast names come from the "operator" tags mappers put on masts in OpenStreetMap' + (nm ? "; " + nm + " of " + all + " masts in view have none (tap one to see the networks heard round it)" : "") + ". " +
+      '<p class="obs">Mast names come from ' + (siteList() ? "the government list and from " : "") + 'the "operator" tags mappers put on masts in OpenStreetMap' + (nm ? "; " + nm + " of " + all + " masts in view have none (tap one to see the networks heard round it)" : "") + ". " +
       "Some names are tower companies that rent space to several networks. The country's networks come from the list of mobile network codes (MCC-MNC). " +
-      "The colored areas are where phones picked up each network's cells (OpenCelliD, " + OCID_AT + " copy), drawn about 1.5 km round each cell: proof a phone heard that network there, not a promise of signal, and empty where nobody collected. " +
+      "The colored areas are where phones picked up each network's cells (OpenCelliD, " + cellsAt() + " copy), drawn about 1.5 km round each spot: proof a phone heard that network there, not a promise of signal, and empty where nobody collected. " +
       "The measured-coverage shading (yellow to green squares) counts all networks together.</p>";
   }
   function paintStatus() {
@@ -1037,14 +1165,16 @@ function main() {
     else if (S.partial) msg.push("Masts are loaded for the middle of the map; zoom in or pan to see the rest.");
     if (S.on.cov && z < COVZ) msg.push("Zoom in to see measured coverage.");
     if (S.on.pcov && z < PCOVZ) msg.push("Zoom in to about city level to see coverage by network.");
-    if (S.on.pcov && S.ocErr) msg.push("Some coverage-by-network tiles did not load; move the map to try again.");
+    if (S.on.pcov && S.ocErr) msg.push("Some of the coverage by network did not load; move the map to try again.");
+    if (S.on.gov && S.siteErr) msg.push("Some sites on the government list did not load; move the map to try again.");
+    if (S.on.fcc && fccHere() && S.fccErr) msg.push("Some FCC registered structures did not load; move the map to try again.");
     if (S.covErr) msg.push(S.covErr + ".");
     el.textContent = msg.join(" ");
-    var masts = S.on.cell || S.on.bcast || S.on.comm, far = !see && !st.busy && masts;
+    var masts = S.on.cell || S.on.bcast || S.on.comm || (S.on.gov && !!siteList()), far = !see && !st.busy && masts, dn = S.drawn + S.siteDrawn;
     /* the panel note sits below the fold on a phone: say it on the map, with a button that does it */
     if (chip) chip.hidden = !far;
-    S.note = !masts ? "" : st.busy ? "Loading towers…" : far ? "Zoom in to see towers" : S.mastBusy && !S.drawn ? "Loading towers…" : S.mastErr && !S.drawn ? "Towers did not load; move the map to retry" :
-      S.drawn + (S.drawn === 1 ? " tower" : " towers") + " on the map";
+    S.note = !masts ? "" : st.busy ? "Loading towers…" : far ? "Zoom in to see towers" : S.mastBusy && !dn ? "Loading towers…" : S.mastErr && !dn ? "Towers did not load; move the map to retry" :
+      dn + (dn === 1 ? " tower" : " towers") + " on the map";
     paintNote();
   }
   /* on a phone the folded sheet shows one line under the tab name: the check's answer, else what the map shows */
@@ -1068,9 +1198,11 @@ function main() {
     var el = S.ctx && S.ctx.rail.querySelector("#com-src"); if (!el) return;
     var c = S.cov;
     el.innerHTML = 'Sources: masts and towers, <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap contributors</a> (ODbL) via Geofabrik Postpass or Overpass, read live. ' +
-      'Measured coverage, <a href="https://github.com/teamookla/ookla-open-data" target="_blank" rel="noopener noreferrer">Speedtest by Ookla Global Fixed and Mobile Network Performance Maps</a>' +
-      (c ? ", " + E((c.periods || []).join(" and ")) : "") + " (CC BY-NC-SA 4.0, non-commercial" + (W.OSAP_SOLD ? ", so not in the paid version" : "") + "). " +
-      'Coverage by network, <a href="https://opencellid.org" target="_blank" rel="noopener noreferrer">OpenCelliD</a> (CC BY-SA 4.0), ' + OCID_AT + ' copy published as PMTiles by the UN Smart Maps group on Source Cooperative; network names from the MCC-MNC list (cavoq/mcc-mnc-list, from Wikipedia, CC BY-SA 4.0). ' +
+      (W.OSAP_SOLD ? "" : 'Measured coverage, <a href="https://github.com/teamookla/ookla-open-data" target="_blank" rel="noopener noreferrer">Speedtest by Ookla Global Fixed and Mobile Network Performance Maps</a>' +
+      (c ? ", " + E((c.periods || []).join(" and ")) : "") + " (CC BY-NC-SA 4.0, non-commercial). ") +
+      'Coverage by network, <a href="https://opencellid.org" target="_blank" rel="noopener noreferrer">OpenCelliD</a> (CC BY-SA 4.0), ' + cellsAt() + ' copy' + (S.cells ? " (made " + E(S.cells.at) + ", readings since " + E(S.cells.from) + ")" : "") + ', places rounded by OSAP; network names from the MCC-MNC list (cavoq/mcc-mnc-list, from Wikipedia, CC BY-SA 4.0). ' +
+      (siteList() ? 'Phone sites, <a href="' + E(siteList().url) + '" target="_blank" rel="noopener noreferrer">' + E(siteList().source) + "</a> (" + E(siteList().licence) + "), list of " + E(siteList().at) + ", arranged by OSAP. " : "") +
+      (fccHere() ? 'Registered structures, <a href="https://www.fcc.gov/wireless/systems-utilities/antenna-structure-registration" target="_blank" rel="noopener noreferrer">FCC Antenna Structure Registration</a> (US Government work)' + (S.fccIx ? ", copy of " + E(S.fccIx.at) : "") + ", constructed structures only. " : "") +
       "Terrain, AWS Terrain Tiles (SRTM, GMTED and others, about 30 to 90 m). Worked out in this browser; a planning aid, not a record.";
   }
   function paintMode() {
@@ -1137,6 +1269,7 @@ function main() {
     else if (!cells.length) parts.push("No communication mast is mapped within 35 km.");
     else if (v.mast) parts.push("The best mapped mast is " + E(km(v.mast.d)) + " away and " + (v.mast.clear ? "in line of sight" : v.mast.clear == null ? "close enough to count before the terrain is read" : "behind terrain, but close") + ".");
     else parts.push("The mapped masts nearby are out of sight behind terrain or too far away.");
+    if (cells.some(function (x) { return x.m.permit; })) parts.push("Sites from the list of radio permits count as possible at most: a permit does not show that a station is on.");
     el.innerHTML = head(v.level, "<code>" + E((G && G.mgrs(r.lat, r.lon)) || "") + "</code>" + (r.partial ? ' <span class="comwait">Still checking</span>' : "")) + "<p>" + parts.join(" ") + "</p>" +
       (r.offN ? '<p class="obs">Only the providers you ticked are counted (' + r.offN + " switched off). Measured tests are from all networks.</p>" : "") +
       (r.byProv && r.byProv.length ? "<p><b>By provider</b> <small>(estimate from their mapped masts)</small></p><ul class=\"comlist\">" + r.byProv.map(provRow).join("") + "</ul>" : "") +
@@ -1213,7 +1346,9 @@ function main() {
     ".combtns button[aria-pressed=true]{background:var(--accent);color:var(--on-accent,#fff);border-color:var(--accent)}" +
     ".comtg{display:flex;align-items:center;gap:6px;margin:3px 0}.comn{color:var(--muted);font-size:12px}" +
     ".comsw{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:5px;vertical-align:middle;border:1px solid #fff;box-shadow:0 0 0 1px rgba(0,0,0,.25)}" +
+    ".comgov{background:#adb5bd;border-color:#212529;border-width:2px;box-shadow:none}" +
     ".comsq{display:inline-block;width:12px;height:12px;margin-right:2px;vertical-align:middle;opacity:.8}" +
+    ".comdia{display:inline-block;width:9px;height:9px;margin:0 6px 0 1px;vertical-align:middle;transform:rotate(45deg);background:#212529;border:1px solid #fff;box-shadow:0 0 0 1px rgba(0,0,0,.35)}" +
     ".comln{display:inline-block;width:22px;height:0;border-top:3px solid #2f9e44;margin-right:6px;vertical-align:middle}.comln-x{border-top:3px dashed #e03131}" +
     ".comv-h{border-left:5px solid;padding:6px 10px;margin:6px 0;background:var(--card,rgba(0,0,0,.03));border-radius:4px}.comv-h b{font-size:16px}.comv-h span{font-size:12px}" +
     ".comlist,.comgaps{margin:4px 0 8px;padding-left:18px}.comlist li,.comgaps li{margin:2px 0}.comlist{list-style:none;padding-left:0}" +
@@ -1223,8 +1358,8 @@ function main() {
     ".combtns button{min-height:32px}@media (pointer:coarse){.comsec input,.comsec select{font-size:16px!important}.combtns button,[data-comact]{min-height:40px}}" +
     ".comzoom{position:absolute;left:50%;top:44px;transform:translateX(-50%);z-index:800;padding:8px 14px;min-height:40px;border-radius:20px;border:1px solid var(--line,#ccc);" +
     "background:var(--surface,#fff);color:var(--ink,#111);font:600 14px/1.2 inherit;box-shadow:0 2px 8px rgba(0,0,0,.35);cursor:pointer}.comzoom[hidden]{display:none}" +
-    ".comtipw{max-width:320px;white-space:normal}.comtipw h3,.leaflet-popup-content .comtip+p{margin:0 0 4px}.comtipw h3{font-size:13px}" +
-    "table.comtip{border-collapse:collapse;font-size:12px;line-height:1.35}table.comtip th{text-align:left;font-weight:600;padding:1px 8px 1px 0;vertical-align:top;white-space:nowrap;color:var(--muted,#555)}table.comtip td{padding:1px 0;overflow-wrap:anywhere}";
+    ".comtipw{width:max-content;max-width:320px;white-space:normal}.comtipw h3,.leaflet-popup-content .comtip+p{margin:0 0 4px}.comtipw h3{font-size:13px}" +
+    "table.comtip{border-collapse:collapse;font-size:12px;line-height:1.35}table.comtip th{text-align:left;font-weight:600;padding:1px 8px 1px 0;vertical-align:top;white-space:nowrap;color:var(--muted,#555)}table.comtip td{padding:1px 0;white-space:normal;overflow-wrap:anywhere}";
   D.head.appendChild(st);
 
   /* ---------- entry point ---------- */
@@ -1250,7 +1385,7 @@ function main() {
     netsNear: function (lat, lon) { return netsNear(lat, lon).then(function (L) { return L.map(function (x) { return { key: x.key, name: provName(x.key), n: x.n }; }); }); },
     evaluate: function (pts, opt) { return checkLine(pts, { all: true, quiet: true, signal: opt && opt.signal }); },
     sources: function () { var st = S.ctx && S.stored[S.ctx.cc]; return { cov: S.cov ? (S.cov.periods || []).join(" and ") : "", masts: st && st.ok ? String(st.at || "").slice(0, 10) : "" }; },
-    state: function () { return { pcov: !!(pcovLayer && S.ctx && S.ctx.layer.hasLayer(pcovLayer)), pcol: S.pcol, drawn: S.drawn, prov: S.prov, off: S.off, masts: Object.keys(S.masts).length, boxes: Object.keys(S.boxes).length, cov: S.covCells.size, mode: S.mode, line: S.line.length, result: S.result, on: S.on, mastErr: S.mastErr, covErr: S.covErr }; } };
+    state: function () { return { gov: S.siteDrawn, sites: Object.keys(S.sites).length, siteErr: S.siteErr, fcc: S.fccDrawn, cellsAt: S.cells && S.cells.at, pcov: !!(pcovLayer && S.ctx && S.ctx.layer.hasLayer(pcovLayer)), pcol: S.pcol, drawn: S.drawn, prov: S.prov, off: S.off, masts: Object.keys(S.masts).length, boxes: Object.keys(S.boxes).length, cov: S.covCells.size, mode: S.mode, line: S.line.length, result: S.result, on: S.on, mastErr: S.mastErr, covErr: S.covErr }; } };
   if (W.OSAP_COMMS_WAIT && D.documentElement.getAttribute("data-view") === "comms") W.OSAP_COMMS_WAIT();
 }
   (function boot(n) { if (window.OSAP_GEO && window.L) main(); else if (n < 400) setTimeout(function () { boot(n + 1); }, 50); })(0);

@@ -52,6 +52,17 @@ const d3 = B.draft('Chinese coast guard ships near "Second Thomas Shoal" except 
 ok(d3.q && /"coast guard"/.test(d3.q) && !/\bguard AND/.test(d3.q) && /NOT fishing$/.test(d3.q), "draft handles two-word terms and exclusions: " + d3.q);
 ok(B.draft("  ").err && B.draft("the of and").err, "draft asks for words when there are none");
 
+// plain words written out as a Boolean search (owner 2026-12-28)
+const a1 = B.auto("Trump call Taiwan china"), k1 = B.compile(a1.q);
+ok(a1.auto && a1.q === "Trump AND (Taiwan OR Taipei) AND (China OR Chinese OR Beijing)" && a1.rank.length === 1, "plain words: " + a1.q);
+ok(k1.test("Trump warns Beijing over Taiwan") && !k1.test("Trump warns Beijing over chips") && !k1.test("China drills near Taiwan"), "the names are all required, call is not");
+for (const typed of ["Trump AND (chips OR Taiwan)", "bombing OR shooting", "Trump NOT golf", "(Trump, Xi) Taiwan", "Trump | Xi"]) {
+  const a = B.auto(typed); ok(!a.auto && a.q === typed && !a.rank.length, "typed Boolean kept as it is: " + typed); }
+const a2 = B.auto('the attack on "Taiwan Strait" -drill');
+ok(a2.auto && /"Taiwan Strait"/.test(a2.q) && /NOT drill/.test(a2.q) && !/\b(the|on)\b/.test(a2.q) && B.compile(a2.q).ok, "phrase and -word kept, small words dropped: " + a2.q);
+const a3 = B.auto("call"); ok(a3.q && B.compile(a3.q).test("Leaders hold call"), "a ranking word alone is still searched: " + a3.q);
+ok(!B.auto("  ").q, "nothing typed, no search");
+
 // push watches keep a Boolean string only when it reads
 const base = { id: "wabc123", topic: "osap-abcdefghijklmnop", cc: "th", name: "t", layers: [], kw: ["bomb"], minSev: 1 };
 const v1 = validate({ ...base, q: "(bomb OR blast)  AND police" });

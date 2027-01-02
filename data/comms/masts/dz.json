@@ -1,4 +1,4 @@
-{"cc":"dz","at":"2026-12-01T04:02:58Z","base":"2026-12-01T04:01:49Z","m":[
+{"cc":"dz","at":"2026-12-30T03:46:31Z","base":"2026-12-30T03:43:44Z","m":[
 ["n10002212849",36.71289,5.59036,{"man_made":"mast","tower:type":"communication"}],
 ["n10003159583",32.37045,3.78493,{"man_made":"tower","tower:type":"communication"}],
 ["n10003159584",32.37029,3.78566,{"man_made":"tower","tower:type":"communication"}],
@@ -467,6 +467,12 @@
 ["n14420765286",31.79651,-2.06554,{"communication:mobile_phone":"yes","man_made":"mast","tower:type":"communication"}],
 ["n14431767307",34.97311,-1.0454,{"communication:mobile_phone":"yes","man_made":"mast","tower:type":"communication"}],
 ["n14431869412",35.08408,-0.76108,{"communication:mobile_phone":"yes","man_made":"mast","tower:type":"communication"}],
+["n14466069598",34.83459,-0.00606,{"communication:mobile_phone":"yes","man_made":"mast","tower:type":"communication"}],
+["n14473046876",34.79549,0.09147,{"communication:mobile_phone":"yes","man_made":"mast","tower:type":"communication"}],
+["n14477320389",34.8424,0.12002,{"communication:mobile_phone":"yes","man_made":"mast","tower:type":"communication"}],
+["n14484368972",36.69223,2.87059,{"communication:mobile_phone":"yes","man_made":"mast","tower:type":"communication"}],
+["n14497557513",35.54044,2.84976,{"communication:mobile_phone":"yes","man_made":"mast","tower:type":"communication"}],
+["n14531947919",36.72817,4.00963,{"communication:mobile_phone":"yes","man_made":"tower","tower:type":"communication"}],
 ["n1695233107",36.77694,2.91379,{"man_made":"tower","name":"Relais jezy","tower:type":"communication"}],
 ["n1810082870",29.26747,9.40254,{"man_made":"tower","tower:type":"communication"}],
 ["n1877564143",29.9642,9.41982,{"man_made":"tower","tower:type":"communication"}],

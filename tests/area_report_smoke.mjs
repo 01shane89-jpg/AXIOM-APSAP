@@ -1,6 +1,6 @@
 // Headless check of the printable Area report (assets/osap-areareport.js): draw an area over the Deep South, open the report
 // from the Area menu tool, the Reports menu and the Area summary panel, and check its maps (overview + one per section, drawn
-// area, NATO-style symbols, scale bar), its sections and rows (each with a source link or "Not mapped" and a SHA-256
+// area, map icons, scale bar), its sections and rows (each with a source link or "Not mapped" and a SHA-256
 // fingerprint), the report fingerprint, the period and base-map switches, and the AI summary (a mocked on-device model): it
 // carries the "AI generated" tag and drops a sentence that cites nothing. The report changes no record and no area.
 // Run from the repo root: node tests/area_report_smoke.mjs   (needs the playwright package and Chromium; OUT=dir saves screenshots)
@@ -58,7 +58,7 @@ ok(r.open, "report opens in the brief overlay");
 ok(r.maps >= 3, "overview map plus section maps (" + r.maps + ")");
 ok(r.secs.some((s) => /Overview map/.test(s)) && r.secs.some((s) => /Reported incidents/.test(s)) && r.secs.some((s) => /Other reports/.test(s)) && r.secs.some((s) => /Map objects/.test(s)), "sections: summary, overview, incidents, other reports, map objects");
 ok(r.area >= r.maps, "every map draws the area outline");
-ok(r.syms > 0, "NATO-style symbols on the maps (" + r.syms + ")");
+ok(r.syms > 0, "icons on the maps (" + r.syms + ")");
 ok(r.scale, "scale bar");
 ok(r.rowsI > 0 && r.rowsR > 0, "incident rows " + r.rowsI + ", other report rows " + r.rowsR);
 ok(r.rowsM > 0, "map object rows from the map's own layers (" + r.rowsM + ")");
@@ -126,11 +126,30 @@ ok(st.ucdp === 7 && st.inc.includes("t-u1"), "a UCDP event is a reported inciden
 ok(st.orig === "Le vrai titre", "a report not translated yet keeps its own headline");
 ok(/highest figure recorded is 7 killed/.test(st.text) && /1 other report mentions deaths or injuries in the headline and may give higher figures/.test(st.text), "the casualty line does not pass a record's 7 off as the highest report");
 ok(st.srcs === 2, "one outlet read two ways is one source: " + st.srcs);
+// open data whose items share one link (the World Port Index) keep their own positions
+const od = await p.evaluate(() => {
+  const api = window.TSAP.areaApi, keep = api.openData, two = [["Port: Near", 6.5, 101.5], ["Port: Far away", -35.05, 173.767]];
+  api.openData = () => two.map((x) => ({ t: x[0], la: x[1], lo: x[2], u: "https://example.org/ports", src: "Port list", cat: "Infrastructure" }));
+  try { const c = window.OSAP_AREAREPORT._collect(); return c.inc.concat(c.rep).filter((i) => /^Port: /.test(i.title)).map((i) => [i.title, i.lat, i.lon].join("|")); } finally { api.openData = keep; }
+});
+ok(JSON.stringify(od) === JSON.stringify(["Port: Near|6.5|101.5"]), "a port is drawn where it is, not where the last port on the same link is: " + od.join(", "));
+// a list that keeps only its newest items never makes a trend: ten posts and ten headlines this week, none from the week before
+const tr = await p.evaluate(() => {
+  const at = (d) => Date.now() - d * 864e5, it = (kind, d, n) => ({ id: kind + d + "-" + n, title: "Item " + n, detail: "", when: "", t: at(d), src: "Example Times", url: "https://example.org/" + kind + d + n, kind, layer: "News", place: "", sev: 0 });
+  const many = (kind, d, n) => Array.from({ length: n }, (_, i) => it(kind, d, i)), write = (g) => window.OSAP_AREASUM._automatic(Object.assign({ events: [], nolocIn: 0, period: "all dates" }, g)).paras.join(" ");
+  const capped = [...many("social", 1, 10), ...many("news", 1, 10), ...many("record", 1, 5), ...many("neighbour", 1, 5)];
+  return { area: write({ items: capped }), whole: write({ items: [...many("news", 1, 9), ...many("news", 9, 3), ...many("social", 1, 10)], newsFull: true }), even: write({ items: [...many("news", 1, 5), ...many("news", 9, 5), ...many("social", 1, 10)], newsFull: true }) };
+});
+ok(!/reporting is (rising|falling|steady)/i.test(tr.area) && /No trend is given/.test(tr.area), "an area's items make no trend, and the summary says why");
+ok(/News reporting is rising: 9 reports in the last 7 days against 3 the week before/.test(tr.whole), "a news read that holds both weeks whole does, from its news reports only");
+ok(/News reporting is steady: 5 reports in the last 7 days and 5 the week before/.test(tr.even), "social posts do not tip it");
 // the incident words
 const ik = await p.evaluate(() => ["Bomb explodes near school", "Gunmen shoot ranger", "Landmine injures soldier", "Flood warning issued"].map((t) => window.OSAP_AREAREPORT._incKind({ title: t })));
 ok(ik.join(",") === "strike,clash,landmine,", "incident kinds by fixed words: " + ik.join(","));
 const ik2 = await p.evaluate(() => ["Russians kill four people in Kharkiv Oblast", "Bus crash kills four people", "Ferry sinks, coast guard says storm killed 12 people", "Nurses' strike enters second week"].map((t) => window.OSAP_AREAREPORT._incKind({ title: t })));
 ok(ik2.join(",") === "clash,,maritime,", "killing people is an attack only when no accident or disaster is named: " + ik2.join(","));
+const ik3 = await p.evaluate(() => ["Gisborne council shoots 115 peacocks in seasonal pest cull", "Police shoot two aggressive dogs", "Man killed in elephant attack", "Boy attacked by a dog", "Tamil Tigers attack navy base", "Snake Island attack kills two soldiers", "Herder killed in attack by cattle herders", "Gunmen shoot man and his dog"].map((t) => window.OSAP_AREAREPORT._incKind({ title: t })));
+ok(ik3.join(",") === ",,,,clash,clash,clash,clash", "animals shot or attacking are not a shooting, clash or attack, and names that only sound like animals still are: " + ik3.join(","));
 ok(errors.length === 0, "no page errors" + (errors.length ? ": " + errors.slice(0, 3).join(" | ") : ""));
 await browser.close(); server.close();
 console.log(fails ? fails + " FAILED" : "ALL PASSED");

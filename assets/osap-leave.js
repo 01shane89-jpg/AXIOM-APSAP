@@ -23,7 +23,7 @@
   /* host (and every name under it) -> [country, what it is]. Only names on other endings: .cn, .ru and the rest are caught above */
   var HOSTS = {
     "tass.com": ["Russia", "a Russian state news agency"], "rt.com": ["Russia", "Russian state media"], "sputniknews.com": ["Russia", "Russian state media"],
-    "sputnikglobe.com": ["Russia", "Russian state media"], "vk.com": ["Russia", "a Russian platform"], "yandex.com": ["Russia", "a Russian platform"],
+    "sputnikglobe.com": ["Russia", "Russian state media"], "vk.com": ["Russia", "a Russian platform"], "yandex.com": ["Russia", "a Russian platform"], "2gis.com": ["Russia", "a Russian map service"], "2gis.ae": ["Russia", "a Russian map service"], "2gis.kz": ["Russia", "a Russian map service"],
     "cgtn.com": ["China", "Chinese state media"], "xinhuanet.com": ["China", "a Chinese state news agency"], "chinadailyhk.com": ["China", "Chinese state media"],
     "sixthtone.com": ["China", "Chinese state media"], "cctv.com": ["China", "Chinese state media"], "rthk.hk": ["China", "Hong Kong's government broadcaster"],
     "weibo.com": ["China", "a Chinese platform"], "baidu.com": ["China", "a Chinese platform"], "qq.com": ["China", "a Chinese platform"],
@@ -52,9 +52,11 @@
     if (ENDINGS[end]) return { host: h, country: ENDINGS[end], why: "a " + ADJ[ENDINGS[end]] + " website (a ." + (end === "xn--p1ai" ? "рф" : end) + " address)" };
     return null;
   }
+  /** A live map opened at a spot (assets/osap-mapkeys.js): there is no useful archived copy of it, and the site is sent the spot. */
+  function liveMap(u) { return /^https:\/\/(yandex\.com\/maps\/|2gis\.(com|ae|kz|ru)\/)\?/.test(String(u)); }
   /** The Wayback Machine address that shows its newest copy of a page (the Archive says when it has none). */
   function archived(u) { return "https://web.archive.org/web/" + String(u); }
-  var CORE = { risk: risk, archived: archived, hostOf: hostOf, ENDINGS: ENDINGS, HOSTS: HOSTS };
+  var CORE = { liveMap: liveMap, risk: risk, archived: archived, hostOf: hostOf, ENDINGS: ENDINGS, HOSTS: HOSTS };
   if (typeof module !== "undefined" && module.exports) module.exports = CORE;
   var W = root, D = W.document;
   if (!D || !D.addEventListener) return;
@@ -63,7 +65,7 @@
   var CSS = "#leavedlg{position:fixed;inset:0;z-index:100001;background:rgba(10,14,20,.6);display:flex;align-items:center;justify-content:center;padding:16px}" +
     "#leavedlg[hidden]{display:none}#leavedlg .lp{background:#fff;color:#15202b;max-width:460px;width:100%;max-height:calc(100vh - 32px);overflow:auto;border-radius:10px;padding:16px 18px;box-shadow:0 10px 40px rgba(0,0,0,.35);font:14px/1.45 'IBM Plex Sans',system-ui,sans-serif}" +
     "#leavedlg h2{margin:0 0 8px;font-size:18px}#leavedlg p{margin:0 0 8px}#leavedlg .lh{word-break:break-all;font-weight:600}" +
-    "#leavedlg .lw{border-left:3px solid #c92a2a;padding:2px 0 2px 10px;margin:8px 0 10px}#leavedlg .ln{color:#5b6673;font-size:12.5px}" +
+    "#leavedlg .lw{border-left:3px solid #c92a2a;padding:2px 0 2px 10px;margin:8px 0 10px}#leavedlg .lq{display:flex;gap:8px;align-items:center;min-height:32px;cursor:pointer}#leavedlg .ln{color:#5b6673;font-size:12.5px}" +
     "#leavedlg .lb{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;margin-top:12px}" +
     "#leavedlg button{font:inherit;font-weight:600;border-radius:6px;padding:8px 14px;border:1px solid #c3ccd6;background:#f3f5f8;color:#15202b;cursor:pointer;min-height:44px}" +
     "#leavedlg button.lpri{background:#1c4f8a;border-color:#1c4f8a;color:#fff}#leavedlg button:focus-visible{outline:3px solid #6ea8fe;outline-offset:2px}" +
@@ -72,6 +74,8 @@
     "@media (max-width:420px){#leavedlg .lb{flex-direction:column-reverse}#leavedlg .lb button{width:100%}}";
 
   var box = null, pending = null, back = null;
+  /* map sites the reader chose not to be asked about again, until OSAP is closed or reloaded; never kept longer */
+  var quiet = {};
   var openWin = W.open ? W.open.bind(W) : null;
   function go(u) { if (openWin) openWin(u, "_blank", "noopener,noreferrer"); }
   function build() {
@@ -88,7 +92,7 @@
     box.addEventListener("keydown", function (e) {
       if (e.key === "Escape") { e.preventDefault(); done("cancel"); return; }
       if (e.key !== "Tab") return;
-      var bs = box.querySelectorAll("button"), first = bs[0], last = bs[bs.length - 1];
+      var bs = box.querySelectorAll("button,input"), first = bs[0], last = bs[bs.length - 1];
       if (e.shiftKey && D.activeElement === first) { e.preventDefault(); last.focus(); } else if (!e.shiftKey && D.activeElement === last) { e.preventDefault(); first.focus(); }
     });
     return box;
@@ -97,24 +101,27 @@
     if (!pending) return;
     var p = pending; pending = null; box.hidden = true;
     if (back && back.focus) try { back.focus(); } catch (e) { /* gone */ }
+    var q0 = box.querySelector("[data-leave-quiet]"); if (how === "site" && q0 && q0.checked) quiet[hostOf(p.url)] = 1;
     if (how === "archive") go(archived(p.url)); else if (how === "site") go(p.url);
     p.resolve(how === "archive" || how === "site" ? how : "cancel");
   }
   /** Shows the card for a flagged address; resolves with what the reader chose (and has already opened it). */
   function ask(u) {
     var r = risk(u);
-    if (!r) { go(u); return Promise.resolve("site"); }
+    var live = !!r && liveMap(u);
+    if (!r || (live && quiet[r.host])) { go(u); return Promise.resolve("site"); }
     if (pending) done("cancel");
     build(); back = D.activeElement;
     box.querySelector(".lp").innerHTML = '<h2 id="leave-h">Leaving OSAP</h2>' +
       '<p>You are about to open <span class="lh">' + esc(r.host) + "</span>.</p>" +
-      '<p class="lw" id="leave-d">This is ' + esc(r.why) + ". Opening it shows the site, and possibly " + esc(r.country) + "'s government, your internet address and browser.</p>" +
-      "<p><b>Open archived copy</b> shows the Internet Archive's saved copy instead, so the site never sees you. It may be older than the live page, or not saved yet.</p>" +
-      '<p class="ln">Using a VPN or Tor Browser hides your address either way (Settings, Staying hidden online).</p>' +
-      '<div class="lb"><button type="button" data-leave="cancel">Cancel</button><button type="button" data-leave="site">Open site anyway</button>' +
-      '<button type="button" class="lpri" data-leave="archive">Open archived copy</button></div>';
+      '<p class="lw" id="leave-d">This is ' + esc(r.why) + ". Opening it shows the site, and possibly " + esc(r.country) + "'s government, your internet address and browser" + (live ? ", <b>and the exact spot you are looking at</b>" : "") + ".</p>" +
+      (live ? '<p><label class="lq"><input type="checkbox" data-leave-quiet> Do not ask again for ' + esc(r.host) + " maps until I close OSAP</label></p>" :
+      "<p><b>Open archived copy</b> shows the Internet Archive's saved copy instead, so the site never sees you. It may be older than the live page, or not saved yet.</p>") +
+      '<p class="ln">Using a VPN or Tor Browser hides your address either way (User guide, Staying hidden online).</p>' +
+      '<div class="lb"><button type="button" data-leave="cancel">Cancel</button><button type="button" data-leave="site">' + (live ? "Open the map" : "Open site anyway") + "</button>" +
+      (live ? "" : '<button type="button" class="lpri" data-leave="archive">Open archived copy</button>') + "</div>";
     box.hidden = false;
-    var a = box.querySelector('[data-leave="archive"]'); if (a) a.focus();
+    var a = box.querySelector('[data-leave="archive"]') || box.querySelector('[data-leave="cancel"]'); if (a) a.focus();
     return new Promise(function (res) { pending = { url: String(u), resolve: res }; });
   }
   function open(u) { return ask(u); }
@@ -129,7 +136,7 @@
   }
   D.addEventListener("click", onLink, true);
   D.addEventListener("auxclick", onLink, true);
-  /* scripts that open a window themselves (osap-et.js, osap-ds-review.js, the record view) */
+  /* scripts that open a window themselves (osap-ds-review.js, the record view) */
   if (openWin) W.open = function (u) {
     var abs = ""; try { abs = u == null ? "" : new URL(String(u), W.location.href).href; } catch (e) { abs = ""; }
     if (abs && risk(abs)) { ask(abs); return null; }

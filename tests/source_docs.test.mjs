@@ -5,7 +5,7 @@ import { createRequire } from "node:module";
 import { readFileSync } from "node:fs";
 import { createServer, request as httpRequest } from "node:http";
 import { gzipSync } from "node:zlib";
-import { parseWords, countWords, passages, htmlText, unjoin, hostKind, edgarItems, fedregItems, govinfoItems, hansardItems, searchOne, readDoc, committeeItems, committeeRows, COMMITTEE_PAGES, HOUSE, houseMeetings, transcriptList, docLinks, COMMITTEES, pinnedGet, closedAddr, acrossFilings, COLLECTIONS, MAX_DOC } from "../tools/source_docs_lib.mjs";
+import { parseWords, countWords, passages, htmlText, unjoin, hostKind, edgarItems, fedregItems, govinfoItems, hansardItems, searchOne, readDoc, committeeItems, committeeRows, COMMITTEE_PAGES, HOUSE, houseMeetings, transcriptList, docLinks, COMMITTEES, pinnedGet, closedAddr, acrossFilings, COLLECTIONS, MAX_DOC, siteMap, whiteHouseItems, remarkItems, treasuryItems, ofacItems, usgsItems, siteHost, robotsOk, searchSite, forgetLists } from "../tools/source_docs_lib.mjs";
 import handler, { useDeps, pdfPages, PER_MIN } from "../netlify/functions/osap-source-docs.mjs";
 let fails = 0, n = 0;
 function ok(c, m) { n++; if (!c) fails++; console.log((c ? "PASS " : "FAIL ") + m); }
@@ -34,6 +34,8 @@ ok(govinfoItems({ results: [{ collectionCode: "CHRG", packageId: "CHRG-1", title
 ok(hansardItems({ Contributions: [{ DebateSectionExtId: "ABCDEF12-3456", SittingDate: "2026-12-01T00:00:00", DebateSection: "Chips", House: "Lords" }] })[0].u.includes("/Lords/2026-12-01/"), "Hansard: the link goes to the debate");
 const gq = JSON.parse(COLLECTIONS.congress.request({ words: ["Megaspeed"], from: "2026-10-01", to: "2026-12-23" })[1].body).query;
 ok(gq === "Megaspeed AND publishdate:range(2026-10-01,2026-12-23) AND collection:(CREC OR CHRG OR CRPT OR CPRT OR BILLS)", "GovInfo: the query is the form its search answers (others gave a 500 on 23 Dec 2026)");
+const pq = JSON.parse(COLLECTIONS.presdocs.request({ words: ["Cuba"], from: "", to: "" })[1].body).query, pdoc = COLLECTIONS.presdocs.parse({ count: 2, results: [{ collectionCode: "CPD", packageId: "DCPD-202600013", granuleId: null, title: "Order", dateIssued: "2026-01-09" }, { collectionCode: "USCODE", packageId: "USCODE-2024-title22", granuleId: "USCODE-2024-title22-chap69A-subchapIII-sec6082", title: "Liability", dateIssued: "2024-12-31" }] });
+ok(pq === "Cuba AND collection:(CPD OR USCODE)" && pdoc.items[0].read === "https://www.govinfo.gov/content/pkg/DCPD-202600013/html/DCPD-202600013.htm" && /edition/.test(pdoc.items[1].note) && pdoc.items[1].read.endsWith("/USCODE-2024-title22-chap69A-subchapIII-sec6082.htm"), "presidential documents and the U.S. Code: found by the codes GovInfo answers to, and the law says which edition");
 let tries = 0; const once = await searchOne("fedreg", { words: ["x1"] }, { fetch: async () => (++tries === 1 ? new Response("", { status: 500 }) : js({ results: [], count: 0 })) });
 ok(once.state === "ok" && tries === 2, "a one-off error is asked again");
 const bad = await searchOne("fedreg", { words: ["x1"] }, { fetch: async () => new Response("", { status: 500 }) }), busy = await searchOne("congress", { words: ["x1"] }, { fetch: async () => new Response("", { status: 429 }) }), dead = await searchOne("fedreg", { words: ["x1"] }, { fetch: async () => { throw new Error("x"); } });
@@ -94,11 +96,11 @@ const REAL = globalThis.fetch; globalThis.fetch = async () => { throw new Error(
 const net = async (u) => { fetches++; return /example\.com/.test(u) ? html(page) : js({ results: [], count: 0, hits: { hits: [] } }); };
 process.env.OSAP_EARLY_ACCESS = "off"; useDeps({ who: async () => who, fetch: net, lookup: PUB });
 const call = (qs, o) => quiet(async () => { const r = await handler(new Request("https://osap.test/api/source-docs" + qs, o)); return { s: r.status, j: await r.json() }; });
-let r = await call(""); ok(r.s === 200 && r.j.need === "mid" && r.j.collections.length === 8, "anyone may ask which collections there are");
+let r = await call(""); ok(r.s === 200 && r.j.need === "full" && r.j.collections.length === 14, "anyone may ask which collections there are");
 ok((await call("?q=Megaspeed")).s === 401, "signed out: 401"); who = ME.free;
-ok((await call("?q=Megaspeed")).s === 402 && (await call("?open=https://a.example.com/&q=x1")).s === 402 && (await call("?company=1&q=x1")).s === 402 && fetches === 0, "the Free plan: 402 on search, reading and company check, and nothing was fetched");
+ok((await call("?q=Megaspeed")).s === 402 && (await call("?open=https://a.example.com/&q=x1")).s === 402 && (await call("?company=1&q=x1")).s === 402 && (await call("?site=example.com&q=x1")).s === 402 && fetches === 0, "the Free plan: 402 on search, one site, reading and company check, and nothing was fetched");
 who = ME.mid; ok((await call("?q=a")).s === 400 && (await call("?q=Megaspeed", { method: "POST" })).s === 405, "no usable word: 400; only GET");
-r = await call("?q=Secretword&from=2026-10-01&to=bad"); ok(r.s === 200 && r.j.collections.length === 8 && r.j.from === "2026-10-01" && r.j.to === "", "Mid searches every collection; a bad date is dropped");
+r = await call("?q=Secretword&from=2026-10-01&to=bad"); ok(r.s === 200 && r.j.collections.length === 13 && r.j.from === "2026-10-01" && r.j.to === "", "a paid plan (here an old Mid account) searches every collection; a bad date is dropped");
 r = await call("?open=" + encodeURIComponent("https://a.example.com/secretpath") + "&q=Megaspeed"); ok(r.j.ok && r.j.total === 1 && r.j.host === "other" && !("pages" in r.j), "a document comes back as passages, never whole");
 r = await call("?open=https://10.0.0.1/&q=Megaspeed"); ok(r.s === 200 && r.j.ok === false && r.j.why && !("total" in r.j), "an unread document carries no count");
 ok(!/secret|Megaspeed|example\.com/i.test(logs.join("\n")), "the log holds no searched word and no address");
@@ -148,4 +150,42 @@ const L = S.line({ v: "diff", t: "Hearing", d: "2026-10-14", pg: "61", u: "https
 ok(/Says something different/.test(L) && /PDF page 61/.test(L) && /typed or edited by the analyst/.test(L) && /SHA-256 abab/.test(L), "a reading in the saved trail carries page, link, fingerprint and that the passage was typed");
 const all = Object.values(S.SAYS).join(" "); ok(!/\b(true|false|proves|confirms)\b/i.test(all), "no reading rules the claim true or false");
 const src = readFileSync("assets/osap-source-docs.js", "utf8"), sw = readFileSync("sw.js", "utf8"); ok(sw.includes('"assets/osap-source-docs.js"') && /does not settle the claim by itself/.test(src), "the page script is in the offline list and says a document does not settle the claim");
+// the White House, the president's words, the Treasury, the Geological Survey, and one site the analyst names (28 Dec 2026)
+{
+  const O = (words, x = {}) => ({ words, from: "", to: "", ...x }), xml = (s) => new Response(s, { headers: { "content-type": "application/xml" } }), none = () => new Response("", { status: 404 });
+  const site = (m) => { const asked = []; return { asked, lookup: PUB, fetch: async (u) => { u = String(u); asked.push(u); const k = Object.keys(m).find((x) => u.startsWith(x)); return k ? m[k](u) : none(); } }; };
+  const maps = '<sitemapindex><sitemap><loc>https://www.whitehouse.gov/post-sitemap.xml</loc></sitemap><sitemap><loc>https://www.whitehouse.gov/post-sitemap2.xml</loc></sitemap><sitemap><loc>https://evil.example.com/post-sitemap3.xml</loc></sitemap></sitemapindex>';
+  const wh = "https://www.whitehouse.gov/", p1 = `<urlset><url><loc>${wh}presidential-actions/2026/05/imposing-sanctions-on-cuba/</loc><lastmod>2026-05-02T00:00:00Z</lastmod></url><url><loc>${wh}fact-sheets/2025/01/cuba/</loc></url><url><loc>${wh}gallery/cuba/</loc></url></urlset>`;
+  ok(siteMap("<html>") === null && siteMap(p1).pages.length === 3 && siteMap(maps).maps.length === 3, "a site map is read, and a page that is not one is not an empty list");
+  ok(whiteHouseItems(siteMap(p1).pages).map((x) => x.kind + "|" + x.title + "|" + x.date).join() === "Presidential action|Imposing sanctions on cuba|2026-05,White House fact sheet|Cuba|2025-01", "White House: orders and fact sheets by their address, dated by month; a gallery is left out");
+  forgetLists(); let w = site({ [wh + "sitemap_index.xml"]: () => xml(maps), [wh + "post-sitemap.xml"]: () => xml(p1), [wh + "post-sitemap2.xml"]: () => new Response("", { status: 500 }) }), r = await searchOne("whitehouse", O(["Cuba"], { from: "2026-01-01" }), w);
+  ok(r.state === "ok" && r.total === 1 && /Part of the site's list/.test(r.partial) && !w.asked.some((u) => /evil/.test(u)), "White House: dates hold, half a list says so, and another host's list is not opened");
+  forgetLists(); ok((await searchOne("whitehouse", O(["Cuba"]), site({}))).state === "failed", "White House: no list is a failure, not nothing found");
+  const row = (href, t, d) => `<div class="ArticleBlock"><div class="Heading--overline">${d}</div><h2 class="x"><a href="${href}">${t}</a></h2></div>`;
+  r = COLLECTIONS.remarks; ok(remarkItems("<html>nothing") === null && /unofficial/i.test(r.name) && /Senate Democratic Caucus/.test(r.covers), "the president's remarks: another page is a failure, and the list says who typed them up");
+  const T = treasuryItems({ items: [{ url: "/news/press-releases/sb1", title: "Treasury sanctions X", date: "2026-05-07T00:00:00" }, { url: "https://evil.example.com/", title: "x" }] }), F = ofacItems([{ url: "/recent-actions/20260507", title: "Cuba-related Designations", date: "2026-05-07" }, { url: "javascript:alert(1)", title: "x" }]);
+  ok(T.length === 1 && T[0].u === "https://home.treasury.gov/news/press-releases/sb1" && F.length === 1 && F[0].u === "https://ofac.treasury.gov/recent-actions/20260507", "Treasury and OFAC: links are built on their own sites only");
+  forgetLists(); r = await searchOne("treasury", O(["Cuba"]), site({ "https://ofac.treasury.gov/recent-actions/index.json": () => js([{ url: "/recent-actions/20260507", title: "Cuba-related Designations", date: "2026-05-07" }]) }));
+  ok(r.state === "ok" && r.total === 1 && /not searched: press releases/.test(r.partial), "Treasury: the half that did not answer is named"); forgetLists();
+  ok(usgsItems({ records: [{ indexId: "mcs2026", title: "Mineral commodity summaries 2026", publicationType: { text: "Report" }, displayToPublicDate: "2026-02-01T00:00:00" }, { indexId: "../x", title: "x" }] }).map((x) => x.u + x.date).join() === "https://pubs.usgs.gov/publication/mcs20262026-02-01", "Geological Survey: a bad id is dropped");
+  // robots.txt
+  ok(robotsOk("User-agent: *\nDisallow: /wp-json/\nAllow: /wp-json/wp/", "/wp-json/wp/v2/posts") && !robotsOk("User-agent: *\nDisallow: /*?s=", "/?s=x") && !robotsOk("User-agent: *\nDisallow: /", "/a") && robotsOk("User-agent: OtherBot\nDisallow: /", "/a") && robotsOk("", "/a") && robotsOk("User-agent: *\nDisallow: /*.pdf$", "/a.pdf?x=1"), "robots.txt: the longest rule wins, wildcards and line ends hold, rules for another robot do not");
+  const t0 = Date.now(); robotsOk("User-agent: *\nDisallow: /" + "*a".repeat(240) + "$", "/" + "a".repeat(5000)); ok(Date.now() - t0 < 500, "robots.txt: a hostile rule does not stall it");
+  ok(siteHost("Example.com/a") === "example.com" && siteHost("http://10.0.0.1/") === "" && siteHost("") === "" && siteHost("ftp://example.com") === "", "one site: a plain name is enough, an inside address is refused");
+  // the site's own search
+  const S = "https://sherritt.example.com", post = (link, t, date = "2026-05-07T09:00:00") => ({ link, title: { rendered: t }, date });
+  w = site({ [S + "/robots.txt"]: () => new Response("User-agent: *\nDisallow: /private/", { headers: { "content-type": "text/plain" } }), [S + "/wp-json/wp/v2/posts"]: () => js([post(S + "/a/", "Moa &amp; <b>nickel</b>"), post("https://evil.example.net/", "Elsewhere")]), [S + "/wp-json/wp/v2/pages"]: () => js([]), [S + "/wp-json/wp/v2/media"]: () => js([{ source_url: S + "/r.pdf", title: { rendered: "Report" }, date: "2026-02-01" }, { source_url: S + "/r.jpg", title: { rendered: "Photo" }, date: "2026-02-01" }]) });
+  r = await searchSite("sherritt.example.com", O(["nickel"], { from: "2026-01-01", to: "2026-12-31" }), w);
+  ok(r.state === "ok" && r.items.map((x) => x.title).join() === "Moa & nickel,Report" && w.asked.some((u) => /after=2026-01-01/.test(u) && /before=2026-12-31/.test(u)), "one site: its own search, with the dates; links off the site and pictures are left out");
+  w = site({ [S + "/robots.txt"]: () => new Response("User-agent: *\nDisallow: /wp-json/\nSitemap: " + S + "/map.xml", { headers: { "content-type": "text/plain" } }), [S + "/map.xml"]: () => xml(`<urlset><url><loc>${S}/blog/2026/6/23/update-on-nickel</loc></url><url><loc>${S}/about</loc></url></urlset>`) });
+  r = await searchSite(S, O(["nickel"]), w);
+  ok(r.items.map((x) => x.date + x.title).join() === "2026-06-23Update on nickel" && !w.asked.some((u) => /wp-json/.test(u)) && /not searched/.test(r.covers), "one site: a search its robots.txt closes is not used; its list of pages is, and says it holds addresses only");
+  const many = Array.from({ length: 40 }, (_, i) => `<sitemap><loc>${S}/m${i + 1}.xml</loc></sitemap>`).join("");
+  w = site({ [S + "/wp-json/wp/v2/"]: () => js([]), [S + "/sitemap.xml"]: () => xml(`<sitemapindex>${many}</sitemapindex>`), [S + "/m1.xml"]: () => xml(`<urlset><url><loc>${S}/first-nickel</loc></url></urlset>`), [S + "/m40.xml"]: () => xml(`<urlset><url><loc>${S}/last-nickel</loc></url></urlset>`) });
+  r = await searchSite(S, O(["nickel"]), w); ok(r.total === 2 && /Only part/.test(r.partial) && w.asked.length <= 24, "one site: an empty answer from its search is checked against its list of pages, and of many undated lists both ends are read, never all");
+  r = await searchSite(S, O(["nickel"]), site({ [S + "/robots.txt"]: () => new Response("", { status: 403 }) })); ok(r.state === "failed" && /does not let OSAP/.test(r.why), "one site: a refusal is taken as one, and nothing else is asked");
+  r = await searchSite(S, O(["nickel"]), site({})); ok(r.state === "failed" && /no search or list/.test(r.why), "one site: nothing to search is a failure, not nothing found");
+  w = site({}); r = await searchSite("inside.example.com", O(["x1"]), { ...w, lookup: async () => [{ address: "10.0.0.5" }] }); ok(r.state === "failed" && !w.asked.length, "one site: a name that leads to an inside address is never asked");
+  w = site({ [S + "/robots.txt"]: () => new Response("", { status: 302, headers: { location: "http://169.254.169.254/latest/" } }) }); r = await searchSite(S, O(["x1"]), w); ok(r.state === "failed" && w.asked.length === 1, "one site: a redirect to an inside address is not followed");
+}
 console.log(`${n - fails}/${n} passed`); process.exit(fails ? 1 : 0);

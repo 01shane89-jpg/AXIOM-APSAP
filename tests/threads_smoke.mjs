@@ -38,10 +38,12 @@ async function open(opts) {
 }
 {
   const { p, ctx, errors } = await open({ viewport: { width: 1600, height: 1000 } });
-  const top = await p.evaluate(() => [...document.querySelectorAll("#td-cover .cvlist > li")].map((li) => ({ meta: li.querySelector(".cvmeta").textContent, deep: !!li.querySelector("[data-cvdeep]") })));
+  const top = await p.evaluate(() => [...document.querySelectorAll("#td-cover .cvlist > li")].map((li) => ({ meta: li.querySelector(".cvmeta").textContent, deep: !!li.querySelector("[data-cvdeep]"), brk: !!li.querySelector(".cvbrk") })));
   const t0 = want.threads[0];
   ok(top.length === Math.min(10, want.threads.length), `Most covered lists the story threads (${top.length})`);
-  ok(new RegExp("^" + t0.n + " outlets?, " + t0.r + " reports?").test(top[0].meta), `the top thread shows outlets and reports (${top[0].meta.slice(0, 50)})`);
+  // threads breaking now (data/live/breaking.js) come first; the biggest one follows them unless it is one of them
+  const at = top.findIndex((x) => new RegExp("^" + t0.n + " outlets?, " + t0.r + " reports?").test(x.meta));
+  ok(at >= 0 && top.slice(0, at).every((x) => x.brk), `the biggest thread shows outlets and reports, below only threads breaking now (${at}: ${at >= 0 && top[at].meta.slice(0, 50)})`);
   ok(top.every((x) => x.deep), "every thread has a Go deeper button");
   await p.locator("#td-cover").scrollIntoViewIfNeeded();
   if (SHOTS) await p.locator("#td-cover").screenshot({ path: SHOTS + "/threads-list.png" });
@@ -156,6 +158,16 @@ async function open(opts) {
     if (SHOTS && tab === "check") await p.screenshot({ path: SHOTS + "/threads-phone-check.png" });
     if (SHOTS && tab === "conn") await p.screenshot({ path: SHOTS + "/threads-phone-connections.png" });
   }
+  // the headline, summary and buttons scroll away; Close and the tabs stay, and the story gets most of the screen
+  const roll = await p.evaluate(() => { const P = document.querySelector("#thv .thp"), box = (s) => document.querySelector("#thv " + s).getBoundingClientRect(); P.scrollTop = 1e6;
+    return { rolled: P.scrollTop, close: box(".thx").top, bar: box(".thbar").bottom, nav: box(".thnav").top, used: Math.round(box(".thnav").bottom), h2: box("h2").bottom, vh: innerHeight }; });
+  ok(roll.rolled > 200 && roll.close >= 0 && Math.abs(roll.nav - roll.bar) <= 1 && roll.h2 < roll.bar && roll.used < roll.vh * 0.2, `phone: scrolled down, only Close and the tabs stay at the top (${JSON.stringify(roll)})`);
+  await p.click('#thv [data-thtab="dev"]');
+  const start = await p.evaluate(() => Math.round(document.querySelector("#thv .thbody").getBoundingClientRect().top - document.querySelector("#thv .thnav").getBoundingClientRect().bottom));
+  ok(start >= -1, `phone: another tab opens at its beginning, not part-way down (${start} px below the tabs)`);
+  await p.click("#thv [data-findin]"); await p.waitForSelector("#thv .ofind");
+  const finds = await p.evaluate(() => [...document.querySelectorAll("#thv .ofind, #thv .ofind button")].filter((e) => e.offsetWidth).map((e) => Math.round(e.getBoundingClientRect().right)));
+  ok(finds.length > 2 && Math.max(...finds) <= 390, `phone: Find fits the screen, with its arrows and Close (right edges ${JSON.stringify(finds)})`);
   await p.click("#thv [data-thclose]");
   ok(await p.evaluate(() => !document.getElementById("thv")), "phone: × closes it");
   ok(!errors.length, "phone: no page errors" + (errors.length ? ": " + errors.join(" | ") : ""));

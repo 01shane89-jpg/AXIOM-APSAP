@@ -1,4 +1,4 @@
-{"cc":"ao","at":"2026-12-01T04:12:45Z","base":"2026-12-01T04:05:57Z","m":[
+{"cc":"ao","at":"2026-12-30T03:46:56Z","base":"2026-12-30T03:44:51Z","m":[
 ["n10285576895",-9.06013,13.39987,{"communication:television":"yes","man_made":"mast","tower:type":"communication"}],
 ["n10693430181",-16.65649,13.42313,{"man_made":"mast","tower:type":"communication"}],
 ["n10747955826",-15.75994,11.90452,{"communication:mobile_phone":"yes","man_made":"mast","tower:type":"communication"}],
@@ -99,7 +99,7 @@
 ["n7853746764",-14.91147,15.08134,{"man_made":"mast","tower:type":"communication"}],
 ["n8445490149",-14.93601,13.55023,{"height":"60","man_made":"tower","tower:construction":"metal","tower:type":"communication"}],
 ["n8474238280",-15.12923,12.13445,{"man_made":"tower","name":"Torre de Comunicação","tower:construction":"mast","tower:type":"communication"}],
-["n8746088339",-14.77903,13.49751,{"communication:mobile_phone":"yes","man_made":"mast","name":"Antena Unitel","tower:construction":"mast","tower:type":"communication"}],
+["n8746088339",-14.77898,13.49757,{"communication:mobile_phone":"yes","man_made":"mast","name":"Antena Unitel","tower:construction":"mast","tower:type":"communication"}],
 ["n8833817611",-13.46466,13.89694,{"communication:mobile_phone":"yes","man_made":"mast","tower:type":"communication"}],
 ["n8847537427",-14.95656,13.56814,{"communication:mobile_phone":"yes","man_made":"mast","tower:type":"communication"}],
 ["n8948858021",-14.27056,13.69365,{"communication:mobile_phone":"yes","man_made":"mast","name":"Antena Unitel","tower:construction":"mast","tower:type":"communication"}],

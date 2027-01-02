@@ -15,6 +15,7 @@ import { COUNTRIES } from "./geo_cc.mjs";
 import { countriesNamed, compileTopics, topicsOf, compileRelevance, relevance } from "./topics_lib.mjs";
 import { staleSearchResult } from "./conflict_lib.mjs";
 import { COMMERCIAL } from "./nc_strip.mjs";
+import { publicSource, feedId } from "./feed_ids.mjs";
 
 const OUT = "data/live/topics.js", KEEP_DAYS = 30, PER_TOPIC = 300, MAX_SEARCHES = 4;
 const stamp = new Date().toISOString().slice(0, 16).replace("T", " ") + "Z";
@@ -99,6 +100,6 @@ const items = [...byLink.values()].filter((i) => (i.date || i.first_seen) >= cut
   .filter((i) => i.topics.some((id) => (count[id] = (count[id] || 0) + 1) <= PER_TOPIC));
 for (const i of items) delete i.summary;   // copies kept from before 2026-10-17
 fs.mkdirSync("data/live", { recursive: true });
-fs.writeFileSync(OUT, "window.OSAP_TOPICS=" + JSON.stringify({ asof: stamp, sources: status, items }).replace(/<\//g, "<\\/") + ";\n");
-status.forEach((s) => console.log(s.ok ? "ok  " : "FAIL", s.topic, JSON.stringify(s.q || s.feed), s.ok ? s.n + " items" + (s.off ? ", " + s.off + " off-topic or not relevant left out" : "") : s.error));
+fs.writeFileSync(OUT, "window.OSAP_TOPICS=" + JSON.stringify({ asof: stamp, sources: status.map((s) => publicSource(s, s.topic)), items }).replace(/<\//g, "<\\/") + ";\n");
+status.forEach((s) => console.log(s.ok ? "ok  " : "FAIL", s.topic, s.q ? JSON.stringify(s.q) : feedId(s.url, s.topic), s.ok ? s.n + " items" + (s.off ? ", " + s.off + " off-topic or not relevant left out" : "") : s.error));
 console.log("data-set search results kept:", items.length);

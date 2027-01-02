@@ -3,6 +3,8 @@
 // variable OSAP_OWNERS (comma-separated), or whose account id is there as "id:<account id>". Only the owner can list accounts (netlify/functions/osap-users.mjs).
 import { betaActive } from "./codes.mjs";
 import { termsAccepted } from "./terms.mjs";
+import { trialActive, trialHeld } from "./trial.mjs";
+import { canon } from "./tiers.mjs";
 
 /** A seat on a team (tools/teams.mjs writes app_metadata.osap_seat = { team, until }): open until its paid-through date. */
 export function seatActive(m, now = Date.now()) {
@@ -46,8 +48,13 @@ export function planOf(u, ownersCsv, tierOfRoles, early = false) {
   if (seatActive(m)) return "full"; // a seat on a paid Team, Organisation or pilot (tools/teams.mjs)
   const own = tierOfRoles(m.roles);
   // a comp (tools/support.mjs) lifts the plan, never lowers a paid one; the "support" role itself gives no plan
-  if (compActive(m) && (m.osap_comp.tier === "full" || own === "free")) return m.osap_comp.tier;
+  if (compActive(m) && (canon(m.osap_comp.tier) === "full" || own === "free")) return canon(m.osap_comp.tier); // an old Mid comp counts as Full
+  if (trialActive(m)) return "full"; // the 14-day free trial (tools/trial.mjs)
   return own;
+}
+/** The plan without a free trial: what the account has paid for or been given, and what it goes back to when a trial ends. */
+export function planWithoutTrial(u, ownersCsv, tierOfRoles, early = false) {
+  return u ? planOf({ ...u, app_metadata: { ...(u.app_metadata || u.appMetadata || {}), osap_trial: null } }, ownersCsv, tierOfRoles, early) : "free";
 }
 /** When an account last signed in. Netlify Identity sends last_sign_in_at back with a new sign-in but never saves it (its
     GoTrue sets the time on the user in memory only), so every account's stored value is empty. OSAP keeps its own time in
@@ -79,6 +86,9 @@ export function userRow(u, tierOfRoles, ownersCsv) {
     owner: isOwner(u, ownersCsv),
     // a paid team seat shows as Team, not Full (owner 2026-12-07: "thats different")
     team: seatActive(m),
+    // on the free trial, with nothing else giving the plan: shows as Full (trial), never as a Full customer
+    trial: trialActive(m) && planWithoutTrial(u, ownersCsv, tierOfRoles) !== "full" ? m.osap_trial.until : null,
+    trialHeld: trialActive(m) && trialHeld(m), // kept on while checkout is paused: that date is then not its end
     // when this account agreed to the current Terms (tools/terms.mjs), or null: not yet
     terms: (termsAccepted({ app_metadata: m }) || {}).at || null,
   };

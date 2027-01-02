@@ -67,7 +67,7 @@
   function pop(a) {
     var s = DATA.sources[a.src] || {}, k = kindOf(a), track = safeUrl(String(s.track || "").replace("{hex}", encodeURIComponent(a.hex)));
     var alt = a.alt === "ground" ? "on the ground" : a.alt != null ? a.alt.toLocaleString() + " ft (barometric)" : "not sent";
-    return '<div class="pop airpop"><b>' + esc(NAME[k]) + (a.cs ? " · " + esc(a.cs) : "") + "</b>" +
+    return '<div class="pop airpop"><b>' + esc(NAME[k]) + (a.cs ? " · " + esc(a.cs) : "") + "</b>" + (W.OSAP_CRAFTPIC ? W.OSAP_CRAFTPIC.slot({ reg: a.reg, type: a.t }) : "") +
       '<p class="obs" style="margin:4px 0">' +
         (a.t ? "Type " + esc(a.t) + (a.desc ? " (" + esc(a.desc) + ")" : "") + "<br>" : "") +
         (a.reg ? "Registration " + esc(a.reg) + "<br>" : "") +

@@ -193,7 +193,7 @@
      so its text cannot be selected; the print engine stays the first choice wherever a print dialog opens. */
   var H2C = "assets/vendor/html2canvas-1.4.1.min.js";
   var A4 = { w: 595.28, h: 841.89, l: 28, r: 28, t: 44, b: 38 }, CW = 760;
-  var KEEP = "tr,li,p,figure,img,canvas,svg,h1,h2,h3,h4,h5,h6,pre,blockquote,dt,dd,summary,.pdfx-keep,.tlrfig,.arpfig,.arpmap";
+  var KEEP = "header,tr,li,p,figure,img,canvas,svg,h1,h2,h3,h4,h5,h6,pre,blockquote,dt,dd,summary,.pdfx-keep,.tlrfig,.arpfig,.arpmap,.mru,.radv";
   function loadH2c() {
     if (W.html2canvas) return Promise.resolve(W.html2canvas);
     return new Promise(function (res, rej) {
@@ -257,7 +257,7 @@
       var r = e.getBoundingClientRect(); if (!r.height) return;
       var a = r.top - top0, b = r.bottom - top0;
       if (b - a < PH * 0.9) iv.push([a, b]);
-      if (/^H[1-6]$/.test(e.nodeName)) heads.push(b);
+      if (/^(H[1-6]|HEADER)$/.test(e.nodeName)) heads.push(b);
     });
     var cuts = [], st = 0;
     while (st < H - 1) {
@@ -311,7 +311,10 @@
       var pages = [], links = null, i = 0;
       /* measured from the top of the frame (the report's first margin stays inside it) */
       function measure(cw, cin) {
-        var t0 = cw.getBoundingClientRect(); cuts = breaks(cin, PH, t0.top);
+        var t0 = cw.getBoundingClientRect();
+        /* a copy with no size (a page style hid it) must never become a blank PDF that looks finished (owner 2026-12-30) */
+        if (cin.getBoundingClientRect().height < 20) return;
+        cuts = breaks(cin, PH, t0.top);
         links = Array.prototype.map.call(cin.querySelectorAll("a[href]"), function (a) {
           var u = pdfUri(a.getAttribute("href")); if (!u) return null;
           return { u: u, r: Array.prototype.map.call(a.getClientRects(), function (q) { return [q.left - t0.left, q.top - t0.top, q.width, q.height]; }) };
@@ -327,6 +330,7 @@
           onclone: function (cdoc) {
             var cw = cdoc.querySelector(".pdfx-make"), cin = cw && cw.firstElementChild; if (!cin) return;
             if (!links) measure(cw, cin);
+            if (!links) return;
             c = cuts[i] || [0, 1];
             cw.style.height = (c[1] - c[0]) + "px"; cin.style.top = -c[0] + "px";
           } })

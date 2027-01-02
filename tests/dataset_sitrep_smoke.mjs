@@ -70,7 +70,7 @@ async function desktop() {
   await p.evaluate(() => window.OSAP_VIEWREP.summarise("vr-sum"));
   await p.waitForTimeout(1200);
   const sum = await p.evaluate(() => document.getElementById("vr-sum").innerText);
-  ok(/not reviewed/.test(sum) && !/Reporting is rising/.test(sum), "Summarize names automatic headlines as not reviewed and claims no rise from a list that keeps only the newest" + (/not reviewed/.test(sum) && !/rising/.test(sum) ? "" : ": " + sum.slice(0, 700)));
+  ok(/not reviewed/.test(sum) && !/reporting is rising/i.test(sum), "Summarize names automatic headlines as not reviewed and claims no rise from a list that keeps only the newest" + (/not reviewed/.test(sum) && !/rising/.test(sum) ? "" : ": " + sum.slice(0, 700)));
   /* the first draft ticks only as many stories as one page holds. The tab's own automatic headlines come from the live data files, so on a
      busy news day they pushed the planted stories off the page: keep the newest 3, so the result does not depend on the day's news */
   await p.evaluate(() => { const a = window.TSAP.areaApi.records(); a.filter((r) => r.lf && r.layer === "scam").sort((x, y) => (x.ts < y.ts ? 1 : -1)).slice(3).forEach((r) => a.splice(a.indexOf(r), 1)); });
@@ -120,10 +120,10 @@ async function plan(tier) {
   await p.waitForTimeout(1500);
   await p.evaluate(() => document.querySelector('#vr [data-vr="sit"]').click());
   if (tier === "full") { await draft(p); ok(true, "Full plan: the draft opens"); }
-  else { await p.waitForTimeout(2500); ok(await p.evaluate(() => !window.OSAP_RB.isOpen() && !localStorage.getItem("osap-rb") && !!document.querySelector("#tierdlg,.tierdlg,[data-plans],dialog[open]")), "Mid plan: the plans sheet shows, and no draft is made"); }
+  else { await p.waitForTimeout(2500); ok(await p.evaluate(() => !window.OSAP_RB.isOpen() && !localStorage.getItem("osap-rb") && !!document.querySelector("#tierdlg,.tierdlg,[data-plans],dialog[open]")), "Free plan: the plans sheet shows, and no draft is made"); }
   await ctx.close();
 }
-await Promise.all([desktop(), phone(), plan("mid")]);
+await Promise.all([desktop(), phone(), plan("free")]);
 await plan("full");
 await browser.close(); server.close();
 console.log(fails ? fails + " FAILED" : "all passed");

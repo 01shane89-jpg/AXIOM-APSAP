@@ -17,6 +17,7 @@ import { compileRelevance, relevance } from "./topics_lib.mjs";
 import { eligible } from "./sensor_lib.mjs";
 import { COMMERCIAL } from "./nc_strip.mjs";
 import { voices } from "./voices_lib.mjs";
+import { lineage } from "./lineage_lib.mjs";
 import { readPaid, unreadable } from "./tier_read.mjs";
 
 const IX = process.env.LEDGER_IX || "data/live/news-index", TH = process.env.LEDGER_THREADS || "data/live/threads";
@@ -28,7 +29,7 @@ const readJs = (f) => { const t = readPaid(f); return JSON.parse(t.slice(t.match
 const ms = (d) => Date.parse(String(d || "").slice(0, 16) + "Z");
 const t0 = Date.now();
 const METHOD = "A ledger follows one disputed story (reports that give different figures, or headlines that deny or dispute it) for up to " + DAYS +
-  " days of the headlines OSAP reads, past the 72 hours of Go deeper. A headline joins when it shares the story's distinctive words, the same rule as Go deeper, and reports after more than 3 days of silence are left out as likely another event. " +
+  " days of the headlines OSAP reads, past the 72 hours the trail groups. A headline joins when it shares the story's distinctive words, the same rule as the trail, and reports after more than 3 days of silence are left out as likely another event. " +
   "Officials' lines are matched by their words (says, ministry, spokesperson ...) and are their claims. \"Deny or dispute\" is a fixed word match, figures are read from headlines by fixed rules, and strike reports come from the conflict tabs. " +
   "All of it is machine word matching, not AI and not an analyst: a report can be missed or wrongly joined, and an event that repeats (daily strikes on one city) can join reports of separate days. OSAP does not rate claims true or false.";
 
@@ -126,6 +127,9 @@ seeds.forEach((s, si) => {
   if (!lg || lg.n < 2) { nEmpty++; s.empty = (s.empty || 0) + 1; return; }
   // how many separate voices can sit behind these outlets, at most (an upper bound from headlines and owners, voices-v1)
   lg.v = voices(R2, facts);
+  // who gives another outlet as its source, and who shares another's wording (tools/lineage_lib.mjs), over every report
+  const rowAt = new Map(lg.rows.map((r, i) => [r[4], i])), once = new Set(), R3 = R2.filter((r) => !once.has(r.link) && once.add(r.link));
+  lg.lin = lineage(R3, (j) => rowAt.get(R3[j].link));
   s.empty = 0; if (String(lg.d) > String(s.last)) s.last = lg.d;
   if (!byCc.has(s.cc)) byCc.set(s.cc, []);
   byCc.get(s.cc).push(lg);

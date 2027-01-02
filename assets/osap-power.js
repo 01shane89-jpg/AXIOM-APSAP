@@ -52,7 +52,7 @@
     if (!map.getPane("pwrpane")) { map.createPane("pwrpane"); map.getPane("pwrpane").style.zIndex = 430; }
     if (!map.getPane("pwrpt")) { map.createPane("pwrpt"); map.getPane("pwrpt").style.zIndex = 655; }
   }
-  /* a substation: the official symbol (MIL-STD-2525D electric power installation, neutral frame) with a dot in its voltage colour */
+  /* a substation: the electric power icon with a dot in its voltage colour */
   function subIcon(b) {
     if (W.OSAP_SYM && W.OSAP_SYM.d.i_power) return W.OSAP_SYM.icon("i_power", { scale: 0.6, badge: b.col, cls: "pwr-sub" });
     return L.divIcon({ className: "pwr-sub", iconSize: [11, 11], iconAnchor: [5.5, 5.5], html: '<span style="background:' + b.col + '"></span>' });
@@ -119,7 +119,7 @@
     if (!S.lines && !S.subs) { lineL && lineL.clearLayers(); ptL && ptL.clearLayers(); key = ""; S.msg = ""; paint(); return; }
     var z = map.getZoom();
     if (z < HVZ) { lineL.clearLayers(); ptL.clearLayers(); key = ""; S.msg = "Zoom in to a region to see transmission lines and substations."; paint(); return; }
-    var b = map.getBounds().pad(0.1), want = { lines: S.lines, subs: S.subs };
+    var b = map.dataBounds().pad(0.1), want = { lines: S.lines, subs: S.subs };
     var k = [b.getSouth(), b.getWest(), b.getNorth(), b.getEast()].map(function (v) { return v.toFixed(2); }).join(",") + "|" + (z >= MINZ ? "m" : z >= ALLZ ? "a" : "h") + "|" + +want.lines + +want.subs;
     if (k === key) return; key = k;
     if (busy) { busy.abort(); busy = null; }
@@ -244,7 +244,7 @@
     if (!S.lines && !S.subs) { W.OSAP_LEGEND.set("pwr", ""); return; }
     W.OSAP_LEGEND.set("pwr", '<div class="lgh" style="font-weight:600;margin-bottom:2px">Power grid · voltage</div>' +
       BANDS.map(function (b) { return '<div class="lg"><span class="sw" style="background:' + b.col + ';height:' + Math.max(3, Math.round(b.w + 1)) + 'px;border-radius:2px"></span><div>' + b.l + "</div></div>"; }).join("") +
-      '<div class="lg"><div><span class="d">Dashed: underground or submarine cable. ' + (W.OSAP_SYM && W.OSAP_SYM.d.i_power ? "Substations: official electric power symbol, the dot colored the same way." : "Squares: substations, colored the same way.") + ' OpenStreetMap.</span></div></div>' +
+      '<div class="lg"><div><span class="d">Dashed: underground or submarine cable. ' + (W.OSAP_SYM && W.OSAP_SYM.d.i_power ? "Substations: the electric power icon, the dot colored the same way." : "Squares: substations, colored the same way.") + ' OpenStreetMap.</span></div></div>' +
       (S.subs && W.OSAP_SYM && W.OSAP_SYM.d.i_power ? '<div class="lg msyml">' + W.OSAP_SYM.sw("i_power") + "<div>Substation</div></div>" : ""));
   }
   function set(k, on) {

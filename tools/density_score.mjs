@@ -34,8 +34,8 @@ function score(cc) {
   m.news30 = recent.length;
   m.outlets30 = new Set(recent.filter((i) => !/search/i.test(i.outlet || "")).map((i) => i.outlet)).size;
   const live = (load("data/live/news/" + cc + ".js") || {}).ASAP_NEWS || { sources: [] };
-  m.feedsOk = live.sources.filter((s) => s.ok && !isSearch(s.url)).length;
-  m.searchOnly = !live.sources.some((s) => !isSearch(s.url));
+  m.feedsOk = live.sources.filter((s) => s.ok && !(s.search || isSearch(s.url))).length;
+  m.searchOnly = !live.sources.some((s) => !(s.search || isSearch(s.url)));
   m.warnOk = WARN.feeds.filter((f) => f.cc === cc && f.ok).length;
   m.layerRecs = Object.values(LAYERS[cc] || {}).reduce((a, b) => a + b, 0);
   m.layerfeed = ((load("data/live/layerfeed/" + cc + ".js") || {}).OSAP_LAYERFEED?.items || []).length;

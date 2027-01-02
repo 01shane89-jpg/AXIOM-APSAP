@@ -67,10 +67,11 @@ PAGES["https://news.example/to-evil"] = { status: 302, loc: "https://evil.exampl
 ok((await H("https://news.example/to-inside")).link === "unknown" && (await H("https://news.example/to-evil")).link === "unknown", "a redirect to a private address is not followed");
 ok(!fetched.some((u) => /^https?:\/\/(169\.254|evil\.example)/.test(u)), "and never fetched");
 ok(privateAddr("10.1.2.3") && privateAddr("172.20.0.1") && privateAddr("100.64.0.1") && privateAddr("::ffff:127.0.0.1") && privateAddr("fd00::1") && privateAddr("fe80::1") && !privateAddr("93.184.216.34") && !privateAddr("2606:4700::1111"), "private address ranges");
+ok(privateAddr("192.0.0.8") && privateAddr("192.0.2.1") && !privateAddr("192.0.66.51") && !privateAddr("192.0.78.9"), "only 192.0.0.x and 192.0.2.x are reserved: whitehouse.gov answers from 192.0.66.51");
 ok(checkable("https://news.example/a") && !checkable("http://8.8.8.8/"), "IP literals are not checked");
 
 /* the function's ?check= mode */
-const users = { full: { email: "f@x.test", app_metadata: { roles: ["full"] } }, mid: { email: "m@x.test", app_metadata: { roles: ["mid"] } } };
+const users = { full: { email: "f@x.test", app_metadata: { roles: ["full"] } }, free: { email: "m@x.test", app_metadata: { roles: [] } } };
 const env0 = { ...process.env };
 const call = async (u, user = "full") => {
   process.env = { ...env0, OSAP_COMMERCIAL: "", OSAP_EARLY_ACCESS: "off", OSAP_OWNERS: "owner@x.test" };
@@ -81,8 +82,8 @@ const call = async (u, user = "full") => {
 };
 r = await call("https://news.example/2015/missing", null);
 ok(r.s === 401 && !r.asked.length, "signed out: told to sign in, nothing checked");
-r = await call("https://news.example/2015/missing", "mid");
-ok(r.s === 402 && !r.asked.length, "Mid plan: told it needs Full, nothing checked");
+r = await call("https://news.example/2015/missing", "free");
+ok(r.s === 402 && !r.asked.length, "Free plan: told it needs Full, nothing checked");
 r = await call("https://news.example/2015/missing");
 ok(r.s === 200 && r.j.link === "gone" && r.j.code === 404 && r.j.rules === "linkhealth-v1" && /T/.test(r.j.checked_at) && /^private/.test(r.cache), "Full plan: the answer, its rules and time, cached privately");
 const logs = []; const l0 = console.log; console.log = (...a) => logs.push(a.join(" "));

@@ -12,9 +12,9 @@
 // - Airports and seaports stay the researched OurAirports / UN/LOCODE lists already in source/sof.
 import { readFileSync, writeFileSync, readdirSync } from "node:fs";
 import { ccsAt } from "./geo_cc.mjs";
+import { clientFor } from "./client_name.mjs";
 
 const SRC = "source/sof", OUT = "data/sof", DEBUG = !!process.env.EVAC_DEBUG, SITES = process.env.EVAC_SITES !== "0";
-const UA = "Mozilla/5.0 (X11; Linux x86_64) AXIOM-OSAP evacuation points snapshot (+https://osap.axiom-intelligence-systems.com/)";
 const OVERPASS = ["https://overpass-api.de/api/interpreter", "https://maps.mail.ru/osm/tools/overpass/api/interpreter", "https://overpass.private.coffee/api/interpreter", "https://overpass.kumi.systems/api/interpreter"];
 const TODAY = new Date().toISOString().slice(0, 10);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -25,7 +25,7 @@ async function overpass(q) {
   for (let round = 0; round < 4; round++) for (const h of OVERPASS) {
     try {
       const r = await fetch(h, { method: "POST", body: "data=" + encodeURIComponent(q), signal: AbortSignal.timeout(420000),
-        headers: { "user-agent": UA, accept: "*/*", "content-type": "application/x-www-form-urlencoded" } });
+        headers: { "user-agent": clientFor(h), accept: "*/*", "content-type": "application/x-www-form-urlencoded" } });
       const t = await r.text();
       if (r.status !== 200) { log("  overpass", h, r.status); continue; }
       const j = JSON.parse(t);
@@ -38,7 +38,7 @@ async function overpass(q) {
 }
 async function page(u) {
   try {
-    const r = await fetch(u, { headers: { "user-agent": UA, accept: "text/html" }, redirect: "follow", signal: AbortSignal.timeout(30000) });
+    const r = await fetch(u, { headers: { "user-agent": clientFor(u), accept: "text/html" }, redirect: "follow", signal: AbortSignal.timeout(30000) });
     return r.ok ? { url: r.url, html: await r.text() } : null;
   } catch (e) { if (DEBUG) log("  page", u, String(e.cause && e.cause.code || e)); return null; }
 }

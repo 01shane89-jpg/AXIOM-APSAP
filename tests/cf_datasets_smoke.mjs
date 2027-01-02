@@ -142,7 +142,11 @@ for (const [cc, id] of [["th", "thailand-deep-south"], ["ua", "russia-ukraine"]]
   // something else on the map, so Clear map has work to do (it is disabled on an empty map)
   await tick(p, 'input[data-ds="news"]', true); await p.waitForTimeout(500);
   await p.evaluate(() => document.querySelector('#ml-ds [data-dsall="0"]').click()); await p.waitForTimeout(500);
+  await p.waitForTimeout(1000);
   ok(!(await hint()), "Clear map: the note goes and stays gone");
+  // QA note 28 Dec 2026: the list stayed on the data set after Clear map
+  ok(await view() === "timeline", "Clear map: the list goes back to All reports");
+  await openRow("hazards");
   await p.evaluate(() => document.querySelector('#ml-ds [data-dsall="1"]').click()); await p.waitForTimeout(1500);
   ok(await tick(p, 'input[data-ds="hazards"]', false), "its box can be unticked");
   await p.waitForTimeout(500);

@@ -130,6 +130,7 @@
 ["w300072782",9.31309,-75.38235,"co",{"name":"IPS LIBERTAD","amenity":"hospital"}],
 ["w323724730",8.82371,-75.8256,"co",{"name":"Aeropuerto Internacional Los Garzones","name:en":"Los Garzones International Airport","aeroway":"aerodrome","icao":"SKMR","iata":"MTR","wikidata":"Q2232548"}],
 ["w324118077",9.50936,-75.58554,"co",{"name":"Aeropuerto Golfo de Morrosquillo","aeroway":"aerodrome","icao":"SKTL","iata":"TLU","wikidata":"Q3274621"}],
+["w325749527",9.321,-75.28838,"co",{"name":"Hospital de Corozal","amenity":"hospital"}],
 ["w377085585",9.82518,-75.12289,"co",{"name":"Hospital De San Jacinto","official_name":"E.S.E. Hospital Local Del Municipio De San Jacinto Bolivar","amenity":"hospital","healthcare":"hospital","phone":"+57 304 2431795"}],
 ["w38977140",8.74637,-75.88033,"co",{"name":"Hospital San Jerónimo","amenity":"hospital","healthcare":"hospital"}],
 ["w393240564",9.40155,-75.67665,"co",{"name":"IPS","amenity":"hospital","emergency":"yes","operator":"Cuposalud"}],

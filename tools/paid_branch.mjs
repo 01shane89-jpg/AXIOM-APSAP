@@ -117,7 +117,7 @@ async function check(branch) {
     }
     if (n !== Object.values(m.n).reduce((a, b) => a + b, 0)) throw new Error("the files do not match the manifest");
     const age = (Date.now() - Date.parse(m.built)) / 36e5;
-    if (!(age < MAX_AGE_H)) throw new Error(`the last build is ${age.toFixed(1)} h old`);
+    if (!(age < (conf(branch).hours || MAX_AGE_H))) throw new Error(`the last build is ${age.toFixed(1)} h old`);
     console.log(`paid branch: all ${n} files on ${branch} are sealed and open with ${key.fp} (built ${m.built})`);
   } finally { fs.rmSync(W, { recursive: true, force: true }); }
 }

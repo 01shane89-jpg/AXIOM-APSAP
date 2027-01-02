@@ -105,7 +105,7 @@ export function compose(ch, opts) {
       const ev = topEvents(matches[w.id], now);
       if (!ev.length) continue;
       any = true;
-      s += `\nWatch "${one(w.name, 40)}": ${ev.length} event${ev.length === 1 ? "" : "s"} in 24 h`;
+      s += `\nWatch "${one(w.name, 40)}"${w.also ? ` (${w.also.length + 1} countries)` : ""}: ${ev.length} event${ev.length === 1 ? "" : "s"} in 24 h`;
       for (const m of ev.slice(0, PER_WATCH_LINES))
         s += "\n- " + one(m.rt || m.t, 110) + " (" + [one(m.rsrc || m.src, 30), (m.sev || 1) >= 2 ? SEVN[m.sev] : "", zhm(m._t)].filter(Boolean).join(", ") + ")";
     }

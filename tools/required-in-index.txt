@@ -17,17 +17,19 @@
 <script src="assets/osap-hold.js"></script>
 <script src="assets/vendor/leaflet-1.9.4.js"></script>
 <script src="assets/osap-symbols.js"></script>
+<script src="assets/osap-loadbox.js"></script>
 <script src="assets/osap-boolq.js"></script>
 <script src="assets/osap-pdf.js"></script>
 <script src="assets/osap-work.js"></script>
 <script src="assets/osap-news.js"></script>
 <script src="assets/osap-daily.js"></script>
+<script src="assets/osap-lineage.js"></script>
 <script src="assets/osap-threads.js"></script>
 <script src="assets/osap-trail.js"></script>
 <script src="assets/osap-ledger.js"></script>
 <script src="assets/osap-outletfacts.js"></script>
+<script src="assets/osap-statevoice.js"></script>
 <script src="assets/osap-coverage.js"></script>
-<script src="assets/osap-asiasec.js"></script>
 <script src="assets/osap-spikes.js"></script>
 <script src="assets/osap-locate.js"></script>
 <script src="assets/osap-keydates.js"></script>
@@ -45,7 +47,6 @@
 <script src="assets/osap-clock.js"></script>
 <script src="assets/osap-ds-review.js"></script>
 <script src="assets/osap-heat.js"></script>
-<script src="assets/osap-sides.js"></script>
 <script src="assets/osap-conflicts.js"></script>
 <script src="assets/osap-space.js"></script>
 <script src="assets/osap-cf-iran.js"></script>
@@ -66,7 +67,6 @@
 <script src="assets/osap-aoi.js"></script>
 <script src="assets/osap-mobility.js"></script>
 <script src="assets/osap-viewrep.js"></script>
-<script src="assets/osap-et.js"></script>
 <script src="assets/osap-socialstats.js"></script>
 <script src="assets/osap-geo.js"></script>
 <script src="assets/osap-measure.js"></script>
@@ -91,9 +91,9 @@ function extrasOff(
 function recMsK(
 window.OSAP_WATCH
 # phone fixes (claude/phone-glitches): no reload under a finger after a deploy; reports from a list keep the phone on its tab
-# (the release check: one found in the first 8 s, often while the page loads, still reloads when the switch comes later)
+# (a release never reloads the page during an open: owner 2026-12-31, tests/open_once_smoke.mjs)
 reg.addEventListener("updatefound", function () { if (Date.now() - t0 < 8000) early = true; });
-if (!used && (early || Date.now() - t0 < 8000)) reload(true);
+window.OSAP_RELEASED = true; window.dispatchEvent(new Event("osap-release"));
 function openRec(id) { if (!(window.ASAP_PHONE && window.ASAP_PHONE.on())) setView("timeline"); select(id, true); }
 
 # drawn-area summary (assets/osap-areasum.js reads it)
@@ -119,13 +119,14 @@ refresh: function () { dsUi(); }
 # saved points shrink and group when zoomed out (claude/points-declutter)
 <script src="assets/osap-ptdeclutter.js"></script>
 <script src="assets/osap-places.js"></script>
+<script src="assets/osap-onmap.js"></script>
 <script src="assets/osap-display.js"></script>
 # 3D terrain view, scale bar and compass (claude/3d-terrain); MapLibre is loaded by it only when 3D is opened
 <script src="assets/osap-3d.js"></script>
 <script src="assets/osap-heading.js"></script>
 <script src="assets/osap-compass.js"></script>
 
-# map point icons: military symbols (2525D via milsymbol), shapes and pins (claude/mil-symbol-picker)
+# map point icons: military and planning icons, shapes and pins (claude/mil-symbol-picker)
 <script src="assets/osap-milsym.js"></script>
 # elevation and LiDAR hillshade overlays in the Layers menu (claude/lidar-hillshade)
 function setShade(k, on) {
@@ -168,7 +169,7 @@ data-ev-tlr="1"
 <script src="assets/osap-medplan-decide.js"></script>
 <script src="assets/osap-medplan-air.js"></script>
 <script src="assets/osap-sea.js"></script>
-<script src="assets/osap-seatransit.js"></script>
+assets/osap-seatransit.js
 <script src="assets/osap-medplan-model.js"></script>
 <script src="assets/osap-medplan.js"></script>
 <script src="assets/osap-medslide.js"></script>
@@ -209,6 +210,7 @@ data-ev-tlr="1"
 
 # sync my devices: encrypted relay sync of saved data, no account (claude/device-sync)
 <script src="assets/osap-sync-boot.js"></script>
+<script src="assets/osap-layersync.js"></script>
 <script src="assets/osap-sync.js"></script>
 <script src="assets/osap-team.js"></script>
 <script src="assets/osap-case-crypto.js"></script>
@@ -255,10 +257,10 @@ transformConstrain: function (c, z) { return { center: c, zoom: z }; } });
   src.push("data/live/transcripts.js");
 if (layer === "social" && window.ASAP_TRANSCRIPTS && window.ASAP_TRANSCRIPTS.items) cur = cur.concat(window.ASAP_TRANSCRIPTS.items[CC] || []);
 
-# a new release taking over during a fresh open reloads at the address the app opened at, so its own start-up picks the country
-# (owner 2026-12-03, a user opening on Thailand until they killed the app; tests/home_country_smoke.mjs section 13)
+# a new release taking over during an open waits; a start OSAP makes by itself shows a picture of Today, not the loading screen
+# (owner 2026-12-31, "It opens-then goes back to loading"; tests/open_once_smoke.mjs)
 if (sessionStorage.getItem("osap-today") == null) window.OSAP_OPENED_AT = location.hash;
-sessionStorage.removeItem("osap-today"); sessionStorage.removeItem("osap-loc-go"); history.replaceState(null, "", location.pathname + location.search + at);
+window.OSAP_BOOT.still = function () {
 if (had && window.OSAP_SW0 && navigator.serviceWorker.controller !== window.OSAP_SW0) changed();
 # Sentinel-2 band views from a report: See this place from space (assets/osap-sat.js openAt), 4 Dec 2026
 class="pkgsat" data-satband="1"
@@ -275,3 +277,9 @@ if (nmd) window.OSAP_ENTITIES.fill(nmd, r, CC);
 
 # Earthquakes in Map overlays: ground shaking, fault lines, plate boundaries (assets/osap-quake.js), 22 Dec 2026
 <script>window.OSAP_LATER("assets/osap-quake.js");</script>
+
+# The mouse pointer is the A from the Axiom logo (assets/osap-cursor.js), 1 Jan 2027
+<script src="assets/osap-cursor.js"></script>
+
+# Light mode for slow or restricted networks (assets/osap-lite.js), 2 Jan 2027
+<script src="assets/osap-lite.js"></script>

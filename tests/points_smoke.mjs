@@ -37,6 +37,7 @@ function withExif(jpeg) {
 }
 async function open(opts, ctxIn) {
   const ctx = ctxIn || await browser.newContext({ serviceWorkers: "block", ...opts });
+  await ctx.addInitScript(() => { try { sessionStorage.setItem("osap-mlfold-open", '{"*":1}'); } catch (e) {} }); // Map overlays starts folded: this test works inside its sections
   const errors = [];
   if (!ctxIn) {
     await ctx.route(/^https?:\/\/(?!127\.0\.0\.1)/, (r) => r.abort());

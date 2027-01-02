@@ -1964,6 +1964,14 @@
     });
     return g;
   }
+  /* no ground radar reaches the part of the map in view (QA note 28 Dec 2026, Ecuador: "nothing shows on the map"): the layer says so
+     and offers the two rain layers that do cover it. Checked again each time the map moves. */
+  function radarHere() { var b = map.getBounds(); return NAT_RADAR.some(function (r) { return b.intersects(r.b); }); }
+  function radarNote() { var t = radarHere() ? LBYK.radar.stamp : "No national ground radar covers this part of the map, so nothing is drawn. Use the satellite rain estimate or the rain forecast instead."; if (t !== NOTE.radar) note("radar", t); }
+  function radarAlt() {
+    var k = radarHere() ? [] : [["sprecip", "Show satellite rain estimate"], ["rain", "Show rain forecast"]].filter(function (x) { return !ON[x[0]]; });
+    return k.length ? '<div class="wxalt">' + k.map(function (x) { return '<button type="button" class="wxbtn" data-wxalt="' + x[0] + '">' + x[1] + "</button>"; }).join("") + "</div>" : "";
+  }
   /* legend swatches: [colour, label] */
   var LEG = {
     temp: { ramp: ["#6e40aa", "#3b5bd6", "#1ea6d6", "#2fcf9a", "#9bd44b", "#f2c230", "#f6862b", "#d93a2b", "#8e1a2a"], lo: "−20°C / −4°F", hi: "40°C / 104°F",
@@ -2021,7 +2029,7 @@
       legend: function () { return '<span class="wxrl"><span>Colors follow each national service: blue and green light rain, yellow and red heavy rain or hail.</span></span>'; },
       make: function (op) {
         this.stamp = "National radar networks (" + RADAR_NAMES.join(", ") + "), latest images " + zt(Date.now(), null, true) + "; refreshes every 10 minutes";
-        note("radar", this.stamp);
+        radarNote();
         return radarLayer(op);
       } },
     { k: "sprecip", name: "Satellite rain estimate", grp: "Rain", note: "NASA IMERG, 30-minute rain rate over land and sea, worldwide. Runs about 4 to 6 hours behind.", op: 0.8,
@@ -2043,17 +2051,17 @@
     { k: "aq", name: "Air quality (US AQI)", grp: "Air", grid: true, note: "Open-Meteo / Copernicus CAMS model air quality at the chosen time. A model, not sensor readings.", op: 0.55,
       lic: "Open-Meteo, CC BY 4.0; contains modified Copernicus CAMS information", legend: function () { return cats(LEG.aq.cats); } },
     { k: "fnow", name: "Flooding now", grp: "Flooding", mirror: "now", note: "NASA VIIRS 3-day flood map (the same layer as under Flooding above).", lic: "NASA LANCE VIIRS via GIBS, public domain",
-      legend: function () { return cats([["#ff1744", "flood water"], ["rgba(255,166,0,.7)", "seasonal flood"], ["rgba(150,150,150,.35)", "cloud, not seen"]]); } },
+      legend: function () { return cats([["#ff1744", "flood water"], ["rgba(255,166,0,.7)", "seasonal flood"], ["rgba(150,150,150,.35)", "not enough data (often cloud)"]]); } },
     { k: "fhist", name: "Flood history", grp: "Flooding", mirror: "hist", note: "How often each spot was under water, 1984 to 2021 (JRC Global Surface Water).", lic: "EC JRC / Google, CC BY 4.0",
       legend: function () { return '<span class="wxramp" style="background:linear-gradient(90deg,rgba(149,109,235,.2),rgba(115,80,235,.6),rgba(80,50,235,.75))"></span><span class="wxrl"><span>rarely wet</span><span>often wet</span></span>'; } },
     { k: "tc", name: "Tropical cyclones", grp: "Storms", note: "Tracks and forecast cones: JMA and JTWC (from the app's 15-minute snapshot), NOAA NHC, CPHC and JTWC (nowCOAST), and GDACS storm alerts worldwide.", op: 0.85,
-      lic: "JMA, JTWC, NOAA nowCOAST (public domain), GDACS", legend: function () { return (W.OSAP_SYM ? W.OSAP_SYM.sw("a_hydromet", "#c62828") + " storm now (NATO weather-event symbol) " : "") +
+      lic: "JMA, JTWC, NOAA nowCOAST (public domain), GDACS", legend: function () { return (W.OSAP_SYM ? W.OSAP_SYM.sw("a_hydromet", "#c62828") + " storm now " : "") +
         cats([["#c62828", "JMA"], ["#6a1b9a", "JTWC"], ["#ef6c00", "GDACS"]]) + '<div class="wxl">Solid: track so far. Dashed: forecast. Shaded: uncertainty cone.</div>' +
         '<div class="wxl">Dots: forecast wind</div><div class="stkey">' + STORM_CAT.map(function (c, i) { var lo = i ? STORM_CAT[i - 1][0] : 0;
           return '<span title="' + (i ? lo + " kt or more" : "under 34 kt") + '"><i style="background:' + c[2] + '"></i>' + esc(c[1].replace("category ", "cat ")) + "</span>"; }).join("") + "</div>"; },
       make: function (op) { return stormLayer(op); } },
     { k: "warn", name: "Weather warnings", grp: "Warnings", note: "Mapped warnings and alerts: GDACS (worldwide), Pacific Disaster Center hazards for the open country, and U.S. National Weather Service warning areas. Warnings without a map position are listed in the Weather view.", op: 0.8,
-      lic: "GDACS; PDC DisasterAWARE; NOAA NWS (public domain)", legend: function () { return (W.OSAP_SYM ? "NATO event symbols (flood, storm, quake, fire…); the dot is the level: " : "") + cats([["#c62828", "red or warning"], ["#ef6c00", "orange or watch"], ["#2e7d32", "green or advisory"]]); },
+      lic: "GDACS; PDC DisasterAWARE; NOAA NWS (public domain)", legend: function () { return (W.OSAP_SYM ? "Event icons (flood, storm, quake, fire…); the dot is the level: " : "") + cats([["#c62828", "red or warning"], ["#ef6c00", "orange or watch"], ["#2e7d32", "green or advisory"]]); },
       make: function (op) { return warnLayer(op); } }
   ];
   var LBYK = {}; LAY.forEach(function (l) { LBYK[l.k] = l; });
@@ -2101,7 +2109,7 @@
   var GRID = { key: "", data: null, aq: null, busy: false }, GRID_H = 96, HOUR = Math.min(GRID_H, LS.hour || 0);
   function gridOn() { return LAY.some(function (l) { return l.grid && ON[l.k]; }); }
   function gridPts() {
-    var b = map.getBounds(), n = map.getSize().x < 600 ? 7 : 11, m = Math.max(4, Math.round(n * map.getSize().y / Math.max(1, map.getSize().x)) + 1), out = [];
+    var b = map.dataBounds(), n = map.getSize().x < 600 ? 7 : 11, m = Math.max(4, Math.round(n * map.getSize().y / Math.max(1, map.getSize().x)) + 1), out = [];
     var s = Math.max(-85, b.getSouth()), nn = Math.min(85, b.getNorth()), w = b.getWest(), e = b.getEast();
     if (e - w > 360) { w = -180; e = 180; }
     for (var i = 0; i < m; i++) for (var j = 0; j < n; j++) {
@@ -2394,7 +2402,7 @@
     });
     return g;
   }
-  /* storms and warnings are drawn with NATO (2525D) event symbols, the agency's or alert level's colour as the dot */
+  /* storms and warnings are drawn with event icons, the agency's or alert level's colour as the dot */
   var GTYPE = { TC: "a_hydromet", FL: "a_flood", DR: "a_drought", EQ: "a_quake", VO: "a_volcano", WF: "a_wildfire", TS: "a_tsunami" };
   function wxMark(ll, k, col, sc, st, op) {
     var S = W.OSAP_SYM; if (!S || !S.mark) return L.circleMarker(ll, st);
@@ -2422,7 +2430,7 @@
       });
     });
     /* NWS polygons only when the map shows part of the United States */
-    var b = map.getBounds();
+    var b = map.dataBounds();
     if (b.intersects(L.latLngBounds([[17, -180], [72, -64]])) || b.intersects(L.latLngBounds([[13, 144], [22, 146]]))) {
       var draw = function (fc) {
         if (!ON.warn) return;
@@ -2475,11 +2483,12 @@
     var wxv = document.querySelector('#view-seg button[data-view="weather"]');
     return '<div id="ml-wx"><div class="mlh">Weather</div>' +
       (wxv ? '<button type="button" class="wxopen" data-wxopen="1">Open forecasts and warnings</button>' : "") +
+      '<details class="wxreps"><summary>Weather reports and night light</summary>' +
       '<button type="button" class="wxopen" data-wxeasy="1">Easy-read weather: pictures by day, in plain words</button>' +
       '<button type="button" class="wxopen" data-wxbrief="1">One-page weather brief: ' + esc(placeLabel()) + "</button>" +
       '<button type="button" class="wxopen" data-wxbpick="1" aria-pressed="false">Weather brief for a spot: tap the map</button>' +
       '<p class="mlkey">For an area, draw it with Area, then Weather brief. Long-press any point, then Plans, for a brief there.</p>' +
-      '<button type="button" class="wxopen" data-ilopen="1">Night illumination: sun, twilight and moon</button>' +
+      '<button type="button" class="wxopen" data-ilopen="1">Night illumination: sun, twilight and moon</button></details>' +
       /* the weather model and the forecast hour drive every model layer below (rain, cloud, wind, temperature) */
       '<div class="wxmodel"><label class="mlop">Weather model <select id="wx-model">' + MAP_MODELS.map(function (m) { return '<option value="' + m[0] + '"' + (m[0] === MODEL ? " selected" : "") + ">" + esc(m[1]) + "</option>"; }).join("") +
       '</select></label><i class="wxl" id="wx-mnote">' + esc(modelNote(MODEL)) + "</i>" +
@@ -2516,7 +2525,8 @@
       else if (t.id === "wx-hour") { playSet(false); setHour(+t.value); }
     });
     box.addEventListener("click", function (e) {
-      if (e.target.id === "wx-play") { playSet(!PLAY.t); if (!gridOn()) note("grid", "Tick a model layer (rain, cloud, wind or temperature) to play the forecast."); return; }
+      /* Play with no model layer on plays the rain forecast (QA note 28 Dec 2026: Play with only Rain radar ticked "plays nothing") */
+      if (e.target.id === "wx-play") { if (!gridOn()) setLayer("rain", true); playSet(!PLAY.t); return; }
       var b = e.target.closest && e.target.closest("[data-wxopen]"), v = document.querySelector('#view-seg button[data-view="weather"]'); if (!b || !v) return;
       v.click(); document.dispatchEvent(new CustomEvent("osap:dsopen", { detail: "weather" }));
     });
@@ -2551,8 +2561,9 @@
     }
     var el = legCtl.getContainer(), open = !LS.legHidden;
     el.innerHTML = '<button type="button" class="wxlegb" aria-expanded="' + open + '">Weather legend</button>' + (open ? on.map(function (l) {
-      return '<div class="wxli"><b>' + esc(l.name) + "</b>" + (l.grid && NOTE.grid ? ' <span class="wxl">' + esc(NOTE.grid) + "</span>" : NOTE[l.k] ? ' <span class="wxl">' + esc(NOTE[l.k]) + "</span>" : "") + "<div>" + l.legend() + "</div></div>";
+      return '<div class="wxli"><b>' + esc(l.name) + "</b>" + (l.grid && NOTE.grid ? ' <span class="wxl">' + esc(NOTE.grid) + "</span>" : NOTE[l.k] ? ' <span class="wxl">' + esc(NOTE[l.k]) + "</span>" : "") + "<div>" + l.legend() + "</div>" + (l.k === "radar" ? radarAlt() : "") + "</div>";
     }).join("") : "");
+    Array.prototype.forEach.call(el.querySelectorAll("[data-wxalt]"), function (b) { b.onclick = function () { setLayer(b.getAttribute("data-wxalt"), true); }; });
     el.querySelector(".wxlegb").onclick = function () { LS.legHidden = !LS.legHidden; lsave(); legendDraw(); };
   }
 
@@ -2636,11 +2647,13 @@
       ".wxbp table.wxbt td,.wxbp table.wxbt th{line-height:1.15}.wxbp table.wxbm td,.wxbp table.wxbm th{padding:0 2px;line-height:1.2}.wxbp table.wxbm th .wxl{font-size:.85em}.wxbp p.wxthr,.wxbp footer{font-size:7.6px;line-height:1.2}",
       ".bmeasure .wxbp,html.briefing .wxbp{font-size:8.6px;line-height:1.25}.bmeasure .wxbp h3,html.briefing .wxbp h3{margin:4px 0 1px}.bmeasure .wxbp td,.bmeasure .wxbp th{padding:0 3px}",
       "@media print{.wxscroll{overflow:visible}html.briefing .wxbp{font-size:8.6px;line-height:1.25}html.briefing .wxbp td,html.briefing .wxbp th{padding:0 3px}html.briefing .wxbp .bcols{gap:10px}}",
+      "#ml-wx .wxreps{margin:0 0 8px}#ml-wx .wxreps>summary{cursor:pointer;min-height:34px;line-height:34px;font-size:13px;font-weight:600}@media (pointer:coarse){#ml-wx .wxreps>summary{min-height:44px;line-height:44px}}" +
       "#ml-wx .wxopen{display:block;width:100%;margin:2px 0 8px;font:inherit;font-size:13px;font-weight:600;min-height:34px;padding:4px 10px;border:1px solid var(--line);border-radius:6px;background:var(--surface);color:var(--ink);cursor:pointer;text-align:left}" +
       "#ml-wx .wxrow .wxmore{display:none;margin:0 0 6px 24px}#ml-wx .wxrow.on .wxmore{display:block}#ml-wx .wxlic{font-style:normal;opacity:.75;font-size:.9em}#ml-wx .wxnote{font-style:normal;color:var(--accent,#1b6)}",
       "#ml-wx .wxmodel{margin:2px 0 8px;padding:6px 8px;border:1px solid var(--line);border-radius:6px}#ml-wx .wxmodel label.mlop{display:block}#ml-wx .wxmodel select{display:block;width:100%;max-width:100%;box-sizing:border-box;font:inherit;margin-top:2px}#ml-wx .wxmodel>i{display:block;font-style:normal;margin:2px 0 4px}",
       "#ml-wx .wxtime{display:flex;flex-wrap:wrap;align-items:center;gap:2px 8px}#ml-wx .wxtime input{flex:1;min-width:0}#ml-wx .wxtime output{flex-basis:100%;font-weight:600}",
       "#ml-wx .wxbtn{font:inherit;font-size:12px;min-height:30px;min-width:34px;padding:2px 8px;border:1px solid var(--line);border-radius:6px;background:var(--surface);color:var(--ink);cursor:pointer}#ml-wx .wxbtn[aria-pressed=true]{background:var(--accent,#1b6);color:#fff;border-color:transparent}",
+      ".wxalt{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 2px}.wxlegend .wxalt .wxbtn{font:inherit;font-size:12px;min-height:30px;padding:2px 8px;border:1px solid var(--line);border-radius:6px;background:var(--surface);color:var(--ink);cursor:pointer}",
       "#ml-wx .wxmore .wxbtn{margin:4px 0}canvas.wxflow{position:absolute;left:0;top:0;pointer-events:none}",
       ".wxramp{display:block;height:9px;border-radius:2px;margin:3px 0 1px;min-width:140px}.wxrl{display:flex;justify-content:space-between;font-size:10.5px;gap:8px}",
       /* legend scale: ticks under the bar at the stops, values centred on each tick (the end ones pinned to the bar's edges) */
@@ -2678,7 +2691,7 @@
     mountSection(); mountPanel();
     /* weather layers start off, like every other map extra (the page switches them off on start and on each tab change);
        the analyst ticks the ones wanted in the Layers menu */
-    map.on("moveend", function () { if (gridOn()) gridSoon(); if (ON.warn && LYR.warn) { map.removeLayer(LYR.warn); LYR.warn = warnLayer(opOf("warn", 0.8)).addTo(map); } });
+    map.on("moveend", function () { if (ON.radar) radarNote(); if (gridOn()) gridSoon(); if (ON.warn && LYR.warn) { map.removeLayer(LYR.warn); LYR.warn = warnLayer(opOf("warn", 0.8)).addTo(map); } });
     setInterval(function () { if (ON.radar && LYR.radar) { map.removeLayer(LYR.radar); LYR.radar = LBYK.radar.make(opOf("radar", 0.75)).addTo(map); } }, 10 * 60 * 1000);
     legendDraw();
     W.OSAP_WX = { radarLayer: radarLayer, region: region,

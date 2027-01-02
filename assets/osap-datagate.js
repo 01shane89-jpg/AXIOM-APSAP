@@ -1,6 +1,6 @@
 /* AXIOM OSAP: leave out the data files the plan cannot open (paywall, tools/tiers.mjs). On the Netlify site the edge gate
    refuses a file the signed-in plan does not include (402), so a Free account used to ask for about a hundred files at every
-   start only to be refused, and Mid asked twice for the Full files (the reload in assets/osap-tier.js). Here the page skips them.
+   start only to be refused. Here the page skips them.
    The plan's data rules come from api/osap-account (rulesForPage(): the tiers.mjs DATA patterns as strings) and are kept on
    this device, so the next start already knows them before the first file is asked for. assets/osap-tier.js saves them
    (OSAP_DATA.save) whenever it reads the plan, and forgets them on sign-out.
@@ -14,7 +14,7 @@
    assets/osap-tier.js keeps once it has seen the account service ("1") or found none ("0", and it reloads once). */
 (function () {
   "use strict";
-  var W = window, D = document, K = "osap-tier-plan", K_GATED = "osap-gated", TIERS = ["out", "free", "mid", "full"];
+  var W = window, D = document, K = "osap-tier-plan", K_GATED = "osap-gated", TIERS = ["out", "free", "mid", "full"];   /* mid: rules kept on this device from before 2026-12-30 */
   var PLAN = null, RES = [], SKIP = {};
   var rank = function (t) { return Math.max(0, TIERS.indexOf(t)); };   /* "out": signed out on the Netlify site, below Free */
   function use(p) {
@@ -66,7 +66,7 @@
     var p = rel(u);
     if (p == null || !/^(data|source)\//.test(p)) return null;
     for (var i = 0; i < RES.length; i++) if (RES[i][0].test(p)) return RES[i][1];
-    return (PLAN && PLAN.dataDefault) || "mid";
+    return (PLAN && PLAN.dataDefault) || "full";
   }
   function ok(u) { if (!PLAN) return true; var n = need(u); return !n || rank(PLAN.tier) >= rank(n); }
   function skip(u) { if (ok(u)) return false; SKIP[rel(u)] = 1; return true; }

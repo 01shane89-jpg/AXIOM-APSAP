@@ -268,7 +268,7 @@ export function decide(ev, last) {
 export const QUIET_DAYS = 10, DEAD_DAYS = 3, FORGET_DAYS = 30;
 const dayMs = 864e5;
 const dayNum = (d) => Math.floor(Date.parse(d + "T00:00:00Z") / dayMs);
-export function sourceKey(feedId, s) { return feedId + "|" + String(s.url || ((s.source || s.name || s.agency || s.id || "?") + "|" + (s.cc || ""))).slice(0, 300); }
+export function sourceKey(feedId, s) { return feedId + "|" + String(s.fid || s.url || ((s.source || s.name || s.agency || s.id || "?") + "|" + (s.cc || ""))).slice(0, 300); }
 /** seen: { key: { f, name, cc, first, ok, item } } (days YYYY-MM-DD); lists: [{ feed, sources: [...] }] -> { seen, changed } */
 export function updateSeen(seen, lists, today) {
   const out = { ...(seen || {}) }; let changed = false;

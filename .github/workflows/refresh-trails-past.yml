@@ -1,0 +1,39 @@
+name: Refresh older reports' trails
+
+# Every 6 hours (tools/trails_past.mjs): for each country's reports older than 48 hours that are still on its page, which other outlets
+# carried the story, worked out from the headlines OSAP holds. No network, no AI, no key. Published sealed on live-trails-past, a branch
+# that holds one commit (tools/paid_branch.mjs); nothing is committed to main. Newer reports are the news job's (refresh-flood.yml).
+# A run on any branch other than main publishes to live-trails-past-test.
+on:
+  schedule:
+    - cron: "52 1,7,13,19 * * *"
+  push:
+    branches: [main]
+    paths: [tools/trails_past.mjs, tools/trails_lib.mjs, .github/workflows/refresh-trails-past.yml]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: refresh-trails-past-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  trails:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          ref: ${{ github.ref }}
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+      - name: Work out the trails
+        env:
+          OSAP_COMMERCIAL: ${{ vars.OSAP_COMMERCIAL }}
+        run: node tools/trails_past.mjs
+      # an empty, stale or unsealed build is never published and turns the run red; the last good one stays
+      - name: Publish them, sealed
+        run: node tools/paid_branch.mjs publish live-trails-past

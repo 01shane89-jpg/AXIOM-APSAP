@@ -225,7 +225,7 @@
 
   /* ---------- map layer ---------- */
   var map = null, layer = null, drawn = {};
-  // NATO (2525D) sensor symbol, the camera type's colour as the dot; the camera glyph where the symbols did not load
+  // the sensor symbol, the camera type's colour as the dot; the camera glyph where the symbols did not load
   function icon(s) { if (W.OSAP_SYM && W.OSAP_SYM.icon) return W.OSAP_SYM.icon("g_sensor", { cls: "cam-ic cam-sym", badge: TYPES[typeOf(s)].c, scale: 0.75 }); return L.divIcon({ className: "cam-ic", iconSize: [20, 20], iconAnchor: [10, 10], html: '<span style="background:' + TYPES[typeOf(s)].c + '">' + CAM + "</span>" }); }
   function tipHtml(s, c) {
     if (s.kind === "hls") return '<div class="cam-tipbox"><b>' + esc(c[3]) + '</b><span class="cam-no">Live video: click the camera to play it.</span><i>' + esc(s.agency) + "</i></div>";
@@ -302,7 +302,7 @@
     S.draws = (S.draws || 0) + 1;
     if (!S.on) { layer.clearLayers(); drawn = {}; S.msg = ""; paintSec(); legend(); return; }
     if (!S.ix) { S.msg = S.ixErr || "Reading the camera list…"; paintSec(); if (!S.ixErr) loadIndex().then(draw); return; }
-    var z = map.getZoom(), b = map.getBounds(), here = hits(b.pad(0.2));
+    var z = map.getZoom(), b = map.dataBounds(), here = hits(b.pad(0.2));
     /* one name per country ("United States", not each state), unless only one area of it is in view */
     var names = function (a) {
       var seen = {}, out = [];
@@ -441,7 +441,7 @@
     return true;
   }
   W.OSAP_CAMS = { set: set, state: function () { return { on: S.on, msg: S.msg, draws: S.draws || 0, loads: S.loads || 0, drawn: Object.keys(drawn).length, sources: S.ix ? S.ix.sources.length : null, lists: Object.keys(S.lists) }; },
-    inView: function () { return S.ix && map ? hits(map.getBounds()).map(function (s) { return s.id; }) : []; },
+    inView: function () { return S.ix && map ? hits(map.dataBounds()).map(function (s) { return s.id; }) : []; },
     /* opens one drawn camera's pop-up (source id, camera id); false when it is not on screen */
     open: function (sid, cid) { var m = drawn[sid + "|" + cid]; if (!m) return false; m.openPopup(); return true; },
     /* tests only: shorter waits */

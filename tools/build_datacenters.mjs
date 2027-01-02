@@ -22,9 +22,9 @@ import { createHash } from "node:crypto";
 import { join } from "node:path";
 import { ccsAt, ccFromName, ccFromA2, COUNTRIES } from "./geo_cc.mjs";
 import { loadGazetteer, placeIn } from "./gazetteer.mjs";
+import { clientFor } from "./client_name.mjs";
 
 const OUT = process.env.DC_OUT || "data/dc", DEBUG = !!process.env.DC_DEBUG;
-const UA = "AXIOM-OSAP data centre snapshot (+https://osap.axiom-intelligence-systems.com/)";
 const OVERPASS = ["https://overpass-api.de/api/interpreter", "https://maps.mail.ru/osm/tools/overpass/api/interpreter", "https://overpass.private.coffee/api/interpreter"];
 const EPOCH_DC = ["https://epoch.ai/data/generated/data_centers/data_centers.csv", "https://epoch.ai/data/data_centers/data_centers.csv"];
 const EPOCH_GPU = ["https://epoch.ai/data/gpu_clusters.csv"];
@@ -39,7 +39,7 @@ const IDS = new Set(COUNTRIES.map((c) => c.id));
 async function get(url, opt = {}, ms = 120000) {
   const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), ms);
   try {
-    const r = await fetch(url, { ...opt, signal: ctl.signal, headers: { "user-agent": UA, ...(opt.headers || {}) } });
+    const r = await fetch(url, { ...opt, signal: ctl.signal, headers: { "user-agent": clientFor(url), ...(opt.headers || {}) } });
     if (!r.ok) throw new Error("HTTP " + r.status);
     return await r.text();
   } finally { clearTimeout(t); }

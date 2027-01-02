@@ -4,6 +4,7 @@
 //   Read it here shows the passages with the PDF page; a document that could not be opened is never "not mentioned";
 //   a passage is recorded next to a headline, shows in the ledger and goes into the saved trail; a passage changed by hand says so;
 //   Go deeper opens the same step, and its readings move into the ledger; signed out and the wrong plan say what to do;
+//   Source documents starts a search from the analyst's own question, searches one site, and opens the question again;
 //   Escape closes only this step; on a phone nothing runs off the side; page text is shown as text. OUT=dir saves screenshots.
 // Run from the repo root: node tests/source_docs_smoke.mjs  (playwright, Chromium)
 import { createServer } from "node:http";
@@ -26,6 +27,7 @@ const RES = { rules: "srcdoc-v1", collections: [
   { id: "congress", name: "U.S. Congress (GovInfo)", covers: "Record", state: "busy", why: "This collection's hourly limit is used up. Try again later.", total: 0, items: [] }] };
 const DOC = (u, type) => ({ rules: "srcdoc-v1", ok: true, url: u, host: "official", title: "Hearing <img src=x onerror=window.__xss=1>", type, n_pages: type === "pdf" ? 183 : null, bytes: 9, sha256: "ab".repeat(32), read_at: "2026-12-23T08:00:00.000Z", links: type === "html" ? [{ u: PDF, t: "The transcript (hearing.pdf)" }] : [], words: ["Nvidia", "Megaspeed"], counts: { Nvidia: 2, Megaspeed: 1 }, total: 1,
   passages: [{ page: 61, text: "We have terminated our business with Megaspeed <b>&amp;</b> Nvidia has received a grand jury subpoena.", words: ["Nvidia", "Megaspeed"] }] });
+const SITE = { rules: "srcdoc-v1", collections: [{ id: "site", name: "One site: sherritt.com", covers: "Pages", state: "ok", total: 1, items: [{ title: "Sherritt provides update on Cuba", kind: "Page", who: "sherritt.com", date: "2026-05-07", u: SEC, read: SEC, note: "" }] }] };
 let mode = "ok", asked = [];
 const TYPES = { ".html": "text/html", ".js": "text/javascript", ".json": "application/json", ".png": "image/png", ".svg": "image/svg+xml", ".webp": "image/webp" };
 const server = createServer(async (req, res) => {
@@ -33,10 +35,11 @@ const server = createServer(async (req, res) => {
   const send = (o, s = 200) => { res.writeHead(s, { "Content-Type": "application/json" }); res.end(JSON.stringify(o)); };
   if (path === "api/source-docs") {
     asked.push(url.searchParams); const u = url.searchParams.get("open");
-    if (mode === "out") return send({ error: "Sign in to search source documents.", need: "mid" }, 401);
-    if (mode === "plan") return send({ error: "Following a claim to its source needs the Mid plan.", need: "mid" }, 402);
+    if (mode === "out") return send({ error: "Sign in to search source documents.", need: "full" }, 401);
+    if (mode === "plan") return send({ error: "Following a claim to its source needs the Full plan.", need: "full" }, 402);
     if (mode === "pages") { res.writeHead(404); return res.end("no"); }
     if (url.searchParams.get("company")) return send({ rules: "srcdoc-v1", ok: true, who: "NVIDIA CORP", words: ["Nvidia", "Megaspeed"], rows: [{ form: "10-Q", date: "2026-12-09", u: SEC, ok: true, counts: { Nvidia: 90, Megaspeed: 17 } }, { form: "10-Q", date: "2026-08-27", u: SEC, ok: false, why: "The site did not answer in time." }] });
+    if (url.searchParams.has("site")) return send(url.searchParams.get("site") === "shut.example.com" ? { rules: "srcdoc-v1", collections: [{ id: "site", name: "One site: shut.example.com", covers: "", state: "failed", why: "The site does not let OSAP search it.", total: 0, items: [] }] } : SITE);
     return send(!u ? RES : u === SHUT ? { rules: "srcdoc-v1", ok: false, why: "The site does not let OSAP read it.", words: ["Megaspeed"] } : DOC(u, u === PDF ? "pdf" : "html"));
   }
   try { const b = await readFile(join(root, path)); res.writeHead(200, { "Content-Type": TYPES[extname(path)] || "application/octet-stream" }); res.end(b); } catch { res.writeHead(404); res.end(); }
@@ -103,7 +106,7 @@ const shot = async (p, n) => { if (OUT) await p.screenshot({ path: join(OUT, n +
   ok(/SOURCE DOCUMENTS READ \(the analyst's own reading/.test(note) && /PDF page 61/.test(note) && note.includes(PDF), "Save this trail carries the readings with page and link");
   // who may not
   await p.click("#ldv .ldtop [data-srcopen]"); mode = "out"; await p.click("[data-srcfind]"); ok(await until(p, "Sign in to search source documents"), "signed out: it asks to sign in");
-  mode = "plan"; await p.click("[data-srcfind]"); ok(await until(p, "needs the Mid plan[\\s\\S]*See plans"), "without the plan it says which plan opens it");
+  mode = "plan"; await p.click("[data-srcfind]"); ok(await until(p, "needs the Full plan[\\s\\S]*See plans"), "without the plan it says which plan opens it");
   mode = "pages"; await p.click("[data-srcfind]"); ok(await until(p, "searched on the OSAP site"), "where the server is absent it says where to do this"); mode = "ok";
   ok(!errors.length, "no page errors " + JSON.stringify(errors)); await ctx.close();
 }
@@ -115,5 +118,30 @@ const shot = async (p, n) => { if (OUT) await p.screenshot({ path: join(OUT, n +
   const w = await p.evaluate(() => { const b = document.querySelector("#srcv .srcbody"); return [b.scrollWidth - b.clientWidth, Math.min(...[...document.querySelectorAll("#srcv .srcb")].map((x) => x.getBoundingClientRect().height)), document.documentElement.scrollWidth]; });
   ok(w[0] <= 0 && w[1] >= 36 && w[2] <= 390, "phone: nothing runs off the side and buttons are tall enough " + JSON.stringify(w));
   ok(!errors.length, "phone: no page errors " + JSON.stringify(errors)); await ctx.close();
+}
+// the analyst's own question, with no story: Reports > Source documents
+for (const [k, opts] of [["", { viewport: { width: 1300, height: 900 } }], ["phone: ", { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, deviceScaleFactor: 2 }]]) {
+  const { ctx, p, errors } = await start(opts), Q = "Does the U.S. want Cuba's nickel?", n = k ? "p-" : ""; mode = "ok";
+  await p.evaluate(() => window.OSAP_FOLLOW.library()); await p.waitForSelector("#srclib-ask"); await shot(p, n + "q1-library");
+  /* newsletters on Substack: links only, so nothing is asked of Substack until the analyst presses one */
+  const hits = []; p.on("request", (r) => { if (/substack|chinatalk|sinocism/.test(r.url())) hits.push(r.url()); });
+  ok(await p.evaluate(() => !document.querySelector(".srcnl details").open), k + "the newsletter list starts closed");
+  await p.click(".srcnl summary"); await p.locator(".srcnl").scrollIntoViewIfNeeded(); await shot(p, n + "q1b-newsletters");
+  const nl = await p.evaluate(() => { const b = document.querySelector("#srclib .srcbody"); return { a: [...document.querySelectorAll(".srcnl a")].map((x) => [x.href, x.target, x.rel]), over: b.scrollWidth - b.clientWidth }; });
+  ok(nl.a.length > 5 && nl.a.every((x) => /^https:/.test(x[0]) && x[1] === "_blank" && /noreferrer/.test(x[2])) && new Set(nl.a.map((x) => x[0])).size === nl.a.length && nl.over <= 0, k + "each newsletter is one safe link in a new tab, and nothing runs off the side");
+  await p.fill("#srclib-q", "ukraine"); ok(await p.evaluate((all) => { const d = document.querySelector(".srcnl details"), c = d.querySelectorAll("a").length; return d.open && c > 0 && c < all; }, nl.a.length), k + "the search box narrows the newsletters");
+  await p.fill("#srclib-q", ""); ok(!hits.length, k + "OSAP asks the newsletters for nothing " + JSON.stringify(hits));
+  await p.fill("#srclib-ask", Q); await p.press("#srclib-ask", "Enter"); await p.waitForSelector("#srcv");
+  ok(await p.evaluate(() => !document.getElementById("srclib") && document.getElementById("src-from").value === "" && document.getElementById("src-to").value === ""), k + "a question opens the search with no dates set");
+  await p.fill("#src-s", "Sherritt nickel"); asked = []; await p.fill("#src-at", "sherritt.com"); await p.click("[data-srcsite]");
+  ok(await until(p, "Sherritt provides update on Cuba") && asked[0].get("site") === "sherritt.com" && asked[0].get("q") === "Sherritt nickel", k + "one site is searched with the words typed above"); await shot(p, n + "q2-site");
+  if (!k) { await p.fill("#src-at", "shut.example.com"); await p.press("#src-at", "Enter"); ok(await until(p, "Not searched: The site does not let OSAP search it"), "a site that refuses says so"); await p.fill("#src-at", "sherritt.com"); await p.click("[data-srcsite]"); await until(p, "Sherritt provides update on Cuba"); }
+  await p.click('[data-srcread="site:0"]'); ok(await until(p, "terminated our business"), k + "a document found on the site is read here");
+  let t = await text(p); ok(/The question or claim you are checking/.test(t) && /Says the same/.test(t) && !/headline/i.test(t), k + "beside a question nothing speaks of a headline");
+  await p.click("[data-srcuse]"); await p.check("input[name=src-v][value=more]"); await shot(p, n + "q3-record"); await p.click("[data-srcsave]"); ok(await until(p, "Reading saved[\\s\\S]*Says more than that"), k + "the reading is saved");
+  await p.keyboard.press("Escape"); await p.evaluate(() => window.OSAP_FOLLOW.library()); await until(p, "Open this question", "#srclib"); await p.click("#srclib [data-libgo]");
+  ok(await until(p, "Your readings for this question[\\s\\S]*Says more than that") && (await text(p)).includes(Q), k + "the question opens again from Source documents, with its readings");
+  if (k) { const w = await p.evaluate(() => { const b = document.querySelector("#srcv .srcbody"); return b.scrollWidth - b.clientWidth; }); ok(w <= 0, "phone: nothing runs off the side"); }
+  ok(!errors.length, k + "no page errors " + JSON.stringify(errors)); await ctx.close();
 }
 await browser.close(); server.close(); console.log(fails ? fails + " failed" : "all passed"); process.exit(fails ? 1 : 0);

@@ -35,6 +35,14 @@ async function open(phone, hash = "#th/timeline", vp) {
   await p.evaluate(() => { window.__seeRing = () => { let n = 0; __asapMap.eachLayer((l) => { if (l.options && l.options.pane === "seepane" && l.getRadius) n++; }); return n > 0; }; });
   return { ctx, p, errors };
 }
+/* Older reports load a few seconds after Today opens and can put another report of the same event in a story's place (28 Dec 2026:
+   the story picked was gone before the click). Pick once they are in and Today has not changed for 3 s. A tap while they arrive is
+   checked in today_hold_smoke.mjs. */
+const listed = (p) => p.waitForFunction(() => {
+  const b = document.querySelector("#td-body"), h = b && b.getAttribute("data-h"), w = window;
+  if (!w.ASAP_HIST || !document.querySelector("#today .tdsth") || h !== w.__tdh) { w.__tdh = h; w.__tdt = Date.now(); return false; }
+  return Date.now() - w.__tdt > 3000;
+}, null, { timeout: 60000, polling: 200 });
 /* a story Today lists with a place, or else any located record opened the way Today opens one */
 const pickToday = () => {
   const by = {}; window.TSAP.records.forEach((r) => { by[r.id] = r; });
@@ -59,6 +67,7 @@ const inView = (id) => {
 { /* phone, from Today */
   const { ctx, p, errors } = await open(true);
   ok(await p.evaluate(() => window.OSAP_TODAY.isOpen()), "phone: Today is open");
+  await listed(p);
   const s = await p.evaluate(pickToday);
   ok(!!s, "phone: found a located story" + (s && !s.today ? " (not on Today, opened directly)" : " on Today"));
   if (s) {
@@ -105,6 +114,7 @@ const inView = (id) => {
 }
 { /* desktop: the report stays open beside the map */
   const { ctx, p, errors } = await open(false);
+  await listed(p);
   const s = await p.evaluate(pickToday);
   if (s) {
     await openStory(p, s);

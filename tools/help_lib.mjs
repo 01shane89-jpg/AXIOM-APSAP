@@ -22,7 +22,7 @@ export const PRICE = { in: 0.1, out: 0.5 };
 export const LABEL_AI = "AI generated", LABEL_GUIDE = "From the user guide";
 const rank = (t) => Math.max(0, TIERS.indexOf(t));
 export const allowsTier = (plan, need) => rank(plan) >= rank(need || "free");
-const NAMES = { free: "Free", mid: "Mid", full: "Full" };
+const NAMES = { free: "Free", full: "Full" };
 
 // The plan each guide section needs (tools/tiers.mjs TOOLS and FEATURES). A section about a whole screen is Free even when it names
 // paid tools: the app shows those with a lock. tools/build_help_kb.mjs refuses to build when a guide section is missing here.
@@ -48,7 +48,7 @@ export const LOCKED_TERMS = [
   /emitter/i, /triangulat/i, /radar (coverage|site|spot|button|hub|heard|and geoint)/i, /blind spot/i, /\bRFI\b/, /\bNISAR\b.*(L-band|emitter)/i,
   /gone quiet/i, /dark ships?/i, /dark fleet/i, /radar ships?\b/i, /dark candidate/i, /went dark/i, /spoof/i, /jamming/i, /GPS interference/i, /\bGNSS\b/i, /orbit (and|or) racetrack/i, /racetrack/i,
   /planes? (found )?in sentinel/i, /sentinel-2 planes/i, /underground facilit/i, /\bUGF\b/, /(chinese|russian|iranian|foreign) presence/i, /presence and influence/i, /foreign influence/i, /nobody'?s reporting/i, /possible explosions?/i, /\bMASINT\b/, /\bELINT\b/, /tip and cue/i, /satellite passes while dark/i, /answer key/i, /sensors that agree/i, /multi-sensor agreement/i, /identity tricks?/i, /traffic thinning/i, /exercise warnings as cues/i, /jammer locat/i,
-  /osap-(rfi|radarcov|radarsite|radarhub|gnss|darkships|s1ships|airdark|darkfleet|satplanes|ugf|presence|quiet|seis|tipcue|tipcue-lib|answerkey|msscore|ownerfree|trackday|planeref|idtricks|thinning|exercues|jamloc)\b/i, /rainbow reference/i, /free sources on the owner'?s account/i, /\blocked (feature|tool|layer)/i, /military aircraft tracks/i, /\btrackday\b/i,
+  /osap-(rfi|radarcov|radarsite|radarhub|gnss|darkships|s1ships|airdark|darkfleet|satplanes|ugf|presence|quiet|seis|tipcue|tipcue-lib|answerkey|msscore|ownerfree|trackday|planeref|idtricks|thinning|exercues|jamloc|photoplace(-lib|-worker)?)\b/i, /find(ing)? the place in (a|the|this) photo/i, /\bphotoplace\b/i, /rainbow reference/i, /free sources on the owner'?s account/i, /\blocked (feature|tool|layer)/i, /military aircraft tracks/i, /\btrackday\b/i,
 ];
 export const mentionsLocked = (s) => LOCKED_TERMS.some((re) => re.test(String(s || "")));
 
@@ -92,7 +92,7 @@ export function buildKb(sections, features) {
     const text = f.name + ". Where: " + f.where + ".";
     if (mentionsLocked(text)) { droppedLocked++; continue; }
     const tools = Object.keys(TOOL_TIER).filter((n) => new RegExp("(^|[^\\w])" + n + "([^\\w]|$)").test(f.where));
-    chunks.push({ id: "f:" + f.id, src: "feature", title: f.name, area: f.area, tier: TIERS.includes(f.tier) ? f.tier : "mid", tools, text });
+    chunks.push({ id: "f:" + f.id, src: "feature", title: f.name, area: f.area, tier: TIERS.includes(f.tier) ? f.tier : "full", tools, text });
   }
   return { schema: "osap-help-kb/1", prompt: PROMPT_V, chunks, droppedLocked };
 }

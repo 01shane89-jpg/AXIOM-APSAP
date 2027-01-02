@@ -1,7 +1,7 @@
 // Headless check of Draw, the planning graphics tool (owner 2026-11-07: "I need to be able to draw on the map ie add shapes and
 // items for planning purposes"), assets/osap-draw.js:
 //  - a Draw button on the map toolbar (and Plans > Map drawing) opens a palette: lines and arrows, areas, ranges, labels and
-//    2525D control measure points;
+//    control measure points;
 //  - each item is placed by clicking or tapping the map, saved as one record in "osap-draw", and opens its details sheet: name
 //    after its fixed prefix (PL, OBJ...), color, line style, ring distances, sector range, Edit points, Delete with Undo;
 //  - a tap on an item opens it again; My places lists it with an on/off box; the workspace KML carries it;
@@ -114,11 +114,11 @@ async function clickAt(p, pts) { for (const [x, y] of pts) { await p.mouse.click
   ok((await recs(p)).some((r) => r.t === "text" && r.name === "HOLD HERE") && (await labels(p)).includes("HOLD HERE"), "text label: placed with its text on the map");
   await p.evaluate(() => window.OSAP_DRAW.close());
 
-  // a control measure point: an ordinary saved point with its 2525D symbol
+  // a control measure point: an ordinary saved point with its icon
   await p.evaluate(() => window.OSAP_DRAW.palette(true)); await p.click('#dw-card [data-dw-p="cp"]');
   await clickAt(p, [at(0.25, 0.92)]); await p.waitForTimeout(400);
   const cp = await p.evaluate(() => { const x = window.OSAP_ATAK.pts.all().find((q) => /^Checkpoint \d+$/.test(q.n)); return x ? { sym: x.sym, valid: !!(window.OSAP_MSYM && window.OSAP_MSYM.valid(x.sym)) } : null; });
-  ok(cp && cp.sym === "ms:10032500001303000000" && cp.valid, "control measure point: a checkpoint is a saved point with its 2525D symbol (" + (cp && cp.sym) + ")");
+  ok(cp && cp.sym === "ms:10032500001303000000" && cp.valid, "control measure point: a checkpoint is a saved point with its icon (" + (cp && cp.sym) + ")");
   await p.evaluate(() => { if (window.OSAP_POINTS) window.OSAP_POINTS.close(); });
   ok(await p.evaluate(() => document.getElementById("dw-card").hidden), "control measure point: the Draw card closes once it is placed");
 

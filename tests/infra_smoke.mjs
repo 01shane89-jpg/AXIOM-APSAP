@@ -57,6 +57,7 @@ const TH = { v: 1, cc: "th", at: IX.at, items: [
 
 async function open(opts, hash = "#th/timeline", mode = "ok") {
   const ctx = await browser.newContext({ serviceWorkers: "block", ...opts });
+  await ctx.addInitScript(() => { try { sessionStorage.setItem("osap-mlfold-open", '{"*":1}'); } catch (e) {} }); // Map overlays starts folded: this test works inside its sections
   const errors = [], asked = [];
   await ctx.route(/\/data\/infra\//, async (r) => {
     const u = new URL(r.request().url()).pathname; asked.push(u);
@@ -101,8 +102,8 @@ const popWith = async (p, re) => {
   ok(/Airfields and heliports: 702 in this country/.test(s.msg) && /appear when you zoom in/.test(s.msg) && /NGA World Port Index/.test(s.msg), "message: count, zoom hint and the failed source: " + s.msg);
   ok(s.legend, "legend on the map");
   ok(await p.evaluate(() => { let n = 0, sym = 0; window.__asapMap.eachLayer((l) => { if (l.options && /^inf:/.test(l.options.lgk || "") && !l.getLatLngs) { n++; if (/^i_/.test(l.options.sym || "")) sym++; } }); return n > 0 && n === sym; }),
-    "sites drawn as official map symbols, not coloured circles");
-  ok(await p.evaluate(() => /class="lg msyml"><span class="msw"/.test(document.querySelector(".leaflet-control-container").innerHTML)), "legend shows the same symbols");
+    "sites drawn as map icons, not coloured circles");
+  ok(await p.evaluate(() => /class="lg msyml"><span class="msw"/.test(document.querySelector(".leaflet-control-container").innerHTML)), "legend shows the same icons");
   await view(p, [13.75, 100.58], 10);
   s = await st(p);
   ok(s.shown.af >= 2 && s.hidden === 0, "zoom 10: small sites in view drawn too (" + JSON.stringify(s.shown) + ")");

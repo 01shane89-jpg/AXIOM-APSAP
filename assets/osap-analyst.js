@@ -11,7 +11,7 @@
    - Links: a network drawn from co-mentions (two entities, or an entity and a district, named in the same report) and from the
      analyst's own links. Co-mention lines are dashed and say so: being named together is not a relationship. Solid lines are
      the analyst's own judgements, kept apart from the machine ones, each with the analyst's confidence (confirmed solid, probable
-     long dashes, suspected short dashes). Organisations and units are labelled boxes with their NATO APP-6 symbol.
+     long dashes, suspected short dashes). Organisations and units are labelled boxes with their icon.
      The chart also fills itself with auto-proposed links (assets/osap-an-auto.js, owner 2026-10-20 "Can we have the link analysis
      auto populate?"): recent incidents from the machine's incident candidates (data/live/ds-incidents.json), the district each
      occurred in, and the reference entities their reports name with an attribution, arrest, casualty or response word beside
@@ -105,8 +105,8 @@
     sel: null, q: "", tf: "", ownOnly: null, lay: "net", bedMap: false, el: null, layer: null, areas: null, areasErr: "", entsErr: "", cands: null, candErr: "", showAuto: true, auto: null, add: "" };
   function saveUi() { lsSet(K_UI, { tab: S.tab, days: S.days }); }
   function ownEnts() { var v = lsGet(K_ENT, null); if (!v || typeof v !== "object" || !Array.isArray(v.items)) v = { schema: "osap-an-ent/1", items: [], notes: {} }; if (!v.notes || typeof v.notes !== "object") v.notes = {}; if (!v.sides || typeof v.sides !== "object") v.sides = {}; return v; }
-  /* the analyst's own designation of an entity (friend, hostile...), drawn as the APP-6 frame on the link chart. OSAP never sets one. */
-  var SIDES = [["", "Not marked (unknown frame)"], ["f", "Friend (blue)"], ["a", "Assumed friend (blue)"], ["n", "Neutral (green)"], ["s", "Suspect (red)"], ["h", "Hostile (red)"]];
+  /* the analyst's own designation of an entity (friend, hostile...), drawn as the icon's edge on the link chart. OSAP never sets one. */
+  var SIDES = [["", "Not marked"], ["f", "Friend (blue)"], ["a", "Assumed friend (blue)"], ["n", "Neutral (green)"], ["s", "Suspect (red)"], ["h", "Hostile (red)"]];
   function sideOf(id) { var v = ownEnts().sides[id]; return /^[fanhs]$/.test(v || "") ? v : ""; }
   function ownLinks() { var v = lsGet(K_LINK, null); if (!v || typeof v !== "object" || !Array.isArray(v.items)) v = { schema: "osap-an-links/1", items: [] }; return v; }
 
@@ -361,7 +361,7 @@
           (note ? '<div><b>Your note:</b> ' + esc(note) + "</div>" : "") +
           '<div class="anrow"><button type="button" data-an-go="time" data-an-e="' + esc(e.id) + '">Timeline</button><button type="button" data-an-go="links" data-an-e="' + esc(e.id) + '">Links</button>' +
           '<button type="button" data-an-note="' + esc(e.id) + '">' + (note ? "Edit note" : "Add note") + "</button>" +
-          '<label title="Your designation, drawn as the symbol frame on the link chart. Your judgment, this browser only.">Side <select data-an-side="' + esc(e.id) + '">' +
+          '<label title="Your designation, drawn as the edge or frame of the icon on the link chart. Your judgment, this browser only.">Side <select data-an-side="' + esc(e.id) + '">' +
           SIDES.map(function (o) { return '<option value="' + o[0] + '"' + (sideOf(e.id) === o[0] ? " selected" : "") + ">" + esc(o[1]) + "</option>"; }).join("") + "</select></label>" +
           (e.own ? '<button type="button" data-an-del="' + esc(e.id) + '">Delete</button>' : "") + "</div>" + (e.own ? approval(K_ENT, e.id) : "") + "</div>";
       }).join("");
@@ -372,8 +372,8 @@
   }
 
   /* ---------- Links ---------- */
-  /* link chart symbols: NATO APP-6 / MIL-STD-2525D land units and civilian organisations from assets/osap-symbols.js (keys la_*).
-     Armed and security bodies use the unknown frame, civilian bodies the neutral frame: OSAP never marks a side. */
+  /* link chart symbols: units and civilian organisations from assets/osap-symbols.js (keys la_*).
+     The color is the kind of body: OSAP never marks a side. */
   var SYM_ID = { "ent:ds:brn": "la_armed", "ent:ds:rkk": "la_armed", "ent:ds:pulo": "la_armed", "ent:ds:gmip": "la_armed", "ent:ds:mara-patani": "la_group",
     "ent:ds:isoc4": "la_c2", "ent:ds:army4": "la_c2", "ent:ds:sbpac": "la_gov", "ent:ds:rangers": "la_armed", "ent:ds:or-sor": "la_security",
     "ent:ds:chor-ror-bor": "la_security", "ent:ds:bpp": "la_border", "ent:ds:police9": "la_police", "ent:ds:marines-nara": "la_amphib",
@@ -487,8 +487,8 @@
     }
     return at;
   }
-  /* the chart follows the usual link-analysis conventions: organisations and units are labelled boxes (with their NATO APP-6
-     symbol), people are circles, places are point-of-interest markers; a dashed line is an unconfirmed association (here: named
+  /* the chart follows the usual link-analysis conventions: organisations and units are labelled boxes (with their
+     icon), people are circles, places are point-of-interest markers; a dashed line is an unconfirmed association (here: named
      in the same report), a solid line one the analyst recorded. The box's edge colour is the list group, not a judgement. */
   var GROUP_C = { "Armed groups named in reporting": "#6a3d9a", "Thai security forces and agencies": "#1c5d99", "Peace process": "#2b8a3e",
     "Malaysian border agencies": "#c56a00", "Monitors and researchers": "#5f6b77", "Your entities": "#343a40" }; GROUP_C["Auto-proposed incidents"] = AUTO_C;
@@ -575,7 +575,7 @@
       gapOf = function (e) { var a = at[e.a], b = at[e.b]; if (!a || !b) return ""; var r = [cols.role(a), cols.role(b)].sort().join("-"); return r; }, gapRel = {};
     if (cols) { var cnt = {}; G.E.forEach(function (e) { if (e.kind !== "own") return; var g = gapOf(e), c = cnt[g] || (cnt[g] = { n: 0 }); c.n++; c[e.rel] = (c[e.rel] || 0) + 1; });
       Object.keys(cnt).forEach(function (g) { Object.keys(cnt[g]).forEach(function (r) { if (r !== "n" && cnt[g][r] >= 0.6 * cnt[g].n && cnt[g].n > 2) gapRel[g] = r; }); }); }
-    var h = '<p class="anal">Link chart. Boxes: organizations and units, with their NATO map symbol (APP-6) and how many reports name them. Circles: people. Brown markers: districts. Dashed line: named in the same report (unconfirmed, not a relationship; the number on hover). Solid green line: a link you recorded. Tap one to see its connections.</p>';
+    var h = '<p class="anal">Link chart. Boxes: organizations and units, with an icon for the kind of body (NATO symbols for military units) and how many reports name them. Circles: people. Brown markers: districts. Dashed line: named in the same report (unconfirmed, not a relationship; the number on hover). Solid green line: a link you recorded. Tap one to see its connections.</p>';
     if (ownLinks().items.length || G.P.links.length) h += '<label class="anrow"><input type="checkbox" id="an-ownonly"' + (ownOnly() ? " checked" : "") + "> Your links" + (G.P.links.length && S.showAuto ? " and the auto-proposed ones" : "") + " only (leave out the machine co-mentions)</label>" +
       (ownOnly() ? '<label class="anrow">Layout <select id="an-lay"><option value="net"' + (S.lay !== "cols" ? " selected" : "") + '>Network</option><option value="cols"' + (S.lay === "cols" ? " selected" : "") + ">Columns (who / what happened / where)</option></select></label>" : "");
     if (!G.N.length) return h + '<p class="obs">No entity is named in the reports of this period yet' + (W.OSAP_DS_ENT || !DS ? "" : " (the entity list is still loading)") + (DS ? "" : ". Add your own entities with + Entity: OSAP then counts the " + esc(LOCAL_N) + " reports that name them") + ".</p>" + autoList(G) + addMore("link", "Add your own link");
@@ -636,8 +636,8 @@
     h += '<div class="ankey">' + (gs.length && !S.netMode ? '<div class="lgh">Box edge: list group (not a judgment)</div>' + gs.map(function (g) { return '<div class="lg"><span class="answ" style="border-color:' + (GROUP_C[g] || "#495057") + ";box-shadow:inset 4px 0 0 " + (GROUP_C[g] || "#495057") + '"></span><div>' + esc(g) + "</div></div>"; }).join("") : "") +
       '<div class="lgh">Lines</div><div class="lg"><span class="anln" style="border-top:2.5px dashed #8a96a3"></span><div>Named in the same report (unconfirmed)</div></div><div class="lg"><span class="anln" style="border-top:2.5px solid ' + OWN_C + '"></span><div>Your link, confirmed</div></div><div class="lg"><span class="anln" style="border-top:2.5px dashed ' + OWN_C + '"></span><div>Your link, probable or suspected</div></div>' +
       (G.E.some(function (e) { return e.kind === "auto"; }) ? '<div class="lg"><span class="anln" style="border-top:2.5px dotted ' + AUTO_C + '"></span><div>Auto-proposed link, and a dotted ring: auto-proposed incident (draft, not analyst-approved; accept or reject below)</div></div>' : "") +
-      (ks.length && W.OSAP_SYM && W.OSAP_SYM.legend ? W.OSAP_SYM.legend(ks) + '<p class="msyfr">NATO-style symbols (APP-6 / MIL-STD-2525D). <b>Yellow, four-lobed frame</b>: armed or security body, side not marked. <b>Purple</b>: civilian body (government, monitor). The symbol shows what kind of body it is, not what it did.' +
-        (ks.some(function (k) { return /_[fanhs]$/.test(k); }) ? ' <b>Red diamond</b>: marked hostile or suspect by you. <b>Blue rectangle</b>: marked friend by you. <b>Green square</b>: marked neutral by you. These are your designations (Entities tab, Side), not OSAP\'s.' : "") + "</p>" : "") + "</div>";
+      (ks.length && W.OSAP_SYM && W.OSAP_SYM.legend ? W.OSAP_SYM.legend(ks) + '<p class="msyfr">The icon shows what kind of body it is, not what it did. <b>Yellow, four-lobed frame</b>: a military or armed unit (NATO symbol), side not marked.' +
+        (ks.some(function (k) { return /_[fanhs]$/.test(k); }) ? ' <b>Red edge or diamond</b>: marked hostile or suspect by you. <b>Blue edge or rectangle</b>: marked friend by you. <b>Green edge or square</b>: marked neutral by you. These are your designations (Entities tab, Side), not OSAP\'s.' : "") + "</p>" : "") + "</div>";
     if (S.sel && G.nodes[S.sel]) {
       var mine = G.E.filter(function (e) { return e.a === S.sel || e.b === S.sel; }).sort(function (a, b) { return (b.kind === "own") - (a.kind === "own") || (b.kind === "auto") - (a.kind === "auto") || b.n - a.n; });
       h += "<h3>" + esc(G.nodes[S.sel].label) + "</h3><table><tr><th>Connected to</th><th>How</th><th></th></tr>" + mine.map(function (e) {

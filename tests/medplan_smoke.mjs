@@ -1166,6 +1166,23 @@ const GOVDOC = { schema: "osap-th-registry/1", cc: "th", built: "2026-10-03T10:0
   ok(!errors.length, "routing estimate: no page errors " + errors.join(" | "));
   await ctx.close();
 }
+// ---------- the live lookup down, OSAP's own list in hand: the card at the top keeps the hospitals the plan picked (nightly 2026-12-29) ----------
+{
+  const { ctx, p, errors } = await open({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 }, { overpassFails: true });
+  await p.evaluate((P) => window.TSAP.areaApi.setArea(P), square(C0, 0.02));
+  /* what the card and the CONOP status say at every step while the plan is built */
+  await p.evaluate(() => { window.__q = []; window.__c = []; setInterval(() => { const q = document.getElementById("mp-quick"), c = document.querySelector("#mp-conop .mpcgrid > .wide"), put = (L, x) => { if (x && L[L.length - 1] !== x) L.push(x); };
+    put(window.__q, q && q.textContent); put(window.__c, c && c.textContent); }, 50); });
+  await medBtn(p);
+  await p.waitForFunction(() => /Trauma Test Hospital/.test((document.getElementById("mp-pst") || {}).textContent || "") && /AMBER|RED|GREEN/.test((document.querySelector("#mp-conop .mpvs") || {}).textContent || ""), null, { timeout: 40000 });
+  const g = await p.evaluate(() => ({ t: document.getElementById("mp-quick").textContent, q: window.__q, c: window.__c, roles: [...document.querySelectorAll("#mp-quick [data-mp-q]")].map((x) => x.dataset.mpQ), again: !!document.querySelector('#mp-quick [data-mp="retry"]') }));
+  ok(/Some hospitals may be missing: the live map lookup failed, so this uses only OSAP's own researched hospitals/.test(g.t) && g.again && /Closest hospital.*Far North Hospital/.test(g.t) && ["Primary", "Secondary", "Tertiary"].every((r) => g.roles.includes(r)), "live lookup down: At a glance still shows the plan's hospitals and says some may be missing: " + g.t.slice(0, 160));
+  ok(!/HTTP \d/.test(g.t) && !g.q.some((x) => /could not be read/.test(x)), "live lookup down: no server codes on the card, and it never says the list could not be read while it is being read");
+  ok(g.c.some((x) => /Building the plan/.test(x)) && !g.c.some((x) => /blocking error/.test(x)), "CONOP summary: still reading reads as building, never as a red error " + JSON.stringify(g.c));
+  if (OUT) { await p.evaluate(() => document.getElementById("mp-quick").scrollIntoView()); await p.screenshot({ path: OUT + "/phone-glance-partial.png" }); }
+  ok(!errors.length, "live lookup down: no page errors " + errors.join(" | "));
+  await ctx.close();
+}
 // ---------- every source down: the plan never says there is no hospital ----------
 {
   const { ctx, p, errors } = await open({ viewport: { width: 1400, height: 900 } }, { overpassFails: true });
@@ -1175,6 +1192,9 @@ const GOVDOC = { schema: "osap-th-registry/1", cc: "th", built: "2026-10-03T10:0
   await p.waitForFunction(() => /lookup failed/.test((document.getElementById("mp-fac") || {}).textContent || ""), null, { timeout: 30000 });
   const t = await p.textContent("#medplan");
   ok(/does not mean there is no hospital/.test(t) && !/No hospital within/.test(t) && /No routes: the hospital lookup failed/.test(t), "all down: says the lookup failed, never that there is no hospital");
+  await p.waitForFunction(() => /could not be read/.test(document.getElementById("mp-quick").textContent), null, { timeout: 15000 }).catch(() => {});
+  const qd = await p.evaluate(() => { const q = document.getElementById("mp-quick"); return { t: q.textContent, tel: !!q.querySelector('a[href^="tel:"]'), again: !!q.querySelector('[data-mp="retry"]') }; });
+  ok(/The hospital list could not be read\. This does not mean there is no hospital/.test(qd.t) && !/Finding the closest/.test(qd.t) && !/HTTP \d/.test(qd.t) && qd.tel && qd.again, "all down: the card at the top says so in plain words with the emergency number and Try again, not a spinner: " + qd.t);
   ok(!errors.length, "all down: no page errors " + errors.join(" | "));
   await ctx.close();
 }
@@ -1201,6 +1221,12 @@ for (const dev of [{ name: "desktop", opts: { viewport: { width: 1400, height: 9
   ok(await p.evaluate(() => document.querySelector('#medplan details[data-sec="ems"]').open && JSON.parse(localStorage.getItem("osap-medplan-open")).ems === 1), dev.name + " flow: Contacts unfolds section 4 and remembers it");
   await p.click('#mp-quick [data-mp-sec="pst"]'); await p.waitForTimeout(400);
   ok(await p.evaluate(() => document.activeElement && document.activeElement.matches("[data-mp-sel]")), dev.name + " flow: Change goes to the hospital choice");
+  /* easy to read: Close stays on the title's row, Set is beside Pick on map, the sentences under a casualty type are not in capitals,
+     and the Secondary and Tertiary badges stand out from a dark page */
+  const rd = await p.evaluate(() => { const R = (q) => document.querySelector("#medplan " + q).getBoundingClientRect(), mid = (r) => r.top + r.height / 2, h = R(".mphead h2"), c = R('[data-mp="close"]'), subs = [...document.querySelectorAll("#medplan th .sub")];
+    document.documentElement.setAttribute("data-map", "dark"); const bg = getComputedStyle(document.querySelector("#medplan .mprole.r-sec")).backgroundColor; document.documentElement.removeAttribute("data-map");
+    return { close: Math.round(Math.abs(mid(h) - mid(c))), closeW: Math.round(innerWidth - c.right), set: Math.round(Math.abs(mid(R('[data-mp="pick"]')) - mid(R('[data-mp="setpoi"]')))), subs: subs.length, caps: subs.filter((x) => getComputedStyle(x).textTransform !== "none").length, bg }; });
+  ok(rd.close < 12 && rd.closeW >= 0 && rd.set < 3 && rd.subs > 0 && !rd.caps && rd.bg === "rgb(74, 85, 99)", dev.name + " flow: Close on the title's row, Set beside Pick on map, no sentence in capitals, badges visible in the dark " + JSON.stringify(rd));
   if (OUT) {
     await p.evaluate(() => { const b = document.querySelector("#medplan .mpbox"); (b.scrollHeight > b.clientHeight ? b : document.getElementById("medplan")).scrollTop = 0; }); await p.screenshot({ path: OUT + "/" + dev.name + "-flow-top.png" });
     await p.evaluate(() => document.getElementById("mp-quick").scrollIntoView()); await p.screenshot({ path: OUT + "/" + dev.name + "-flow.png" });

@@ -6,6 +6,7 @@
 # this run's commits are replayed onto it. "theirs" keeps this run's side of a clashing hunk, as `-X theirs` did before.
 # The run's commits are the ones after origin/<branch> as the checkout left it; after each fetch that ref is the new tip.
 set -u
+here=$(cd "$(dirname "$0")" && pwd)
 b="${1:?branch}"; x=(); [ "${2:-}" = theirs ] && x=(-X theirs); tries="${3:-5}"
 # A file one side deleted and the other changed (modify/delete: the daily prune of old data/live/news-index days while a
 # run that started before midnight rewrote that day, 2026-11-06 00:14Z) is not a hunk "theirs" can settle, so every retry hit
@@ -24,6 +25,18 @@ replay() {
   done
   return 1
 }
+# News files the branch already holds in a newer build stay as they are there (tools/keep_newer.mjs): a slow run's older news must
+# not go back over them. When the check itself fails, the push goes on as before.
+keep_newer() {
+  local l; l=$(mktemp)
+  if node "$here/keep_newer.mjs" FETCH_HEAD HEAD > "$l"; then
+    if [ -s "$l" ]; then
+      echo "push_rebase: $(wc -l < "$l") news files on $b are newer than this run's and stay"
+      git checkout -q FETCH_HEAD --pathspec-from-file="$l" && git commit -q --amend --allow-empty --no-edit --no-verify
+    fi
+  else echo "::warning::push_rebase: could not compare the news files' build times"; fi
+  rm -f "$l"
+}
 for i in $(seq 1 "$tries"); do
   base=$(git rev-parse -q --verify "refs/remotes/origin/$b" || git rev-parse HEAD~1)
   # The replay must start from a commit this checkout holds below HEAD. If something fetched the branch first and moved the
@@ -32,6 +45,7 @@ for i in $(seq 1 "$tries"); do
   git merge-base --is-ancestor "$base" HEAD 2>/dev/null || { echo "push_rebase: origin/$b is not below HEAD, replaying HEAD only"; base=$(git rev-parse HEAD~1); }
   if timeout 180 git fetch -q --depth=1 origin "$b" && replay; then
     git update-ref "refs/remotes/origin/$b" FETCH_HEAD
+    keep_newer
     timeout 120 git push -q origin "HEAD:$b" && exit 0
   else
     git rebase --abort 2>/dev/null || true

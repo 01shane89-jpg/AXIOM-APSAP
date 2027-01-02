@@ -4,9 +4,22 @@
    a small manifest (data/live/news-index.js) and one file per day (data/live/news-index/<day>.js), built by tools/news_index.mjs.
    Nothing is loaded until the search box is used or a data set is picked; then the days load newest first and matches
    show as each day arrives. Read-only: it never changes a record.
-   - Words: every word must appear, at the start of a word, in the headline (English or original); "quoted phrases" stay
-     together and -word leaves headlines with that word out. Accents and case do not matter.
+   - Words (owner 2026-12-28, "have a search automatically apply Boolean"): plain words are written out as a Boolean search
+     (assets/osap-boolq.js auto(): names, places and subject words required, close variants joined by OR, words such as "call"
+     only for ranking) and the line under the count shows it, with Edit to put it in the box. AND, OR, NOT and brackets typed by the
+     reader are followed exactly. "quoted phrases" stay together and -word leaves headlines with that word out. A word matches at the
+     start of a word in the headline (English or original); accents and case do not matter.
    - Where: this country (headlines filed under it: its own outlets, or a search result that names it) or every country.
+   - Still reading (owner 2026-12-27, "0 headlines filed under Taiwan" after 1 of the 3 days): a day file is several MB, so on a
+     slow connection the first days take a while. Until they are all read, every count says "so far" and nothing is called absent.
+   - Close matches (same search, "Trump call Taiwan china": the day's Trump, China and Taiwan stories did not say "call"): with
+     three or more words and fewer than THIN headlines filed here, headlines with all but one of the words are listed under
+     their own heading, each naming the word it lacks, and never counted as matches. Those
+     lacking the word most of them lack come first: that word is what hid the story. The open country's own name counts as present in a headline filed under it.
+   - The open country first (2026-12-28): the page already loads that country's own newest headlines after it opens
+     (data/history/<cc>.js, window.ASAP_HIST; 800 to 4,000 of them, 0.1 to 0.5 MB on the wire, against 3 to 6 MB for one day of
+     every country). They are searched at once, so the country answers before the day files arrive; the same headline in a day
+     file then replaces its copy, with its other countries and data sets. The line above the results says how far back they go.
    - Data sets: saved keyword filters from tools/topics.json; pick one to see its latest headlines, or combine with words.
    - Little or nothing here (owner 2026-12-03, a user searched a topic outside their countries and saw nothing): when fewer
      than THIN headlines are filed under this country, the same words are searched in every other country at once and shown
@@ -31,7 +44,7 @@
 (function () {
   "use strict";
   if (/[?&](watchscan|wopen)=/.test(location.search)) return;
-  var PAGE = 30, FIRST_DAYS = 3, MORE_DAYS = 7, THIN = 3;
+  var PAGE = 30, FIRST_DAYS = 3, MORE_DAYS = 7, THIN = 3, NEAR = 10;
   var S = { q: "", where: "here", topic: "", shown: PAGE, loaded: 0, want: FIRST_DAYS, busy: false, err: "", man: null, days: [], rows: [], el: null, cc: "", name: "" };
   /* The index's days, newest first, that a search reads. A day after tomorrow (UTC) is left out: only a feed with a bad date
      can fill it (on 2026-11-18 three such days, 11 Dec, 3 Dec and 19 Nov, held 12 headlines, and the 3 days a search reads
@@ -63,14 +76,34 @@
     if (NOSPACE.test(t) || !LB) return new RegExp(reEsc(t), "u");
     return new RegExp("(?<![\\p{L}\\p{N}])" + reEsc(t), "u");
   }
-  /* "a b" -> [{re, not}]; quoted phrases kept together; -word excludes */
-  function parse(q) {
-    var out = [], m, rx = /(-?)"([^"]+)"|(-?)(\S+)/g;
-    while ((m = rx.exec(q))) {
-      var not = !!(m[1] || m[3]), t = m[2] || m[4]; if (!t || t === "-") continue;
-      var re = termRe(t); if (re) out.push({ re: re, not: not });
+  /* the search as it is run: { ok, err, auto, q (the Boolean), test(row), req, rank, not }, or null when no word is typed.
+     US, UK and the like are matched as capitals and whole words ("us" is also a word, and starts "used"). */
+  var CAPS = /^(US|UK|UN|EU|UAE)$/, CQ = { k: null, v: null };
+  function leaf(t) {
+    if (!CAPS.test(t)) { var re = termRe(t); return function (x) { return !!re && re.test(x.f); }; }
+    var rc = new RegExp("(^|[^\\p{L}\\p{N}])" + t + "($|[^\\p{L}\\p{N}])", "u");
+    return function (x) { return rc.test(x.r[2]) || rc.test(x.r[3] || ""); };
+  }
+  function run(n) {
+    if (n.term != null) return leaf(n.term);
+    var k = n.k.map(run);
+    if (n.op === "not") return function (x) { return !k[0](x); };
+    if (n.op === "and") return function (x) { for (var i = 0; i < k.length; i++) if (!k[i](x)) return false; return true; };
+    return function (x) { for (var i = 0; i < k.length; i++) if (k[i](x)) return true; return false; };
+  }
+  function anyOf(g) { var k = g.alts.map(leaf); return { t: g.t, alts: g.alts, has: function (x) { for (var i = 0; i < k.length; i++) if (k[i](x)) return true; return false; } }; }
+  function query() {
+    if (CQ.k === S.q) return CQ.v;
+    var B = window.OSAP_BOOLQ, a = B.auto(S.q, { names: (window.ASAP_WORLD || []).map(function (w) { return w && w.name; }) }), v = null;
+    if (a.q) {
+      var c = B.compile(a.q);
+      v = { ok: c.ok, err: c.err || "", auto: a.auto, q: c.ok ? c.q.replace(/ AND NOT /g, " NOT ") : a.q, test: c.ok ? run(c.tree) : function () { return false; },
+        /* typed Boolean: its words count for ranking one by one */
+        req: (a.auto ? a.req : c.terms.map(function (t) { return { t: t, alts: [t] }; })).map(anyOf), rank: a.rank.map(anyOf), not: a.not.map(function (t) { return leaf(t); }),
+        plain: a.auto ? a.req.map(function (g) { return /\s/.test(g.t) ? '"' + g.t + '"' : g.t; }).concat(a.not.map(function (t) { return "-" + (/\s/.test(t) ? '"' + t + '"' : t); })).join(" ") : S.q.trim() };
+      if (!v.req.length) v.ok = false, v.err = v.err || "it needs a word to look for";
     }
-    return out;
+    CQ.k = S.q; CQ.v = v; return v;
   }
   function ago(ms) {
     if (!isFinite(ms)) return "";
@@ -105,7 +138,32 @@
     s.onload = function () { s.remove(); ok(); }; s.onerror = function () { s.remove(); bad(); };
     document.head.appendChild(s);
   }
+  /* the open country's own headlines, from the page's memory: read once, whenever they arrive (they load after the page) */
+  var OWN = { cc: "", by: {}, from: "", tries: 0, t: 0 };
+  function seed() {
+    if (!S.cc || S.cc === "ww" || OWN.cc === S.cc) return;
+    var LK = window.OSAP_LOCK, h = (window.ASAP_HIST || {})[S.cc]; if (LK && LK.hidden(S.cc)) return;
+    if (!h) { if (!OWN.t && OWN.tries++ < 60) OWN.t = setTimeout(function () { OWN.t = 0; seed(); if (OWN.cc === S.cc) draw(); }, 1000); return; }
+    OWN.cc = S.cc;
+    var have = {}, top = ymd(Date.now() + 864e5) + "T99"; S.rows.forEach(function (x) { have[x.r[5]] = 1; });
+    (h.news || []).forEach(function (i) {
+      if (!i || !i.link || !i.date || i.date > top || have[i.link] || !(i.title || i.title_en)) return;
+      have[i.link] = 1;
+      /* the row tools/news_index.mjs writes for it; its data sets come with the day file */
+      var en = i.title_en || i.title, orig = i.title && i.title !== en ? i.title : "";
+      var r = [S.cc, i.date, en, orig, i.outlet || "", i.link, "", (i.via === "search" ? "s" : "") + (i.nc ? "n" : "") + (i.state ? "g" : "") + (i.mt && i.mt !== "untranslated" ? "m" : ""), "", ""];
+      var x = { r: r, ccs: [S.cc], f: fold(en + " \n " + orig + " \n " + r[4]), tp: [] };
+      OWN.by[i.link] = x; S.rows.push(x);
+      if (!OWN.from || i.date < OWN.from) OWN.from = i.date;
+    });
+  }
+  /* "19 Dec" when the country's own headlines go back further than the days read, else "" */
+  function ownSince() {
+    var last = S.loaded ? S.days[S.loaded - 1].d : "9";
+    return OWN.cc === S.cc && OWN.from && OWN.from.slice(0, 10) < last ? +OWN.from.slice(8, 10) + " " + "Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split(" ")[+OWN.from.slice(5, 7) - 1] : "";
+  }
   function ensure() {
+    seed();
     if (S.busy) return;
     if (!S.man) {
       S.busy = true; S.err = ""; draw();
@@ -130,7 +188,8 @@
       rows.forEach(function (r) {
         var cs = String(r[0] || "").split(",").filter(Boolean), ok = cs.filter(function (c) { return !hid(c); });
         if (cs.length && !ok.length) return;
-        S.rows.push({ r: r, ccs: ok, f: fold(r[2] + " \n " + r[3] + " \n " + r[4]), tp: String(r[8] || "").split(",") });
+        var x = { r: r, ccs: ok, f: fold(r[2] + " \n " + r[3] + " \n " + r[4]), tp: String(r[8] || "").split(",") }, o = OWN.by[r[5]];
+        if (o) { o.r = r; o.ccs = ok; o.f = x.f; o.tp = x.tp; o.k = o.ms = null; delete OWN.by[r[5]]; } else S.rows.push(x);
       });
       S.loaded++; S.busy = false; draw(); ensure();
     });
@@ -139,25 +198,67 @@
   /* ---------- search ---------- */
   /* where: "here" (filed under this country), "else" (not filed under it: every other country) or "all"; default the reader's */
   function results(where) {
-    var terms = parse(S.q), pos = terms.filter(function (t) { return !t.not; });
-    if (!pos.length && !S.topic) return null;
+    var Y = query();
+    if (!Y && !S.topic) return null;
     var out = [], wh = where || W();
     for (var i = 0; i < S.rows.length; i++) {
       var x = S.rows[i];
       if (wh === "here" && !here(x.ccs)) continue;
       if (wh === "else" && here(x.ccs)) continue;
       if (S.topic && x.tp.indexOf(S.topic) < 0) continue;
-      var ok = true;
-      for (var k = 0; k < terms.length && ok; k++) ok = terms[k].re.test(x.f) !== terms[k].not;
-      if (ok) out.push(x);
+      if (!Y || Y.test(x)) out.push(x);
     }
     out.sort(function (a, b) { return a.r[1] < b.r[1] ? 1 : a.r[1] > b.r[1] ? -1 : 0; });
     return out;
   }
+  /* days asked for that are not read yet: no count is final and nothing may be called absent */
+  function reading() { return S.busy || !!(S.man && S.loaded < upto(S.want)); }
+  /* plain words only: headlines with every required word but one, those lacking the most often missing word first, then newest; kept until the words, place or days read change */
+  var N = { key: "", list: [] };
+  function near() {
+    var Y = query(); if (!Y || !Y.auto || !Y.ok || Y.req.length < 3) return [];
+    var pos = Y.req;
+    var key = [S.q, W(), S.cc, S.topic, S.loaded, S.rows.length].join("\u0001"); if (N.key === key) return N.list;
+    var own = fold(S.name).trim(), lack = pos.map(function () { return 0; }), seen = {}, out = [];
+    pos.forEach(function (t) { t.own = S.cc !== "ww" && fold(t.t).trim() === own; });
+    S.rows.forEach(function (x) {
+      var miss = -1, n = 0, lit = 0;
+      for (var i = 0; i < pos.length; i++) {
+        if (pos[i].has(x)) lit++; else if (!(pos[i].own && here(x.ccs))) { miss = i; n++; }
+      }
+      /* lit < pos.length: a headline with every word is a match, already listed above */
+      if (n > 1 || lit === pos.length || (S.topic && x.tp.indexOf(S.topic) < 0)) return;
+      if (Y.not.some(function (t) { return t(x); })) return;
+      var k = hkey(x); if (miss >= 0 && !seen[k]) { seen[k] = 1; lack[miss]++; }   /* a repeat is not counted twice */
+      out.push({ x: x, miss: miss });
+    });
+    /* the word most of them lack is the one that hid the story ("call" on 2026-12-27), so those lead */
+    /* a headline filed here that only leaves the country's name out ranks with those from abroad that do, newest first */
+    var me = -1; pos.forEach(function (t, i) { if (t.own) me = i; });
+    var w = function (o) { return o.miss < 0 || o.miss === me ? Infinity : lack[o.miss]; };
+    out.sort(function (a, b) { return w(b) === w(a) ? (a.x.r[1] < b.x.r[1] ? 1 : a.x.r[1] > b.x.r[1] ? -1 : 0) : w(b) > w(a) ? 1 : -1; });
+    N.key = key;
+    N.list = out.map(function (o) { return { r: o.x.r, ccs: o.x.ccs, f: o.x.f, tp: o.x.tp, miss: o.miss < 0 ? S.name : pos[o.miss].t }; });
+    return N.list;
+  }
+  /* the search names the open country, and other countries' outlets hold matching headlines newer than any filed here: a story
+     breaking abroad about this country (2026-12-27: the Taiwan matches were a week old, the day's warnings were filed under
+     Korea, Greece and Jordan). Those lead, up to NEAR of them. */
+  function namesHere(Y) {
+    var g = S.name && window.OSAP_BOOLQ.auto(S.name, { names: [S.name] }).req[0], want = {};
+    if (!g) return false;
+    g.alts.forEach(function (a) { want[fold(a).trim()] = 1; });
+    return Y.req.some(function (t) { return t.alts.some(function (a) { return want[fold(a).trim()]; }); });
+  }
+  function newer(here0) {
+    var Y = query(); if (W() !== "here" || S.cc === "ww" || !Y || !Y.ok || !namesHere(Y)) return [];
+    var top = here0.reduce(function (m, x) { return Math.max(m, dms(x) || 0); }, 0);
+    return folded(results("else").filter(function (x) { return dms(x) > top && passes(x); }));
+  }
   /* ---------- sort and filters: the analyst's view of the results only, never a change to a record ---------- */
   var SORTS = [["new", "Newest first"], ["rel", "Most relevant"], ["old", "Oldest first"]];
   var F = { sort: "new", when: "", src: {}, state: "", mt: "", cc: {}, tp: {}, fold: true, open: false };
-  try { var sv = localStorage.getItem("osap-nq-sort"); if (/^(new|rel|old)$/.test(sv || "")) F.sort = sv; } catch (e) {}
+  try { var sv = localStorage.getItem("osap-nq-sort"); if (/^(new|rel|old)$/.test(sv || "")) { F.sort = sv; F.set = true; } } catch (e) {}
   function nOn(o) { var c = 0; for (var k in o) if (o[k]) c++; return c; }
   function nFilt() { return (F.when ? 1 : 0) + (nOn(F.src) ? 1 : 0) + (F.state ? 1 : 0) + (F.mt ? 1 : 0) + (nOn(F.cc) ? 1 : 0) + (nOn(F.tp) ? 1 : 0); }
   function clearF() { F.when = ""; F.src = {}; F.state = ""; F.mt = ""; F.cc = {}; F.tp = {}; }
@@ -184,7 +285,7 @@
         x.tp.forEach(function (t) { if (t && g.tp.indexOf(t) < 0) g.tp.push(t); });
         if (l) links[l] = g; by[k] = g; return;
       }
-      g = { r: x.r, ccs: x.ccs.slice(), f: x.f, tp: x.tp.slice(), n: 1, outs: [x.r[4]], ms: dms(x), k: k };
+      g = { r: x.r, ccs: x.ccs.slice(), f: x.f, tp: x.tp.slice(), n: 1, outs: [x.r[4]], ms: dms(x), k: k, miss: x.miss };
       by[k] = g; if (l) links[l] = g; out.push(g);
     });
     return out;
@@ -203,9 +304,9 @@
     return true;
   }
   /* relevance: a ranking of source headlines, not of their truth */
-  function relScore(x, terms, phrase, tws) {
+  function relScore(x, Y, phrase, tws) {
     var t = fold(txt(x.r[2])), s = 0, hit = 0;
-    for (var i = 0; i < terms.length; i++) if (!terms[i].not) s += terms[i].re.test(t) ? 3 : 1;
+    if (Y) Y.req.forEach(function (g) { if (g.has(x)) s += 3; }), Y.rank.forEach(function (g) { if (g.has(x)) s += 2; });
     if (phrase && t.indexOf(phrase) >= 0) s += 3;
     for (var j = 0; j < tws.length && hit < 3; j++) if (tws[j].test(t)) hit++;
     s += hit;
@@ -216,13 +317,15 @@
     s -= isFinite(age) ? Math.max(0, Math.min(age, 30)) * 0.4 : 12;
     return s;
   }
+  /* words that only rank need the best first, so that is the order then until the reader picks one */
+  function sorted() { var Y = F.set ? null : query(); return Y && Y.rank.length ? "rel" : F.sort; }
   function ordered(list) {
     if (F.sort === "old") return list.slice().sort(function (a, b) { return a.r[1] < b.r[1] ? -1 : a.r[1] > b.r[1] ? 1 : 0; });
-    if (F.sort !== "rel") return list;
-    var terms = parse(S.q), t = topicOf(), tws = t && t.words ? t.words.slice(0, 40).map(termRe).filter(Boolean) : [];
+    if (sorted() !== "rel") return list;
+    var Y = query(), t = topicOf(), tws = t && t.words ? t.words.slice(0, 40).map(termRe).filter(Boolean) : [];
     var ph = fold(S.q.replace(/-"[^"]*"|(^|\s)-\S+/g, " ").replace(/"/g, " ")).trim().replace(/\s+/g, " ");
     if (ph.indexOf(" ") < 0) ph = "";
-    var sc = list.map(function (x, i) { return { x: x, s: relScore(x, terms, ph, tws), i: i }; });
+    var sc = list.map(function (x, i) { return { x: x, s: relScore(x, Y, ph, tws), i: i }; });
     sc.sort(function (a, b) { return b.s - a.s || a.i - b.i; });
     return sc.map(function (o) { return o.x; });
   }
@@ -259,26 +362,29 @@
         (tr(h) ? ' <span class="nqalso">(translated headline)</span>' : "") + (String(r[7] || "").indexOf("g") >= 0 ? ' <span class="nqalso">(state media)</span>' : "") + "</a>";
     }).join("") + web + "</div>";
   }
+  /* the search OSAP wrote for plain words, or that typed Boolean is followed as it stands. Edit puts it in the box, which is where it is changed. */
+  function boolLine() {
+    var Y = query(); if (!Y || !Y.ok) return "";
+    if (!Y.auto) return '<p class="nqbool">Your Boolean search is followed exactly.</p>';
+    if (Y.q === S.q.trim() && !Y.rank.length) return "";
+    return '<p class="nqbool">Searched as <b class="nqbq">' + esc(Y.q) + '</b> <button type="button" class="nqedit" data-nq="edit">Edit</button>' +
+      (Y.rank.length ? '<span class="nqrk">' + Y.rank.map(function (g) { return "“" + esc(g.t) + "”"; }).join(", ") + " only moves a headline up; it leaves none out.</span>" : "") + "</p>";
+  }
   function webUrl() {
-    var q = S.q.trim();
+    var q = (query() || {}).plain || S.q.trim();
     if (!q && S.topic && S.man) { var t = S.man.topics.filter(function (x) { return x.id === S.topic; })[0]; if (t) q = (t.words || []).slice(0, 3).map(function (w) { return '"' + w + '"'; }).join(" OR "); }
     if (W() === "here" && S.name) q = q + ' "' + S.name + '"';
     return "https://www.bing.com/news/search?q=" + encodeURIComponent(q.trim());
   }
 
   function topicOf() { return S.topic && S.man ? S.man.topics.filter(function (x) { return x.id === S.topic; })[0] || null : null; }
-  /* the search as watch words (assets/osap-boolq.js syntax): words side by side are all needed (AND), "phrases" stay, -word is
-     NOT, a data set is any one of its words. A plain comma list in the watch means any one, so several words get AND. */
+  /* the search as watch words (assets/osap-boolq.js syntax): the Boolean as it is
+     run, and a data set is any one of its words. */
   function watchWords() {
-    var parts = [], m, rx = /(-?)"([^"]+)"|(-?)(\S+)/g, t = topicOf();
-    while ((m = rx.exec(S.q))) {
-      var not = !!(m[1] || m[3]), w = String(m[2] || m[4] || "").replace(/["()]/g, " ").trim();
-      if (!w || w === "-") continue;
-      parts.push((not ? "NOT " : "") + (/\s|,/.test(w) || /^(AND|OR|NOT)$/i.test(w) ? '"' + w + '"' : w));
-    }
+    var Y = query(), t = topicOf(), parts = Y && Y.ok ? [Y.q] : [];
+    if (t && Y && Y.ok && / OR /.test(Y.q)) parts[0] = "(" + Y.q + ")";
     if (t && t.words && t.words.length) parts.unshift("(" + t.words.slice(0, 12).map(function (w) { return '"' + String(w).replace(/"/g, "") + '"'; }).join(" OR ") + ")");
-    if (parts.length === 1 && !/^NOT /.test(parts[0])) return parts[0];
-    return parts.join(" AND ").replace(/ AND NOT /g, " NOT ");
+    return parts.join(" AND ");
   }
   function watchName() { var t = topicOf(); return [t ? t.name : "", S.q.trim()].filter(Boolean).join(" ").slice(0, 40); }
   function canWatch() { return S.cc && S.cc !== "ww" && window.OSAP_WATCH && window.OSAP_WATCH.openWords && window.OSAP_WATCH.country === S.cc; }
@@ -291,6 +397,7 @@
       /* every country: its countries are tags (the first thing to read when the list mixes countries), not in the outlet line */
       '<span class="nqsub">' + esc(r[4]) + also(x) + (where.length && !all ? " · " + esc(where.join(", ")) : "") + " · " + esc(w.txt) + "</span>" +
       '<span class="nqtags">' + (all ? where.map(function (c) { return '<span class="tdtag nqcctag">' + esc(c) + "</span>"; }).join("") : "") +
+      (x.miss ? '<span class="tdtag nqmiss">Without “' + esc(x.miss) + "”</span>" : "") +
       '<span class="tdtag unv">' + (fl.indexOf("s") >= 0 ? "News search result" : "Unverified report") + "</span>" +
       (fl.indexOf("g") >= 0 ? '<span class="tdtag claim">State media</span>' : "") + (fl.indexOf("m") >= 0 ? '<span class="tdtag mt">Machine translated</span>' : "") +
       (sub ? '<span class="tdtag nqsubt" title="This site asks most readers for a subscription; some let a few articles through">May need a subscription</span>' : "") + "</span>" +
@@ -340,7 +447,7 @@
     /* what a choice would show with the other filters kept, counted as lines (repeats folded) */
     var cnt = function (skip, test) { return folded(all.filter(function (x) { return test(x) && passes(x, skip); })).length; };
     var h = '<div class="nqbar"><label class="nqsortl"><span>Sort</span><select id="nq-sort" data-fk="sort">' +
-      SORTS.map(function (o) { return '<option value="' + o[0] + '"' + (F.sort === o[0] ? " selected" : "") + ">" + o[1] + "</option>"; }).join("") + "</select></label>" +
+      SORTS.map(function (o) { return '<option value="' + o[0] + '"' + (sorted() === o[0] ? " selected" : "") + ">" + o[1] + "</option>"; }).join("") + "</select></label>" +
       '<button type="button" class="nqfbtn" data-nq="sheet" data-fk="sheet" aria-expanded="' + F.open + '" aria-controls="nq-sheet">Filter' +
       (nf ? ' <span class="nqbadge" aria-label="' + nf + (nf === 1 ? " filter" : " filters") + ' on">' + nf + "</span>" : "") + "</button>" +
       (nf ? '<button type="button" class="tdlink nqclr" data-nq="clearf" data-fk="clearf">Clear filters</button>' : "") + "</div>";
@@ -390,7 +497,7 @@
   function arcNext(first) {
     if (A.busy || (!first && !A.next)) return;
     var key = A.q, t = window.OSAP_TIER, tok = t && t.token ? t.token() : Promise.resolve(null);
-    var qs = "q=" + encodeURIComponent(S.q.trim()) + "&order=" + A.order + (W() === "here" && S.cc !== "ww" ? "&cc=" + encodeURIComponent(S.cc) : "") +
+    var qs = "q=" + encodeURIComponent((query() || {}).plain || "") + "&order=" + A.order + (W() === "here" && S.cc !== "ww" ? "&cc=" + encodeURIComponent(S.cc) : "") +
       (A.next ? "&cursor=" + encodeURIComponent(A.next) : "");
     A.busy = true; draw();
     tok.then(function (a) { return fetch("api/news-archive?" + qs, { headers: a ? { authorization: "Bearer " + a } : {}, cache: "no-store" }); })
@@ -435,7 +542,31 @@
     if (b.length) h += '<div class="tdlinks">' + b.join("") + "</div>";
     return h;
   }
-  function draw() { keepFocus(draw0); }
+  function draw() { keepFocus(draw0); drawClear(); }
+  /* "Clear the search" (owner 2027-01-01: a long list of headlines reads as a different page). Beside the box while a search or a
+     data set is on, and at the top of the screen once the box has scrolled away (the foot is Go to map's), with what was searched. */
+  function searching() { return !!(S.q.trim() || S.topic); }
+  function drawClear() {
+    if (!S.el) return;
+    var b = S.el.querySelector(".nqform .nqcs"), f = S.el.querySelector(".nqfloat"); if (!b || !f) return;
+    var on = searching(), t = topicOf();
+    b.hidden = !on; f.hidden = !on || !S.away;
+    f.querySelector(".nqfw").textContent = on ? "Results: " + [S.q.trim(), t ? t.name : ""].filter(Boolean).join(", ") : "";
+  }
+  /* back to Today as it opens: no words, no data set, no filters, scrolled to the top. The sort choice stays. */
+  function clearAll() {
+    clearTimeout(deb);
+    var i = S.el.querySelector("#nq-q"), pg = S.el.closest("#today");
+    S.q = ""; S.topic = ""; S.where = "here"; S.shown = PAGE; S.away = false; clearF(); F.open = false;
+    A = { q: null, order: "newest", rows: [], next: null, busy: false, err: "", need: "", days: 0, about: null, held: 0 };
+    i.value = ""; i.dispatchEvent(new Event("input", { bubbles: true }));   /* the "Go to" row (osap-findall.js) follows the box */
+    clearTimeout(deb); drawChips(); draw();
+    if (pg) pg.scrollTop = 0;
+    /* on a touch screen the box is not focused: the keyboard would cover the page just returned to */
+    var to = window.matchMedia && matchMedia("(pointer:coarse)").matches ? pg : i;
+    if (to) try { to.focus({ preventScroll: true }); } catch (e) {}
+    var st = S.el.querySelector(".nqlive"); if (st) st.textContent = "Search cleared. Back to Today.";
+  }
   function draw0() {
     if (!S.el) return;
     var box = S.el.querySelector(".nqres"); if (!box) return;
@@ -446,54 +577,78 @@
       box.innerHTML = S.err ? '<p class="nqnote">' + esc(S.err) + "</p>" : "";
       return;
     }
+    var bad = query(); bad = bad && !bad.ok ? bad : null;
+    if (bad) {
+      drawBar(null, 0);
+      box.innerHTML = '<p class="nqnote nqbad" role="status">OSAP cannot run this Boolean search yet: ' + esc(bad.err) + ".</p>";
+      return;
+    }
     /* fold repeats, then the analyst's filters and sort; the fallback and "nothing found" still go by what the pool holds */
     var Rd = folded(R0), E0 = W() === "here" && Rd.length < THIN ? results("else") : null, wide0 = E0 ? folded(E0) : null;
     var ok = function (x) { return passes(x); };
     var R = ordered(folded(R0.filter(ok))), wide = E0 ? ordered(folded(E0.filter(ok))) : null;
     var nf = nFilt(), reps = R0.length - Rd.length + (E0 ? E0.length - wide0.length : 0);
-    drawBar(R0.concat(E0 || []), R.length + (wide ? wide.length : 0));
+    var rd = reading(), soFar = rd ? " so far" : "", dn = done + (done === 1 ? " day" : " days");
+    var fresh = E0 || !S.man || sorted() === "old" ? [] : ordered(newer(R0)), Fs = fresh.slice(0, NEAR);
+    var C = (Rd.length < THIN || fresh.length) && S.man ? folded(near().filter(ok)) : [];
+    drawBar(R0.concat(E0 || [], fresh), R.length + (wide ? wide.length : 0) + Fs.length);
+    var own = S.topic ? "" : ownSince();   /* data sets are known only from the day files */
     var status = S.busy && !S.man ? "Opening the news index…" :
-      (S.man ? "Searched " + done + " of " + total + " days" + (S.busy ? " (reading the next day…)" : "") + " · " + S.rows.length.toLocaleString() + " headlines" : "");
+      (S.man ? "Searched " + done + " of " + total + " days" + (S.busy ? " (reading the next day…)" : "") + " · " + S.rows.length.toLocaleString() + " headlines" + (own ? " · " + S.name + " back to " + own : "") : "");
     /* little or nothing filed under this country: the same search in every other country, shown below it */
-    var none = !Rd.length && !(wide0 && wide0.length), allDone = S.man && done >= total && !S.busy;
+    var none = !Rd.length && !(wide0 && wide0.length), allDone = S.man && done >= total && !rd;
     var gone = !none && !R.length && !(wide && wide.length);
     h += '<div class="nqstat"><span><b>' + R.length.toLocaleString() + "</b> " + (nf ? "of " + Rd.length.toLocaleString() + " " : "") + (R.length === 1 && !nf ? "headline" : "headlines") +
-      (W() === "here" ? " filed under " + esc(S.name) : " from every country") + "</span><span class=\"nqobs\">" + esc(status) +
+      (W() === "here" ? " filed under " + esc(S.name) : " from every country") + soFar + "</span><span class=\"nqobs\">" + esc(status) +
       (reps > 0 ? " · " + reps.toLocaleString() + (reps === 1 ? " repeat" : " repeats") + " folded" : "") + "</span></div>";
+    h += boolLine();
     if (gone) h += '<div class="nqnone" role="status"><p><b>No headlines match these filters.</b> ' + (Rd.length + (wide0 ? wide0.length : 0)).toLocaleString() +
       ' found before filtering.</p><p><button type="button" class="tdmap" data-nq="clearf">Clear filters</button></p></div>';
     if (S.err) h += '<p class="nqnote">' + esc(S.err) + "</p>";
     if (S.man && S.man.relevance && S.man.relevance.left_out) h += '<p class="nqnote">Only security, politics, crime, disaster, health and economic news is searched: ' +
       S.man.relevance.left_out.toLocaleString() + " sport, celebrity and lifestyle headlines of the last " + total + " days are left out (they stay in Local news).</p>";
     var left = S.shown;
-    altsFor(R.slice(0, left).concat((wide || []).slice(0, Math.max(0, left - R.length))));
+    var Cs = R.length + (wide ? wide.length : 0) <= left ? C.slice(0, NEAR) : [];   /* close matches come after every real one */
+    altsFor(Fs.concat(R.slice(0, left), (wide || []).slice(0, Math.max(0, left - R.length)), Cs));
+    if (Fs.length) {
+      h += '<section class="nqwide nqnew" aria-label="Newer from other countries"><p class="nqwh"><b>Newer from other countries' + soFar + ": " + fresh.length.toLocaleString() + (fresh.length === 1 ? " headline" : " headlines") +
+        "</b> on this" + (R0.length ? ", later than the newest filed under " + esc(S.name) : "") + "." + (fresh.length > Fs.length ? " " + Fs.length + " are shown; search every country for the rest." : "") + "</p></section>";
+      Fs.forEach(function (x) { h += row(x, true); });
+      if (R.length) h += '<p class="nqwh nqhere"><b>Filed under ' + esc(S.name) + "</b></p>";
+    }
     R.slice(0, left).forEach(function (x) { h += row(x, W() === "all"); });
     left -= Math.min(left, R.length);
     if (wide && wide.length) {
-      var dd = done + (done === 1 ? " day" : " days");
-      h += '<section class="nqwide" aria-label="From other countries"><p class="nqwh"><b>' + (Rd.length ? "Only " + Rd.length + " filed under " + esc(S.name) + "." :
-        "Nothing filed under " + esc(S.name) + " in the last " + dd + " searched.") + "</b> Here is what OSAP holds from other countries: " +
+      h += '<section class="nqwide" aria-label="From other countries"><p class="nqwh"><b>' + (rd ? "Still searching " + esc(S.name) + "." : Rd.length ? "Only " + Rd.length + " filed under " + esc(S.name) + "." :
+        "Nothing filed under " + esc(S.name) + (own ? " since " + own + "." : " in the last " + dn + " searched.")) + "</b> Here is what OSAP holds from other countries" + soFar + ": " +
         wide.length.toLocaleString() + " " + (wide.length === 1 ? "headline" : "headlines") + (nf ? " with these filters" : "") + ".</p>" + ccList(wide) + "</section>";
       wide.slice(0, left).forEach(function (x) { h += row(x, true); });
     }
     var shownAll = R.length + (wide ? wide.length : 0);
-    if (none && S.man && !(S.busy && !S.loaded)) {
-      h += '<div class="nqnone" role="status"><p><b>' + (allDone ? "No reporting on this in the last " + total + " days" : "Nothing on this in the last " + done + (done === 1 ? " day" : " days") + " searched") +
+    if (none && S.man && S.loaded && rd) {
+      h += '<div class="nqnone" role="status"><p><b>Still searching.</b> ' + dn + " read so far, " + (counted(upto(S.want)) - done) + " more to read before OSAP can say what it holds.</p></div>";
+    } else if (none && S.man && !rd) {
+      h += '<div class="nqnone" role="status"><p><b>' + (C.length ? "No headline has all these words in the last " + dn + " searched" : allDone ? "No reporting on this in the last " + total + " days" : "Nothing on this in the last " + dn + " searched") +
         "</b> of the headlines OSAP holds, in " + (S.cc === "ww" ? "any country" : esc(S.name) + " or any other country") + "." +
         (allDone ? "" : " Older days may have it.") + "</p>" +
         (canWatch() ? '<p><button type="button" class="tdmap" data-nq="watch">Watch for this in ' + esc(S.name) + '</button></p><p class="nqnote">Tells you when new reports in ' + esc(S.name) + " match. You check the words before saving.</p>" : "") + "</div>";
     }
+    if (Cs.length) {
+      h += '<section class="nqwide nqnear" aria-label="Close matches"><p class="nqwh"><b>Close matches' + soFar + ": " + C.length.toLocaleString() + (C.length === 1 ? " headline" : " headlines") +
+        "</b> with all but one of your words. Each says which word it lacks, and none is counted above." + (query().req.some(function (t) { return fold(t.t).trim() === fold(S.name).trim(); }) ? " A headline filed under " + esc(S.name) + " need not name it." : "") + (C.length > Cs.length ? " The closest " + Cs.length + " are shown; use fewer words to see the rest." : "") + "</p></section>";
+      Cs.forEach(function (x) { h += row(x, true); });
+    }
     /* the long-term archive (netlify/functions/osap-news-archive.mjs, rules newsarc-v1): reports older than the index's days,
        Full plan (owner 2026-12-13); offered once every day of the index has been searched for these words */
-    var arcOn = allDone && !!S.q.trim() && !S.topic;
-    if (arcOn && A.q === arcKey()) h += arcHtml();
+    var Y = query(), arcOn = allDone && !!Y && Y.ok && !S.topic, arc1 = arcOn && Y.auto;   /* the older archive search takes plain words only */
+    if (arc1 && A.q === arcKey()) h += arcHtml();
     var more = [];
     if (shownAll > S.shown) more.push('<button type="button" class="tdlink" data-nq="more">Show ' + Math.min(PAGE, shownAll - S.shown) + " more</button>");
-    if (S.man && done < total && !S.busy) more.push('<button type="button" class="tdlink" data-nq="older">Search older days (' + (total - done) + " more)</button>");
+    if (S.man && done < total && !rd) more.push('<button type="button" class="tdlink" data-nq="older">Search older days (' + (total - done) + " more)</button>");
     /* nothing here or anywhere: every country was already searched, so no toggle */
     if (S.cc !== "ww" && !(none && W() === "here")) more.push(W() === "here" ? '<button type="button" class="tdlink" data-nq="all">Search every country</button>' : '<button type="button" class="tdlink" data-nq="here">Only ' + esc(S.name) + "</button>");
     if (!none && Rd.length < THIN && canWatch()) more.push('<button type="button" class="tdlink" data-nq="watch">Watch for this in ' + esc(S.name) + "</button>");
-    if (arcOn && A.q !== arcKey()) more.push('<button type="button" class="tdlink" data-nq="arc">Search older reports in the archive</button>');
+    if (arc1 && A.q !== arcKey()) more.push('<button type="button" class="tdlink" data-nq="arc">Search older reports in the archive</button>');
     /* the Archive section (assets/osap-archive.js): the same words over every year, with Boolean search */
     if (arcOn && window.OSAP_ARCHIVE) more.push('<button type="button" class="tdlink" data-nq="arcopen">Search every year in the Archive</button>');
     more.push('<a class="tdlink nqweb" href="' + esc(webUrl()) + '" target="_blank" rel="noopener noreferrer">' + (Rd.length < 5 ? "Find more on the web ↗" : "More on the web ↗") + "</a>");
@@ -507,14 +662,20 @@
     if (S.el === el) return;
     S.el = el;
     el.innerHTML = '<form class="nqform" role="search"><label class="tdvh" for="nq-q">Search news</label>' +
-      '<input id="nq-q" type="search" autocomplete="off" enterkeyhint="search" maxlength="200" placeholder="Search the news" title="Any words; &quot;a phrase&quot; stays together; -word leaves it out" value="' + esc(S.q) + '">' +
-      '<button type="submit" class="tdmap">Search</button></form><div class="nqchips"></div><div class="nqbarw"></div><div class="nqres" aria-live="polite"></div><p class="nqlive tdvh" role="status"></p>';
+      '<input id="nq-q" type="search" autocomplete="off" enterkeyhint="search" maxlength="600" placeholder="Search the news" title="Plain words are written out as a Boolean search. You can also type AND, OR, NOT, brackets, &quot;a phrase&quot; and -word" value="' + esc(S.q) + '">' +
+      '<button type="button" class="nqcs" data-nq="clearall" hidden>Clear the search</button>' +
+      '<button type="submit" class="tdmap">Search</button></form>' +
+      '<div class="nqfloat" hidden><div><span class="nqfw"></span><button type="button" class="nqcs" data-nq="clearall">Clear the search</button></div></div>' +
+      '<div class="nqchips"></div><div class="nqbarw"></div><div class="nqres" aria-live="polite"></div><p class="nqlive tdvh" role="status"></p>';
+    if (window.IntersectionObserver) new IntersectionObserver(function (es) {
+      var x = es[es.length - 1]; S.away = !x.isIntersecting && x.boundingClientRect.height > 0 && x.boundingClientRect.top < 0; drawClear();
+    }).observe(el.querySelector(".nqform"));
     drawChips();
     if (!S.man) { var c = el.querySelector(".nqchips"); c.innerHTML = '<button type="button" class="nqload" data-nq="load">Show data sets (earthquakes, storms, floods…)</button>'; }
     el.addEventListener("submit", function (e) { e.preventDefault(); clearTimeout(deb); S.q = el.querySelector("#nq-q").value; S.shown = PAGE; ensure(); draw(); });
     el.addEventListener("change", function (e) {
       if (e.target.id !== "nq-sort") return;
-      F.sort = e.target.value; S.shown = PAGE; try { localStorage.setItem("osap-nq-sort", F.sort); } catch (x) {}
+      F.sort = e.target.value; F.set = true; S.shown = PAGE; try { localStorage.setItem("osap-nq-sort", F.sort); } catch (x) {}
       draw();
     });
     el.addEventListener("input", function (e) {
@@ -531,13 +692,15 @@
       }
       var t = b.getAttribute("data-nqt"), a = b.getAttribute("data-nq");
       if (t != null) { S.topic = S.topic === t ? "" : t; S.shown = PAGE; drawChips(); ensure(); draw(); return; }
+      if (a === "edit") { var bx = S.el.querySelector("#nq-q"); S.q = query().q; bx.value = S.q; S.shown = PAGE; draw(); bx.focus(); return; }
       if (a === "load") { ensure(); return; }
+      if (a === "clearall") { clearAll(); return; }
       if (a === "sheet") { F.open = !F.open; draw(); if (!F.open) { var fb = S.el.querySelector(".nqfbtn"); if (fb) try { fb.focus(); } catch (x) {} } return; }
       if (a === "clearf") { clearF(); S.shown = PAGE; draw(); var fb2 = S.el.querySelector(".nqfbtn"); if (fb2 && b.closest(".nqres")) try { fb2.focus({ preventScroll: true }); } catch (x) {} return; }
       if (a === "fold") { F.fold = !F.fold; S.shown = PAGE; draw(); return; }
       if (a === "more") { S.shown += PAGE; draw(); return; }
       if (a === "arc") { arcStart("newest"); return; }
-      if (a === "arcopen") { if (window.OSAP_ARCHIVE) window.OSAP_ARCHIVE.show(S.q.trim()); return; }
+      if (a === "arcopen") { if (window.OSAP_ARCHIVE) window.OSAP_ARCHIVE.show((query() || {}).q || S.q.trim()); return; }
       if (a === "arcold") { arcStart(A.order === "oldest" ? "newest" : "oldest"); return; }
       if (a === "arcmore") { arcNext(); return; }
       if (a === "plans" && window.OSAP_TIER && window.OSAP_TIER.open) { window.OSAP_TIER.open(); return; }
@@ -563,8 +726,15 @@
     ".nqccc{color:var(--muted);font-size:12px}.nqccb{font:inherit;font-size:12.5px;min-height:40px;min-width:56px;padding:3px 12px;border-radius:20px;cursor:pointer;border:1px solid var(--line);background:transparent;color:var(--ink)}" +
     ".nqccb.add{color:var(--accent,var(--ink));border-color:var(--accent,var(--ink));font-weight:600}.nqccb.add:hover{background:var(--accent-soft,transparent)}.nqccb:disabled{cursor:not-allowed;color:var(--muted)}" +
     ".nqnone{margin:10px 0 2px;padding:10px 12px;border:1px dashed var(--line);border-radius:8px;font-size:13.5px}.nqnone p{margin:0 0 6px}.nqnone p:last-child{margin:0}" +
+    ".nqbool{column-span:all;margin:4px 0 6px;font-size:13px;line-height:1.5;color:var(--muted);overflow-wrap:anywhere}.nqbq{color:var(--ink);font-weight:600}.nqrk{display:block;font-size:12px}" +
+    ".nqedit{font:inherit;font-weight:600;min-height:40px;min-width:48px;padding:2px 10px;margin-left:2px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--ink);cursor:pointer}" +
+    ".nqhere{margin:14px 0 4px;column-span:all}" +
     ".nqcctag{font-weight:600}.nqwide,.nqnone{column-span:all}.nqform{display:flex;gap:6px;flex-wrap:wrap}" +
     "#nq-q{flex:1 1 260px;min-width:0;font:inherit;font-size:16px;min-height:44px;padding:6px 12px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--ink)}" +
+    ".nqcs{font:inherit;font-size:14px;font-weight:600;white-space:nowrap;min-height:44px;padding:6px 14px;border:1px solid var(--accent,var(--ink));border-radius:8px;background:var(--surface);color:var(--accent,var(--ink));cursor:pointer}.nqcs:hover{background:var(--accent-soft,var(--surface))}.nqcs[hidden],.nqfloat[hidden]{display:none}" +
+    /* no height of its own, so the list never moves when it comes and goes */
+    ".nqfloat{position:sticky;top:0;height:0;z-index:2}.nqfloat>div{position:absolute;left:50%;top:calc(8px + env(safe-area-inset-top,0px));transform:translateX(-50%);display:flex;align-items:center;gap:10px;box-sizing:border-box;max-width:min(100%,560px);padding:6px 6px 6px 14px;border:1px solid var(--line);border-radius:12px;background:var(--surface);color:var(--ink);box-shadow:0 4px 16px rgba(0,0,0,.25)}" +
+    ".nqfw{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13.5px}.nqfloat .nqcs{flex:none}" +
     ".nqchips{display:flex;gap:6px;flex-wrap:nowrap;overflow-x:auto;padding:8px 0 2px;scrollbar-width:thin;align-items:center}.nqlbl{font-size:12px;color:var(--muted);white-space:nowrap}" +
     ".nqchips button{font:inherit;font-size:12.5px;white-space:nowrap;cursor:pointer;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:16px;min-height:32px;padding:3px 11px}" +
     ".nqchips button[aria-pressed=true]{background:var(--ink);color:var(--surface);border-color:var(--ink)}.nqchips .nqload{border-style:dashed;color:var(--muted)}" +
@@ -587,11 +757,5 @@
     ".nqalta,.nqaltw{display:block;padding:5px 0;color:var(--ink);text-decoration:none;overflow-wrap:anywhere}.nqalta:hover,.nqaltw:hover{text-decoration:underline}.nqaltw{color:var(--accent,var(--ink))}" +
     "@media (pointer:coarse){.nqalta,.nqaltw{padding:10px 0;min-height:40px;box-sizing:border-box}}";
   var st = document.createElement("style"); st.textContent = CSS; document.head.appendChild(st);
-  /* open a data set's headlines from elsewhere on Today (assets/osap-asiasec.js): where "all" searches every country */
-  function pick(topic, where) {
-    if (!S.el) return;
-    S.topic = String(topic || ""); if (where === "all" || where === "here") S.where = where; S.shown = PAGE;
-    drawChips(); ensure(); draw();
-  }
-  window.OSAP_NEWSQ = { mount: mount, pick: pick };
+  window.OSAP_NEWSQ = { mount: mount };
 })();

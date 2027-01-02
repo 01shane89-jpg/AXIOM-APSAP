@@ -19,9 +19,9 @@ import path from "node:path";
 import crypto from "node:crypto";
 import { C, indexPrints, MAX_BYTES } from "./prints_lib.mjs";
 import * as RU from "./prints_reuse.mjs";
+import { clientFor } from "./client_name.mjs";
 
 export const STATE_SCHEMA = "osap-prints-state/1", CHUNK = 1000, MAX_STORIES = 40, FAIL_KEEP_D = 30, FAIL_RETRY_H = 20, MAX_TRIES = 2;
-const UA = "AXIOM-OSAP/1.0 (picture prints for 'Seen it before?'; https://osap.axiom-intelligence-systems.com)";
 const key = (s) => crypto.createHash("sha1").update(String(s)).digest("hex").slice(0, 16);
 const readJson = (f) => { try { return JSON.parse(fs.readFileSync(f, "utf8")); } catch (e) { return null; } };
 const clip = (s, n) => String(s == null ? "" : s).replace(/[\u0000-\u001f\u007f]+/g, " ").replace(/\s+/g, " ").trim().slice(0, n);
@@ -54,7 +54,7 @@ export function stories(root = ".") {
 
 // download one picture: https only, image/* only, at most MAX_BYTES (stopped while reading), 10 s
 export async function fetchPicture(url, timeoutMs = 10000) {
-  const r = await fetch(url, { redirect: "follow", headers: { "user-agent": UA, accept: "image/avif,image/webp,image/png,image/jpeg,image/*;q=0.8" }, signal: AbortSignal.timeout(timeoutMs) });
+  const r = await fetch(url, { redirect: "follow", headers: { "user-agent": clientFor(url), accept: "image/avif,image/webp,image/png,image/jpeg,image/*;q=0.8" }, signal: AbortSignal.timeout(timeoutMs) });
   if (!r.ok || !r.body) throw new Error("HTTP " + r.status);
   if (!/^https:/i.test(r.url || url)) throw new Error("not https");
   const ct = (r.headers.get("content-type") || "").toLowerCase();

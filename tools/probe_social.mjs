@@ -2,14 +2,14 @@
 // on government-run servers to choose from. No accounts, keys or logins: Telegram public previews (t.me/s), Bluesky's
 // public read API and Mastodon's public API. Prints one line per account and writes probe-out/social.json. Writes nothing under data/.
 import fs from "node:fs";
+import { clientFor } from "./client_name.mjs";
 
 const TIMEOUT = 20000, NOW = Date.now(), DAY = 864e5;
 const cand = JSON.parse(fs.readFileSync(process.argv[2] || "tools/social_candidates.json", "utf8"));
-const UA = "Mozilla/5.0 (AXIOM-OSAP source check)";
 async function get(url, json = true) {
   const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), TIMEOUT);
   try {
-    const r = await fetch(url, { signal: ctl.signal, headers: { "user-agent": UA, accept: json ? "application/json" : "text/html" } });
+    const r = await fetch(url, { signal: ctl.signal, headers: { "user-agent": clientFor(url), accept: json ? "application/json" : "text/html" } });
     if (!r.ok) throw new Error("HTTP " + r.status);
     return json ? await r.json() : (await r.text()).slice(0, 3e6);
   } finally { clearTimeout(t); }

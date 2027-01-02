@@ -22,12 +22,12 @@
 import fs from "node:fs";
 import { UNIT_ROOTS, INST_ROOTS, CAPS, WB, unitsFrom, equipFrom, instFrom, wbSeriesBy, figureRecord, qidByIso, qid, val, sipriFrom, sipriIds, SIPRI_YEARS, unrocaFrom, unrocaIds, garrisons } from "./milref_lib.mjs";
 import { A3 } from "./econ_lib.mjs";
+import { clientFor } from "./client_name.mjs";
 
 const OUT = process.env.MILREF_OUT || "data/live/milref";
 const ONLY = (process.env.MILREF_ONLY || "").split(",").map((s) => s.trim().toLowerCase()).filter(Boolean);
 const NOW = Date.now(), STAMP = new Date(NOW).toISOString().slice(0, 16) + "Z";
 const BUDGET_MS = +(process.env.MILREF_BUDGET_MIN || 45) * 60000;
-const UA = "AXIOM-OSAP military reference refresh (+https://osap.axiom-intelligence-systems.com/)";
 const WDQ = "https://query.wikidata.org/sparql";
 const log = (...a) => console.log(...a);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -39,7 +39,7 @@ async function sparql(q, ms = 150000) {
     const ac = new AbortController(), t = setTimeout(() => ac.abort(), ms);
     try {
       const r = await fetch(WDQ, { method: "POST", signal: ac.signal, body: "query=" + encodeURIComponent(q),
-        headers: { "user-agent": UA, accept: "application/sparql-results+json", "content-type": "application/x-www-form-urlencoded" } });
+        headers: { "user-agent": clientFor(WDQ), accept: "application/sparql-results+json", "content-type": "application/x-www-form-urlencoded" } });
       if (r.status === 429 || r.status >= 500) throw Object.assign(new Error("HTTP " + r.status), { retry: +(r.headers.get("retry-after") || 0) });
       if (!r.ok) throw new Error("HTTP " + r.status);
       const j = await r.json(); clearTimeout(t); return j.results.bindings;
@@ -49,7 +49,7 @@ async function sparql(q, ms = 150000) {
 }
 async function getJson(url, ms = 90000) {
   const ac = new AbortController(), t = setTimeout(() => ac.abort(), ms);
-  try { const r = await fetch(url, { headers: { "user-agent": UA, accept: "application/json" }, signal: ac.signal }); if (!r.ok) throw new Error("HTTP " + r.status); return await r.json(); }
+  try { const r = await fetch(url, { headers: { "user-agent": clientFor(url), accept: "application/json" }, signal: ac.signal }); if (!r.ok) throw new Error("HTTP " + r.status); return await r.json(); }
   finally { clearTimeout(t); }
 }
 const V = (ids) => ids.map((x) => "wd:" + x).join(" ");
@@ -85,7 +85,7 @@ async function sipriPost(path, body, ms = 90000) {
   for (let i = 0; i < 3; i++) {
     const ac = new AbortController(), t = setTimeout(() => ac.abort(), ms);
     try {
-      const r = await fetch(SIPRI + path, { method: "POST", signal: ac.signal, body: JSON.stringify(body), headers: { "user-agent": UA, "content-type": "application/json", accept: "application/json" } });
+      const r = await fetch(SIPRI + path, { method: "POST", signal: ac.signal, body: JSON.stringify(body), headers: { "user-agent": clientFor(SIPRI + path), "content-type": "application/json", accept: "application/json" } });
       if (!r.ok) throw new Error("HTTP " + r.status);
       const j = await r.json(); clearTimeout(t); return j;
     } catch (e) { clearTimeout(t); err = e; await sleep(4000 * (i + 1)); }
@@ -160,7 +160,7 @@ if (process.env.MILREF_UNROCA !== "0") {
   // the page links each report as <url>report/<year>/ (the register's site has no page per country): say when that stops answering
   for (const c of todo.slice(0, 1)) {
     try { const r = JSON.parse(fs.readFileSync(OUT + "/unroca/" + c + ".json", "utf8")), u = r.url + "report/" + r.reports[0] + "/";
-      if (r.reports[0]) { const a = await fetch(u, { headers: { "user-agent": UA } }); log("UNROCA report link", u, "HTTP", a.status); } } catch (e) { log("UNROCA report link:", e.message); }
+      if (r.reports[0]) { const a = await fetch(u, { headers: { "user-agent": clientFor(u) } }); log("UNROCA report link", u, "HTTP", a.status); } } catch (e) { log("UNROCA report link:", e.message); }
   }
   log("UNROCA read:", ok, "of", todo.length, "failed:", bad.join(" ") || "none", "with holdings:", Object.values(unCount).filter((v) => v[1]).length, "minutes:", Math.round((Date.now() - t0) / 60000));
 }
@@ -183,22 +183,29 @@ async function names(ids) {
   }
 }
 
+// A US territory: Wikidata records its bases and their units against the United States, so they are found by where they stand
+// (the box round the islands; the nearest other land is Ogasawara's Iwo islands, 400 km north, and Yap, 700 km south-west).
+const BOX = { gu: [[144.5, 13.1], [146.2, 20.7]] };
+// every item standing in the box, by id; the class lists are then matched here, because Wikidata times out joining both
+const inside = async (b) => [...new Set((await sparql(`SELECT DISTINCT ?s WHERE { SERVICE wikibase:box { ?s wdt:P625 ?at. bd:serviceParam wikibase:cornerSouthWest "Point(${b[0].join(" ")})"^^geo:wktLiteral. bd:serviceParam wikibase:cornerNorthEast "Point(${b[1].join(" ")})"^^geo:wktLiteral. } }`)).map((x) => qid(x, "s")))];
 async function country(cc) {
   const Q = QIDS[cc === "oki" ? "jp" : cc]; if (!Q) throw new Error("no Wikidata item");
+  const here = BOX[cc] ? await inside(BOX[cc]) : null;
   // units: the class tree is listed, and the query planner is switched off so Wikidata walks the classes first (as the
   // military sites job: walking the tree inside the query, or starting from the country, times out)
-  const uRows = await sparql(`SELECT ?u ?en ?mul ?cls ?parent ?hq ?hqen ?coord ?sl WHERE {
+  let uRows = await sparql(`SELECT ?u ?en ?mul ?cls ?parent ?hq ?hqen ?coord ?sl WHERE {
   hint:Query hint:optimizer "None".
-  VALUES ?cls { ${V(unitCls)} }
-  ?u wdt:P31 ?cls. ?u wdt:P17 wd:${Q}.
+  ${here ? `VALUES ?base { ${V(here)} } ?u wdt:P159 ?base. ?u wdt:P31 ?cls.` : `VALUES ?cls { ${V(unitCls)} }
+  ?u wdt:P31 ?cls. ?u wdt:P17 wd:${Q}.`}
   FILTER NOT EXISTS { ?u wdt:P576 [] } FILTER NOT EXISTS { ?u wdt:P582 [] }
   ?u wikibase:sitelinks ?sl.
   ${LAB("?u")}
   OPTIONAL { ?u wdt:P749|wdt:P361 ?parent }
   OPTIONAL { ?u wdt:P159 ?hq. OPTIONAL { ?hq rdfs:label ?hqen. FILTER(LANG(?hqen) = "en") } OPTIONAL { ?hq wdt:P625 ?coord } }
 }`);
+  if (here) uRows = uRows.filter((b) => unitCls.includes(qid(b, "cls")));
   await names(uRows.map((b) => qid(b, "cls")));
-  const units0 = unitsFrom(uRows, clsName);
+  const units0 = unitsFrom(uRows, clsName, CAPS.units, cc);
   const opName = {}; units0.forEach((u) => (opName[u.q] = u.n));
   // operators: every live unit found (not only the capped list) and the country item itself (small states such as Tuvalu
   // record their patrol boats against the country)
@@ -227,15 +234,16 @@ async function country(cc) {
     } catch (e) { log(cc, "first-flight years:", e.message); }
   }
   const { equip, inst: viaOp } = equipFrom(eRows, clsName, opName);
-  const sRows = await sparql(`SELECT ?s ?en ?mul ?cls ?coord ?sl WHERE {
+  let sRows = await sparql(`SELECT ?s ?en ?mul ?cls ?coord ?sl WHERE {
   hint:Query hint:optimizer "None".
-  VALUES ?cls { ${V(instCls)} }
-  ?s wdt:P31 ?cls. ?s wdt:P17 wd:${Q}.
+  ${here ? `VALUES ?s { ${V(here)} } ?s wdt:P31 ?cls.` : `VALUES ?cls { ${V(instCls)} }
+  ?s wdt:P31 ?cls. ?s wdt:P17 wd:${Q}.`}
   FILTER NOT EXISTS { ?s wdt:P576 [] } FILTER NOT EXISTS { ?s wdt:P3999 [] } FILTER NOT EXISTS { ?s wdt:P582 [] }
   ?s wikibase:sitelinks ?sl.
   ${LAB("?s")}
   OPTIONAL { ?s wdt:P625 ?coord }
 }`);
+  if (here) sRows = sRows.filter((b) => instCls.includes(qid(b, "cls")));
   await names(sRows.map((b) => qid(b, "cls")));
   const inst0 = instFrom(sRows, clsName, viaOp);
   // garrisons: installations that list a unit as an occupant (P466); the unit's own headquarters (P159) and the operator

@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'sha256-e7BiwY+5b0zz5LaxEhVROuWXKLgugXl6O+ho67lGJ/A='">
+<title>Sandbox</title>
+<style>
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; overflow: hidden; }
+body { display: flex; align-items: center; gap: 10px; padding: 0 8px 0 14px; background: #F4B740; color: #2A1E00; font: 14px/1.3 "Segoe UI", system-ui, sans-serif; }
+p { margin: 0 auto 0 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+button { flex: none; font: inherit; color: inherit; cursor: pointer; border: 1px solid #2A1E00; border-radius: 8px; background: none; min-height: 28px; padding: 2px 12px; }
+button:hover { background: #FFD27A; }
+button:focus-visible { outline: 2px solid #2A1E00; outline-offset: 2px; }
+</style>
+</head>
+<body>
+<p><strong>Sandbox.</strong> Nothing here changes your real OSAP.</p>
+<button id="again" type="button" title="Wipe the sandbox and open it again. Its sign-in stays.">Start again</button>
+<button id="leave" type="button">Leave</button>
+<script>
+const $ = (id) => document.getElementById(id);
+$("again").onclick = () => samPanel.again();
+$("leave").onclick = () => samPanel.sandbox();
+</script>
+</body>
+</html>

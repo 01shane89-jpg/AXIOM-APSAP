@@ -2,15 +2,25 @@
 // story whose only link was behind a subscription; assets/osap-readable.js, osap-coverage.js subLine, osap-today.js subHtml). A
 // story linked to a subscription site says "May need a subscription" and names an open outlet that carried it; a story on an open
 // site says nothing; each outlet line under Who carried it is marked by its own link. Counts and order are not touched.
+// The news is made up (tests/made_news.mjs): on 31 Dec 2026 the day's own stories failed this check on six pull requests.
 // External hosts are blocked. Run from the repo root: node tests/today_readable_smoke.mjs   (needs playwright)
 import { createServer } from "node:http";
 import { readFile } from "node:fs/promises";
 import { extname, join, normalize } from "node:path";
 import { chromium } from "playwright";
+import { item, madeFile, madeNews } from "./made_news.mjs";
 const TYPES = { ".html": "text/html", ".js": "text/javascript", ".json": "application/json", ".png": "image/png", ".svg": "image/svg+xml" };
 const root = process.cwd();
+/* eight stories of one report each: no grouping, so each record's own link is its story's */
+const OUTLETS = ["Outlet A", "Outlet B", "Outlet C"];
+const NEWS = ["Bridge collapse in Baltimore closes the harbor channel", "Wildfire near Sacramento forces thousands to evacuate", "Gunman kills three at a Denver warehouse", "Ransomware attack shuts hospital network in Ohio",
+  "Chemical plant explosion injures twelve workers in Houston", "Tornado damages homes and a school in Oklahoma", "Coast Guard searches for missing crew off Alaska", "Federal agents seize fentanyl shipment in Tucson"].map((t, i) => item(t, 1 + i, OUTLETS[i % 3], "s" + i));
+const MADE = madeNews("us", OUTLETS, NEWS);
+// the day's Story coverage file is there and empty: the stories it should hold are planted below
+MADE["data/live/stories/us.js"] = "window.OSAP_STORIES=" + JSON.stringify({ schema: "osap-stories/1", cc: "us", hours: 72, outlets: 0, reports: 0, asof: new Date().toISOString().slice(0, 16), sides: {}, stories: [] }) + ";";
 const server = createServer(async (req, res) => {
   const path = normalize(decodeURIComponent(new URL(req.url, "http://x").pathname)).replace(/^([/\\])+/, "") || "index.html";
+  const made = madeFile(MADE, path); if (made !== null) { res.writeHead(made ? 200 : 404, { "Content-Type": "text/javascript" }); return res.end(made); }
   try { const body = await readFile(join(root, path)); res.writeHead(200, { "Content-Type": TYPES[extname(path)] || "application/octet-stream" }); res.end(body); }
   catch { res.writeHead(404); res.end(); }
 }).listen(0, "127.0.0.1");
@@ -22,6 +32,8 @@ function ok(c, m) { console.log((c ? "PASS " : "FAIL ") + m); if (!c) fails++; }
 
 const ctx = await browser.newContext({ serviceWorkers: "block", viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
 await ctx.route(/^https?:\/\/(?!127\.0\.0\.1)/, (r) => r.abort());
+// a real story breaking today would lead the planted ones (tests/today_breaking_smoke.mjs checks that)
+await ctx.route(/\/data\/live\/breaking\.js/, (r) => r.fulfill({ status: 404, body: "" }));
 await ctx.addInitScript(() => { try { localStorage.setItem("osap-home", "today"); } catch (e) {} });
 const p = await ctx.newPage(); const errors = []; p.on("pageerror", (e) => errors.push(e.message));
 await p.goto(base + "#us/timeline", { waitUntil: "domcontentloaded" });
@@ -32,8 +44,15 @@ await p.waitForTimeout(1500);
 
 // a story on screen is given a Washington Post link, and Story coverage's file says who else carried it
 const WP = "https://www.washingtonpost.com/a";
+// and Today is drawn again without the day's own coverage before a story is picked: until then a grouped story reads "20 outlets", not
+// "20 sources", and was picked by mistake on a slow machine (31 Dec 2026, a fixed 0.6 s wait)
 await p.evaluate(() => { window.OSAP_STORIES = null; window.dispatchEvent(new Event("osap-trail-day")); });
-await p.waitForTimeout(600);
+await p.waitForFunction(() => {
+  // the day's file came in late, or the feed history did, which gives every record a new id: draw the list again
+  const ids = new Set(window.TSAP.records.map((r) => r.id)), stale = [...document.querySelectorAll(".tdnews .tdst [data-rec]")].some((b) => !ids.has(b.dataset.rec));
+  if (window.OSAP_STORIES || stale) { window.OSAP_STORIES = null; window.dispatchEvent(new Event("osap-trail-day")); return false; }
+  return document.querySelectorAll(".tdnews .tdst").length >= 5 && !document.querySelector(".tdnews .tdcovt");
+}, null, { timeout: 20000 });
 const picked = await p.evaluate((WP) => {
   // stories of one headline each, not the grouped ones at the top, so the record's own link is the story's
   const S = [...document.querySelectorAll(".tdnews .tdst")].filter((a) => !/ sources/.test(a.textContent) && window.OSAP_READABLE.words(a.querySelector(".tdsth").textContent).length >= 4).map((a) => a.querySelector("[data-rec]")).filter(Boolean), R = window.TSAP.records;

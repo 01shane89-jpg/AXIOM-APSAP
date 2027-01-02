@@ -8,7 +8,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { execFileSync } from "node:child_process";
-import { outletBook, outletName, fromRow, group, joinEvents, buildCountry, ccsOfInstitutions } from "../tools/stories_lib.mjs";
+import { outletBook, outletName, fromRow, group, joinEvents, steadyEvents, buildCountry, ccsOfInstitutions } from "../tools/stories_lib.mjs";
 
 const END = Date.parse("2026-10-23T12:00:00Z");
 const at = (h) => new Date(END - h * 36e5).toISOString().slice(0, 16);
@@ -90,6 +90,21 @@ assert.equal(g.length, 2);
   assert.ok(home(faa[0].title).items.every((x, k, l) => !k || l[k - 1].ms <= x.ms), "a joined story's reports are in time order");
 }
 
+// a group that matches two stories which don't match each other does not chain them (28 Dec 2026: "Serbia to elect president in
+// shadow of deadly factory blasts" joined Trump's remarks on the blasts to the election, so the election story opened with them)
+{
+  const T0 = Date.parse("2026-12-25T10:00Z");
+  const G = (ws, k, h, tag) => ({ w: new Set(ws.split(" ")), items: Array.from({ length: k }, (_, i) => ({ title: tag + i, ms: T0 + (h + i * 0.1) * 36e5 })) });
+  const filler = [];
+  for (let i = 0; i < 300; i++) filler.push(G(`council vote${i} item${i} budget plan${i} ward${i}`, 1, i % 24, "f" + i + "_"));
+  const blasts = G("trump question russian sabotag xland factori blast", 6, 0, "A");
+  const bridge = G("xland elect presid shadow deadli factori blast", 2, 2, "B");
+  const vote = G("xland elect presid earli vote turnout", 6, 4, "C");
+  const j = joinEvents([...filler, blasts, bridge, vote]), home = (t) => j.find((g) => g.items.some((x) => x.title === t));
+  assert.notEqual(home("A0"), home("C0"), "the remarks on the blasts and the election stay two stories");
+  assert.equal(home("B0"), home("C0"), "the bridging headline goes with the story it matches best");
+}
+
 // enough background headlines that each side counts as publishing (20 state, 10 home)
 const bg = [];
 for (let i = 0; i < 22; i++) bg.push(rep("State Agency", "Minister opens ceremony number " + i + " in town" + i, { flags: "g" }));
@@ -163,6 +178,38 @@ assert.equal(searched.sides.active.state, false);
 assert.equal(searched.stories.find((s) => s.t.includes("Opposition leader")).b, undefined);
 
 // the tool on a small pool (geo_cc reads the page's country list, so it runs from the repository with the pool elsewhere)
+// a story that turned stays one story from refresh to refresh (28 Dec 2026: "Trump won't sign the chip bill" left the story it
+// reversed, and came back, as the story's own headlines made "bill" and "chip" common words)
+{
+  const T = Date.parse("2026-12-28T00:00Z"), at = (h) => T + h * 36e5;
+  const rep = (n, title, h, k) => Array.from({ length: n }, (_, i) => ({ link: "https://" + k + "/" + i, outlet: k + i, title, ms: at(h) + i * 6e4 }));
+  const old = rep(12, "Trump to sign bill restricting chip exports to China, Beijing threatens retaliation", -30, "old");
+  const turn = rep(5, "Trump refuses to sign bill restricting chip exports to China after Beijing retaliation threats", -20, "turn");
+  // unrelated news, then a burst of other headlines that use the story's words, after the last even hour
+  const places = "Harbin Wuhan Dalian Xiamen Ningbo Suzhou Lhasa Kunming Guiyang Hefei Jinan Taiyuan Nanning Haikou Urumqi Yinchuan Xining Lanzhou Foshan Zhuhai".split(" ");
+  const filler = places.flatMap((p, i) => [0, 1, 2].map((k) => ({ link: "https://f/" + i + k, outlet: "f" + i + k, title: [p + " metro tunnel opens", p + " typhoon damages harbour", p + " museum returns bronze"][k], ms: at(-40 + i) })));
+  const burst = places.map((p, i) => ({ link: "https://b/" + i, outlet: "b" + i, title: p + [" sign bill", " chip bill retaliation", " restricting exports threats", " sign exports Beijing", " refuses chip retaliation"][i % 5], ms: at(0.5) + i * 1000 }));
+  const end = at(1), rows = [...filler, ...old, ...turn, ...burst].sort((a, b) => a.ms - b.ms), G = () => group(rows);
+  // the two tellings start as separate groups, as they did, so only the joining is tested
+  const cut = (gs) => gs.flatMap((g) => { const a = g.items.filter((i) => /^old/.test(i.outlet)), b = g.items.filter((i) => !/^old/.test(i.outlet)); return a.length && b.length ? [...group(a), ...group(b)] : [g]; });
+  const one = (J) => J.some((g) => g.items.some((i) => i.outlet === "old0") && g.items.some((i) => i.outlet === "turn0"));
+  const opt = { sim: 0.99 }, before = new Map([...old, ...turn].map((r) => [r.link, 1]));
+  assert.ok(!one(joinEvents(cut(G()), opt)), "planted: on this refresh alone the two tellings fall apart");
+  assert.ok(one(joinEvents(cut(G()), { ...opt, prev: before })), "a telling that was in the story stays in it");
+  // words that no longer match the story let it go, even though it was in it before
+  const drift = rep(5, "Typhoon Mirinae floods Guangdong villages, thousands evacuated overnight", -10, "gone");
+  const gd = group([...filler, ...old, ...drift]), pd = new Map([...old, ...drift].map((r) => [r.link, 1]));
+  assert.ok(!joinEvents(gd, { prev: pd }).some((g) => g.items.some((i) => i.outlet === "old0") && g.items.some((i) => i.outlet === "gone0")), "a group about something else leaves the story");
+  // two reports are too few to be held
+  const two = turn.slice(0, 2), g3 = cut(group([...filler, ...old, ...two]));
+  assert.ok(!one(joinEvents(g3, { ...opt, prev: new Map([...old, ...two].map((r) => [r.link, 1])) })), "fewer than three earlier reports are not held to a story");
+  // the same pool and end give the same stories, and no report is lost or doubled
+  const key = (J) => J.map((g) => g.items.map((i) => i.link).sort().join()).sort().join("\n");
+  const a = steadyEvents(rows, group(rows), end), b = steadyEvents(rows.slice(), group(rows), end);
+  assert.equal(key(a), key(b), "the same pool gives the same stories: nothing is remembered between builds");
+  assert.equal(a.reduce((n, g) => n + g.items.length, 0), rows.length, "every report is in exactly one story");
+}
+
 const repo = path.resolve(new URL("..", import.meta.url).pathname);
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), "st-")), ix = path.join(dir, "ix"), out = path.join(dir, "stories");
 fs.mkdirSync(ix); fs.mkdirSync(out);
@@ -179,7 +226,7 @@ assert.deepEqual(ccsOfInstitutions("Cyber-hacking targets the CIA and security a
 assert.deepEqual(ccsOfInstitutions("MI5 issues urgent warning to UK defence companies; Kremlin denies"), ["gb", "ru"]);
 assert.deepEqual(ccsOfInstitutions("Special forces unit on social media"), [], "no acronym inside other words (special, social)");
 assert.deepEqual(ccsOfInstitutions("Congress party wins Kerala; Department of Justice in Manila files case"), [], "bodies other states also have do not count");
-const env = { ...process.env, STORIES_IX: ix, STORIES_OUT: out, STORIES_END: "2026-10-23T12:00:00Z" };
+const env = { ...process.env, STORIES_IX: ix, STORIES_OUT: out, STORIES_END: "2026-10-23T12:00:00Z", STORIES_PLACES: "0", STORIES_NEWS: path.join(path.dirname(out), "no-news") };
 execFileSync("node", ["tools/news_stories.mjs"], { cwd: repo, env, encoding: "utf8" });
 const read = (f) => { const w = {}; new Function("window", fs.readFileSync(f, "utf8"))(w); return w; };
 const th = read(path.join(out, "th.js")).OSAP_STORIES;

@@ -149,7 +149,7 @@
     else if (t.b) map.fitBounds(t.b, { padding: [30, 30], maxZoom: 15 });
   }
 
-  /* ---------- imported shapes (KML lines and polygons), drawn on their own country's map ---------- */
+  /* ---------- imported shapes (KML lines and polygons), drawn on their own country's map, or on any map while in a ticked My places folder ---------- */
   function okShape(s) { return s && typeof s.id === "string" && (s.kind === "line" || s.kind === "poly") && Array.isArray(s.pts) && s.pts.length >= (s.kind === "line" ? 2 : 3); }
   function vsOf(get) { return arr(json(get("osap-viewsheds") || "[]", [])).filter(function (v) { return v && typeof v.id === "string" && v.observer && isFinite(v.observer.lat) && isFinite(v.observer.lon) && isFinite(v.radius_m); }); }
   function shapes() { return arr(json(raw(SHAPES) || "[]", [])).filter(okShape); }
@@ -160,13 +160,14 @@
     if (!map.getPane("wsshapes")) { map.createPane("wsshapes"); map.getPane("wsshapes").style.zIndex = 455; }
     if (!shLayer) { shLayer = L.layerGroup().addTo(map); shSvg = L.svg({ pane: "wsshapes" }); }
     shLayer.clearLayers();
-    var c = cc();
+    var c = cc(), PL = W.OSAP_PLACES;
     shapes().forEach(function (s) {
-      if (s.cc !== c) return;
+      if (s.cc !== c && !(PL && PL.anywhere("sh:" + s.id))) return;
       /* unticked in My places (its own box, or a folder above it: assets/osap-places.js) */
       if (W.OSAP_PLACES && !W.OSAP_PLACES.shown("sh:" + s.id)) return;
       var st = s.st || {}, fc = (W.OSAP_PLACES && W.OSAP_PLACES.colorOf && W.OSAP_PLACES.colorOf("sh:" + s.id)), o = { pane: "wsshapes", renderer: shSvg, color: fc || col(st.line, "#e8590c"), weight: Math.min(8, Math.max(1, +st.w || 3)), opacity: isFinite(st.lop) ? Math.min(1, Math.max(0.2, +st.lop)) : 1 };
-      var lay = s.kind === "line" ? L.polyline(s.pts, o) : L.polygon(s.pts, Object.assign(o, { fill: st.fill !== null, fillColor: fc || col(st.fill, o.color), fillOpacity: isFinite(st.op) ? Math.min(0.8, Math.max(0, +st.op)) : 0.15 }));
+      var at = PL ? PL.turned(s.pts, PL.turn(s.pts[0][1])) : s.pts;
+      var lay = s.kind === "line" ? L.polyline(at, o) : L.polygon(at, Object.assign(o, { fill: st.fill !== null, fillColor: fc || col(st.fill, o.color), fillOpacity: isFinite(st.op) ? Math.min(0.8, Math.max(0, +st.op)) : 0.15 }));
       lay.bindPopup(function () {
         var d = D.createElement("div"); d.setAttribute("data-keep-pop", ""); d.className = "wspop";
         d.innerHTML = "<b>" + esc(s.name || "Imported shape") + '</b> <span class="obs">your own import</span>' +
@@ -640,6 +641,7 @@
   /* ---------- start ---------- */
   /* My places folders or boxes changed: imported shapes follow */
   D.addEventListener("osap:places", function () { if (shLayer) drawShapes(); });
+  D.addEventListener("osap:turn", function () { if (shLayer) drawShapes(); });
   recover();
   touch(reg());
   if (!watchWk()) setTimeout(watchWk, 1500);
@@ -653,5 +655,5 @@
   if (W.__asapMap) later(); else W.addEventListener("load", later);
   W.OSAP_WS = { open: open, close: close, active: active, scoped: scoped, list: function () { return reg().list.slice(); }, items: liveItems, switchTo: switchTo, create: newWs, remove: dropWs,
     importText: function (text, name) { return importKml(text, name || "file.kml"); }, importFile: importFile, kml: function () { return toKml(active().name, features(raw, liveAreas(raw, liveKeys()))); },
-    zip: zip, unzip: unzip, exportZip: exportZip, parseKml: parseKml, addParsed: addParsed, draw: drawShapes, kHex: kHex };
+    zip: zip, unzip: unzip, readEntry: readEntry, exportZip: exportZip, parseKml: parseKml, addParsed: addParsed, draw: drawShapes, kHex: kHex };
 })();

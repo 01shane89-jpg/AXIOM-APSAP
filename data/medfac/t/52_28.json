@@ -63,7 +63,7 @@
 ["w1112700758",52.35647,28.75369,"by",{"name":"ФАП","amenity":"clinic","healthcare":"clinic","addr:housenumber":"15А","addr:street":"Школьная вуліца"}],
 ["w1120385926",53.88445,28.59769,"by",{"amenity":"hospital","healthcare":"hospital"}],
 ["w113413632",52.02771,29.22776,"by",{"emergency":"ambulance_station","addr:housenumber":"8","addr:street":"вуліца Катлаўца"}],
-["w1136023370",53.30679,28.63367,"by",{"amenity":"hospital","healthcare":"hospital"}],
+["w1136023370",53.30683,28.63366,"by",{"amenity":"hospital","healthcare":"hospital"}],
 ["w113666329",53.3678,28.34981,"by",{"name":"Талькаўская ўчастковая бальніца","amenity":"hospital","addr:housenumber":"17","addr:street":"Набярэжная вуліца"}],
 ["w1146838705",52.07442,29.17439,"by",{"aeroway":"helipad"}],
 ["w114712374",52.8465,29.97594,"by",{"name":"Медсанчастка БМЗ","amenity":"hospital","healthcare":"hospital","opening_hours":"Mo-Fr 07:00-19:00; Sa 08:00-14:20"}],

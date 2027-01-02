@@ -4,10 +4,16 @@ tests/unit_list.test.mjs
 tests/small_fix.test.mjs
 tests/hold_watch.test.mjs
 tests/bundle_merge.test.mjs
+# what the jobs call themselves to outside sites: one plain name, kept in tools/client_name.mjs; a file with its own name fails
+tests/client_name.test.mjs
 # headlines the news pool carries over are sorted into tabs again when the tab word lists change (tools/view_reports.json)
 tests/news_index_resort.test.mjs
+# feed addresses stay out of published files and job logs: every listed feed has an id
+tests/feed_ids.test.mjs
 # every language a news feed is tagged with has an English name on the page, not a code ("fr report from ...")
 tests/lang_names.test.mjs
+# state media of one government never confirm each other: flash alerts, separate voices, World order; planted cases
+tests/statevoice.test.mjs
 # the area each US weather warning covers (tools/warn_areas.mjs)
 tests/warn_areas.test.mjs
 # Japan's and Taiwan's weather warnings and the areas they cover (tools/warn_coded.mjs)
@@ -21,3 +27,53 @@ tests/warn_sachet.test.mjs
 # the WHO disease outbreak job asks for the fields it uses, not whole notices (WHO's server fails on those)
 tests/who_outbreaks.test.mjs
 tests/since.test.mjs
+# Find the place in a photo: a made-up town is found, another town and a blank picture give no match (docs/PHOTO_PLACE.md)
+tests/photoplace.test.mjs
+# pins on a capital: the city must be in the headline, or an on-the-spot event (tools/capital_pin.mjs)
+tests/capital_pin.test.mjs
+# count jumps: an official daily count well above its own recent normal (tools/count_jump_lib.mjs), replayed on 87 real days
+tests/count_jump.test.mjs
+# reporting regions and security ties: one region a country, a reason and a source a tie, and one list for an alert over several countries
+tests/regions.test.mjs
+# breaking stories: one that many outlets have only just started to report leads, above bigger older ones (owner 2026-12-28)
+tests/breaking.test.mjs
+# the news lane commits as soon as the stories are built; Deep South and social have a lane of their own (owner 2026-12-28)
+tests/refresh_lanes.test.mjs
+# the cyber attack trail: who a headline names as hit, traits with their document, planted attacks (owner 2026-12-29, docs/CYBER_TRAIL.md)
+tests/cyber.test.mjs
+# the betting-market watch: which bets are marked, which are not, and the reports set beside them (owner 2026-12-31, docs/BETTING_WATCH.md)
+tests/bets.test.mjs
+# the Government sources page the Play listing links to (Google Play Misleading Claims policy, 30 Dec 2026)
+tests/gov_sources.test.mjs
+# a weather service with two feeds is one agency, not two sources
+tests/warn_issuer.test.mjs
+# data straight from main while the publish to GitHub Pages is behind (netlify/edge-functions/osap-data.js)
+tests/data_behind.test.mjs
+# the daily private backup: sealed before it leaves, off by default, restores to an empty test site only (docs/BACKUP.md)
+tests/backup.test.mjs
+# the read-only standby: the same locks as the live site or stricter, for every plan (docs/STANDBY.md)
+tests/standby.test.mjs
+# the event summaries' files, one per country with a small index: nothing lost in the move, small enough for GitHub (tools/evsum_store.mjs)
+tests/evsum_store.test.mjs
+tests/layersync.test.mjs
+# one dropped connection to a site's robots.txt never switches off every search on that site
+tests/robots_retry.test.mjs
+# the Easter egg hunt: every clue solved with OSAP's own tools, and the answers it accepts
+tests/hunt.test.mjs
+# country reports: a national outlet's world news stays out of its own country's report, and wrong stored lines come off
+tests/report_home.test.mjs
+# a trail for every report on every country's page: the test fails when any has none (owner 2027-01-01 "Fix that for all reports")
+tests/trails.test.mjs
+# 360 degree street pictures: directions, camera tilt and the full-turn check
+tests/pano.test.mjs
+# the community chat board and the egg hunt leaderboard: opt in, first message waits, nothing signed out, deleted with the account (owner 2 Jan 2027)
+tests/board.test.mjs
+
+# start-up scripts joined at build time (tools/pack_scripts.mjs), for slow and restricted networks
+tests/pack_scripts.test.mjs
+# the Mariana Islands: one place for Guam and the Northern Marianas, both country codes, headline places and weather warnings
+tests/mariana_islands.test.mjs
+# the newest articles worldwide (tools/newest_lib.mjs): found by headline, whose time it is, files that failed said
+tests/newest.test.mjs
+# live map layers served at /live/: only listed public files, every locked live file refused (tools/live_files.mjs)
+tests/live_files.test.mjs

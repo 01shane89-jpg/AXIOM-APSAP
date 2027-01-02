@@ -45,7 +45,7 @@
   }
   function inView(b) {
     if (!b || !map) return false;
-    var v = map.getBounds();
+    var v = map.dataBounds();
     return !(b[1][0] < v.getSouth() || b[0][0] > v.getNorth() || b[1][1] < v.getWest() || b[0][1] > v.getEast());
   }
   function wanted() {
@@ -114,7 +114,9 @@
     status();
     return true;
   }
+  /* OpenAIP is for non-commercial use, so the sold version never has the data: no switch that cannot work (owner 2026-12-31) */
   function start(n) {
+    if (W.OSAP_SOLD) return;
     map = W.__asapMap;
     if (!map || !W.L || !mount()) { if (n < 80) setTimeout(function () { start(n + 1); }, 250); return; }
     var css = D.createElement("style");

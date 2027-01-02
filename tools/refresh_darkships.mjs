@@ -25,17 +25,17 @@ import * as idtricks from "./idtricks_lib.mjs";
 import * as thinning from "./thinning_lib.mjs";
 import { runPlanted } from "./darkships_planted.mjs";
 import { s1Snap } from "./s1_snap.mjs";
+import { clientFor, NAMED } from "./client_name.mjs";
 
 const [OUT, PREV] = process.argv.slice(2);
 if (!OUT) { console.error("usage: node tools/refresh_darkships.mjs OUT_DIR [PREV_DIR]"); process.exit(2); }
-const UA = "AXIOM-OSAP/1.0 (situational awareness; AIS gap check; https://osap.axiom-intelligence-systems.com)";
 const env = (k) => String(process.env[k] || "").trim();
 // Open Waters AIS personal token (GitHub secret OPENWATERS_TOKEN, granted 20 Nov 2026 while OSAP was free). Sent only to
 // ais.openwaters.io as a Bearer header, never written to a file or a log. Without it Open Waters is asked anonymously.
 // A refused token is dropped for the rest of the sweep, so a bad secret never empties the layer; darkships.json says so.
 const OW_TOKEN = env("OPENWATERS_TOKEN");
 let owToken = OW_TOKEN ? "used" : "none";
-const owHeaders = () => ({ "user-agent": UA, accept: "application/json", ...(owToken === "used" ? { authorization: "Bearer " + OW_TOKEN } : {}) });
+const owHeaders = () => ({ "user-agent": NAMED, accept: "application/json", ...(owToken === "used" ? { authorization: "Bearer " + OW_TOKEN } : {}) });
 const readJson = (f) => { try { return JSON.parse(fs.readFileSync(f, "utf8")); } catch (e) { return null; } };
 
 let state = (PREV && readJson(path.join(PREV, "state.json"))) || emptyState();
@@ -67,7 +67,7 @@ let sanc = (PREV && readJson(path.join(PREV, "sanctions.json"))) || null, sancEr
 if (!sanc || sanc.schema !== SANC_SCHEMA || !Array.isArray(sanc.vessels)) sanc = null;
 if (!sanc || now - Date.parse(sanc.built) > SANC_MAX_AGE_H * 36e5) {
   try {
-    const r = await fetch(SANC_SOURCE.api, { headers: { "user-agent": UA }, signal: AbortSignal.timeout(60000) });
+    const r = await fetch(SANC_SOURCE.api, { headers: { "user-agent": clientFor(SANC_SOURCE.api) }, signal: AbortSignal.timeout(60000) });
     if (!r.ok) throw new Error("HTTP " + r.status);
     const t = await r.text();
     if (t.length > SANC_MAX_BYTES) throw new Error("file too large");
@@ -80,7 +80,7 @@ const match = sanc ? sanctionsMatcher(sanc.vessels) : null;
 const boxes = [], quiet = [], explained = [], fresh = [], attribution = {}, toSweep = [];
 
 async function getJson(url, headers, ms = 60000) {
-  const r = await fetch(url, { headers: { "user-agent": UA, accept: "application/json", ...headers }, signal: AbortSignal.timeout(ms) });
+  const r = await fetch(url, { headers: { "user-agent": clientFor(url), accept: "application/json", ...headers }, signal: AbortSignal.timeout(ms) });
   if (!r.ok) throw new Error("HTTP " + r.status);
   const t = await r.text();
   if (t.length > MAX_BYTES) throw new Error("answer too large");
@@ -92,7 +92,7 @@ for (const x of live.filter((x) => !x.perBox && BOXES.some((b) => covers(x, b)))
   const row = rowOf(x.id);
   try {
     if (x.id === "digitraffic") {
-      const h = { "digitraffic-user": "AXIOM-OSAP/1.0" };
+      const h = { "digitraffic-user": NAMED };
       const loc = await getJson(x.api, h);
       let meta = null; try { meta = await getJson(x.meta, h); } catch (e) { row.meta_error = String(e.message || e).slice(0, 80); } // names only
       areaFeats[x.id] = fromDigitraffic(loc, meta);
@@ -154,7 +154,7 @@ const ctx = sweepContext(state, allFeats, now, land);
 // AIS-covered radar area, for tools/refresh_s1ships.mjs; a failure here never stops the sweep (logged as a count, no data)
 let s1 = null;
 try { s1 = await s1Snap(state, allFeats, now, [...ctx.gcover], fetch, owHeaders()); } catch (e) { s1 = { error: String(e.message || e).slice(0, 80) }; }
-// identity tricks (tools/idtricks_lib.mjs, rules idtrick-v1, owner only, sealed as ids.json): every fix every source sent, before
+// identity tricks (tools/idtricks_lib.mjs, rules idtrick-v4, owner only, sealed as ids.json): every fix every source sent, before
 // merging (the same MMSI in two places), and the MMSI -> name/IMO memory kept in state.idt (renamed, one IMO on two MMSIs)
 const idFix = [], idSeen = new Set();
 for (const list of [...Object.values(areaFeats), ...toSweep.flatMap((x) => x[2])]) for (const f of list || []) {

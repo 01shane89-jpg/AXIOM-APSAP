@@ -1,9 +1,9 @@
-/* AXIOM OSAP · Since when? (Today card), rules since-v1 (tools/since_lib.mjs, built by tools/since.mjs into data/live/since.js,
+/* AXIOM OSAP · Since when? (a view of Story coverage), rules since-v1 (tools/since_lib.mjs, built by tools/since.mjs into data/live/since.js,
    window.OSAP_SINCE). "The first in 65 years", "the worst since 2006": the outlets that make the same claim stand together, with
    the year each one points back to as a bar, and the claims where outlets point to clearly different years come first. Each
    headline opens at its outlet, and "Look for one in between" opens the Archive on the years the claim says were empty, so the
    reader can test it by hand. Every line is the outlet's claim; OSAP never says which year is right.
-   API: window.OSAP_SINCEQ { mount(el, cc, name) }. */
+   API: window.OSAP_SINCEQ { mount(el, cc, name) in Story coverage; load(cb), forStory(links) for the trail's Check it }. */
 (function () {
   "use strict";
   var W = window, D = document, FILE = "data/live/since.js", el = null, CC = "", NAME = "", state = 0, shown = 4, opened = {};
@@ -20,14 +20,14 @@
     ".tdsince .snw{font-size:12.5px;line-height:1.45;margin:4px 0}.tdsince details summary{cursor:pointer;font-size:12.5px;color:var(--accent,#0b6e5b);min-height:32px;display:flex;align-items:center}" +
     ".tdsince .snl h4{font-size:12px;margin:6px 0 2px;color:var(--muted);font-weight:600}.tdsince .snl li{font-size:12.5px;line-height:1.4;margin:0 0 7px;overflow-wrap:anywhere}.tdsince .snl a{color:inherit}.tdsince .snor{display:block;font-size:11.5px;color:var(--muted)}" +
     ".tdsince button.sngo,.tdsince button.snmore{font:inherit;font-size:12.5px;min-height:32px;padding:4px 12px;border-radius:6px;border:1px solid var(--line);background:var(--surface,transparent);color:inherit;cursor:pointer}.tdsince button.snmore{font-weight:600;margin-top:6px}";
-  function locked() { var T = W.OSAP_TIER; return !!(T && T.on && T.on() && T.allows && !T.allows("mid")); }
+  function locked() { var T = W.OSAP_TIER; return !!(T && T.on && T.on() && T.allows && !T.allows("full")); }
   /* the year a side points back to: exact when an outlet names it, "about" when it is worked out from "in 24 years" */
   function yr(s) { return s.lo === s.hi ? "since " + s.lo : s.hi - s.lo <= 4 ? "since about " + Math.round((s.lo + s.hi) / 2) : "since " + s.lo + " to " + s.hi; }
   function bars(c, now) {
     var min = Math.min.apply(null, c.s.map(function (s) { return s.lo; })), span = Math.max(1, now - min);
     return '<div class="snbars">' + c.s.map(function (s, i) {
       var w = Math.max(2, Math.round(((now - (s.lo + s.hi) / 2) / span) * 100));
-      return '<span class="sny">' + esc(yr(s)) + '</span><span class="sntrk" aria-hidden="true"><span class="snbar' + (i ? " alt" : "") + '" style="width:' + w + '%"></span></span><span class="snn">' + esc(plural(s.n, "outlet")) + "</span>";
+      return '<span class="sny">' + esc(yr(s)) + '</span><span class="sntrk" aria-hidden="true"><span class="snbar' + (i ? " alt" : "") + '" style="width:' + w + '%"></span></span><span class="snn">' + esc((window.OSAP_SRCS && window.OSAP_SRCS.list()) ? window.OSAP_SRCS.names(s.r.map(function (r) { return r[0]; }), s.n > s.r.length) : plural(s.n, "outlet")) + "</span>";
     }).join("") + '<span class="snax" aria-hidden="true"><span>' + esc(min) + "</span><span>" + esc(now) + "</span></span></div>";
   }
   function reports(c) {
@@ -36,7 +36,7 @@
         var u = safeUrl(r[3]), t = esc(r[2]);
         return "<li>" + (u ? '<a href="' + esc(u) + '" target="_blank" rel="noopener noreferrer">' + t + "</a>" : t) + ' <span class="sno">' + esc(r[0]) + " · " + esc(when(r[1])) + (r[5] ? " · machine translated" : "") + "</span>" +
           (r[5] ? '<span class="snor" lang="">' + esc(r[5]) + "</span>" : "") + (W.OSAP_FOLLOW ? " " + W.OSAP_FOLLOW.btn({ u: u, t: r[2], s: r[0], d: r[1] }) : "") + "</li>";
-      }).join("") + "</ul>" + (s.n > s.r.length ? '<p class="snfoot">The first ' + s.r.length + " of " + esc(plural(s.n, "outlet")) + ".</p>" : "");
+      }).join("") + "</ul>" + (s.n > s.r.length && !(window.OSAP_SRCS && window.OSAP_SRCS.list()) ? '<p class="snfoot">The first ' + s.r.length + " of " + esc(plural(s.n, "outlet")) + ".</p>" : "");
     }).join("") + "</div>";
   }
   /* the years a claim says were empty, as far as the Archive (April 2013 on) reaches: { q, from, to, part } or null */
@@ -68,7 +68,7 @@
     var S = W.OSAP_SINCE, h = '<div class="snhead"><h2>Since when?</h2><span class="snsub">“First in 65 years”, “worst since 2006”: who says it, and the year they point back to</span></div>';
     if (!S || !Array.isArray(S.claims)) {
       if (state < 2) h += '<p class="snfoot">Loading…</p>';
-      else if (locked()) h += '<p class="snfoot">Since when? is part of the Mid plan.</p>' + (W.OSAP_TIER && W.OSAP_TIER.open ? '<button type="button" class="snmore" data-snplans>See plans</button>' : "");
+      else if (locked()) h += '<p class="snfoot">Since when? is part of the Full plan.</p>' + (W.OSAP_TIER && W.OSAP_TIER.open ? '<button type="button" class="snmore" data-snplans>See plans</button>' : "");
       else h += empty({ file: FILE, topic: "Since when?", src: [{ name: "The list of claims", ok: false }] });
       el.innerHTML = h; el.hidden = false; return;
     }
@@ -84,11 +84,14 @@
       esc(S.rules) + ", built " + esc(when(S.asof)) + ".</p>";
     el.innerHTML = h; el.hidden = false;
   }
-  function load() {
+  var waits = [];
+  function done() { state = 2; render(); waits.splice(0).forEach(function (f) { f(); }); }
+  function load(cb) {
+    if (cb) { if (state === 2) return cb(); waits.push(cb); }
     if (state) return; state = 1;
-    if (W.OSAP_SINCE && W.OSAP_SINCE.claims) { state = 2; render(); return; }
+    if (W.OSAP_SINCE && W.OSAP_SINCE.claims) { done(); return; }
     var s = D.createElement("script"); s.src = FILE + "?t=" + Math.floor(Date.now() / 6e5); s.async = true;
-    s.onload = s.onerror = function () { s.remove(); state = 2; render(); }; D.head.appendChild(s);
+    s.onload = s.onerror = function () { s.remove(); done(); }; D.head.appendChild(s);
   }
   function click(e) {
     var t = e.target.closest && e.target.closest("[data-sngap],[data-snmore],[data-snplans]"); if (!t) return;
@@ -96,15 +99,25 @@
     else if (t.hasAttribute("data-snplans")) W.OSAP_TIER.open();
     else { var g = gap(W.OSAP_SINCE.claims[+t.getAttribute("data-sngap")]); if (g) W.OSAP_ARCHIVE.show(g.q, { from: g.from, to: g.to }); }
   }
+  function css() { if (!D.getElementById("since-css")) { var st = D.createElement("style"); st.id = "since-css"; st.textContent = CSS; D.head.appendChild(st); } }
   function mount(box, cc, nm) {
     if (!box) return;
     el = box; CC = cc || ""; NAME = nm || CC; shown = 4; el.classList.add("tdsince");
-    if (!D.getElementById("since-css")) { var st = D.createElement("style"); st.id = "since-css"; st.textContent = CSS; D.head.appendChild(st); }
+    css();
     if (!el.__since) {
       el.__since = 1; el.addEventListener("click", click);
       el.addEventListener("toggle", function (e) { var k = e.target.getAttribute && e.target.getAttribute("data-snopen"); if (k) opened[k] = e.target.open; }, true);
     }
     render(); load();
   }
-  W.OSAP_SINCEQ = { mount: mount, _t: { gap: gap, yr: yr, order: order } };
+  /* the trail's Check it (assets/osap-threads.js): the claims this story's own headlines make, with the years outlets give */
+  function forStory(links) {
+    var S = W.OSAP_SINCE, L = (S && S.claims || []).filter(function (c) { return c.s.some(function (s) { return s.r.some(function (r) { return r[3] && links.indexOf(r[3]) >= 0; }); }); });
+    if (!L.length) return "";
+    css();
+    return '<section class="thck tdsince"><h3>Since when?</h3>' + L.slice(0, 3).map(function (c) {
+      return '<p class="snt">' + esc(c.s[0].r[0][2]) + "</p>" + bars(c, +String(S.asof).slice(0, 4)) + reports(c); }).join("") +
+      '<p class="snfoot">The outlets\' own claims, read from headlines. OSAP does not say which year is right.</p></section>';
+  }
+  W.OSAP_SINCEQ = { mount: mount, load: function (cb) { if (!locked()) load(cb); }, forStory: forStory, _t: { gap: gap, yr: yr, order: order } };
 })();

@@ -242,7 +242,7 @@
 ["w383992711",55.94652,25.58447,"lt",{"name":"Meliva InMedica","amenity":"clinic","phone":"+370 458 52 030","website":"https://inmedica.lt/","addr:housenumber":"16A","addr:street":"Panevėžio g.","addr:city":"Rokiškis"}],
 ["w403517035",54.80961,25.23752,"lt",{"name":"Riešės šeimos klinika","amenity":"clinic","website":"https://riesesklinika.lt/","addr:housenumber":"3","addr:street":"Sporto g.","addr:city":"Riešė","addr:postcode":"14265"}],
 ["w406213433",54.21839,24.56935,"lt",{"name":"VšĮ Varėnos ligoninė","amenity":"hospital","addr:housenumber":"61","addr:street":"M. K. Čiurlionio g.","addr:city":"Varėna"}],
-["w408035950",54.25129,25.43244,"by",{"name":"Рэспубліканская псіхіятрычная клінічная бальніца Гайцюнішкі","amenity":"hospital","healthcare":"hospital"}],
+["w408035950",54.25129,25.43244,"by",{"name":"Рэспубліканская псіхіятрычная клінічная бальніца Гайцюнішкі","amenity":"hospital","healthcare":"hospital","healthcare:speciality":"psychiatry"}],
 ["w408901424",54.03055,25.91918,"by",{"amenity":"hospital"}],
 ["w409153321",55.73405,24.36648,"lt",{"name":"Akušerijos skyrius","amenity":"hospital","addr:housenumber":"6","addr:street":"A. Jakšto g.","addr:city":"Panevėžys"}],
 ["w458759143",54.48331,24.59295,"lt",{"name":"Onuškio palaikomojo gydymo ir slaugos ligoninė","amenity":"hospital","operator":"VšĮ Onuškio palaikomojo gydymo ir slaugos ligoninė","website":"https://onuskioligonine.lt/","addr:housenumber":"16","addr:street":"K. Petrausko a.","addr:city":"Onuškis","addr:postcode":"21214"}],

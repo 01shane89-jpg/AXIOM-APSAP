@@ -1,5 +1,6 @@
 // Headless check of the help chat (assets/osap-help.js; owner 2026-12-13 "place the chatbox on the bottom right in the desk top
-// view"): on a desktop it sits at the bottom right as a Help button, opens to the panel, asks the server and shows the answer
+// view"; 2027-01-01 "the help buton is covering text"): on a desktop it is a ? in the top row of the screen in view (map
+// header, Today, an open report, the full-screen map's strip), covering nothing; it opens the panel at the bottom right, asks the server and shows the answer
 // with its buttons; an answer's text is shown as text, never as markup; "Take me to" rings the toolbar button without pressing it;
 // "Read in the guide" opens that guide section; the buttons change no saved data and no setting; minimize returns to the button
 // and Esc minimizes; it moves into the layout's slot (#osap-help-slot) when there is one; with no server it offers the User
@@ -25,7 +26,7 @@ const OUT = process.env.SHOT_DIR || "";
 let fails = 0;
 function ok(c, m) { console.log((c ? "PASS " : "FAIL ") + m); if (!c) fails++; }
 
-const ANSWER = { answered: true, mode: "ai", label: "AI generated", plan: "mid",
+const ANSWER = { answered: true, mode: "ai", label: "AI generated", plan: "full",
   text: "Tap Measure, then tap points on the map. <img src=x onerror=window.__pwned=1>",
   buttons: [{ k: "tool", id: "Measure", label: "Take me to Measure" }, { k: "guide", id: "measure", label: "Guide: Measure" }, { k: "evil", id: "x", label: "Delete everything" }, { k: "tool", id: "No such tool", label: "Take me to No such tool" }, { k: "walk", id: "nowalk", label: "Show me how: nothing" }] };
 
@@ -51,12 +52,27 @@ const saved = (pg) => pg.evaluate(() => { const o = {}; for (let i = 0; i < loca
 /* ---------- desktop ---------- */
 {
   const { ctx, pg, errs, asked } = await device({});
-  const fab = await rect(pg, "#helpchat .hc-fab");
-  ok(fab && fab.r > 1600 - 40 && fab.b > 900 - 80, "desktop: the Help button sits at the bottom right");
+  const topq = () => pg.evaluate(() => { const b = document.getElementById("hc-topq"); if (!b || !b.getClientRects().length) return null;
+    const r = b.getBoundingClientRect(), e = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+    const lap = [...b.parentNode.children].filter((x) => { if (x === b || getComputedStyle(x).position === "absolute") return false; const q = x.getBoundingClientRect(); return q.width && q.height && q.left < r.right - 1 && r.left < q.right - 1 && q.top < r.bottom - 1 && r.top < q.bottom - 1; }).map((x) => x.id || x.className);
+    return { host: b.parentNode.id || b.parentNode.className || b.parentNode.tagName, hit: !!e && !!e.closest("#hc-topq"), lap: lap.join(), inside: r.left >= 0 && r.right <= innerWidth && r.top >= 0 && r.bottom <= innerHeight, n: document.querySelectorAll("#hc-topq").length }; });
+  const clear = async (host, what) => { const q = await topq(); ok(q && host.test(q.host) && q.hit && q.inside && !q.lap && q.n === 1 && !(await pg.isVisible("#helpchat .hc-fab")), `desktop, ${what}: one ? in the top row, over nothing, no floating Help button ${JSON.stringify(q)}`); };
+  for (const w of [1024, 1280, 1366, 1600]) { await pg.setViewportSize({ width: w, height: 900 }); await pg.waitForTimeout(250); await clear(/HEADER|hdr|top/i, `map at ${w} px`); }
+  await pg.evaluate(() => document.getElementById("fs-btn").click()); await pg.waitForTimeout(400);
+  await clear(/^atk-bar$/, "full-screen map");
+  await pg.evaluate(() => document.getElementById("fs-btn").click());
+  await pg.evaluate(() => window.OSAP_TODAY.show()); await pg.waitForTimeout(600);
+  for (const w of [1024, 1280, 1600]) { await pg.setViewportSize({ width: w, height: 900 }); await pg.waitForTimeout(250); await clear(/tdtop/, `Today at ${w} px`); }
+  await pg.evaluate(() => window.OSAP_TODAY.hide());
+  await pg.click("#tidy-rep"); await pg.click("#tidy-pop button >> text=/country/i >> nth=0");
+  await pg.waitForFunction(() => document.documentElement.classList.contains("briefing") && document.querySelector("#brief .bbar #hc-topq"), null, { timeout: 15000 }).catch(() => {});
+  await pg.waitForTimeout(800); await clear(/bbar/, "an open report");
+  await pg.click("#brief .bbar button >> text=Close"); await pg.waitForTimeout(400);
+  await clear(/HEADER|hdr|top/i, "back on the map after the report");
   ok(!(await pg.isVisible("#helpchat .hc-panel")), "desktop: starts as the button, the map stays clear");
   if (OUT) await pg.screenshot({ path: OUT + "/help-desk-closed.png" });
   const before = await saved(pg);
-  await pg.click("#helpchat .hc-fab");
+  await pg.click("#hc-topq");
   ok(await pg.isVisible("#helpchat .hc-panel") && (await pg.evaluate(() => document.activeElement && document.activeElement.id)) === "hc-in", "desktop: opens the panel with the question box focused");
   ok(!(await pg.$("#helpchat .hc-chip")) && (await pg.textContent("#helpchat .hc-intro p")).trim() === "Ask how to find or use anything in OSAP.", "clean: one short line, no extra words (owner 13 Dec)");
   await pg.fill("#hc-in", "How do I measure a distance?");
@@ -82,8 +98,8 @@ const saved = (pg) => pg.evaluate(() => { const o = {}; for (let i = 0; i < loca
   await pg.evaluate(() => window.OSAP_GUIDE.close());
   ok((await saved(pg)) === before, "no saved data or setting changed by asking or by the buttons");
   await pg.click("#helpchat .hc-min");
-  ok(!(await pg.isVisible("#helpchat .hc-panel")) && await pg.isVisible("#helpchat .hc-fab"), "minimize returns to the Help button");
-  await pg.click("#helpchat .hc-fab"); await pg.keyboard.press("Escape");
+  ok(!(await pg.isVisible("#helpchat .hc-panel")) && await pg.isVisible("#hc-topq") && !(await pg.isVisible("#helpchat .hc-fab")), "minimize returns to the ? in the top row");
+  await pg.click("#hc-topq"); await pg.keyboard.press("Escape");
   ok(!(await pg.isVisible("#helpchat .hc-panel")), "Esc minimizes");
   // the layout's slot under the info box
   await pg.evaluate(() => { const s = document.createElement("div"); s.id = "osap-help-slot"; s.style.cssText = "position:fixed;right:0;bottom:0;width:360px;height:420px"; document.body.appendChild(s); });

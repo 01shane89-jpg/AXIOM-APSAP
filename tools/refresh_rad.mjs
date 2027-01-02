@@ -9,6 +9,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { RULES, SCHEMA, SOURCE, SITES, RADIUS, reading, addHistory, forget, sitePicture, km } from "./rad_lib.mjs";
+import { clientFor } from "./client_name.mjs";
 
 const [OUT, PREV] = process.argv.slice(2);
 if (!OUT) { console.error("usage: node tools/refresh_rad.mjs OUT_DIR [PREV_DIR]"); process.exit(2); }
@@ -18,7 +19,7 @@ if (!state || state.rules !== RULES) state = { rules: RULES, hist: {} };
 const now = Date.now();
 let devices;
 try {
-  const r = await fetch(SOURCE.api, { headers: { "user-agent": "AXIOM-OSAP/1.0 (situational awareness; radiation near nuclear sites)", accept: "application/json" }, signal: AbortSignal.timeout(60000) });
+  const r = await fetch(SOURCE.api, { headers: { "user-agent": clientFor(SOURCE.api), accept: "application/json" }, signal: AbortSignal.timeout(60000) });
   if (!r.ok) throw new Error("HTTP " + r.status);
   devices = await r.json();
   if (!Array.isArray(devices)) throw new Error("unexpected answer");

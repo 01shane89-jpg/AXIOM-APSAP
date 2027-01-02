@@ -90,6 +90,10 @@ ok(m.north && m.scale, "the figure map has a north arrow and a scale bar");
 ok(m.grid && m.gridLab, "the figure map has a labelled latitude and longitude grid");
 ok(m.asof && m.attr && m.area, "the figure map has the as-of stamp, the base map credit and the area outline");
 ok(m.legend >= 1, "the figure has its key");
+const fe = await p.evaluate(() => { const f = document.querySelector("#brief .rbfig"), c = window.OSAP_RB.store().clips[0];
+  return { w: Math.round(f.querySelector('[data-rb="fig.caption"]').getBoundingClientRect().width), li: [...f.querySelectorAll(".rbil li")].map((x) => x.textContent), want: c.items.map((i) => "[F1." + i.no + "] " + i.title) }; });
+ok(fe.w >= 200, "the caption box is wide enough to type in (" + fe.w + " px)");
+ok(fe.li.length === fe.want.length && fe.want.every((x, i) => fe.li[i].indexOf(x) === 0), "the figure lists every item under the number that cites it (" + fe.li.length + ")");
 
 // fill it in: an uncited judgment still blocks; then fix it
 const fill = async (sel, v) => { await p.fill(sel, v); };

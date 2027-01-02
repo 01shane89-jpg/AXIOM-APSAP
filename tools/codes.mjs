@@ -6,29 +6,69 @@
 // the code is stored (netlify/functions/osap-codes.mjs keeps the records in Netlify
 // Blobs), so the store never holds a usable code, and nothing about codes is in the public repo. The grant is
 // app_metadata.osap_beta on the account, which tools/owner.mjs planOf() reads; the Stripe webhook keeps it (tools/stripe.mjs applyPlan).
+//
+// Two kinds of code (owner 2026-12-28: "For beta testers- I want a specific code for them and they get the QA button. And if
+// they go inactive or don't submit a QA for 7 consecutive days there code expires"):
+//   OSAP-…  Full only, until its end date or until it is turned off, as before
+//   BETA-…  a beta tester: Full and the QA button (tools/qa_notes.mjs qaRole), for as long as a QA note comes in at least every
+//           TESTER_DAYS days. The clock starts when the code is used and starts again with each note. A note can only be sent
+//           from inside the app, so someone who stops opening OSAP runs out by the same clock.
+// The end is worked out from the times on the account each time it is read, so nothing has to run for a code to end, and an
+// ended code stays ended: the person needs a new one. A tester never reaches the owner-only locked features.
 const ALPHA = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"; // 32 letters and digits, without 0/O and 1/I, so a code reads out loud
 export const MAX_CODES = 500;
+export const TESTER_DAYS = 7;
 const rnd = (n) => globalThis.crypto.getRandomValues(new Uint8Array(n));
 
-/** A new code, OSAP-XXXX-XXXX-XXXX: 12 random characters, 60 bits. */
-export function newCode(rand = rnd) {
+/** A new code, OSAP-XXXX-XXXX-XXXX (BETA-… for a beta tester): 12 random characters, 60 bits. */
+export function newCode(rand = rnd, tester = false) {
   let s = "";
   for (const x of rand(12)) s += ALPHA[x & 31];
-  return "OSAP-" + s.slice(0, 4) + "-" + s.slice(4, 8) + "-" + s.slice(8, 12);
+  return (tester ? "BETA-" : "OSAP-") + s.slice(0, 4) + "-" + s.slice(4, 8) + "-" + s.slice(8, 12);
 }
-/** The code as typed, without dashes, spaces, case or the OSAP- prefix. */
+/** The code as typed, without dashes, spaces, case or the OSAP- or BETA- prefix. */
 export function normalise(code) {
-  return String(code || "").toUpperCase().replace(/[^A-Z0-9]/g, "").replace(/^OSAP(?=[A-Z0-9]{12}$)/, "");
+  return String(code || "").toUpperCase().replace(/[^A-Z0-9]/g, "").replace(/^(?:OSAP|BETA)(?=[A-Z0-9]{12}$)/, "");
 }
 /** The record's key: the code's SHA-256, never the code itself. */
 export async function codeId(code) {
   const h = new Uint8Array(await globalThis.crypto.subtle.digest("SHA-256", new TextEncoder().encode("osap-code:" + normalise(code))));
   return Array.from(h.subarray(0, 16), (b) => b.toString(16).padStart(2, "0")).join("");
 }
+/** What a used code puts on the account (app_metadata.osap_beta). */
+export function grantOf(rec) {
+  return { id: rec.id, until: rec.until, at: rec.usedAt, ...(rec.tester ? { tester: true } : {}) };
+}
+/** When a beta tester's access ends, in ms: TESTER_DAYS after the last QA note (or after the code was used, before the first
+    note), or the code's end date when that is sooner. NaN when the times cannot be read, which counts as ended. */
+export function testerEnds(b) {
+  const last = Date.parse((b && (b.qaAt || b.at)) || ""), end = b && b.until ? Date.parse(b.until) : Infinity;
+  return Math.min(last + TESTER_DAYS * 864e5, end);
+}
 /** A beta grant that is still on. */
 export function betaActive(meta, now = Date.now()) {
   const b = meta && meta.osap_beta;
-  return !!(b && b.id && (!b.until || Date.parse(b.until) > now));
+  if (!b || !b.id) return false;
+  return b.tester ? testerEnds(b) > now : !b.until || Date.parse(b.until) > now;
+}
+/** A beta tester whose code is still on: Full and the QA button. */
+export function testerActive(meta, now = Date.now()) {
+  return !!(meta && meta.osap_beta && meta.osap_beta.tester) && betaActive(meta, now);
+}
+/** When a beta tester's code ended (ISO), or null: not a tester, or still on. */
+export function testerEnded(meta, now = Date.now()) {
+  const b = meta && meta.osap_beta;
+  if (!b || !b.id || !b.tester || betaActive(meta, now)) return null;
+  const t = testerEnds(b);
+  return new Date(Number.isFinite(t) ? t : now).toISOString();
+}
+/** A QA note came in: starts the tester's TESTER_DAYS again. The account is read afresh, so a code turned off or run out a
+    moment ago stays that way. Returns false when there is no tester code on to extend; throws when the account does not save. */
+export async function stampTester(ids, uid, now = Date.now()) {
+  const u = await ids.getUser(uid), m = (u && (u.appMetadata || u.app_metadata)) || {};
+  if (!testerActive(m, now)) return false;
+  await ids.updateUser(uid, { app_metadata: { ...m, osap_beta: { ...m.osap_beta, qaAt: new Date(now).toISOString() } } });
+  return true;
 }
 /** The end date the owner typed (YYYY-MM-DD, end of that day Zulu), or null for no end. Refuses the past and over 2 years. */
 export function endOf(day, now = Date.now()) {
@@ -58,12 +98,12 @@ export async function findAccount(identity, email) {
 }
 /** Makes a code for one existing account, forUser {uid, email} (the caller has checked the account exists). Returns the
     code (shown to the owner once) and its record. */
-export async function makeCode(store, { note, until }, forUser, now = Date.now(), rand = rnd) {
+export async function makeCode(store, { note, until, tester }, forUser, now = Date.now(), rand = rnd) {
   if (!forUser || !forUser.uid || !forUser.email) throw new Error("Pick the account the code is for.");
   const { blobs } = await store.list();
   if (blobs.length >= MAX_CODES) throw new Error("There are already " + MAX_CODES + " codes. Turn off old ones first.");
-  const code = newCode(rand), id = await codeId(code);
-  const rec = { id, note: String(note || "").trim().slice(0, 80), last4: code.slice(-4), made: new Date(now).toISOString(), until: endOf(until, now), forUid: String(forUser.uid), forEmail: String(forUser.email), usedBy: null, usedAt: null, off: false };
+  const code = newCode(rand, tester === true), id = await codeId(code);
+  const rec = { id, note: String(note || "").trim().slice(0, 80), last4: code.slice(-4), made: new Date(now).toISOString(), until: endOf(until, now), forUid: String(forUser.uid), forEmail: String(forUser.email), usedBy: null, usedAt: null, off: false, ...(tester === true ? { tester: true } : {}) };
   const r = await store.setJSON(id, rec, { onlyIfNew: true });
   if (r && r.modified === false) throw new Error("Try again.");
   return { code, rec };
@@ -114,12 +154,31 @@ export async function turnOffCode(store, ids, id) {
   }
   return { rec, cleared, user };
 }
-/** A record as the owner's list shows it: the note, the code's last four characters, dates and who used it. */
-export function codeRow(rec, now = Date.now()) {
-  const state = rec.off ? "off" : rec.until && Date.parse(rec.until) <= now ? "ended" : rec.usedBy ? "in use" : "not used yet";
-  return { id: rec.id, note: rec.note || "", forEmail: rec.forEmail || null, last4: rec.last4 || "", made: rec.made, until: rec.until, usedBy: rec.usedBy ? rec.usedBy.email : null, usedAt: rec.usedAt, state };
+/** The accounts' own osap_beta for the beta tester codes in use, by code id: that is where the last QA note is kept. An
+    account that cannot be read is left out, and its row says so. */
+export async function testerGrants(ids, recs) {
+  const out = new Map();
+  await Promise.all(recs.filter((r) => r.tester && r.usedBy && !r.off).map(async (r) => {
+    try { const u = await ids.getUser(r.usedBy.uid); out.set(r.id, (u && (u.appMetadata || u.app_metadata) || {}).osap_beta || null); } catch (e) { /* the row says not checked */ }
+  }));
+  return out;
+}
+/** A record as the owner's list shows it: the note, the code's last four characters, dates and who used it. For a beta
+    tester's code, `grants` (testerGrants) gives the last QA note and when the code runs out. */
+export function codeRow(rec, now = Date.now(), grants = null) {
+  let state = rec.off ? "off" : rec.until && Date.parse(rec.until) <= now ? "ended" : rec.usedBy ? "in use" : "not used yet", lastNote = null, runsOut = null;
+  if (rec.tester && state === "in use") {
+    const g = grants && grants.get(rec.id);
+    if (g == null && !(grants && grants.has(rec.id))) state = "not checked";
+    else if (!g || g.id !== rec.id) state = "ended"; // another code took its place on the account
+    else {
+      lastNote = g.qaAt || null; runsOut = new Date(testerEnds(g) || now).toISOString();
+      if (!betaActive({ osap_beta: g }, now)) state = "expired";
+    }
+  }
+  return { tester: !!rec.tester, lastNote, runsOut, id: rec.id, note: rec.note || "", forEmail: rec.forEmail || null, last4: rec.last4 || "", made: rec.made, until: rec.until, usedBy: rec.usedBy ? rec.usedBy.email : null, usedAt: rec.usedAt, state };
 }
 /** One line about a code for the admin audit log: never the code, only its last four characters, its note and its end. */
 export function codeDetail(rec) {
-  return "code ..." + (rec.last4 || "") + (rec.note ? ", for " + rec.note : "") + ", ends " + (rec.until ? String(rec.until).slice(0, 10) : "never");
+  return (rec.tester ? "beta tester code ..." : "code ...") + (rec.last4 || "") + (rec.note ? ", for " + rec.note : "") + ", ends " + (rec.until ? String(rec.until).slice(0, 10) : "never");
 }

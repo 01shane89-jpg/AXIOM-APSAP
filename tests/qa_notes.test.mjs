@@ -166,6 +166,58 @@ ok((await add("tok-qa", { text: "bad picture try", shot: durl("image/svg+xml", B
 }
 ok((await add("tok-paid", { text: "customer picture", shot: durl("image/jpeg", JPG) })).status === 403, "a customer cannot send a screenshot either (403)");
 
+/* a beta tester's code: Full and the QA button until 7 days pass without a note (owner 2026-12-28) */
+{
+  const C2 = await import("../tools/codes.mjs"), cmod = await import("../netlify/functions/osap-codes.mjs"), amod = await import("../netlify/functions/osap-account.mjs");
+  const D = 864e5, ago = (d) => new Date(Date.now() - d * D).toISOString(), put = (u) => users.set(u.id, u);
+  put({ id: "u-t", email: "t@x.io", confirmed_at: C, app_metadata: { roles: ["mid"], keep: 1 } });
+  put({ id: "u-t2", email: "t2@x.io", confirmed_at: C, app_metadata: {} });
+  Object.assign(tokens, { "tok-t": "u-t", "tok-t2": "u-t2" });
+  let down = false;
+  const ids = { async listUsers() { return [...users.values()]; }, async getUser(id) { const u = users.get(id); if (!u) throw new Error("no user"); return { ...u, appMetadata: structuredClone(u.app_metadata) }; },
+    async updateUser(id, a) { if (down) throw new Error("down"); users.get(id).app_metadata = a.app_metadata; } };
+  const codes = memoryStore(), aud = memoryStore();
+  cmod.useStore(() => codes); cmod.useAuditStore(() => aud); cmod.useIdentity(() => ids); mod.useIdentity(() => ids);
+  const cc = async (tok, body) => { const x = await cmod.default(new Request(BASE + "/api/osap-codes", { method: body ? "POST" : "GET", headers: { authorization: "Bearer " + tok }, body: body && JSON.stringify(body) })); return { status: x.status, j: await x.json() }; };
+  const acct = async (tok) => (await amod.default(new Request(BASE + "/api/osap-account", { headers: { authorization: "Bearer " + tok } }))).json();
+  const meta = () => users.get("u-t").app_metadata, set = (b) => { meta().osap_beta = { ...meta().osap_beta, ...b }; };
+  env.OSAP_EARLY_ACCESS = "off";
+  ok((await cc("tok-t", { make: { for: "t@x.io", tester: true } })).status === 403, "tester: only the owner makes a code");
+  let x = await cc("tok-owner", { make: { for: "t@x.io", note: "T", tester: true } });
+  ok(/^BETA-/.test(x.j.code) && x.j.row.tester && x.j.row.state === "not used yet", "the owner makes a BETA- code");
+  ok((await add("tok-t")).status === 403, "before the code is used: no QA notes");
+  ok((await cc("tok-t2", { use: x.j.code })).status === 400, "another account cannot use it");
+  const used = await cc("tok-t", { use: x.j.code.toLowerCase() });
+  ok(used.status === 200 && used.j.tester && meta().keep === 1, "the tester uses it; the rest of the account is kept");
+  let a = await acct("tok-t");
+  ok(a.tier === "full" && a.qa === "tester" && !a.owner && a.staff === null && a.beta.tester && Math.abs(Date.parse(a.beta.runsOut) - Date.now() - 7 * D) < 60e3, "tester: Full, the QA button, 7 days to the first note");
+  ok(grantsOf({ ...users.get("u-t") }, "").size === 0 && !isOwner(users.get("u-t"), OWNERS), "tester: no owner-only locked feature");
+  set({ at: ago(6.9) });
+  ok((await acct("tok-t")).qa === "tester", "6.9 days without a note: still on");
+  down = true; let n0 = noteCount();
+  ok((await add("tok-t")).status === 503 && noteCount() === n0, "if the account cannot be written the tester is told and nothing is saved");
+  down = false;
+  ok((await add("tok-t")).status === 200 && noteCount() === n0 + 1 && Date.now() - Date.parse(meta().osap_beta.qaAt) < 60e3, "a note is saved and starts the 7 days again");
+  a = await acct("tok-t"); ok(a.beta.lastNote && Date.parse(a.beta.runsOut) - Date.now() > 6.9 * D, "tester: the new date is on the account answer");
+  let row = (await cc("tok-owner")).j.codes[0];
+  ok(row.state === "in use" && row.lastNote && row.runsOut, "the owner's list shows the last note and the end");
+  const grant = structuredClone(meta().osap_beta), qa0 = meta().osap_beta.qaAt;
+  ok((await call("tok-t", { cmd: "mine" })).status === 200 && (await add("tok-t", { text: "no" })).status === 400 && meta().osap_beta.qaAt === qa0, "reading notes or sending a refused one does not extend the code");
+  set({ qaAt: ago(7.01) });
+  a = await acct("tok-t"); row = (await cc("tok-owner")).j.codes[0]; n0 = noteCount();
+  ok(a.tier === "full" && a.qa === null && a.beta === null && a.testerOver, "7 days without a note: the tester's Full and the QA button are gone, the plan the person pays for stays");
+  ok(row.state === "expired", "the owner's list says expired");
+  x = await add("tok-t"); ok(x.status === 403 && /has ended/.test(x.j.error) && noteCount() === n0, "a late note does not bring the code back");
+  ok(!C2.betaActive({ osap_beta: { id: "a", tester: true, at: "junk" } }) && C2.testerEnded({ osap_beta: { id: "a", tester: true } }), "times that cannot be read count as ended");
+  ok(C2.testerEnds({ at: ago(0), until: "2020-01-01T00:00:00Z" }) < Date.now(), "a sooner end date still ends it");
+  meta().osap_beta = grant;
+  await cc("tok-owner", { off: grant.id });
+  ok((await acct("tok-t")).qa === null && (await cc("tok-owner")).j.codes[0].state === "off", "the owner can still turn it off at once");
+  x = await cc("tok-owner", { make: { for: "t2@x.io" } }); await cc("tok-t2", { use: x.j.code }); users.get("u-t2").app_metadata.osap_beta.at = ago(60);
+  a = await acct("tok-t2"); ok(/^OSAP-/.test(x.j.code) && a.tier === "full" && a.qa === null, "a Full only code is as before: no QA button, no 7-day end");
+  users.delete("u-t"); users.delete("u-t2");
+}
+
 /* the team site's server-to-server feed */
 const get = async (auth, q = "") => {
   const rr = await mod.default(new Request(BASE + "/api/osap-qa" + q, { method: "GET", headers: auth ? { authorization: auth } : {} }));

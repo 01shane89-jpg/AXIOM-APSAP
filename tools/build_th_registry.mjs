@@ -17,8 +17,8 @@
 import fs from "node:fs";
 import path from "node:path";
 import crypto from "node:crypto";
+import { clientFor, isUs } from "./client_name.mjs";
 
-const UA = "OSAP-registry-build/1 (+https://osap.axiom-intelligence-systems.com/)";
 const HA = "https://data.ha.or.th/dataset/";
 const SRC = {
   hospital: { file: "ha-hospital.csv", url: HA + "5e44de52-ca41-4d1d-bd6a-0a0fd56d7b75/resource/4e20e752-25f8-468c-b155-33be7aecc0d4/download/ha_aod_001-2.csv",
@@ -39,11 +39,11 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 async function robotsOk(u) {
   const { origin, pathname } = new URL(u);
   try {
-    const r = await fetch(origin + "/robots.txt", { headers: { "user-agent": UA } }); if (!r.ok) return true;
+    const r = await fetch(origin + "/robots.txt", { headers: { "user-agent": clientFor(origin + "/robots.txt") } }); if (!r.ok) return true;
     let on = false; const dis = [];
     for (const l of (await r.text()).split(/\r?\n/)) {
       const m = /^\s*(user-agent|disallow)\s*:\s*(.*)$/i.exec(l); if (!m) continue;
-      if (/user-agent/i.test(m[1])) on = m[2].trim() === "*"; else if (on && m[2].trim()) dis.push(m[2].trim());
+      if (/user-agent/i.test(m[1])) on = isUs(m[2].trim()); else if (on && m[2].trim()) dis.push(m[2].trim());
     }
     return !dis.some((d) => new RegExp("^" + d.replace(/[.+?^${}()|[\]\\]/g, "\\$&").replace(/\*/g, ".*")).test(pathname));
   } catch { return true; }
@@ -52,7 +52,7 @@ async function load(key, raw) {
   const s = SRC[key];
   if (raw) return { buf: fs.readFileSync(path.join(raw, s.file)), modified: "" };
   if (!(await robotsOk(s.url))) throw new Error(key + ": robots.txt disallows " + s.url);
-  const r = await fetch(s.url, { headers: { "user-agent": UA }, redirect: "follow" });
+  const r = await fetch(s.url, { headers: { "user-agent": clientFor(s.url) }, redirect: "follow" });
   if (!r.ok) throw new Error(key + ": HTTP " + r.status);
   const buf = Buffer.from(await r.arrayBuffer()); await sleep(10000);
   return { buf, modified: r.headers.get("last-modified") || "" };

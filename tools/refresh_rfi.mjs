@@ -32,13 +32,13 @@ import { ccsAt } from "./geo_cc.mjs";
 import { SOURCE as AIS_SOURCE } from "./darkships_lib.mjs";
 import { OPENWATERS_OWNER } from "./ais_sources.mjs";
 import { usable } from "./nc_strip.mjs";
+import { clientFor } from "./client_name.mjs";
 
 const [OUT, PREV] = process.argv.slice(2);
 if (!OUT) { console.error("usage: node tools/refresh_rfi.mjs OUT_DIR [PREV_DIR]"); process.exit(2); }
 const num = (v, d) => (v != null && v !== "" && isFinite(+v) ? +v : d);
 const LINE_BF_DAYS = num(process.env.LINE_BF_DAYS, 30), REPAIR_DAYS = num(process.env.REPAIR_DAYS, 4), MAX_FETCH = num(process.env.MAX_FETCH, 8000), BURST_BF = num(process.env.BURST_BF, 20000), CONC = 24, BF_DAYS = num(process.env.BF_DAYS, 12), NEW_DAYS = 6, BUDGET_MS = num(process.env.BUDGET_MIN, 22) * 60e3;
 const BBOX = process.env.BBOX ? process.env.BBOX.split(",").map(Number) : null;
-const UA = { "user-agent": "AXIOM-OSAP/1.0 (situational awareness; Sentinel-1 RFI annotation)" };
 const t0 = Date.now(), now = t0, DAY = 864e5;
 
 function readState() {
@@ -52,7 +52,7 @@ async function getJson(url, opt = {}, tries = 6) {
   for (let i = 1; ; i++) {
     let wait = 3000 * i;
     try {
-      const r = await fetch(url, { ...opt, headers: { ...UA, ...(opt.headers || {}) }, signal: AbortSignal.timeout(60000) });
+      const r = await fetch(url, { ...opt, headers: { "user-agent": clientFor(url), ...(opt.headers || {}) }, signal: AbortSignal.timeout(60000) });
       if (r.ok) return await r.json();
       if (i >= tries || (r.status < 500 && r.status !== 429)) throw new Error("HTTP " + r.status);
       if (r.status === 429) wait = Math.min(60, +r.headers.get("retry-after") || 10 * i) * 1000;
@@ -122,7 +122,7 @@ async function worker() {
     const f = queue[i++], a = f.assets || {}, href = (a["schema-product-vv"] || a["schema-product-hh"] || {}).href;
     if (!href || !/^https:\/\/sentinel1euwest\.blob\.core\.windows\.net\/s1-grd\//.test(href)) { state.skip[f.id] = 9; bad++; continue; }
     try {
-      const r = await fetch(href + "?" + (await sas()), { headers: UA, signal: AbortSignal.timeout(45000) });
+      const r = await fetch(href + "?" + (await sas()), { headers: { "user-agent": clientFor(href) }, signal: AbortSignal.timeout(45000) });
       if (r.status === 404) { state.skip[f.id] = 9; miss++; continue; } // older products have no RFI annotation
       if (!r.ok) throw new Error("HTTP " + r.status);
       const len = +r.headers.get("content-length");
@@ -159,7 +159,7 @@ if (noB.length && Date.now() - t0 < BUDGET_MS) {
       const s = noB[qi++], h = href.get(s.id);
       if (!h || !/^https:\/\/sentinel1euwest\.blob\.core\.windows\.net\/s1-grd\//.test(h)) continue;
       try {
-        const r = await fetch(h + "?" + (await sas()), { headers: UA, signal: AbortSignal.timeout(45000) });
+        const r = await fetch(h + "?" + (await sas()), { headers: { "user-agent": clientFor(h) }, signal: AbortSignal.timeout(45000) });
         if (r.status === 404) { s.b = []; continue; }
         if (!r.ok) throw new Error("HTTP " + r.status);
         const p = parseRfi(await r.text());
@@ -202,7 +202,7 @@ if (!BBOX) {
         const f = items[k++], as = f.assets || {}, href = (as["schema-product-vv"] || as["schema-product-hh"] || {}).href;
         if (!href || !/^https:\/\/sentinel1euwest\.blob\.core\.windows\.net\/s1-grd\//.test(href)) continue;
         try {
-          const res = await fetch(href + "?" + (await sas()), { headers: UA, signal: AbortSignal.timeout(45000) });
+          const res = await fetch(href + "?" + (await sas()), { headers: { "user-agent": clientFor(href) }, signal: AbortSignal.timeout(45000) });
           if (res.status === 404) continue; // older products without the annotation
           if (!res.ok) throw new Error("HTTP " + res.status);
           const rec = sceneRecord(f, parseRfi(await res.text()));
@@ -245,7 +245,7 @@ let aisDone = 0, aisErr = "", aisTok = OW_TOKEN ? "used" : "none";
 const aisOk = OPENWATERS_OWNER && usable([AIS_SOURCE]).length > 0;
 async function owGet(p) {
   for (let k = 0; k < 2; k++) {
-    const r = await fetch("https://ais.openwaters.io" + p, { headers: { "user-agent": "AXIOM-OSAP/1.0 (situational awareness; radar heard at sea; https://osap.axiom-intelligence-systems.com)", accept: "application/json",
+    const r = await fetch("https://ais.openwaters.io" + p, { headers: { "user-agent": clientFor("https://ais.openwaters.io" + p), accept: "application/json",
       ...(aisTok === "used" ? { authorization: "Bearer " + OW_TOKEN } : {}) }, signal: AbortSignal.timeout(30000) });
     if ((r.status === 401 || r.status === 403) && aisTok === "used") { aisTok = "refused"; continue; } // a bad secret: ask anonymously
     if (!r.ok) throw new Error("AIS HTTP " + r.status);

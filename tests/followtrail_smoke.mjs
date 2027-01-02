@@ -1,23 +1,34 @@
 // Follow the trail on every report, and every source document in one place (assets/osap-followtrail.js, assets/osap-source-docs.js
 // library) in a real browser. The threads, ledger and proposed documents of one country are fixtures; the reports are the page's own. Checks:
-//   an open report carries the section; a report in a followed story offers Go deeper and its ledger; one that is not says why, and
-//   a story file that could not be read is never "no trail"; the button on lists and the phone's map card opens the same section;
+//   an open report carries the section; a report in a followed story offers Go deeper and its ledger; every other one shows the smaller
+//   story it is in, or who published it and that no other outlet was matched, never "no trail"; files that could not be read say so; the button on lists and the phone's map card opens the same section;
 //   a reading made for a report shows on it, in the library and in its story once one holds it; the library searches, says what is
-//   a machine proposal and leads back to the report; on Free nothing Mid opens; Escape closes one layer; printed reports carry no
+//   a machine proposal and leads back to the report; on Free the trail is there and nothing paid opens; Escape closes one layer; printed reports carry no
 //   button on paper; on a phone nothing runs off the side; page text is shown as text. OUT=dir saves screenshots.
 // Run from the repo root: node tests/followtrail_smoke.mjs  (playwright, Chromium)
 import { createServer } from "node:http";
 import { readFile } from "node:fs/promises";
 import { extname, join, normalize } from "node:path";
+import { createRequire } from "node:module";
 import { chromium } from "playwright";
+const MK = createRequire(import.meta.url)("../assets/osap-followtrail.js").mark;
 const OUT = process.env.OUT || "", root = process.cwd();
 let fails = 0; function ok(c, m) { console.log((c ? "PASS " : "FAIL ") + m); if (!c) fails++; }
 const LID = "ldg-0123456789ab", TID = "9e7493c08f0c", U = (i) => "https://news.example.com/" + i, DAY = new Date().toISOString().slice(0, 10), DOCU = "https://records.example.gov/doc.pdf";
 const HEADS = ["Nvidia cuts ties with Megaspeed after chip diversion claims", "Megaspeed helped move Nvidia chips to China, panel hears"];
+/* who repeated whom (assets/osap-lineage.js): the second report gives Outlet 0 as its source, in the story and in the ledger */
+const LIN = { rules: "lineage-v1", o: 2, k: [1, 0], a: [[1, "n", "Outlet 0", 0, "", ""]] };
 const LEDGER = { schema: "osap-ledger/1", rules: "ledger-v1", asof: DAY + " 10:00Z", method: "fixture", cc: "us", days: 30, ledgers: [{ id: LID, t: HEADS[0], u: U(0), w: ["megaspe", "nvidia"], born: DAY + " 00:00Z", thread: TID, d0: DAY + "T01:18", d: DAY + "T03:13",
-  n: 2, r: 2, k: { state: 0, public: 0, other: 2 }, countries: 1, nd: 0, no: 1, dn: 1, days: [[DAY, 2, 2, 1, 0]], rows: [0, 1, 7].map((i) => ["Outlet " + i, "other", "us", DAY + "T01:18", U(i), HEADS[i] || "Older headline kept by the ledger", 0, "f"]), figs: [], sensor: [], fp: "0".repeat(64) }] };
+  n: 2, r: 2, k: { state: 0, public: 0, other: 2 }, countries: 1, nd: 0, no: 1, dn: 1, days: [[DAY, 2, 2, 1, 0]], rows: [0, 1, 7].map((i) => ["Outlet " + i, "other", "us", DAY + "T01:18", U(i), HEADS[i] || "Older headline kept by the ledger", 0, "f"]), figs: [], sensor: [], lin: LIN, fp: "0".repeat(64) }] };
 const THREADS = { schema: "osap-threads/1", asof: DAY + " 10:00Z", method: "fixture", cc: "us", hours: 72, threads: [{ id: TID, t: HEADS[0], u: U(0), s: "Outlet 0", d0: DAY + "T01:18", d: DAY + "T03:13", n: 2, r: 2, k: { state: 0, public: 0, other: 2 }, o: { dom: 2, out: 0, unk: 0 }, w: ["megaspe"], fp: "0".repeat(64),
-  rows: HEADS.map((h, i) => ["Outlet " + i, "other", "dom", "us", DAY + "T01:18", U(i), h, 0, 0]), parts: [], dev: [], names: [], links: [] }] };
+  rows: HEADS.map((h, i) => ["Outlet " + i, "other", "dom", "us", DAY + "T01:18", U(i), h, 0, 0]), parts: [], dev: [], names: [], links: [], lin: LIN }] };
+/* the United States page's top story on 1 Jan 2027: OSAP holds its trail under Cuba */
+const CU = "World leaders condemn Trump's strike on Cuba", CUBA = { ...THREADS, cc: "cu", threads: [{ ...THREADS.threads[0], id: "c0ba00000001", t: "World powers urge no fresh US attacks on Cuba", rows: [["CBS News", "other", "out", "us", DAY + "T01:18", U("cbs"), CU, 0, 0], ["Outlet 1", "other", "dom", "cu", DAY + "T02:18", U("cu1"), "World powers urge no fresh US attacks on Cuba", 0, 0]], lin: undefined }] };
+/* where every other report's trail is: a smaller story of eight outlets, a report alone, one in a story filed under Cuba, and an older one */
+const SM = Array.from({ length: 8 }, (_, i) => ["Paper " + i, "other", "dom", "us", DAY + "T0" + i + ":10", U("s" + i), "Bridge collapse in Ohio, report " + i, 0, 0]);
+const TRAILS = { schema: "osap-trails/1", asof: DAY + " 10:00Z", cc: "us", hours: 72, n: 2503, at: { [MK(U("s3"))]: 0, [MK(U("far"))]: "cu:c0ba00000001" }, big: { "cu:c0ba00000001": [2, "World powers urge no fresh US attacks on Cuba", U("cu1"), 2] },
+  g: [{ t: "Bridge collapse in Ohio", n: 8, r: 8, d0: DAY + "T00:10", d: DAY + "T07:10", rows: SM, lin: { rules: "lineage-v1", o: 8, k: [1, 0], a: [[3, "n", "Paper 0", 0, "", ""]] } }], one: MK(U("lone")), cite: { [MK(U("lone"))]: "Reuters" } };
+const PAST = { ...TRAILS, hours: 700, at: {}, big: {}, g: [], one: MK(U("older")), cite: {} };
 const PAPERS = { us: { schema: "osap-papers/1", rules: "paper-v1", cc: "us", p: { [LID]: [["us-congress", "vote record", "Hearing <img src=x onerror=window.__xss=1> on chip exports", DOCU, DAY + "T12:00", 0, ["chip"], [], 1]] } } };
 const TYPES = { ".html": "text/html", ".js": "text/javascript", ".json": "application/json", ".png": "image/png", ".svg": "image/svg+xml", ".webp": "image/webp" };
 const server = createServer(async (req, res) => {
@@ -30,7 +41,10 @@ async function start(opts, bad) {
   const ctx = await browser.newContext({ serviceWorkers: "block", ...opts });
   await ctx.route(/^https?:\/\/(?!127\.0\.0\.1)/, (r) => r.abort());
   const js = (re, name, o) => ctx.route(re, (r) => (bad ? r.fulfill({ status: 500, body: "" }) : r.fulfill({ contentType: "text/javascript", body: "window." + name + "=" + JSON.stringify(o) + ";" })));
-  await js(/\/data\/live\/ledger\/us\.js/, "OSAP_LEDGER", LEDGER); await js(/\/data\/live\/threads\/us\.js/, "OSAP_THREADS", THREADS); await js(/\/data\/live\/papers\/us\.js/, "OSAP_PAPERS", PAPERS);
+  // no other country holds a story or a ledger unless this test says so: the newest US report is a real one, and when its headline names a
+  // country whose real file held its story (1 Jan 2027) it was rightly shown in that story, and the checks of a report in none failed
+  await js(/\/data\/live\/threads\/[a-z]+\.js/, "OSAP_THREADS", { ...THREADS, cc: "", threads: [] }); await js(/\/data\/live\/ledger\/[a-z]+\.js/, "OSAP_LEDGER", { ...LEDGER, cc: "", ledgers: [] });
+  await js(/\/data\/live\/ledger\/us\.js/, "OSAP_LEDGER", LEDGER); await js(/\/data\/live\/threads\/us\.js/, "OSAP_THREADS", THREADS); await js(/\/data\/live\/threads\/cu\.js/, "OSAP_THREADS", CUBA); await js(/\/data\/live\/trails\/us\.js/, "OSAP_TRAILS", TRAILS); await js(/\/data\/live\/trails\/ww\.js/, "OSAP_TRAILS", { ...TRAILS, cc: "ww", at: {}, g: [], one: "" }); await js(/\/data\/live\/trails-past\/us\.js/, "OSAP_TRAILS", PAST); await js(/\/data\/live\/papers\/us\.js/, "OSAP_PAPERS", PAPERS);
   await ctx.addInitScript(() => { try { localStorage.setItem("osap-home", "map"); } catch (e) {} });
   const p = await ctx.newPage(), errors = []; p.on("pageerror", (e) => errors.push(e.message));
   await p.goto(base + "#us/news", { waitUntil: "domcontentloaded" });
@@ -43,26 +57,46 @@ const shot = async (p, n) => { if (OUT) await p.screenshot({ path: join(OUT, n +
 const openNews = (p) => p.evaluate(() => { const r = window.TSAP.records.find((x) => x.news && x.url); window.TSAP.select(r.id, true); return r.url; });
 const open = (p, o) => p.evaluate((x) => window.OSAP_FOLLOW.open(x), o);
 const reading = (p, k, o) => p.evaluate(([k, o]) => { const s = JSON.parse(localStorage.getItem("osap-srcread") || "{}"); (s[k] = s[k] || []).push(o); localStorage.setItem("osap-srcread", JSON.stringify(s)); }, [k, o]);
+const lineageShot = async (p, box, n) => { await p.evaluate((b) => { const h = [...document.querySelectorAll(b + " h3")].find((x) => /who repeated it/.test(x.textContent)); if (h) h.scrollIntoView({ block: "center" }); }, box); await shot(p, n); };
 const SEC = "#tl-pkg [data-pkgdeep]";
 {
   const { ctx, p, errors } = await start({ viewport: { width: 1300, height: 900 } });
   await openNews(p);
-  ok(await until(p, "Who else carried it[\\s\\S]*No trail yet[\\s\\S]*The document behind it[\\s\\S]*Follow it to the source", SEC), "an open report carries the section and says there is no trail yet");
+  ok(await until(p, "Who else carried it[\\s\\S]*the report OSAP holds[\\s\\S]*The document behind it[\\s\\S]*Follow it to the source", SEC) && !/No trail/i.test(await text(p, SEC)), "an open report carries the section, with who published it and when");
   await p.evaluate((s) => document.querySelector(s).scrollIntoView({ block: "center" }), SEC); await shot(p, "1-report");
   // the source step from a report no story holds
   await p.click(SEC + " [data-flwsrc]"); await p.waitForSelector("#srcv");
-  ok((await p.inputValue("#src-s")).length > 2 && await p.inputValue("#src-from") !== "", "the source step opens with the report's own words and dates"); await p.keyboard.press("Escape");
+  // a real headline of the day, so its first name can be two letters ("WH declassified documents", 2 Jan 2027)
+  const srcW = (await p.inputValue("#src-s")).split(" ").filter(Boolean), srcT = await p.textContent("#srcv .srcm");
+  ok(srcW.length > 0 && srcW.every((w) => srcT.includes(w)) && await p.inputValue("#src-from") !== "", "the source step opens with the report's own words and dates"); await p.keyboard.press("Escape");
   // a record that is a source's own, and one without a link
   await open(p, { u: "https://usgs.example.gov/q", t: "M 5.1", s: "USGS", d: DAY, c: "us", own: 1 }); ok(await until(p, "the source's own record", "#flwv"), "a source's own record says it has no chain of outlets"); await p.keyboard.press("Escape");
   await open(p, { u: "", t: "No link", c: "us" }); ok(await until(p, "published no web link", "#flwv") && await p.evaluate(() => !document.querySelector("#flwv .flwa")), "a report without a link says so"); await p.keyboard.press("Escape");
   await open(p, { u: U(3), t: "World story", c: "ww" }); ok(await until(p, "country by country", "#flwv"), "a report under no country says so"); await p.keyboard.press("Escape");
+  // every other report: a smaller story, one outlet only, a story the files place under Cuba, an older report
+  await open(p, { u: U("s3"), t: "Bridge collapse in Ohio, report 3", s: "Paper 3", d: DAY + "T03:10", c: "us" });
+  ok(await until(p, "8 outlets carried this story[\\s\\S]*Gives Paper 0 as its source[\\s\\S]*Paper 0[\\s\\S]*earliest report OSAP holds[\\s\\S]*this report[\\s\\S]*Show 2 more[\\s\\S]*can be wrong", "#flwv"), "a smaller story is shown whole, earliest first, with whom this report repeats"); await shot(p, "1d-small"); await p.keyboard.press("Escape");
+  await open(p, { u: U("lone"), t: "One outlet", s: "Gazette", d: DAY + "T03:10", c: "us" });
+  ok(await until(p, "Gazette[\\s\\S]*the only report of this OSAP holds[\\s\\S]*gives Reuters as its source[\\s\\S]*2,503 headlines it holds about .{0,6}United States from the last 72 hours[\\s\\S]*may still have it", "#flwv"), "a report one outlet carried: who, when, whom it cites, and what it was compared with"); await shot(p, "1e-one"); await p.keyboard.press("Escape");
+  await open(p, { u: U("far"), t: "Talks go on", s: "Gazette", d: DAY, c: "us" }); ok(await until(p, "2 outlets carried[\\s\\S]*World powers urge[\\s\\S]*files this story under.*Cuba", "#flwv") && !!(await p.$("#flwv [data-pkgdeepgo]")), "a story under a country the headline does not name is found too"); await p.keyboard.press("Escape");
+  await open(p, { u: U("older"), t: "Older", s: "Gazette", d: "2026-12-10", c: "us" }); ok(await until(p, "only report of this OSAP holds[\\s\\S]*from the days around it", "#flwv"), "an older report has its trail from the older reports' file"); await p.keyboard.press("Escape");
+  // a story OSAP files under another country, and a card whose outlets no story holds
+  await open(p, { u: U("cbs"), t: CU, s: "CBS News", d: DAY + "T01:18", c: "us" });
+  ok(await until(p, "2 outlets carried[\\s\\S]*World powers urge[\\s\\S]*files this story under.*Cuba", "#flwv") && !/No trail/.test(await text(p, "#flwv")), "a story OSAP files under another country is found from this one"); await shot(p, "1b-other-country");
+  await p.click("#flwv [data-pkgdeepgo]"); ok(await until(p, "World powers urge no fresh US attacks", "#thv"), "its whole trail opens"); await p.keyboard.press("Escape");
+  await open(p, { u: U("cbs"), t: CU, d: DAY, c: "ww" }); ok(await until(p, "2 outlets carried", "#flwv"), "and from the World page"); await p.keyboard.press("Escape");
+  await open(p, { u: "https://a.example.com/1", t: "Three outlets, no story", d: DAY, c: "us", l: ["https://a.example.com/1", "https://www.b.example.com/2", "https://c.example.com/3"] });
+  ok(await until(p, "Other outlets on this story[\\s\\S]*b\\.example\\.com[\\s\\S]*c\\.example\\.com[\\s\\S]*can be wrong", "#flwv") && !/No trail/.test(await text(p, "#flwv")), "a card with three outlets lists them and never says no trail"); await shot(p, "1c-card"); await p.keyboard.press("Escape");
   // a followed story
   await reading(p, "rp:" + U(1), { v: "diff", u: DOCU, t: "Hearing transcript", d: DAY, c: HEADS[1], q: "We <b>ended</b> the contract", n: "Differs on who acted", at: DAY + "T09:00:00Z", rep: { c: "us", u: U(1), t: HEADS[1], s: "Outlet 1", d: DAY } });
   await open(p, { u: U(1), t: HEADS[1], s: "Outlet 1", d: DAY + "T01:18", c: "us" });
   ok(await until(p, "2 outlets carried[\\s\\S]*Hearing transcript[\\s\\S]*Differs on who acted", "#flwv"), "a followed story: its size, and the document read for this report"); await shot(p, "2-sheet");
+  ok(await until(p, "Gives Outlet 0 as its source", "#flwv") && await p.evaluate((u) => !!document.querySelector(`#flwv a[href="${u}"]`), U(0)), "the section says which outlet this report gives as its source, and links to it");
   ok(await p.evaluate((l) => { const s = JSON.parse(localStorage.getItem("osap-srcread")); return Object.keys(s).join() === l && s[l].length === 1; }, LID), "the reading moved to the story's ledger, once");
-  await p.click("#flwv [data-flwledger]"); ok(await until(p, "The source itself[\\s\\S]*Hearing transcript", "#ldv") && !(await p.$("#flwv")), "Claim ledger opens the ledger, with the reading"); await p.keyboard.press("Escape");
-  await open(p, { u: U(0), t: HEADS[0], c: "us" }); await p.click("#flwv [data-pkgdeepgo]"); ok(await until(p, "Nvidia cuts ties", "#thv"), "Go deeper opens the story"); await p.keyboard.press("Escape");
+  ok(!(await p.$("#flwv [data-flwledger], #flwv [data-flwmap]")), "a grouped story has one way in, the whole trail"); await p.click("#flwv [data-pkgdeepgo]"); await p.click("#thv [data-thledger]"); ok(await until(p, "The source itself[\\s\\S]*Hearing transcript", "#ldv") && !(await p.$("#flwv")), "Claim ledger opens the ledger, with the reading"); ok(/Who reported it, who repeated it[\s\S]*not the same as original[\s\S]*1 gives another outlet as its source[\s\S]*Given as the source by Outlet 1/.test(await text(p, "#ldv")), "the ledger shows who repeats whom"); await lineageShot(p, "#ldv", "2b-ledger-lineage"); await p.keyboard.press("Escape");
+  await open(p, { u: U(0), t: HEADS[0], c: "us" }); await p.click("#flwv [data-pkgdeepgo]"); ok(await until(p, "Nvidia cuts ties", "#thv"), "Go deeper opens the story");
+  ok(/Of 2 outlets, 1 gives another outlet as its source\. See who repeats whom/.test(await text(p, "#thv .thtop")), "Go deeper says it in one line at the top"); await p.click("#thv .thtop .thm [data-thtab]");
+  ok(await until(p, "Who reported it, who repeated it[\\s\\S]*Given as the source by Outlet 1[\\s\\S]*Gives Outlet 0 as its source", "#thv .thbody"), "the line opens All reports, with the list and a mark on the report"); await lineageShot(p, "#thv", "2c-deeper-lineage"); await p.keyboard.press("Escape");
   await open(p, { u: U(7), t: "Older", c: "us" }); ok(await until(p, "Part of a story", "#flwv") && await p.evaluate(() => !!document.querySelector("#flwv [data-flwledger]") && !document.querySelector("#flwv [data-pkgdeepgo]")), "a report past 72 hours is still found in its ledger");
   // the library
   await p.click("#flwv [data-flwlib]"); ok(await until(p, "Hearing transcript[\\s\\S]*on chip exports", "#srclib") && !(await p.$("#flwv")), "All source documents lists the one read and the one OSAP proposes");
@@ -79,16 +113,16 @@ const SEC = "#tl-pkg [data-pkgdeep]";
   await p.evaluate((u) => { const d = document.createElement("div"); d.id = "cover"; d.style.cssText = "position:fixed;inset:0;z-index:100001;background:#fff"; d.innerHTML = window.OSAP_FOLLOW.btn({ u, t: "x", c: "us" }); document.body.appendChild(d); }, U(0));
   await p.click("#cover [data-follow]"); await p.waitForSelector("#flwv [data-pkgdeepgo]"); await p.click("#flwv [data-pkgdeepgo]");
   ok(await p.evaluate(() => !!document.elementFromPoint(650, 100).closest("#thv")), "from a report that covers the page, Go deeper opens above it"); await p.keyboard.press("Escape"); await p.evaluate(() => document.getElementById("cover").remove());
-  // Free: the words say Mid, and nothing Mid opens
+  // Free: the trail answers as on every plan, the source step says Full, and nothing paid opens
   await p.evaluate(() => { window.__plans = 0; window.OSAP_TIER = { on: () => true, allows: (t) => t === "free", open: () => { window.__plans++; } }; });
-  await open(p, { u: U(9), t: "Another", d: DAY, c: "us" }); ok(await until(p, "part of the Mid plan[\\s\\S]*Follow it to the sourceMid", "#flwv"), "on Free the section says the trail is Mid, not that there is none");
+  await open(p, { u: U(9), t: "Another", d: DAY, c: "us" }); ok(await until(p, "Follow it to the sourceFull", "#flwv") && !/part of the (Mid|Full) plan/.test(await text(p, "#flwv .flwbody")), "on Free a recent report gets its trail answer, and only the source step says Full");
   await p.click("#flwv [data-flwsrc]"); ok(await p.evaluate(() => window.__plans === 1 && !document.getElementById("srcv")), "on Free the source step opens the plans");
-  await p.evaluate(() => window.OSAP_FOLLOW.library()); ok(await until(p, "Hearing transcript[\\s\\S]*Part of the Mid plan", "#srclib") && !/on chip exports/.test(await text(p, "#srclib")), "on Free the library keeps your own documents and names the Mid part"); await p.keyboard.press("Escape");
+  await p.evaluate(() => window.OSAP_FOLLOW.library()); ok(await until(p, "Hearing transcript[\\s\\S]*Part of the Full plan", "#srclib") && !/on chip exports/.test(await text(p, "#srclib")), "on Free the library keeps your own documents and names the Full part"); await p.keyboard.press("Escape");
   ok(!errors.length, "no page errors " + JSON.stringify(errors)); await ctx.close();
 }
 {
   const { ctx, p, errors } = await start({ viewport: { width: 1300, height: 900 } }, true);
-  await openNews(p); ok(await until(p, "could not read this country's story file[\\s\\S]*does not mean nobody did", SEC) && !/No trail/.test(await text(p, SEC)), "a story file that could not be read is not called no trail");
+  await openNews(p); ok(await until(p, "could not read its comparison of reports just now[\\s\\S]*does not mean nobody did", SEC) && !/No trail/.test(await text(p, SEC)), "a story file that could not be read is not called no trail");
   await p.evaluate(() => window.OSAP_FOLLOW.library()); ok(await until(p, "None yet[\\s\\S]*holds no list of proposed documents", "#srclib"), "an empty library says how to add a document");
   ok(!errors.length, "unread files: no page errors " + JSON.stringify(errors)); await ctx.close();
 }

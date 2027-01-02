@@ -15,14 +15,15 @@ import { ngaFeatures, memFiles, parseDailyMem, MEM_BASE, redactPhones, dtg, kind
 import { ccsAt, ccsInText, ccFromName, outlineOf } from "./geo_cc.mjs";
 import { NAVW_SRC } from "./navw_sources.mjs";
 import { COMMERCIAL } from "./nc_strip.mjs";
+import { clientFor } from "./client_name.mjs";
 
 const OUT = process.env.OUT || "data/live/warnings-geo.json";
-const TIMEOUT = 45000, UA = "AXIOM-OSAP/1.0 (situational awareness; hourly; +https://osap.axiom-intelligence-systems.com/)";
+const TIMEOUT = 45000;
 const err = (e) => (e.name === "AbortError" ? "timed out" : String(e.message || e).slice(0, 160));
 async function get(url, as = "json", opt = {}) {
   const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), TIMEOUT);
   try {
-    const r = await fetch(url, { ...opt, signal: ctl.signal, headers: { "user-agent": UA, accept: as === "json" ? "application/json" : "*/*", ...(opt.headers || {}) } });
+    const r = await fetch(url, { ...opt, signal: ctl.signal, headers: { "user-agent": clientFor(url), accept: as === "json" ? "application/json" : "*/*", ...(opt.headers || {}) } });
     if (!r.ok) throw new Error("HTTP " + r.status);
     return as === "json" ? await r.json() : await r.text();
   } finally { clearTimeout(t); }

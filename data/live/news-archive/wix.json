@@ -229,24 +229,38 @@
   {
    "col": "osap",
    "period": "2026-11",
-   "tag": "wix-osap-2026-11-a41f2f995e",
+   "tag": "wix-osap-2026-11-096eea5bed",
    "asset": "wix-osap-2026-11.bin",
    "first": "2026-11-01",
-   "last": "2026-11-29",
-   "days": 29,
-   "n": 1124178,
-   "terms": 1032177,
-   "bytes": 203146276,
-   "src": "a41f2f995e798827fa60ed603ca5208539736390feba94f529ae0bd4dc889f26",
-   "built_at": "2026-12-28T00:40:28Z"
+   "last": "2026-11-30",
+   "days": 30,
+   "n": 1169904,
+   "terms": 1056579,
+   "bytes": 210988481,
+   "src": "096eea5bed1d134300def8c41856fc22fdd5d0e8811258e25657a46bb46d5525",
+   "built_at": "2026-12-29T00:43:51Z"
+  },
+  {
+   "col": "osap",
+   "period": "2026-12",
+   "tag": "wix-osap-2026-12-859308e0af",
+   "asset": "wix-osap-2026-12.bin",
+   "first": "2026-12-01",
+   "last": "2026-12-04",
+   "days": 4,
+   "n": 187947,
+   "terms": 361963,
+   "bytes": 35740791,
+   "src": "859308e0af3c5a47ab13ceb2590c1eb9bcdd2322eb57dfae360ae0517b110b4f",
+   "built_at": "2027-01-02T00:35:59Z"
   }
  ],
  "retired": [
   {
-   "tag": "wix-osap-2026-11-ed92faed61",
-   "at": "2026-12-28T00:40:28Z"
+   "tag": "wix-osap-2026-12-b05a4cd104",
+   "at": "2027-01-02T00:35:59Z"
   }
  ],
- "asof": "2026-12-28T04:24:43Z",
- "n": 67493588
+ "asof": "2027-01-02T15:19:58Z",
+ "n": 67727261
 }

@@ -4,7 +4,7 @@ import { spawnSync } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { loadGazetteer, placeIn, stripDatelines, addSmallPlaces, metonymOnly, siteMatcher, placeCountry, placeConflictReport, PLACE_V } from "../tools/gazetteer.mjs";
+import { loadGazetteer, placeIn, stripDatelines, addSmallPlaces, metonymOnly, siteMatcher, placeCountry, placeConflictReport, dropMistranslatedPin, PLACE_V } from "../tools/gazetteer.mjs";
 
 // geonameid name ascii alt lat lon class code(7) cc(8) cc2 admin1(10) a2 a3 a4 pop(14) ...
 const row = (name, lat, lon, code, cc, a1, pop) => [0, name, name, "", lat, lon, "P", code, cc, "", a1, "", "", "", pop, "", "", "", ""].join("\t");
@@ -63,6 +63,16 @@ const cases = [
   ["Drone attacks on El Gedaref target SAF HQ", "sd", "Al Qadarif"],
   ["Drone attacks on Dammazin, Karmek and Qisan", "sd", "Ad-Damazin"],
   ["Fighting near El Geneina", "sd", "Al-Junaynah"],
+  // Sudan, SITREP 29 Dec 2026: towns GeoNames' lists leave out, in the spellings of the week
+  ["Ground attack on Gallabat in Gedaref state and drone bombing of Gedaref and Shawak", "sd", "Gallabat"],
+  ["Sudan recalls ambassador to Ethiopia, closes Al-Gallabat crossing", "sd", "Gallabat"],
+  ["Drone strikes on Basunda and Doka in Gedaref", "sd", "Basunda"],
+  ["Drone attack targets Khashm el-Girba", "sd", "Khashm el Girba"],
+  ["Market hit in Um Keddada, North Darfur", "sd", "Umm Keddada"],
+  ["Gallabat crossing closed", "et", null],
+  ["23 people killed in Ukrainian Armed Forces strike on Lgov", "ru", "Lgov"],
+  ["Day of mourning for victims of attack on L'gov in Kursk region", "ru", "Lgov"],
+  ["Strike on Lgov", "ua", null],
   // a region spelled like its own country in the local language (México state) is never read for the country's name
   ["Decomisan 620 kilos de cocaína con destino a México", "mx", null],
   ["Balacera en Toluca deja tres heridos, informa México", "mx", "Toluca"],
@@ -185,6 +195,8 @@ for (const [t, cc, want, prec] of [
   const items = [
     // pinned in Washington by an older rule; Washington only stands for the government: re-placed on Bahrain
     [{ title: "Washington says Iran drone attack on Bahrain base failed", geo: { n: "Washington", la: 38.9, lo: -77 }, geo_c: 2 }, "Bahrain", "country"],
+    // a town the summary gave (no longer held) is not swapped for the bare country (29 Dec 2026)
+    [{ title: "Bahrain says attack repelled near base", geo: { n: "Riffa", la: 26.13, lo: 50.56, p: "approx" }, geo_c: 2 }, "Riffa", "approx"],
     // names the hill: on the site
     [{ title: "Iran claims strike on US radar on Jebel Dukhan", geo_c: 2 }, "Jebel Dukhan radar site", "site"],
     // pinned in Tehran by an older rule, nothing else placed: the stand-in pin is dropped
@@ -258,6 +270,21 @@ for (const [t, cc, want, prec] of [
     }
   }
   // already placed under the current rules: left alone (placement runs once per rule version)
+  // 2 Jan 2027: a pin that only a failed machine translation gave ("Lviv" for the Russian town Льгов) goes with it, and the report is placed anew
+  {
+    const ua = { countries: ["ua", "ru"], parties: ["Russia", "Ukraine"] }, pin = () => ({ n: "Lviv", la: 49.838, lo: 24.023, p: "approx", b: "gazetteer" });
+    const was = "The number of victims in the attack on Lviv by Ukrainian Armed Forces rose to 23";
+    const a = { title: "Число погибших при атаке ВСУ на Льгов выросло до 23", geo: pin(), geo_c: PLACE_V };
+    const b = { title: "Explosions in Lviv", title_en: "Explosions in Lviv", geo: pin(), geo_c: PLACE_V };
+    const c = { title: "Взрывы", geo: { ...pin(), b: "site" }, geo_c: PLACE_V };
+    const d = { title: "Взрывы", geo: pin(), geo_c: PLACE_V };
+    const r = [dropMistranslatedPin(a, was), dropMistranslatedPin(b, was), dropMistranslatedPin(c, was), dropMistranslatedPin(d, "Explosions heard")];
+    const stored = { title: a.title, title_en: "The number of victims in the attack by Ukrainian Armed Forces on Lgov rises to 23", geo: pin(), geo_c: 9 };
+    placeConflictReport(gz, stored, ua, null);
+    const okp = r.join() === "true,false,false,false" && !a.geo && !a.geo_c && b.geo && c.geo && d.geo && stored.geo && stored.geo.n === "Lgov" && stored.geo.lo > 35;
+    if (!okp) bad++;
+    console.log(okp ? "ok  " : "FAIL", "a pin left by a mistranslated town name is dropped, and a stored one moves to Lgov", r.join(), JSON.stringify(stored.geo));
+  }
   const done = { title: "Iran claims strike on US radar on Jebel Dukhan", geo: { n: "Elsewhere", la: 0, lo: 0 }, geo_c: PLACE_V };
   placeConflictReport(gz, done, conf, site);
   const ok = done.geo.n === "Elsewhere"; if (!ok) bad++; console.log(ok ? "ok  " : "FAIL", "a report placed under the current rules is not placed again");

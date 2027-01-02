@@ -2,6 +2,7 @@
 // "Aircraft gone quiet mid-flight" is off and fetches nothing until switched on; on, it reads dark.json (fixture, as on the
 // live-air branch), counts the events, draws the hot-spot boxes, a marker per event with its flight and a dashed line, lists
 // them, a row takes the map there and opens its pop-up (or the Details panel the page moves pop-ups into) that gives the gap, the caveats and no registration; works on a phone.
+// The pop-up shows a picture of the aircraft's type, said to be the type; only the type is asked for, never the aircraft.
 // Run from the repo root: node tests/airdark_smoke.mjs   (needs the playwright package and Chromium; OUT=dir saves screenshots)
 import { createServer } from "node:http";
 import { readFile } from "node:fs/promises";
@@ -42,17 +43,23 @@ const DARK = { schema: "osap-airdark/1", rules: "airdark-v3", built: new Date((n
   cells: [[32, 52, 6, 1], [32, 55, 0, 0], [33, 55, 1, 0], [55, 19, 4, 1]] };
 const HIST = { schema: "osap-airdark-history/1", rules: "airdark-v3", days: 7, events: { "73a001-1": DARK.events[0], "48c0de-1": DARK.events[1] }, sweeps: [[nowS - 300, 49, 900, 3, 1, 2], [nowS, 49, 910, 3, 1, 2]] };
 let fetched = 0;
+const picAsked = [], png = await readFile(join(root, "assets/logo-mark.png"));
+const TYPEPIC = (t) => ({ found: true, basis: "type", id: t, name: "Boeing 737-800", thumb: "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/02/T.jpg/960px-T.jpg", w: 640, h: 427, page: "https://commons.wikimedia.org/wiki/File:T.jpg",
+  title: "T.jpg", author: "Type Photographer", licence: "CC BY 2.0", licenceUrl: "https://creativecommons.org/licenses/by/2.0", date: "2019" });
 // planted case result (tools/airdark_proof.mjs): the desktop run gets one that fired, the phone run one that did not
 const PROOF_OK = { schema: "osap-airdark-proof/1", rules: "airdark-v3", ran: "2026-12-16T03:01:00.000Z", ok: true, last_ok: "2026-12-16T03:01:00.000Z" };
 const PROOF_RED = { ...PROOF_OK, ok: false, ran: "2026-12-17T03:01:00.000Z", why: "the rule did not flag the recorded flight" };
 let PROOF = PROOF_OK;
 async function open(opts, on, theme) {
   const ctx = await browser.newContext({ serviceWorkers: "block", ...opts });
+  await ctx.addInitScript(() => { try { sessionStorage.setItem("osap-mlfold-open", '{"*":1}'); } catch (e) {} }); // Map overlays starts folded: this test works inside its sections
   const errors = [];
   await ctx.route(/live-air\/dark-proof\.json/, (r) => r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(PROOF) }));
   await ctx.route(/live-air\/dark\.json/, (r) => { fetched++; r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(DARK) }); });
   await ctx.route(/live-air\/dark-history\.json/, (r) => r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(HIST) }));
   await ctx.route(/^https?:\/\/(?!127\.0\.0\.1)(?!raw\.githubusercontent\.com\/.*\/live-air\/dark\.json)/, (r) => r.abort());
+  await ctx.route(/thumb\.wikimedia\.org/, (r) => r.fulfill({ status: 200, contentType: "image/png", body: png }));
+  await ctx.route(/\/api\/craft-photo\?/, (r) => { const u = new URL(r.request().url()); picAsked.push(u.search); return r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(TYPEPIC(u.searchParams.get("type"))) }); });
   await ctx.addInitScript(([on, theme]) => { try { localStorage.setItem("osap-home", "map"); if (theme) localStorage.setItem("tfw-theme", theme); if (on) localStorage.setItem("osap-airdark", JSON.stringify({ on: true })); } catch (e) {} }, [on, theme || ""]);
   const p = await ctx.newPage(); p.on("pageerror", (e) => errors.push(e.message));
   await p.goto(base + "#th/timeline", { waitUntil: "domcontentloaded" });
@@ -97,6 +104,9 @@ for (const [name, opts] of [["desktop", { viewport: { width: 1360, height: 860 }
   const pop = await p.evaluate(() => { const e = document.querySelector(".leaflet-popup .adpop, #rv-pkg .adpop"); return e ? e.textContent.replace(/\s+/g, " ") : ""; });
   ok(/Gone quiet mid-flight: IRA123/.test(pop) && /Not heard for 25 min by 4 sweeps/.test(pop) && /dead reckoning/.test(pop) && /not proof|None of them is proof/.test(pop) && /Track on adsb\.fi/.test(pop) && /airdark-v3/.test(pop) && /Still transmitting, no position/.test(pop) && /Left from/.test(pop) && /Mehrabad/.test(pop) && /80 nm from the nearest airfield/.test(pop) && /receiver gap/.test(pop), name + ": pop-up gives the gap, the guess and the caveats (" + pop.slice(0, 160) + ")");
   ok(!/registration/i.test(pop.replace(/Registrations are not shown/i, "")), name + ": no registration in the pop-up");
+  const pic = await p.evaluate(() => { const f = document.querySelector(".leaflet-popup .adpop .trpicf, #rv-pkg .adpop .trpicf"), i = f && f.querySelector("img"); return f ? { w: i.naturalWidth, cap: f.textContent } : null; });
+  ok(pic && pic.w > 0 && /Same type, not this aircraft: Boeing 737-800/.test(pic.cap) && /Type Photographer/.test(pic.cap), name + ": a picture of the type, said to be the type " + JSON.stringify(pic));
+  ok(picAsked.length > 0 && picAsked.every((q) => /^\?type=[A-Z0-9]{2,4}$/.test(q)), name + ": only the type is asked for, never the aircraft " + JSON.stringify(picAsked));
   ok(/Proposed grade Low/.test(pop) && /A proposal only/.test(pop) && /A receiver gap: fits/.test(pop) && /only its position lost \(GPS\): fits/.test(pop) && /within 180 nm of its last position/.test(pop), name + ": pop-up gives the proposed grade, each explanation tested and the area");
   ok(rows[0] && /proposed Low/.test(rows[0]) && /proposed High/.test(rows[1]), name + ": list shows each proposed grade");
   if (name === "desktop") {

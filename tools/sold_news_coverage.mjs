@@ -5,11 +5,12 @@
 //   node tools/sold_news_coverage.mjs --json     one JSON object per country
 import fs from "node:fs";
 import vm from "node:vm";
+import { feedId } from "./feed_ids.mjs";
 
 const { feeds } = JSON.parse(fs.readFileSync("tools/news_feeds.json", "utf8"));
-const ncUrl = new Set(feeds.filter((f) => f.nc).map((f) => f.url));
+const ncFeed = new Set(feeds.filter((f) => f.nc).map((f) => feedId(f.url)));
 // the run's own fallback and state searches are not listed in news_feeds.json; any Bing search is nc
-const ncSource = (s) => s.nc || ncUrl.has(s.url) || /bing\.com\/news/.test(s.url || "");
+const ncSource = (s) => s.nc || s.search || ncFeed.has(s.fid || feedId(s.url)) || /^search/.test(feedId(s.url));
 const ncItem = (i) => i.nc || i.via === "search" || /via Bing News search/.test(i.outlet || "");
 const load = (file) => { try { const w = {}; vm.runInNewContext(fs.readFileSync(file, "utf8"), { window: w }); return w; } catch (e) { return {}; } };
 const cutoff = new Date(Date.now() - 30 * 864e5).toISOString().slice(0, 16);

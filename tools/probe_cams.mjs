@@ -3,14 +3,14 @@
 // status, type, size, a sample and one image from each. Prints to the log; writes nothing. Run: node tools/probe_cams.mjs
 import { readFile } from "node:fs/promises";
 import { createServer } from "node:http";
-const UA = "AXIOM-OSAP/1.0 (+https://osap.axiom-intelligence-systems.com/)";
+import { clientFor } from "./client_name.mjs";
 const O = "https://01shane89-jpg.github.io";
 const only = process.env.ONLY || "";
 
 async function get(u, ms = 40000, headers = {}) {
   const t0 = Date.now();
   try {
-    const r = await fetch(u, { headers: { "User-Agent": UA, Origin: O, ...headers }, signal: AbortSignal.timeout(ms), redirect: "follow" });
+    const r = await fetch(u, { headers: { "User-Agent": clientFor(u), Origin: O, ...headers }, signal: AbortSignal.timeout(ms), redirect: "follow" });
     const b = Buffer.from(await r.arrayBuffer());
     return { s: r.status, ct: r.headers.get("content-type") || "", cors: r.headers.get("access-control-allow-origin") || "", n: b.length, b, ms: Date.now() - t0, url: r.url };
   } catch (e) { return { s: 0, err: String(e.cause?.code || e.name || e).slice(0, 80), ms: Date.now() - t0, b: Buffer.alloc(0), n: 0, ct: "" }; }
@@ -172,7 +172,7 @@ async function round3() {
   for (const [k, u] of [["DOH page", "https://www.highwaytraffic.go.th/DOHWeb/home.aspx"], ["BMA traffic", "https://cpudapp.bangkok.go.th/bmatraffic/"], ["BMA legacy", "http://www.bmatraffic.com/"],
     ["BMA data", "https://data.bangkok.go.th/api/3/action/package_show?id=bma-cctv"], ["EXAT", "https://www.exat.co.th/"], ["EXAT cctv", "https://cctv.exat.co.th/"], ["Police tourist CCTV", "https://data.go.th/api/3/action/package_show?id=police_catalog"],
     ["Chiang Mai cctv", "https://cctv.chiangmaicity.go.th/"], ["Phuket cctv", "https://www.phuketcity.go.th/cctv"]]) { const r = await get(u, 40000); show(k, r, 600); }
-  const d = await fetch("https://telemetry.dwr.go.th/api/public/reportCctv/listPaginate", { method: "POST", headers: { "Content-Type": "application/json", "User-Agent": UA, Origin: O }, body: JSON.stringify({ paginate: { page: 1, pageSize: 3, orders: [] }, search: {} }), signal: AbortSignal.timeout(40000) }).then(async (r) => ({ s: r.status, ct: r.headers.get("content-type") || "", cors: r.headers.get("access-control-allow-origin") || "", b: Buffer.from(await r.arrayBuffer()), ms: 0 })).catch((e) => ({ s: 0, err: String(e), b: Buffer.alloc(0), ct: "" }));
+  const d = await fetch("https://telemetry.dwr.go.th/api/public/reportCctv/listPaginate", { method: "POST", headers: { "Content-Type": "application/json", "User-Agent": clientFor("https://telemetry.dwr.go.th/api/public/reportCctv/listPaginate"), Origin: O }, body: JSON.stringify({ paginate: { page: 1, pageSize: 3, orders: [] }, search: {} }), signal: AbortSignal.timeout(40000) }).then(async (r) => ({ s: r.status, ct: r.headers.get("content-type") || "", cors: r.headers.get("access-control-allow-origin") || "", b: Buffer.from(await r.arrayBuffer()), ms: 0 })).catch((e) => ({ s: 0, err: String(e), b: Buffer.alloc(0), ct: "" }));
   d.n = d.b.length; show("DWR cctv list", d, 1500);
   try { const j = JSON.parse(d.b); const c = (j.value || j.data || {}).data || (j.value || {}).items || []; const id = c[0] && (c[0].id || c[0].cctvId); if (id) { const r = await get("https://telemetry.dwr.go.th/api/public/reportCctv/snapshot/" + id, 30000); show("DWR snapshot " + id, r, 800); } } catch (e) { console.log("   " + e); }
   console.log("\n##### R3. Philippines");

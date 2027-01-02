@@ -1,0 +1,121 @@
+{
+ "_about": "Government sources page (sources.html, built by tools/build_gov_sources.mjs). 'core' is the hand-kept list of the government and intergovernmental bodies whose data OSAP draws as layers, alerts and reference. Warning agencies come from warning_feeds.json, government news releases from news_feeds.json, and every other government site from a scan of the app's code, so the page stays complete without hand edits. 'homes' gives an official page for a warning agency whose feed is not on its own site.",
+ "core": [
+  [
+   "Earthquakes, volcanoes and land",
+   [
+    ["U.S. Geological Survey (USGS) Earthquake Hazards Program", "us", "Earthquakes, ShakeMap shaking areas", "https://earthquake.usgs.gov/"],
+    ["USGS Volcano Hazards Program", "us", "U.S. volcano alerts", "https://www.usgs.gov/programs/VHP"],
+    ["USGS 3D Elevation Program and The National Map", "us", "Elevation and 3D terrain", "https://www.usgs.gov/3d-elevation-program"],
+    ["USDA National Agriculture Imagery Program (NAIP), via USGS", "us", "U.S. aerial photos", "https://www.usgs.gov/centers/eros/science/usgs-eros-archive-aerial-photography-national-agriculture-imagery-program-naip"],
+    ["Geoscience Australia", "au", "Earthquakes in and near Australia", "https://earthquakes.ga.gov.au/"],
+    ["BMKG (Indonesian Agency for Meteorology, Climatology and Geophysics)", "id", "Earthquakes and warnings in Indonesia", "https://www.bmkg.go.id/"],
+    ["Thai Meteorological Department", "th", "Earthquakes and weather warnings in Thailand", "https://www.tmd.go.th/"],
+    ["Japan Meteorological Agency (JMA)", "jp", "Earthquakes, typhoon tracks, warnings", "https://www.jma.go.jp/"],
+    ["Geospatial Information Authority of Japan (GSI)", "jp", "Japanese aerial photos and maps", "https://www.gsi.go.jp/"],
+    ["Smithsonian Institution Global Volcanism Program", "us", "Weekly volcanic activity report", "https://volcano.si.edu/"]
+   ]
+  ],
+  [
+   "Weather, storms and oceans",
+   [
+    ["NOAA National Weather Service", "us", "U.S. weather alerts and forecasts", "https://www.weather.gov/"],
+    ["NOAA National Hurricane Center", "us", "Hurricanes and tropical storms", "https://www.nhc.noaa.gov/"],
+    ["U.S. Navy Joint Typhoon Warning Center (JTWC)", "us", "Tropical cyclone warnings", "https://www.metoc.navy.mil/jtwc/jtwc.html"],
+    ["NOAA Tsunami Warning Centers", "us", "Tsunami bulletins", "https://www.tsunami.gov/"],
+    ["NOAA Global Forecast System (GFS)", "us", "Weather model layers", "https://www.emc.ncep.noaa.gov/emc/pages/numerical_forecast_systems/gfs.php"],
+    ["NOAA Space Weather Prediction Center", "us", "Space weather", "https://www.swpc.noaa.gov/"],
+    ["NOAA National Data Buoy Center", "us", "Ocean buoys", "https://www.ndbc.noaa.gov/"],
+    ["NOAA Coral Reef Watch", "us", "Sea temperature", "https://coralreefwatch.noaa.gov/"],
+    ["NOAA Aviation Weather Center", "us", "Airport weather", "https://aviationweather.gov/"],
+    ["Hong Kong Observatory", "hk", "Warnings in Hong Kong", "https://www.hko.gov.hk/"],
+    ["Central Weather Administration", "tw", "Weather in Taiwan", "https://www.cwa.gov.tw/"],
+    ["National Science and Technology Center for Disaster Reduction (NCDR)", "tw", "Civil protection alerts in Taiwan", "https://www.ncdr.nat.gov.tw/"],
+    ["Ministry of the Interior", "tw", "Township boundaries in Taiwan", "https://www.moi.gov.tw/"],
+    ["Australian Bureau of Meteorology", "au", "Warnings in Australia", "https://www.bom.gov.au/"],
+    ["China National Meteorological Centre", "cn", "Warnings in China", "https://www.nmc.cn/"],
+    ["National Disaster Management Authority SACHET", "in", "Alerts in India", "https://sachet.ndma.gov.in/"],
+    ["Malaysian Meteorological Department (MET Malaysia)", "my", "Warnings in Malaysia", "https://www.met.gov.my/"],
+    ["Hydro-Informatics Institute (ThaiWater)", "th", "Thai river gauges and rain", "https://www.thaiwater.net/"],
+    ["GISTDA (Geo-Informatics and Space Technology Development Agency)", "th", "Flood and boundary maps in Thailand", "https://www.gistda.or.th/"],
+    ["WMO Severe Weather Information Centre", "int", "National weather warnings shared through the World Meteorological Organization", "https://severeweather.wmo.int/"],
+    ["GDACS (European Commission Joint Research Centre and UN OCHA)", "int", "Disaster alerts", "https://www.gdacs.org/"]
+   ]
+  ],
+  [
+   "Satellite imagery and Earth observation",
+   [
+    ["NASA GIBS and Worldview", "us", "Satellite imagery, night lights, daily satellite map", "https://worldview.earthdata.nasa.gov/"],
+    ["NASA FIRMS", "us", "Fire detections", "https://firms.modaps.eosdis.nasa.gov/"],
+    ["NASA EONET", "us", "Natural events", "https://eonet.gsfc.nasa.gov/"],
+    ["NASA Gridded Population of the World (SEDAC)", "us", "Population", "https://www.earthdata.nasa.gov/data/projects/gpw"],
+    ["European Space Agency and EU Copernicus (Sentinel-2, Sentinel-5P, Copernicus DEM)", "eu", "Satellite map, air pollution, elevation", "https://dataspace.copernicus.eu/"],
+    ["European Commission Joint Research Centre, Global Surface Water", "eu", "Flood history", "https://global-surface-water.appspot.com/"]
+   ]
+  ],
+  [
+   "Aerial photos and road closures",
+   [
+    ["PDOK (Beeldmateriaal Nederland)", "nl", "Aerial photos of the Netherlands", "https://www.pdok.nl/"],
+    ["swisstopo (Federal Office of Topography)", "ch", "Aerial photos of Switzerland", "https://www.swisstopo.admin.ch/"],
+    ["IGN (Institut national de l'information géographique et forestière)", "fr", "Aerial photos of France", "https://geoservices.ign.fr/"],
+    ["Instituto Geográfico Nacional (PNOA)", "es", "Aerial photos of Spain", "https://pnoa.ign.es/"],
+    ["basemap.at (Austrian states)", "at", "Aerial photos of Austria", "https://basemap.at/"],
+    ["National Land Surveying and Mapping Center (NLSC)", "tw", "Aerial photos of Taiwan", "https://maps.nlsc.gov.tw/"],
+    ["NZ Transport Agency Waka Kotahi", "nz", "Road closures", "https://www.nzta.govt.nz/"],
+    ["Bison Futé (French Ministry of Ecological Transition)", "fr", "Road closures", "https://www.bison-fute.gouv.fr/"],
+    ["Main Roads Western Australia", "au", "Road closures", "https://www.mainroads.wa.gov.au/"],
+    ["DriveBC (Province of British Columbia)", "ca", "Road closures", "https://www.drivebc.ca/"],
+    ["Fintraffic Digitraffic", "fi", "Road closures", "https://www.digitraffic.fi/"]
+   ]
+  ],
+  [
+   "Security, travel, health and sea and air safety",
+   [
+    ["U.S. Department of State, travel advisories", "us", "Travel advisories", "https://travel.state.gov/content/travel/en/traveladvisories/traveladvisories.html"],
+    ["U.S. Embassies and Consulates", "us", "Security alerts for U.S. citizens abroad", "https://www.usembassy.gov/"],
+    ["U.S. Department of the Treasury, OFAC", "us", "Sanctions lists", "https://ofac.treasury.gov/"],
+    ["NGA Maritime Safety Information", "us", "Navigational warnings", "https://msi.nga.mil/NavWarnings"],
+    ["U.S. Maritime Administration (MARAD)", "us", "Maritime security advisories", "https://www.maritime.dot.gov/msci-advisories"],
+    ["UK Maritime Trade Operations (UKMTO, Royal Navy)", "gb", "Maritime incidents", "https://www.ukmto.org/"],
+    ["Federal Aviation Administration (FAA)", "us", "Temporary flight restrictions and airport status", "https://tfr.faa.gov/"],
+    ["U.S. Centers for Disease Control and Prevention (CDC)", "us", "Travel health notices", "https://wwwnc.cdc.gov/travel/notices"],
+    ["World Health Organization", "int", "Disease outbreak news", "https://www.who.int/emergencies/disease-outbreak-news"],
+    ["UK Foreign, Commonwealth and Development Office", "gb", "Travel advice and UK sanctions list", "https://www.gov.uk/foreign-travel-advice"],
+    ["Government of Canada, Travel advice", "ca", "Travel advice", "https://travel.gc.ca/"],
+    ["Smartraveller (Australian Government)", "au", "Travel advice", "https://www.smartraveller.gov.au/"],
+    ["U.S. Cybersecurity and Infrastructure Security Agency (CISA)", "us", "Cyber advisories", "https://www.cisa.gov/"],
+    ["NIST National Vulnerability Database", "us", "Software vulnerabilities", "https://nvd.nist.gov/"],
+    ["UNHCR Refugee Data Finder", "int", "Refugee and displacement figures", "https://www.unhcr.org/refugee-statistics/"],
+    ["ReliefWeb (UN OCHA)", "int", "Humanitarian reports", "https://reliefweb.int/"],
+    ["ReCAAP Information Sharing Centre", "int", "Piracy reports in Asia", "https://www.recaap.org/"],
+    ["World Bank Open Data", "int", "Military spending and armed forces figures (from SIPRI and IISS)", "https://data.worldbank.org/"],
+    ["UN/LOCODE (UNECE)", "int", "Seaports", "https://unece.org/trade/uncefact/unlocode"]
+   ]
+  ]
+ ],
+ "homes": {
+  "MetService": "https://www.metservice.com/",
+  "MeteoAlarm (national weather service via EUMETNET)": "https://meteoalarm.org/",
+  "NAAD (Canada's public alerting system: Environment Canada and provincial alerts)": "https://alerts.pelmorex.com/",
+  "Queensland Fire Department (bushfire alerts)": "https://www.fire.qld.gov.au/",
+  "SODEXAM (Côte d'Ivoire weather service)": "https://www.sodexam.com/",
+  "Malaysian Meteorological Department (MET Malaysia)": "https://www.met.gov.my/",
+  "MET Malaysia (data.gov.my)": "https://www.met.gov.my/",
+  "SMHI (weather warnings)": "https://www.smhi.se/"
+ },
+ "_links": "'links' fixes a scanned government host whose own address does not open as a page: a URL to link instead, or null when another entry on the page already covers it.",
+ "links": {
+  "alerts.weather.gov": null,
+  "api.reliefweb.int": null,
+  "sanctionslistservice.ofac.treas.gov": null,
+  "syndication.pna.gov.ph": null,
+  "geo.weather.gc.ca": null,
+  "tisvcloud.freeway.gov.tw": null,
+  "1968.freeway.gov.tw": "https://www.freeway.gov.tw/",
+  "api-open.data.gov.sg": null,
+  "api.data.gov.sg": null,
+  "api.data.gov.my": null,
+  "sfs02-traveler.modot.mo.gov": "https://www.modot.org/"
+ }
+}

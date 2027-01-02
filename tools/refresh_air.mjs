@@ -33,12 +33,12 @@ import * as airdarkAssess from "./airdark_assess.mjs";
 import * as idtricks from "./idtricks_lib.mjs";
 import * as thinning from "./thinning_lib.mjs";
 import * as jamloc from "./jamloc_lib.mjs";
+import { clientFor } from "./client_name.mjs";
 export { FIELDS, row };
 
 const OUT = process.argv[2] || "air-out";
 const PREV = process.argv[3] || OUT;
 const BUDGET = (+process.argv[4] || 330) * 1000; // stop asking after this long so a sweep publishes on time
-const UA = "AXIOM-OSAP/1.0 (+https://osap.axiom-intelligence-systems.com/; live air traffic layer)";
 // sold version (OSAP_COMMERCIAL, tools/nc_strip.mjs): the sources with non-commercial terms (adsb.fi, OpenSky) are not asked
 const SRC = usable([
   { id: "fi", name: "adsb.fi", site: "https://adsb.fi/", url: (la, lo) => `https://opendata.adsb.fi/api/v3/lat/${la}/lon/${lo}/dist/250`,
@@ -70,7 +70,7 @@ export function circles() {
 async function ask(src, la, lo) {
   const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 20000);
   try {
-    const r = await fetch(src.url(la, lo), { headers: { "User-Agent": UA, Accept: "application/json" }, signal: ctl.signal });
+    const r = await fetch(src.url(la, lo), { headers: { "User-Agent": clientFor(src.url(la, lo)), Accept: "application/json" }, signal: ctl.signal });
     if (r.status === 429) return { busy: true };
     if (!r.ok) throw new Error("HTTP " + r.status);
     const j = await r.json(), ac = Array.isArray(j.ac) ? j.ac : Array.isArray(j.aircraft) ? j.aircraft : null;
@@ -159,7 +159,7 @@ async function main() {
     const st = stat[OI]; st.asked++;
     const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 30000);
     try {
-      const r = await fetch(OSKY.url, { headers: { "User-Agent": UA, Accept: "application/json" }, signal: ctl.signal });
+      const r = await fetch(OSKY.url, { headers: { "User-Agent": clientFor(OSKY.url), Accept: "application/json" }, signal: ctl.signal });
       if (r.status === 429) { st.busy++; oskyAt = Date.now(); return; }
       if (!r.ok) throw new Error("HTTP " + r.status);
       const j = await r.json(); if (!Array.isArray(j.states)) throw new Error("no state list");
@@ -220,7 +220,7 @@ async function main() {
     for (let si = 0; si < SRC.length; si++) {
       const ctl = new AbortController(), tm = setTimeout(() => ctl.abort(), 15000);
       try {
-        const r = await fetch(SRC[si].hex(ev.hex), { headers: { "User-Agent": UA, Accept: "application/json" }, signal: ctl.signal });
+        const r = await fetch(SRC[si].hex(ev.hex), { headers: { "User-Agent": clientFor(SRC[si].hex(ev.hex)), Accept: "application/json" }, signal: ctl.signal });
         if (!r.ok) continue;
         airdark.applyCheck(ev, airdark.checkReply(await r.json(), ev.hex, si, Date.now())); checked++; break;
       } catch (e) { /* next source */ } finally { clearTimeout(tm); await sleep(SRC[si].gap); }
@@ -245,14 +245,15 @@ async function main() {
   const TDn = trackday.step(TD, [...seen.values()], nowS, ORB);
   fs.writeFileSync(path.join(OUT, "trackday.json"), JSON.stringify(TDn));
   console.log("trackday: " + Object.keys(TDn.ac).length + " aircraft, orbit finder " + (TDn.orbits.used ? TDn.orbits.flagged + " flagged now (" + TDn.orbits.rules + ")" : "not used: " + TDn.orbits.why));
-  // identity tricks (tools/idtricks_lib.mjs, rules idtrick-v1, owner only, sealed as ids.json): the same address in two places in
+  // identity tricks (tools/idtricks_lib.mjs, rules idtrick-v4, owner only, sealed as ids.json): the same address in two places in
   // this sweep, a jump no aircraft could fly since the last sweep, a call sign changed in the air; with the planted case's result
   let IDS = null;
   try { IDS = JSON.parse(fs.readFileSync(path.join(PREV, "ids.json"), "utf8")); } catch (e) { IDS = null; }
-  const idNew = idtricks.airSweep(RAW, prevRows, seen, nowS, ALL.map((s) => s.name)), idProof = idtricks.proof();
+  const idLost = (IDS && IDS.lost) || {}, idNew = idtricks.airSweep(RAW, prevRows, seen, nowS, ALL.map((s) => s.name), idLost), idProof = idtricks.proof();
+  const idLostNow = idtricks.lostStep(idLost, prevRows, seen, asked.map((i) => C[i]), heardNow, nowS); // for a call sign changed across a gap
   const idKept = idtricks.keep(IDS && IDS.schema === idtricks.SCHEMA ? IDS.events : [], idNew, nowS);
-  fs.writeFileSync(path.join(OUT, "ids.json"), JSON.stringify(idtricks.publish(idKept, built, idProof, ALL.map((s) => ({ id: s.id, name: s.name, site: s.site, licence: s.licence, nc: s.nc })))));
-  console.log("identity tricks (" + idtricks.RULES + "): " + idNew.length + " new, " + idKept.length + " kept; planted case " + (idProof.ok ? "fired" : "DID NOT FIRE"));
+  fs.writeFileSync(path.join(OUT, "ids.json"), JSON.stringify({ ...idtricks.publish(idKept, built, idProof, ALL.map((s) => ({ id: s.id, name: s.name, site: s.site, licence: s.licence, nc: s.nc }))), lost: idLostNow }));
+  console.log("identity tricks (" + idtricks.RULES + "): " + idNew.length + " new, " + idKept.length + " kept, " + idNew.filter((e) => e.k === "cs_change").length + " call sign changes (" + idNew.filter((e) => e.odd > 0).length + " stand out, " + idNew.filter((e) => e.mix).length + " likely receiver mix-ups), " + Object.keys(idLostNow).length + " lost remembered; planted case " + (idProof.ok ? "fired" : "DID NOT FIRE"));
   // traffic baselines (tools/thinning_lib.mjs, rules thinning-v1, owner only, sealed as thinning.json): aircraft heard in each hot
   // spot this sweep, counted only when every circle centred in it was asked; the baseline is kept per mix of answering sources
   let TF = null;

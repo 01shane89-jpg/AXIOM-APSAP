@@ -34,7 +34,7 @@
 ["n6846933785",7.91611,38.71375,"et",{"amenity":"clinic"}],
 ["n7319752291",6.74998,38.39409,"et",{"name":"ይርጋለም ጀነራል ሆስፒታል","name:en":"Yirgalem General Hospital","amenity":"hospital","addr:street":"Road to Yirga Alem"}],
 ["n7368469585",7.02457,38.46938,"et",{"name":"ያኔት ሀየር እስፔሻላይዝድ ክሊኒክ","name:en":"Yanet Higher Specialized Clinic","amenity":"hospital","phone":"0462122726","website":"http://www.liyanahealthcare.com","addr:street":"Hawassa,referral Hospital Road near yanet square"}],
-["n7619435685",6.60183,38.4226,"et",{"name":"ገሊላ መካከለኛ ክሊኒክ","name:en":"Gelila Medium Clinic","amenity":"clinic","healthcare":"clinic","operator":"Netsanet Abebe","phone":"+251912195470","addr:street":"Chefe"}],
+["n7619435685",6.60175,38.42272,"et",{"name":"ገሊላ መካከለኛ ክሊኒክ","name:en":"Gelila Medium Clinic","amenity":"clinic","healthcare":"clinic","operator":"Netsanet Abebe","phone":"+251912195470","addr:street":"Chefe"}],
 ["n9022925159",7.04752,38.51131,"et",{"name":"ጤና ጣቢያ","amenity":"hospital","healthcare":"hospital","healthcare:speciality":"general"}],
 ["n9352714520",7.20705,38.61189,"et",{"name":"Shashemene","amenity":"hospital","phone":"0940017261","addr:housenumber":"0940017261","addr:street":"Shashamane/Robe Road","addr:postcode":"+251"}],
 ["n9644878952",7.08506,38.6149,"et",{"amenity":"hospital","healthcare":"hospital"}],

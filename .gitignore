@@ -6,6 +6,8 @@ probe-out/
 .push-state/
 desktop/dist/
 _site/
+_standby/
+.wrangler/
 .netlify/
 netlify/node_modules/
 android/project/
@@ -13,3 +15,5 @@ out/briefs/
 # paid files kept only on their own sealed branch (PAID_BRANCHES in tools/tiers.mjs)
 data/live/threads/
 data/live/ledger/
+data/live/trails/
+data/live/trails-past/

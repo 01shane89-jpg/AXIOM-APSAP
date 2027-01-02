@@ -1,4 +1,4 @@
-{"cc":"np","at":"2026-11-30T04:22:07Z","base":"2026-11-30T04:20:39Z","m":[
+{"cc":"np","at":"2026-12-29T03:57:59Z","base":"2026-12-29T03:56:06Z","m":[
 ["n10228890132",27.98704,81.76029,{"man_made":"communications_tower","tower:type":"communication"}],
 ["n10313490469",28.0675,84.05002,{"communication:mobile_phone":"yes","man_made":"tower","operator":"nepal_telecome","tower:construction":"tower","tower:type":"communication"}],
 ["n10826379568",27.65836,82.78538,{"communication:operator":"ncell","man_made":"tower","name":"Ncell Tower","tower:type":"communication"}],
@@ -66,6 +66,8 @@
 ["n13788713778",30.15005,80.88439,{"man_made":"mast","tower:type":"communication"}],
 ["n14132052457",27.85148,85.08061,{"man_made":"communications_tower","tower:type":"communication"}],
 ["n14136357683",28.0299,85.10904,{"communication:mobile_phone":"yes","man_made":"mast","tower:type":"communication"}],
+["n14525146449",27.35322,87.66849,{"man_made":"mast","tower:type":"communication"}],
+["n14525146450",27.35317,87.66841,{"man_made":"mast","tower:type":"communication"}],
 ["n1459844332",28.7042,80.58901,{"man_made":"tower","name":"Nepal Telecom, Dhangadhi","tower:type":"communication"}],
 ["n1683973448",28.07863,84.53959,{"man_made":"tower","tower:type":"communication"}],
 ["n1683973465",28.06987,84.54091,{"man_made":"tower","tower:type":"communication"}],

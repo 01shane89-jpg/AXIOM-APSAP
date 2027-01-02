@@ -13,10 +13,10 @@
 // A source that fails keeps the previous run's block for that country. Exit code 0 unless nothing at all could be read.
 import fs from "node:fs";
 import { CURRENCY, A3, SHARED, RULES, fxDates, fxBlock, csvObjects, wfpItems, pickItems, wbLatest, wbSeries, flagsOf, ymd } from "./econ_lib.mjs";
+import { clientFor } from "./client_name.mjs";
 
 const OUT = process.env.ECON_OUT || "data/live/econ";
 const NOW = Date.now(), STAMP = new Date(NOW).toISOString().slice(0, 16) + "Z";
-const UA = "AXIOM-OSAP econ refresh (+https://osap.axiom-intelligence-systems.com/)";
 const log = (...a) => console.log(...a);
 
 async function get(url, { type = "json", timeout = 60000, tries = 2 } = {}) {
@@ -24,7 +24,7 @@ async function get(url, { type = "json", timeout = 60000, tries = 2 } = {}) {
   for (let i = 0; i < tries; i++) {
     const ac = new AbortController(), t = setTimeout(() => ac.abort(), timeout);
     try {
-      const r = await fetch(url, { headers: { "user-agent": UA, accept: type === "json" ? "application/json" : "*/*" }, signal: ac.signal, redirect: "follow" });
+      const r = await fetch(url, { headers: { "user-agent": clientFor(url), accept: type === "json" ? "application/json" : "*/*" }, signal: ac.signal, redirect: "follow" });
       if (!r.ok) throw new Error("HTTP " + r.status);
       const v = type === "json" ? await r.json() : await r.text();
       clearTimeout(t); return v;

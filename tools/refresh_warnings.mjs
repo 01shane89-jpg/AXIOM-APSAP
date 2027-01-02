@@ -14,12 +14,14 @@ const TIMEOUT = 30000, PER_AREA = 30, MAX_CODED = 150;
 const stamp = new Date().toISOString().slice(0, 16).replace("T", " ") + "Z";
 // sold version (OSAP_COMMERCIAL, tools/nc_strip.mjs): feeds tagged nc (MeteoAlarm) are not asked at all
 import { usable } from "./nc_strip.mjs";
+import { clientFor } from "./client_name.mjs";
+import { issuer } from "./warn_issuer.mjs";
 const feeds = usable(JSON.parse(fs.readFileSync("tools/warning_feeds.json", "utf8")).feeds);
 
 async function getText(url) {
   const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), TIMEOUT);
   try {
-    const r = await fetch(url, { signal: ctl.signal, headers: { "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/128.0 Safari/537.36 (AXIOM-ASAP hourly refresh)", accept: "application/rss+xml, application/xml, application/json, text/xml, */*" } });
+    const r = await fetch(url, { signal: ctl.signal, headers: { "user-agent": clientFor(url), accept: "application/rss+xml, application/xml, application/json, text/xml, */*" } });
     if (!r.ok) throw new Error("HTTP " + r.status);
     return await r.text();
   } finally { clearTimeout(t); }
@@ -196,12 +198,12 @@ for (const f of feeds) {
     list = list.map((i) => ({ ...i, date: iso(i.date) })).sort((a, b) => (b.date > a.date ? 1 : -1));
     // areas: every alert goes to its own file with the area it covers, not only the newest PER_AREA; a failure there never costs the list
     if (f.areas) {
-      if (f.type === "nws") { try { await writeAreas(list, stamp, getText); } catch (e) { console.error("warn-areas: " + e.message); } }
+      if (f.type === "nws") { try { await writeAreas(list, stamp, getText, { cc: f.cc }); } catch (e) { console.error("warn-areas: " + e.message); } }
       else coded[f.cc] = list.filter((i) => i.zones).slice(0, MAX_CODED).map((i) => ({ ...i, lang: f.lang }));   // written below, once translated
       list = list.map(({ geom, zones, rings, until, ...i }) => i);
     }
     list = list.slice(0, PER_AREA);
-    (items[f.cc] = items[f.cc] || []).push(...list.map((i) => ({ ...i, agency: f.agency, lang: i.lang || f.lang, feed: f.url })));
+    (items[f.cc] = items[f.cc] || []).push(...list.map((i) => ({ ...i, agency: issuer(f.agency), lang: i.lang || f.lang, feed: f.url })));
     status.push({ cc: f.cc, agency: f.agency, url: f.url, ok: true, n: list.length });
   } catch (e) {
     status.push({ cc: f.cc, agency: f.agency, url: f.url, ok: false, error: e.name === "AbortError" ? "timed out" : e.message });

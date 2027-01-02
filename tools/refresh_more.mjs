@@ -21,8 +21,9 @@ import { NAVW_SRC } from "./navw_sources.mjs";
 import { imbIncidents, notInAsam, IMB_MAP, IMB_LIC } from "./imb_piracy.mjs";
 import { recaapIncidents, RECAAP_HOME, RECAAP_LIC } from "./recaap_incidents.mjs";
 import { ukmtoIncidents, UKMTO_PAGE, UKMTO_LIC } from "./ukmto_incidents.mjs";
+import { clientFor } from "./client_name.mjs";
 
-const TIMEOUT = 45000, UA = "AXIOM-ASAP/1.0 (situational awareness; hourly)";
+const TIMEOUT = 45000;
 const stamp = new Date().toISOString().slice(0, 16).replace("T", " ") + "Z";
 const ONLY = (process.env.ONLY || "").split(",").filter(Boolean);
 const want = (k) => !ONLY.length || ONLY.includes(k);
@@ -32,7 +33,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 async function get(url, as = "json", opt = {}) {
   const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), TIMEOUT);
   try {
-    const r = await fetch(url, { ...opt, signal: ctl.signal, headers: { "user-agent": UA, accept: as === "json" ? "application/json" : "*/*", ...(opt.headers || {}) } });
+    const r = await fetch(url, { ...opt, signal: ctl.signal, headers: { "user-agent": clientFor(url), accept: as === "json" ? "application/json" : "*/*", ...(opt.headers || {}) } });
     if (!r.ok) throw new Error("HTTP " + r.status);
     if (as === "buf") { const b = Buffer.from(await r.arrayBuffer()); if (b.length > 40e6) throw new Error("file too large"); return b; }
     return as === "json" ? await r.json() : (await r.text()).slice(0, 40e6);
@@ -184,14 +185,13 @@ await job("tsu", "tsunami.js", "ASAP_TSU", async () => {
 });
 
 // 3. Smithsonian GVP weekly volcanic activity report (RSS with georss points). Headline, place and link only.
-// From 2026-10-02 volcano.si.edu answers GitHub's runners with HTTP 403. The report is tried again with a browser user agent and
-// through its CAP twin; when all of them are refused, NASA EONET's open volcano events (which cite the GVP and the observatories)
+// From 2026-10-02 volcano.si.edu answers GitHub's runners with HTTP 403. The report is tried again
+// through its CAP twin, never under a browser's name; when both are refused, NASA EONET's open volcano events (which cite the GVP and the observatories)
 // stand in, so the list stays current. Each item says which one it came from (via).
-const BROWSER_UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/128.0 Safari/537.36 (AXIOM-OSAP hourly refresh)";
 await job("volc", "volcano.js", "ASAP_VOLC", async () => {
   const urls = ["https://volcano.si.edu/news/WeeklyVolcanoRSS.xml", "https://volcano.si.edu/news/WeeklyVolcanoCAP.xml"], fails = [];
-  for (const url of urls) for (const ua of [UA, BROWSER_UA]) {
-    let xml; try { xml = await get(url, "text", { headers: { "user-agent": ua } }); } catch (e) { fails.push(url.split("/").pop() + ": " + err(e)); continue; }
+  for (const url of urls) {
+    let xml; try { xml = await get(url, "text"); } catch (e) { fails.push(url.split("/").pop() + ": " + err(e)); continue; }
     const items = [];
     for (const it of xml.split(/<item[\s>]|<cap:info[\s>]|<info[\s>]/).slice(1)) {
       const tag = (t) => { const m = it.match(new RegExp("<" + t + "[^>]*>([\\s\\S]*?)</" + t + ">")); return m ? unhtml(m[1].replace(/<!\[CDATA\[|\]\]>/g, "")) : ""; };

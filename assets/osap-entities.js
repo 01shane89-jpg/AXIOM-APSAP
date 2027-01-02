@@ -289,7 +289,7 @@
     else if (a("data-entcancel")) { V.same = false; V.pick = null; draw(); }
     else if (a("data-entunpick")) { V.pick = null; draw(); }
     else if (a("data-entpick")) { V.pick = M.byId.get(b.getAttribute("data-entpick")); draw(); var t = view.querySelector(".entsame textarea"); if (t) t.focus(); }
-    else if (a("data-entrec")) { k = b.getAttribute("data-entrec"); close(); var pg = D.getElementById("td-page"); if (pg) { pg.setAttribute("data-rec", k); var tp = pg.querySelector(".tdpgtop"); if (tp) { tp.innerHTML = ""; tp.hidden = true; } pg.scrollTop = 0; } W.TSAP.select(k, undefined, "td-rp"); }
+    else if (a("data-entrec")) { k = b.getAttribute("data-entrec"); close(); var pg = D.getElementById("td-page"); if (pg) { pg.setAttribute("data-rec", k); pg.removeAttribute("data-recu"); var tp = pg.querySelector(".tdpgtop"); if (tp) { tp.innerHTML = ""; tp.hidden = true; } pg.scrollTop = 0; } W.TSAP.select(k, undefined, "td-rp"); }
     else if (a("data-entcmd")) { var cmd = b.getAttribute("data-entcmd"), key = V.key; decide({ cmd: cmd, target: ref(V.e) }, function () { if (cmd === "reject") close(); else { open(key); V.say = "Confirmed. OSAP will list it in every report that names it, on your account."; draw(); } }); }
     else if (a("data-entback")) { k = b.getAttribute("data-entback"); var e = info(k), key2 = V.key; decide({ cmd: "revert", target: ref(e) }, function () { if (k === key2) close(); else { open(key2); V.say = "Taken back."; draw(); } }); }
     else if (a("data-entlog")) { var me = V; V.log = {}; draw(); api("log").then(function (j) { if (V === me) { V.log = { rows: j.log || [] }; draw(); } }, function () { if (V === me) { V.log = { err: "Your decision record could not be read just now." }; draw(); } }); }

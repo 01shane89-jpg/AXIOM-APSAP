@@ -13,24 +13,22 @@
 // Writes data/live/conflicts/index.js, <id>.js and front/<id>.js. PROBE=1 prints what each source returns and writes nothing
 // under data/ (probe-out/conflicts.json instead).
 import fs from "node:fs";
+import { cleanPic } from "./pic_link.mjs";
 import { parseFeed } from "./feedparse.mjs";
 import { bingDate, isBing } from "./news_date.mjs";
-import { conflictFits, itemLang, classify, figure, KILLED, INJURED, sha256, shrink, fcKm2, KIND_NAMES, staleSearchResult, mergeReport } from "./conflict_lib.mjs";
+import { conflictFits, storedFits, itemLang, classify, figure, KILLED, INJURED, sha256, shrink, fcKm2, KIND_NAMES, staleSearchResult, mergeReport } from "./conflict_lib.mjs";
 import { ccsAt } from "./geo_cc.mjs";
 import { zonesFront } from "./front_zones.mjs";
 import { tgItems } from "./tg_preview.mjs";
 import { stripOutletText, postOnly } from "./outlet_text.mjs";
 import { dropSuspectMt } from "./mt_guard.mjs";
+import { protectTerms, GLOSSARY_V } from "./mt_glossary.mjs";
+import { clientFor, isUs } from "./client_name.mjs";
+import { robotsText } from "./news_fetch.mjs";
 
 const PROBE = process.env.PROBE === "1", ONLY = (process.env.CONFLICTS || "").split(",").filter(Boolean);
 const TIMEOUT = 25000, KEEP_DAYS = 180, CAP = 900, UCDP_DAYS = 400, OUT = "data/live/conflicts";
 const stamp = new Date().toISOString().slice(0, 16).replace("T", " ") + "Z", NOW = Date.now();
-const UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/128.0 Safari/537.36 (AXIOM-OSAP conflict refresh; +https://osap.axiom-intelligence-systems.com/)";
-// Some publishers turn away a browser-style user agent from a data-centre address but serve OSAP's plain, honest name
-// (The Guardian answers HTTP 403 to the line above and 200 to this one; seen in the 16 Dec 2026 SITREP gaps).
-const UA_PLAIN = "AXIOM-OSAP conflict refresh (+https://osap.axiom-intelligence-systems.com/)";
-const PLAIN_UA_HOST = /(^|\.)theguardian\.com$/i;
-const uaFor = (url) => { try { return PLAIN_UA_HOST.test(new URL(url).hostname) ? UA_PLAIN : UA; } catch (e) { return UA; } };
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const iso = (d) => { const t = new Date(d); return isNaN(t) ? "" : t.toISOString().slice(0, 16); };
 const errMsg = (e) => (e.name === "AbortError" ? "timed out" : String(e.cause?.code || e.message || e).slice(0, 160));
@@ -52,7 +50,7 @@ const readCf = (id) => {
 async function get(url, accept, asBuf) {
   const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), TIMEOUT);
   try {
-    const r = await fetch(url, { signal: ctl.signal, redirect: "follow", headers: { "user-agent": uaFor(url), accept: accept || "application/rss+xml, application/xml, text/xml, */*" } });
+    const r = await fetch(url, { signal: ctl.signal, redirect: "follow", headers: { "user-agent": clientFor(url), accept: accept || "application/rss+xml, application/xml, text/xml, */*" } });
     if (!r.ok) throw new Error("HTTP " + r.status);
     return asBuf ? Buffer.from(await r.arrayBuffer()) : await r.text();
   } finally { clearTimeout(t); }
@@ -63,7 +61,7 @@ const HTTP_CACHE_FILE = OUT + "/_http.json";
 let httpCache = {};
 try { httpCache = JSON.parse(fs.readFileSync(HTTP_CACHE_FILE, "utf8")); } catch (e) {}
 async function getIfChanged(url, accept) {
-  const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), TIMEOUT), v = httpCache[url] || {}, h = { "user-agent": uaFor(url), accept: accept || "*/*" };
+  const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), TIMEOUT), v = httpCache[url] || {}, h = { "user-agent": clientFor(url), accept: accept || "*/*" };
   if (v.etag) h["if-none-match"] = v.etag;
   if (v.lm) h["if-modified-since"] = v.lm;
   try {
@@ -79,7 +77,7 @@ async function getIfChanged(url, accept) {
 const robotsCache = {};
 async function robotsAllow(url) {
   const u = new URL(url);
-  if (!(u.origin in robotsCache)) robotsCache[u.origin] = get(u.origin + "/robots.txt", "text/plain").catch((e) => (/HTTP 4/.test(e.message) ? "" : null));
+  if (!(u.origin in robotsCache)) robotsCache[u.origin] = robotsText(u.origin, (r) => get(r, "text/plain"));
   const txt = await robotsCache[u.origin];
   if (txt === null) return false;
   let on = false, grp = false, best = { len: -1, allow: true };
@@ -87,7 +85,7 @@ async function robotsAllow(url) {
   for (const raw of txt.split(/\r?\n/)) {
     const line = raw.replace(/#.*/, "").trim(), m = line.match(/^([a-z-]+)\s*:\s*(.*)$/i); if (!m) continue;
     const k = m[1].toLowerCase(), v = m[2].trim();
-    if (k === "user-agent") { if (!grp) on = false; grp = true; if (v === "*") on = true; continue; }
+    if (k === "user-agent") { if (!grp) on = false; grp = true; if (isUs(v)) on = true; continue; }
     grp = false;
     if (!on || (k !== "allow" && k !== "disallow") || !v) continue;
     const re = new RegExp("^" + v.replace(/[.+?^${}()|[\]\\]/g, "\\$&").replace(/\*/g, ".*").replace(/\\\$$/, "$"));
@@ -134,7 +132,7 @@ for (const c of LIST) {
     const kept = items.filter((i) => fits([i.title, i.summary, i.title_en, i.summary_en].filter(Boolean).join(" ")))
       .map((i) => ({ title: i.title, summary: (i.summary || "").slice(0, 300), date: i.date, link: i.link, outlet: i.outlet, lang: i.lang, via: "news step", cc,
         ...(i.title_en && i.title_en !== i.title ? { title_en: i.title_en } : {}), ...(i.summary_en && i.summary_en !== i.summary ? { summary_en: i.summary_en.slice(0, 400) } : {}),
-        ...(i.mt ? { mt: i.mt } : {}), ...(i.state ? { state: true } : {}), ...(i.nc ? { nc: true } : {}), ...(i.img ? { img: i.img } : {}),
+        ...(i.mt ? { mt: i.mt } : {}), ...(i.state ? { state: true } : {}), ...(i.nc ? { nc: true } : {}), ...(i.img ? { img: cleanPic(i.img) } : {}),
         ...(i.geo && i.geo.la != null ? { geo: { n: i.geo.n, la: i.geo.la, lo: i.geo.lo, p: i.geo.p || "approx" } } : {}), feed: "news:" + cc }));
     fresh.push(...kept);
     status.push({ id: "news:" + cc, source: "National outlets of " + cc.toUpperCase() + " (news step)", ok: true, n: items.length, kept: kept.length });
@@ -149,7 +147,7 @@ for (const c of LIST) {
     const kept = items.filter((i) => fits([i.title, i.summary, i.title_en, i.summary_en].filter(Boolean).join(" "), false, NX.terms))
       .map((i) => ({ title: i.title, summary: (i.summary || "").slice(0, 300), date: i.date, link: i.link, outlet: i.outlet, lang: i.lang, via: "news step", cc,
         ...(i.title_en && i.title_en !== i.title ? { title_en: i.title_en } : {}), ...(i.summary_en && i.summary_en !== i.summary ? { summary_en: i.summary_en.slice(0, 400) } : {}),
-        ...(i.mt ? { mt: i.mt } : {}), ...(i.state ? { state: true } : {}), ...(i.nc ? { nc: true } : {}), ...(i.img ? { img: i.img } : {}),
+        ...(i.mt ? { mt: i.mt } : {}), ...(i.state ? { state: true } : {}), ...(i.nc ? { nc: true } : {}), ...(i.img ? { img: cleanPic(i.img) } : {}),
         feed: "news:" + cc }));
     fresh.push(...kept);
     status.push({ id: "news:" + cc, source: "Outlets of " + cc.toUpperCase() + " (news step, " + c.short + " terms only)", ok: true, n: items.length, kept: kept.length });
@@ -406,7 +404,7 @@ async function readFront(c, prev, items) {
 }
 
 /* ---------- translate, sort, place, fingerprint ---------- */
-let translateAll = null, saveCache = () => {}, gz = null, placeConflictReport = null, siteMatcher = null;
+let translateAll = null, saveCache = () => {}, gz = null, placeConflictReport = null, siteMatcher = null, dropMistranslatedPin = null;
 // named sites of a conflict (tools/conflict_extras/<id>-places.json entries with aliases), matched before any town
 const SITES = {};
 function sitesOf(c) {
@@ -417,7 +415,7 @@ function sitesOf(c) {
 }
 if (!PROBE) {
   try { ({ translateAll, saveCache } = await import("./translate.mjs")); } catch (e) { console.error("translation unavailable:", e.message); }
-  try { const g = await import("./gazetteer.mjs"); placeConflictReport = g.placeConflictReport; siteMatcher = g.siteMatcher; gz = await g.loadGazetteer();
+  try { const g = await import("./gazetteer.mjs"); placeConflictReport = g.placeConflictReport; dropMistranslatedPin = g.dropMistranslatedPin; siteMatcher = g.siteMatcher; gz = await g.loadGazetteer();
     // villages and small towns in the conflicts' countries (fighting is reported by village); without them, towns and regions only
     try { const n = await g.addSmallPlaces(gz, [...new Set(LIST.flatMap((c) => c.countries))]); console.log("small places added:", n); if (n) Object.defineProperty(gz, "__small", { value: true }); }
     catch (e) { console.error("small places unavailable:", errMsg(e)); }
@@ -431,12 +429,12 @@ for (const c of LIST) {
   const { fresh, status } = collected[c.id];
   const prev = readCf(c.id) || {};
   const byLink = new Map();
-  // a conflict whose bare country name now needs more ("broad" in tools/conflicts.json): reports kept before that rule
-  // ("broad_since") are read again by their headline, the only text kept; later ones were read with their summary when they came in
-  const refit = c.broad && c.broad_since ? conflictFits(c) : null, noFit = (i) => refit && String(i.first_seen || "") < c.broad_since && !refit([i.title, i.title_en].filter(Boolean).join(" "));
+  // reports kept before a stricter rule came in ("broad_since", "terms_since" in tools/conflicts.json) are read again by their
+  // headline, the only text kept (tools/conflict_lib.mjs storedFits); later ones were read with their summary when they came in
+  const stillFits = storedFits(c);
   let unfit = 0;
-  for (const i of prev.items || []) if (i && i.link) { if (noFit(i)) unfit++; else byLink.set(i.link, i); }
-  if (unfit) console.log(c.id + ": " + unfit + " earlier reports left out, only the country's name tied them to the conflict");
+  for (const i of prev.items || []) if (i && i.link) { if (!stillFits(i)) unfit++; else byLink.set(i.link, i); }
+  if (unfit) console.log(c.id + ": " + unfit + " earlier reports left out, their headlines do not fit the conflict's current terms");
   // an outlet's own copy of a report beats a search copy of the same link (tools/conflict_lib.mjs mergeReport)
   for (const i of fresh) byLink.set(i.link, mergeReport(byLink.get(i.link), i, stamp));
   let items = [...byLink.values()].filter((i) => i.date && i.date >= cutoffOf(c) && i.date <= new Date(NOW + 36e5).toISOString().slice(0, 16))
@@ -451,14 +449,27 @@ for (const c of LIST) {
   // a feed declared English sometimes posts in Arabic (Sudan War Monitor): such a headline is marked Arabic so it is translated
   for (const i of items) i.lang = itemLang(i.lang, i.title);
   let mtDrop = 0;
-  for (const i of items) if (i.mt && i.title_en && dropSuspectMt(i)) { if (!i.title_en) i.mt_rejected = true; mtDrop++; }
+  for (const i of items) {
+    const was = i.title_en;
+    if (!(i.mt && was && dropSuspectMt(i))) continue;
+    if (!i.title_en) { i.mt_rejected = true; if (dropMistranslatedPin) dropMistranslatedPin(i, was); }   // its pin goes too (tools/gazetteer.mjs)
+    mtDrop++;
+  }
+  // a headline whose translation failed is asked for once more when the glossary now gives the model one of its words in English
+  // (tools/mt_glossary.mjs GLOSSARY_V): on 29 Dec 2026 ten Sudan headlines had lost Gallabat, and would have stayed untranslated
+  const again = (i) => i.mt_rejected && i.mt_try !== GLOSSARY_V && protectTerms(i.title) !== i.title;
   if (mtDrop) console.log(c.id + ": " + mtDrop + " stored machine translations failed the guard; their original headlines are used");
   if (!PROBE && translateAll) {
-    const todo = items.filter((i) => !/^en\b/i.test(i.lang || "") && !i.title_en && !i.mt_rejected && i.via !== "Telegram" && !i.notext);
+    const todo = items.filter((i) => !/^en\b/i.test(i.lang || "") && !i.title_en && (!i.mt_rejected || again(i)) && i.via !== "Telegram" && !i.notext);
     if (todo.length) {
       // headlines only: summaries are not translated, as outlet text is never stored (tools/outlet_text.mjs)
       const tr = await translateAll(todo.map((i) => ({ text: i.title, lang: i.lang })));
-      todo.forEach((i, n) => { if (tr[n].en) { i.title_en = tr[n].en.slice(0, 300); i.mt = tr[n].tool; } });
+      todo.forEach((i, n) => {
+        const second = !!i.mt_rejected; if (second) i.mt_try = GLOSSARY_V;
+        if (!tr[n].en) return;
+        i.title_en = tr[n].en.slice(0, 300); i.mt = tr[n].tool;
+        if (second) { delete i.mt_rejected; delete i.geo_c; }   // placed again by the new English
+      });
     }
   }
   for (const i of items) for (const k of ["title", "summary", "title_en", "summary_en", "outlet"]) if (i[k]) i[k] = unent(i[k]).replace(/\uFFFD/g, "");   // a search engine cuts long Khmer titles mid-character

@@ -1,5 +1,7 @@
+// RETIRED ON THE PAGE 30 Dec 2026: every trail is on the Free plan now. The file is still written for pages kept on a device from
+// before that, and this job can go once those are gone.
 // One full reporting trail a day for the Free plan (owner 21 Dec 2026: "give Free one full trail a day"). Go deeper's story
-// threads (data/live/threads/<cc>.js) need Mid; this picks one thread a UTC day and tools/news_stories.mjs writes a copy of it
+// threads (data/live/threads/<cc>.js) needed a paid plan then; this picks one thread a UTC day and tools/news_stories.mjs writes a copy of it
 // alone to data/live/trail-day.js (window.OSAP_TRAIL_DAY), the only trail file tools/tiers.mjs opens to Free. The edge gate still
 // refuses every threads file, so a Free account never receives a second trail. A copy, never a record: rebuilt from the threads.
 // The day's story: the most-covered World story (tools/world_lib.mjs worldStories, sport and show business already out) that has

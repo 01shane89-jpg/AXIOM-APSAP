@@ -52,6 +52,7 @@ const SHIPS = { type: "FeatureCollection", attribution: { aishub: "Open Waters A
 
 async function open(opts, mode = {}) {
   const ctx = await browser.newContext({ serviceWorkers: "block", ...opts });
+  await ctx.addInitScript(() => { try { sessionStorage.setItem("osap-mlfold-open", '{"*":1}'); } catch (e) {} }); // Map overlays starts folded: this test works inside its sections
   /* the classic layout: the zoom-in thresholds here are measured on the map at full width; the desktop layout's left column
      (assets/osap-desk.js) has its own test, tests/desk_layout_smoke.mjs */
   await ctx.addInitScript(() => { try { localStorage.setItem("osap-desk", "off"); } catch (e) {} });
@@ -106,7 +107,7 @@ async function open(opts, mode = {}) {
   });
   await ctx.route(/^https?:\/\/(?!127\.0\.0\.1)(?!ais\.openwaters\.io)/, (r) => r.abort());
   // the sold version (assets/osap-sold.js with OSAP_SOLD true, as the Netlify build writes it when OSAP_COMMERCIAL is on)
-  if (mode.sold) await ctx.route(/\/assets\/osap-sold\.js/, (r) => r.fulfill({ contentType: "text/javascript", body: SOLD_JS.replace("window.OSAP_SOLD = false;", "window.OSAP_SOLD = true;") }));
+  if (mode.sold) await ctx.route(/\/assets\/osap-sold\.js/, (r) => r.fulfill({ contentType: "text/javascript", body: SOLD_JS.replace("window.OSAP_SOLD = false;", "window.OSAP_SOLD = true;").replace("window.OSAP_SOLD_HOSTS = {};", "window.OSAP_SOLD_HOSTS = " + JSON.stringify(mode.noplan ? {} : { ships: true }) + ";") }));
   await ctx.addInitScript(() => { try { localStorage.setItem("osap-home", "map"); } catch (e) {} });
   const p = await ctx.newPage(); p.on("pageerror", (e) => errors.push(e.message));
   await p.goto(base + "#th/timeline", { waitUntil: "domcontentloaded" });
@@ -222,6 +223,30 @@ const popWhere = (p, grp, test) => p.evaluate(([g, t]) => {
   ok(errors.length === 0, "relay: no page errors " + errors.join(" | "));
   await ctx.close();
 }
+// ---------- sold version with no ship-position plan: no ships switch at all, and one saved as on is not acted on ----------
+{
+  const mode = { relay: "sold", sold: true, noplan: true };
+  const { ctx, p, errors, sea } = await open({ viewport: { width: 1360, height: 860 } }, mode);
+  await p.evaluate(() => localStorage.setItem("osap-traffic", JSON.stringify({ sea: true, air: false }))); await p.reload();
+  await p.waitForFunction(() => window.__asapMap && document.getElementById("ml-sea"), null, { timeout: 30000 }); await p.waitForTimeout(1500); await om(p);
+  const box = await p.evaluate(() => { const s = document.getElementById("ml-sea"); return { t: s.innerText, sw: !!s.querySelector('[data-trf="sea"]'), prices: !!s.querySelector("#ml-choke"), leg: !!document.querySelector(".trs-why") }; });
+  ok(!box.sw && !/AIS/.test(box.t) && !box.leg && sea.length === 0 && !(mode.relayed || []).length, "no plan: no ships switch, nothing asked for, though it was saved as on");
+  ok(!box.prices && /Sea warnings/.test(box.t), "no plan: the section keeps the sea warnings; no price or ship count row");
+  // the world price table is on Today, in the Economy card, read when it is opened
+  await p.evaluate(() => window.OSAP_TODAY.show()); await p.waitForSelector("[data-ecw] summary", { timeout: 30000 }); 
+  // pressed, and the card redrawn before the browser reports the fold as open: it stays open
+  const kept = await p.evaluate(() => {
+    const was = document.querySelector("[data-ecw]"), cc = new URLSearchParams(location.search).get("country") || window.OSAP_CC || "TH";
+    was.querySelector("summary").click(); const t = document.createElement("div"); t.innerHTML = window.OSAP_ECON.cardHtml(cc); was.closest(".eccard").replaceWith(t.firstElementChild);
+    return document.querySelector("[data-ecw]") !== was && document.querySelector("[data-ecw]").open;
+  });
+  ok(kept, "no plan: World prices stays open when Today redraws at the moment it is pressed");
+  await p.waitForFunction(() => /Crude oil/.test((document.querySelector("[data-ecw]") || {}).innerText || ""), null, { timeout: 20000 }).catch(() => {});
+  const wp = await p.evaluate(() => document.querySelector("[data-ecw]").innerText);
+  ok(/Crude oil/.test(wp) && !/chokepoint|PortWatch/.test(wp), "no plan: world prices open in Today's Economy card, with no ship counts promised");
+  ok(errors.length === 0, "no plan: no page errors " + errors.join(" | "));
+  await ctx.close();
+}
 // ---------- sold version: Open Waters is never asked from the browser; the relay refuses until the commercial plan ----------
 {
   const mode = { relay: "sold", sold: true };
@@ -234,7 +259,27 @@ const popWhere = (p, grp, test) => p.evaluate(([g, t]) => {
   ok(sea.length === 0, "sold: Open Waters is not asked from the browser (" + sea.length + " direct requests)");
   ok((mode.relayed || []).length === 1, "sold: the relay is asked once, then not again on this page (" + (mode.relayed || []).length + ")");
   ok(/^Off in the paid version for now\./.test(s) && /free for personal use only/.test(s) && c.sea === 0, "sold: ships say they are off in the paid version, no ships drawn: " + s);
+  const why = () => p.evaluate(() => (document.querySelector(".trs-why") || {}).textContent || "");
+  ok(/Ship positions are off in the paid version/.test(await why()) && !(await p.evaluate(() => />Tankers</.test(document.querySelector(".leaflet-control-container").innerHTML))), "sold: the legend on the map says why no ship shows, not a color key: " + await why());
+  ok(!(await shown(p, "#ml-sea .trkinds")) && await shown(p, "#trs-st"), "sold: no ship types to pick, the reason sits under the switch");
   ok(errors.length === 0, "sold: no page errors " + errors.join(" | "));
+  if (OUT) await p.screenshot({ path: OUT + "/ships-off-desktop.png" });
+  await p.uncheck('#ml-sea input[data-trf="sea"]'); await p.waitForTimeout(300);
+  ok(!(await why()) && await shown(p, "#ml-sea .trkinds"), "sold: switched off, the legend line goes and the types are back");
+  await ctx.close();
+}
+// ---------- sold version on a phone: the map itself says why there are no ships (QA note, 30 Dec 2026) ----------
+{
+  const { ctx, p, errors } = await open({ viewport: { width: 390, height: 797 }, isMobile: true, hasTouch: true }, { relay: "sold", sold: true });
+  await p.evaluate(() => { window.__toasts = []; const A = window.OSAP_ATAK, t = A.toast; A.toast = function (x) { window.__toasts.push(String(x)); return t.apply(this, arguments); }; });
+  await p.evaluate(() => { window.__asapMap.setView([22.5, -80], 7, { animate: false }); }); await om(p);
+  await p.check('#ml-sea input[data-trf="sea"]'); await p.waitForTimeout(1500);
+  if (OUT) await p.screenshot({ path: OUT + "/ships-off-phone-panel.png" });
+  ok(/Ship positions are off/.test(await p.evaluate(() => (document.querySelector(".trs-why") || {}).textContent || "")), "sold phone: the legend says why no ship shows");
+  { const t = await p.evaluate(() => window.__toasts.filter((x) => /Ship positions are off/.test(x)).length); ok(t === 1, "sold phone: switching ships on says so once (" + t + ")"); }
+  ok(await shown(p, "#trs-st") && !(await shown(p, "#ml-sea .trkinds")), "sold phone: the reason sits right under the switch");
+  ok(errors.length === 0, "sold phone: no page errors " + errors.join(" | "));
+  if (OUT) { await p.evaluate(() => { const b = document.querySelector("#atk-om [data-close], #atk-om .atk-x, #atk-om button[aria-label^=Close]"); if (b) b.click(); }); await p.waitForTimeout(500); await p.screenshot({ path: OUT + "/ships-off-phone-map.png" }); }
   await ctx.close();
 }
 // ---------- sold version once the commercial plan is in: ships come through the relay ----------

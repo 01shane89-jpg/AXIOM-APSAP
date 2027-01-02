@@ -1,10 +1,11 @@
 #!/usr/bin/env bash
+UA="$(sed -n 's/^export const CLIENT = "\(.*\)";/\1/p' "$(dirname "$0")/client_name.mjs")"   # the plain name every job sends
 # Test only: checks the free, no-key air traffic (ADS-B) and ship (AIS) hosts from a GitHub runner: status, whether a browser
 # on the live site may read them (CORS), size, item counts and how fast they start refusing. Writes nothing.
 O="https://01shane89-jpg.github.io"
 probe() {
   local u="$1" h
-  h=$(curl -sS -m 40 -L -D - -o /tmp/p.bin -w 'time %{time_total}s\n' -H "Origin: $O" -H "Accept-Encoding: gzip" --compressed -A "AXIOM-OSAP/1.0 (+https://osap.axiom-intelligence-systems.com/)" "$u" 2>&1)
+  h=$(curl -sS -m 40 -L -D - -o /tmp/p.bin -w 'time %{time_total}s\n' -H "Origin: $O" -H "Accept-Encoding: gzip" --compressed -A "$UA" "$u" 2>&1)
   echo "=== $u"
   echo "$h" | grep -iE "^HTTP/|access-control-allow-origin|content-type|ratelimit|retry-after|^time" | tr -d '\r'
   echo "bytes: $(wc -c < /tmp/p.bin 2>/dev/null)"
@@ -38,10 +39,10 @@ sleep 3
 probe "https://opensky-network.org/api/states/all"
 echo "##### adsb.fi burst at 1.05 s"
 for i in $(seq 1 30); do lat=$(( (i % 6) * 8 + 5 )); lon=$(( (i / 6) * 10 + 95 ));
-  curl -sS -m 20 -o /tmp/b.bin -w "$i %{http_code} %{time_total}s %{size_download}B\n" -A "AXIOM-OSAP/1.0" "https://opendata.adsb.fi/api/v3/lat/$lat/lon/$lon/dist/250"; sleep 1.05; done
+  curl -sS -m 20 -o /tmp/b.bin -w "$i %{http_code} %{time_total}s %{size_download}B\n" -A "$UA" "https://opendata.adsb.fi/api/v3/lat/$lat/lon/$lon/dist/250"; sleep 1.05; done
 echo "##### adsb.lol burst at 1.5 s"
 for i in $(seq 1 20); do lat=$(( (i % 6) * 8 + 5 )); lon=$(( (i / 6) * 10 - 10 ));
-  curl -sS -m 20 -o /tmp/b.bin -w "$i %{http_code} %{time_total}s %{size_download}B\n" -A "AXIOM-OSAP/1.0" "https://api.adsb.lol/v2/point/$lat/$lon/250"; sleep 1.5; done
+  curl -sS -m 20 -o /tmp/b.bin -w "$i %{http_code} %{time_total}s %{size_download}B\n" -A "$UA" "https://api.adsb.lol/v2/point/$lat/$lon/250"; sleep 1.5; done
 echo "##### AIS"
 probe "https://ais.openwaters.io/v1/vessels?bbox=1,103,2,105"
 probe "https://ais.openwaters.io/v1/vessels?bbox=5,100,15,110"
@@ -52,4 +53,4 @@ probe "https://ais.openwaters.io/v1/stations"
 probe "https://meri.digitraffic.fi/api/ais/v1/locations"
 echo "##### openwaters 2x2 grid scan speed"
 for i in $(seq 1 15); do lat=$(( (i % 5) * 10 - 10 )); lon=$(( (i / 5) * 10 + 95 ));
-  curl -sS -m 30 --compressed -o /tmp/b.bin -w "$i %{http_code} %{time_total}s %{size_download}B " -A "AXIOM-OSAP/1.0" "https://ais.openwaters.io/v1/vessels?bbox=$lat,$lon,$((lat+10)),$((lon+10))"; python3 -c "import json;j=json.load(open('/tmp/b.bin'));print(len(j.get('features',[])), j.get('truncated',''))" 2>/dev/null || echo; sleep 0.6; done
+  curl -sS -m 30 --compressed -o /tmp/b.bin -w "$i %{http_code} %{time_total}s %{size_download}B " -A "$UA" "https://ais.openwaters.io/v1/vessels?bbox=$lat,$lon,$((lat+10)),$((lon+10))"; python3 -c "import json;j=json.load(open('/tmp/b.bin'));print(len(j.get('features',[])), j.get('truncated',''))" 2>/dev/null || echo; sleep 0.6; done

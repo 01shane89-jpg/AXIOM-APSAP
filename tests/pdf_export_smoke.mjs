@@ -311,6 +311,24 @@ const click = (p, sel, timeout) => p.waitForSelector(sel, { state: "attached", t
   await ctx.close();
 }
 
+// ---------- the war SITREP from a war tab (assets/osap-wksit.js), full of long lines, 20 lettered places and 30 timeline rows ----------
+if (!ONLY.length || ONLY.includes("warsitrep")) {
+  const { ctx, p, errors } = await open("#ua/timeline");
+  await check("warsitrep", "War SITREP", p, async () => {
+    await p.evaluate(() => {
+      window.OSAP_WKSIT.start({ id: "russia-ukraine", name: "Test war" }, { name: "Test war", countries: ["ua", "ru"], parties: ["Ukraine", "Russia"], bounds: [[44, 22], [53, 41.5]] });
+      const C = window.OSAP_RB_CORE, q = window.OSAP_RB.current(), now = Date.now();
+      const c = (i) => ({ t: "Outlet reported an event " + i + ", with enough words on the line to wrap inside its column and Donaudampfschifffahrtsgesellschaftskapitaen" + i, o: "", src: "A long outlet name number " + i, url: "https://a.example/" + "x".repeat(60) + i, pub: now - i * 36e5, la: 46 + (i % 6), lo: 24 + i * 0.8, place: "Place " + i });
+      for (let i = 0; i < 20; i++) { const x = C.wsAdd(q.ws, [c(i), c(i + 50)]); x.sec = "Area " + (i % 4); x.side = i % 2 ? "Ukraine" : "Russia"; x.srcs.forEach((s) => { s.ok = now; }); }
+      for (let i = 0; i < 30; i++) { const x = C.wsAdd(q.ws, [c(i)], "tl"); x.srcs.forEach((s) => { s.ok = now; }); }
+      q.blocks.bluf.text = "An outlet reported events in the period [K1]."; q.blocks.gaps.text = "A test gap."; window.OSAP_RB.redraw();
+    });
+    await p.waitForTimeout(1500); const ack = await p.$('#brief [data-rb="ack"]'); if (ack) await ack.check(); await click(p, '#brief [data-rba="export"]');
+  }, { minLinks: 20 });
+  ok(!errors.length, "war SITREP: no page errors" + (errors.length ? ": " + errors.slice(0, 3).join(" | ") : ""));
+  await ctx.close();
+}
+
 // ---------- a report in its own window (the evacuation route package, assets/osap-epe.js, prints this way) ----------
 if (!ONLY.length || ONLY.includes("window")) {
   const { ctx, p, errors } = await open("#th");

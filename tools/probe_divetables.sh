@@ -6,7 +6,7 @@ set -u
 OUT=${1:-divetables-out}; mkdir -p "$OUT/pages"
 DATA=data/dive/usn-rev7-air.json
 WANT=$(python3 -c "import json;print(json.load(open('$DATA'))['source']['sha256'])")
-UA="Mozilla/5.0 (X11; Linux x86_64) OSAP-divetables-check"
+UA="$(sed -n 's/^export const CLIENT = "\(.*\)";/\1/p' "$(dirname "$0")/client_name.mjs")"   # the plain name every job sends
 for u in \
  "https://www.navsea.navy.mil/Portals/103/Documents/SUPSALV/Diving/US%20DIVING%20MANUAL_REV7.pdf" \
  "https://web.archive.org/web/2024id_/https://www.navsea.navy.mil/Portals/103/Documents/SUPSALV/Diving/US%20DIVING%20MANUAL_REV7.pdf" ; do

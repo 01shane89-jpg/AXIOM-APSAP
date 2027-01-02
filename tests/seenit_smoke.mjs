@@ -8,6 +8,8 @@
 //   - A mirrored, square-cropped copy of picture A (the crops social apps make) is found too.
 //   - A picture OSAP never read: "Not in OSAP's news archive", with the reverse-search links.
 //   - A file carrying an IPTC "made with AI" label and Content Credentials says so under "What the file says about itself".
+//   - Check the signature, on a really signed CC0 file: signer on no list, changed after signing, signer on the official and on the
+//     older list, checker not loading; nothing asked outside this site, and nothing loaded before the press.
 //   - Crop to the photo: a dragged box checks again on that box.
 //   - Copy the result copies the provenance record (rules, SHA-256, prints, archive build time).
 //   - The archive cannot be reached: a plain error, no spinner left running.
@@ -50,10 +52,10 @@ async function start(vp) {
   // the outlet's picture loads through OSAP's relay (assets/osap-pic.js, /api/pic?u=...), stood in for here as the outlet would answer
   await ctx.route(/\/api\/pic\?/, (r) => (/^https:\/\/pics\.example\.org\//.test(new URL(r.request().url()).searchParams.get("u") || "") ? r.fulfill({ contentType: "image/png", body: logo }) : r.fulfill({ status: 502, body: "" })));
   await ctx.addInitScript((u) => { window.OSAP_PRINTS_URL = u; try { localStorage.setItem("osap-home", "today"); } catch (e) {} }, base + "__prints/");
-  const p = await ctx.newPage(); const errors = []; p.on("pageerror", (e) => errors.push(e.message));
+  const p = await ctx.newPage(); const errors = [], asked = []; ctx.on("request", (q) => { if (!/^(blob|data):/.test(q.url())) asked.push(q.url()); }); p.on("pageerror", (e) => errors.push(e.message));
   await p.goto(base + "#th/timeline", { waitUntil: "domcontentloaded" });
   await p.waitForFunction(() => window.OSAP_TODAY && window.OSAP_SEENIT && window.OSAP_SEENIT._printsOf && window.TSAP, null, { timeout: 60000 });
-  return { p, ctx, errors };
+  return { p, ctx, errors, asked };
 }
 
 // ---------- the made-up pictures, drawn in the page: smooth shapes on a gradient ----------
@@ -83,10 +85,10 @@ async function indexRows(p, spec) {
 }
 
 {
-  const { p, ctx, errors } = await start();
+  const { p, ctx, errors, asked } = await start();
   await p.evaluate(() => { if (!window.OSAP_TODAY.isOpen()) window.OSAP_TODAY.show(); });
   await p.waitForFunction(() => document.querySelector("#td-seen [data-snbq]"), null, { timeout: 30000 }).catch(() => {});
-  ok(await p.evaluate(() => { const s = document.getElementById("td-seen"); return !!s && !s.hidden && /Seen it before\?/.test(s.textContent); }), "Today shows the Seen it before? card");
+  ok(await p.evaluate(() => { const s = document.getElementById("td-seen"); return !!s && !s.hidden && /Photo and video check/.test(s.textContent) && !!s.querySelector("[data-snbq]") && !!s.querySelector("[data-snbpc]"); }), "Today has one photo card, with Seen it before? and Where and when");
 
   // the made-up archive: A (one story), B (two stories, B2 a copy of B1's rows), in one shard
   const rowsA = await indexRows(p, PA), rowsB = await indexRows(p, PB), other = await indexRows(p, [600, 400, 77]);
@@ -144,7 +146,43 @@ async function indexRows(p, spec) {
   crc.writeUInt32BE(crc32(body) >>> 0); const len = Buffer.alloc(4); len.writeUInt32BE(body.length - 4); const chunk = Buffer.concat([len, body, crc]);
   await check(Buffer.concat([plain.subarray(0, iend), chunk, plain.subarray(iend)]), "ai.png");
   const lab = await p.textContent("#snb .snb-labels");
-  ok(/made with an ai tool/i.test(lab) && /Content Credentials/.test(lab) && /TestAI 1\.0\.0/.test(lab) && /does not check the signature/.test(lab), "the file's AI label and Content Credentials are shown, signature not checked");
+  ok(/made with an ai tool/i.test(lab) && /Content Credentials/.test(lab) && /TestAI 1\.0\.0/.test(lab) && /Check the signature/.test(lab), "the file's AI label and Content Credentials are shown, with a button to check the signature");
+  const sig = async () => { await p.click('#snb [data-snb="sig"]'); await p.waitForFunction(() => { const e = document.querySelector("#snb .snb-sig"); return e && !/Checking the signature/.test(e.textContent) && !/Loads a 3.4 MB/.test(e.textContent); }, null, { timeout: 60000 }).catch(() => {}); return p.textContent("#snb .snb-sig"); };
+  const cop = async () => { await p.click('#snb [data-snb="copy"]'); await p.waitForTimeout(200); return p.evaluate(() => navigator.clipboard.readText().catch(() => "")); };
+  const put = async (buf, name) => { await p.click('#snb [data-snb="new"]'); await check(buf, name); };
+  ok(!asked.some((u) => /c2pa/.test(u)), "the checker is not loaded before the button is pressed");
+
+  // Check the signature: a really signed file (tests/fixtures/c2pa), the real checker, nothing asked outside this site
+  await p.route("**/assets/vendor/c2pa-web-0.17.5.wasm.gz", (rt) => rt.fulfill({ status: 503, body: "" }));
+  t = await sig();
+  ok(/was not checked/.test(t) && /Try again/.test(t) && /contentcredentials\.org/.test(t), "the checker does not load: it says the signature was not checked, with Try again and the outside link");
+  await p.unroute("**/assets/vendor/c2pa-web-0.17.5.wasm.gz");
+  t = await sig();
+  ok(/No signed record could be read|could not settle|was not checked/.test(t) && !/unchanged|Changed after/i.test(t), "a file that only has the words in it is never called signed (" + t.slice(0, 40) + ")");
+  const signed = await readFile(join(root, "tests/fixtures/c2pa/signed-cc0.png")), ca = await readFile(join(root, "tests/fixtures/c2pa/signed-cc0-ca.pem"), "utf8");
+  const before = asked.length;
+  await put(signed, "signed.png"); t = await sig();
+  ok(/Unchanged since signing, but the signer is not confirmed/.test(t) && /disposable signer/.test(t), "a signed file by a signer on no list: unchanged, signer not confirmed");
+  if (OUT) await p.locator("#snb .snb-labels").screenshot({ path: OUT + "/seenit-sig-unlisted.png" });
+  ok(/Signature: Unchanged since signing/.test(await cop()), "Copy the result carries the signature check");
+  await p.click('#snb [data-snb="crop"]'); await p.click('#snb [data-snb="nocrop"]');
+  ok(/signer is not confirmed/.test(await p.textContent("#snb .snb-sig")), "the answer stays when the window is drawn again");
+  const cut = Buffer.from(signed); { const at = cut.lastIndexOf("IDAT") + 40; cut[at] ^= 1; const s0 = cut.lastIndexOf("IDAT"), n = cut.readUInt32BE(s0 - 4); cut.writeUInt32BE(crc32(cut.subarray(s0, s0 + 4 + n)) >>> 0, s0 + 4 + n); }
+  // the photo itself may no longer open after one changed byte: the signature row is about the file, so it is checked through the state
+  await p.click('#snb [data-snb="new"]'); await p.setInputFiles("#snb input[data-snb-file]", { name: "changed.png", mimeType: "image/png", buffer: cut }); await p.waitForSelector('#snb [data-snb="sig"]', { timeout: 20000 }); await p.waitForTimeout(500);
+  t = await sig();
+  ok(/Changed after it was signed/.test(t) && !/unchanged/i.test(t), "the same file with one byte of the picture changed: changed after it was signed");
+  if (OUT) await p.locator("#snb .snb-labels").screenshot({ path: OUT + "/seenit-sig-changed.png" });
+  for (const [file, want, what] of [["c2pa-trust-list.pem", /on the official list/, "official"], ["c2pa-interim-trust-list.pem", /on the older list/, "older"]]) {
+    await p.reload({ waitUntil: "domcontentloaded" }); await p.waitForFunction(() => window.OSAP_SEENIT && window.OSAP_TODAY, null, { timeout: 60000 });
+    await p.route("**/assets/vendor/" + file, async (rt) => rt.fulfill({ contentType: "text/plain", body: (await readFile(join(root, "assets/vendor", file), "utf8")) + "\n" + ca }));
+    await p.evaluate(() => window.OSAP_SEENIT.open()); await check(signed, "signed.png"); t = await sig();
+    ok(/Signed, and unchanged since/.test(t) && want.test(t) && /not that the scene is true/.test(t), "a signer on the " + what + " list is named as signed, never as true");
+    if (OUT) await p.locator("#snb .snb-labels").screenshot({ path: OUT + "/seenit-sig-" + what + ".png" });
+    await p.unroute("**/assets/vendor/" + file);
+  }
+  const out = asked.slice(before).filter((u) => /c2pa|contentcredentials|contentauth|adobe|ocsp|digicert/i.test(u) && !u.startsWith(base));
+  ok(out.length === 0, "the signature check asks nothing outside this site" + (out.length ? ": " + out[0] : ""));
 
   // archive down
   archiveDown = true; await p.evaluate(() => { window.OSAP_SEENIT._state.ix = null; });

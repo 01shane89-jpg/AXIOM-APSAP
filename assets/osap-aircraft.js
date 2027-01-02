@@ -7,7 +7,7 @@
      range  typical range in nautical miles with a working load (transports, airliners), or ferry range (fighters); 0 = not listed
      ceil   service ceiling, feet; 0 = not listed
      drop   typical personnel drop airspeed, knots, only for types commonly used for parachuting from; 0 = not listed
-     sym    2525D air entity (symbol set 01), the group's unless a row names its own role: military fixed wing roles 1101xx, military rotary 110200, military unmanned
+     sym    MIL-STD-2525D air function (set 01; picks the icon and goes into exports), the group's unless a row names its own role: military fixed wing roles 1101xx, military rotary 110200, military unmanned
             110300, civil fixed wing 120100, civil rotary 120200
    Figures are typical published manufacturer and operator figures (fact sheets, type brochures), rounded. They vary with
    variant, weight, altitude and weather, are still-air figures, and are planning aids only; every one can be changed in a

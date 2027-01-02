@@ -5,7 +5,7 @@ O="https://01shane89-jpg.github.io"
 probe() {
   local u="$1"
   local h
-  h=$(curl -sS -m 30 -L -D - -o /tmp/p.bin -H "Origin: $O" -A "Mozilla/5.0 (OSAP probe)" "$u" 2>&1)
+  h=$(curl -sS -m 30 -L -D - -o /tmp/p.bin -H "Origin: $O" -A "$(sed -n 's/^export const CLIENT = "\(.*\)";/\1/p' "$(dirname "$0")/client_name.mjs")" "$u" 2>&1)
   echo "=== $u"
   echo "$h" | grep -iE "^HTTP/|access-control-allow-origin|content-type" | tr -d '\r'
   echo "bytes: $(wc -c < /tmp/p.bin 2>/dev/null)"

@@ -92,7 +92,7 @@
     var src = (r.src && r.src.name) || "Source not named", whenT = when ? when.main : String(r.ts || "");
     var link = deepLink(recKey(r), pageCC(), marks(r));
     var lines = [r.title, src + (whenT ? " · " + whenT : "")];
-    if (where && where.main && where.main !== "Not stated") lines.push("Where: " + where.main);
+    if (where && where.main && !/^No(t stated|\b.* named)/.test(where.main)) lines.push("Where: " + where.main);
     lines.push("Reported, not verified." + (status ? " OSAP status: " + status + "." : ""));
     lines.push(url ? "Original: " + url : "No link to the original is archived.");
     var rel = relItems(box).filter(function (x) { return x.url; }).slice(0, 8);
@@ -102,7 +102,7 @@
     }
     return {
       kind: "story", title: r.title, text: lines.join("\n"), link: link,
-      pic: { head: r.title, sub: src + (whenT ? " · " + whenT : ""), where: where && where.main !== "Not stated" ? where.main : "",
+      pic: { head: r.title, sub: src + (whenT ? " · " + whenT : ""), where: where && !/^No(t stated|\b.* named)/.test(where.main) ? where.main : "",
         tag: "Reported, not verified", pts: hasLL(r) ? [{ lat: +r.lat, lon: +r.lon, main: true, prec: r.prec }] : [] }
     };
   }
@@ -121,7 +121,8 @@
       }
     });
     var nsrc = members.map(function (x) { return x.source; }).filter(function (s, i, a) { return s && a.indexOf(s) === i; }).length;
-    var lines = [title, "One event grouped automatically by OSAP from " + members.length + " report" + (members.length === 1 ? "" : "s") + " by " + nsrc + " source" + (nsrc === 1 ? "" : "s") +
+    var srcTxt = nsrc + " source" + (nsrc === 1 ? "" : "s"); if (window.OSAP_SRCS) srcTxt = window.OSAP_SRCS.say(members.map(function (x) { return x.source; }), srcTxt);
+    var lines = [title, "One event grouped automatically by OSAP from " + members.length + " report" + (members.length === 1 ? "" : "s") + " by " + srcTxt +
       " (a guess by fixed rules, not a finding)."];
     if (when && when.main) lines.push("When: " + when.main);
     if (where && where.main && !/^No report/.test(where.main)) lines.push("Where: " + where.main);
@@ -161,8 +162,8 @@
     if (pts.length) pts.slice().sort(function (a, b) { return (PRANK[b.prec] || 2) - (PRANK[a.prec] || 2); })[0].main = true;
     return {
       kind: "event", title: title, text: lines.join("\n"),
-      ev: { members: members, refs: refs, blocks: blocks, tag: tagT, note: note, nsrc: nsrc, when: when && when.main ? when.main : "", where: where && !/^No report/.test(where.main) ? where.main : "" }, link: key ? deepLink(key, cc, mk0, true) : base() + "#" + (cc === "th" ? "" : cc + "/") + "timeline",
-      pic: { head: title, sub: "Event · " + members.length + " reports · " + nsrc + " sources" + (when && when.main ? " · " + when.main : ""),
+      ev: { members: members, refs: refs, blocks: blocks, tag: tagT, note: note, nsrc: nsrc, srcTxt: srcTxt, when: when && when.main ? when.main : "", where: where && !/^No report/.test(where.main) ? where.main : "" }, link: key ? deepLink(key, cc, mk0, true) : base() + "#" + (cc === "th" ? "" : cc + "/") + "timeline",
+      pic: { head: title, sub: "Event · " + members.length + " reports" + ((window.OSAP_SRCS && window.OSAP_SRCS.list()) ? "" : " · " + nsrc + " sources") + (when && when.main ? " · " + when.main : ""),
         where: where && !/^No report/.test(where.main) ? where.main : "", tag: "Reported, not verified", tag2: tagT ? "Summary: " + tagT : "", pts: pts }
     };
   }
@@ -719,7 +720,7 @@
       if (rep.ev) {
         var e = rep.ev;
         doc.h2("The event");
-        doc.kv("What", [{ text: "One event grouped automatically by OSAP from " + e.members.length + " report" + (e.members.length === 1 ? "" : "s") + " by " + e.nsrc + " source" + (e.nsrc === 1 ? "" : "s") + "." }],
+        doc.kv("What", [{ text: "One event grouped automatically by OSAP from " + e.members.length + " report" + (e.members.length === 1 ? "" : "s") + " by " + (e.srcTxt || e.nsrc + " source" + (e.nsrc === 1 ? "" : "s")) + "." }],
           ["A guess by fixed rules, not a finding. Read each report."]);
         if (e.when) doc.kv("When", [{ text: e.when }], ["First to latest report"]);
         if (e.where) doc.kv("Where", [{ text: e.where }]);

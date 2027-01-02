@@ -12,6 +12,7 @@
 // boundary stops the build. Coordinates are rounded to 0.001 degree (about 100 m) and thinned with Douglas-Peucker (0.001 degree).
 import fs from "node:fs";
 import crypto from "node:crypto";
+import { clientFor } from "./client_name.mjs";
 
 const API = "https://www.geoboundaries.org/api/current/gbOpen/THA/ADM2/";
 const OUT = "data/places/deepsouth-areas.json", TOL = 0.001;
@@ -76,7 +77,7 @@ if (process.argv[1] && import.meta.url.endsWith(process.argv[1].split("/").pop()
     gj = JSON.parse(fs.readFileSync(process.env.GB_FILE, "utf8"));
     if (process.env.GB_META) meta = JSON.parse(fs.readFileSync(process.env.GB_META, "utf8"));
   } else {
-    const r = await fetch(API, { headers: { "user-agent": "OSAP place-list build (osap.axiom-intelligence-systems.com)" }, signal: AbortSignal.timeout(60000) });
+    const r = await fetch(API, { headers: { "user-agent": clientFor(API) }, signal: AbortSignal.timeout(60000) });
     if (!r.ok) throw new Error("geoBoundaries API " + r.status);
     meta = await r.json(); if (Array.isArray(meta)) meta = meta[0];
     const url = meta.simplifiedGeometryGeoJSON || meta.gjDownloadURL;

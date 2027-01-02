@@ -68,14 +68,14 @@ async function open(offline) {
       }
       return J(r, { elements: [] });
     }
-    if (/api\.openstreetcam\.org/.test(u)) {
+    if (/api\.kartaview\.org\/2\.0\/photo/.test(u)) {
       calls.kv++;
-      const pd = new URLSearchParams(r.request().postData() || ""), lat = +pd.get("lat"), lon = +pd.get("lng"), t = tOf(lat);
+      const pd = new URL(u).searchParams, lat = +pd.get("lat"), lon = +pd.get("lng"), t = tOf(lat);
       if (t > 0.5 && t < 0.72) return r.abort();               /* KartaView fails here: Panoramax must still be used */
-      if (t > 0.37 && t < 0.45) return J(r, { status: { httpCode: 200 }, currentPageItems: [] });   /* a stretch with no pictures: Drive skips it */
-      if (t <= 0.5) return J(r, { status: { httpCode: 200 }, currentPageItems: [{ id: "9" + Math.round(t * 1e4), sequence_id: "123", sequence_index: "4", lat: String(lat + 0.0001), lng: String(lon),
-        name: "storage13/files/photo/2026/6/12/proc/1_a.jpg", lth_name: "storage13/files/photo/2026/6/12/lth/1_a.jpg", shot_date: "2026-06-12 07:35:32.000", heading: "189.00", projection: "PLANE", username: "someone" }] });
-      return J(r, { status: { httpCode: 200 }, currentPageItems: [] });
+      if (t > 0.37 && t < 0.45) return J(r, { status: { httpCode: 200 }, result: { data: [] } });   /* a stretch with no pictures: Drive skips it */
+      if (t <= 0.5) return J(r, { status: { httpCode: 200 }, result: { data: [{ id: "9" + Math.round(t * 1e4), sequenceId: "123", sequenceIndex: "4", visibility: "public", lat: String(lat + 0.0001), lng: String(lon),
+        imageProcUrl: "https://cdn.kartaview.org/pr:sharp/cHJvYw", imageLthUrl: "https://cdn.kartaview.org/pr:sharp/bHRo", shotDate: "2026-06-12 07:35:32.000", heading: "189.00", headers: "0.00", projection: "PLANE" }] } });
+      return J(r, { status: { httpCode: 200 }, result: { data: [] } });
     }
     if (/api\.panoramax\.xyz\/api\/search/.test(u)) {
       calls.px++;
@@ -86,7 +86,7 @@ async function open(offline) {
       return J(r, { type: "FeatureCollection", features: [] });
     }
     if (/open-meteo\.com\/v1\/elevation/.test(u)) { const n = new URL(u).searchParams.get("latitude").split(",").length; return J(r, { elevation: Array.from({ length: n }, (_, i) => 20 + i * 3) }); }
-    if (/\.(jpg|png)|export\?|\/tile\//.test(u)) return r.fulfill({ status: 200, contentType: "image/png", headers: { "access-control-allow-origin": "*" }, body: PNG });
+    if (/\.(jpg|png)|export\?|\/tile\/|cdn\.kartaview\.org/.test(u)) return r.fulfill({ status: 200, contentType: "image/png", headers: { "access-control-allow-origin": "*" }, body: PNG });
     r.abort();
   });
   await ctx.addInitScript(() => { try { localStorage.setItem("osap-home", "map"); localStorage.removeItem("osap-route-cur"); } catch (e) {} });
@@ -240,7 +240,7 @@ let ctx, errors, p;
   ok(v.vis && v.over, "Drive fills the map area beside the preview, inside OSAP");
   ok((await st(p)).drive && (await p.evaluate(() => document.querySelector('#rtdv [data-dvs="spd"]').value)) === "4", "Drive starts at 4×, one picture every 60 m or more");
   ok(await p.evaluate(() => !!document.querySelector("#rtdv .rtdv-lay.in")), "frames fade in over each other");
-  ok(d.prov === "kartaview" && /KartaView · captured 12 JUN 2026/.test(v.tag) && /Visual reference: how this looked then, not now/.test(v.tag) && /openstreetcam/.test(v.img), "each frame shows its picture with provider, capture date, age and the visual-reference note");
+  ok(d.prov === "kartaview" && /KartaView · captured 12 JUN 2026/.test(v.tag) && /Visual reference: how this looked then, not now/.test(v.tag) && /cdn\.kartaview\.org/.test(v.img), "each frame shows its picture with provider, capture date, age and the visual-reference note");
   ok(v.car, "the map shows the car where the picture was taken");
   ok(ctx.pages().length === pages0, "nothing opens outside OSAP");
   const seek = (f) => p.evaluate((m) => { const r = document.querySelector("#rtdv .rtdv-rg"); r.value = m; r.dispatchEvent(new Event("change")); }, Math.round(f * TOT));

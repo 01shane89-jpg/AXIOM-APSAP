@@ -88,9 +88,34 @@
     s.onload = s.onerror = function () { dgState = 2; var l = dgWait; dgWait = []; l.forEach(function (f) { try { f(); } catch (e) {} }); render(); };
     D.head.appendChild(s);
   }
+  /* an event gathers reports from different hours, so the digest of one of them can hold an older toll: "one dead" printed under a
+     headline saying five (Indonesia, found 2027-01-01). When the headline counts deaths and the digest speaks of deaths without that
+     count, the digest is left out and the next source's digest is tried. The headline stays as the outlet wrote it. */
+  var UNIT = "one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen".split(" "), TENS = "twenty thirty forty fifty sixty seventy eighty ninety".split(" ");
+  function figs(t) {
+    return String(t || "").toLowerCase().replace(/(\d),(?=\d{3}\b)/g, "$1")
+      .replace(new RegExp("\\b(" + TENS.join("|") + ")(?:[- ](" + UNIT.slice(0, 9).join("|") + "))?\\b", "g"), function (m, a, b) { return String((TENS.indexOf(a) + 2) * 10 + (b ? UNIT.indexOf(b) + 1 : 0)); })
+      .replace(new RegExp("\\b(" + UNIT.join("|") + ")\\b", "g"), function (m, a) { return String(UNIT.indexOf(a) + 1); });
+  }
+  function tolls(t) {
+    var s = figs(t), out = [], m, no = "(?![\\d.,]*\\d|[- ]?(?:years?|months?|weeks?|days?|hours?|minutes?|km|percent|january|february|march|april|may|june|july|august|september|october|november|december)\\b|%)";
+    var R = [new RegExp("\\b(\\d+)" + no + "(?:\\s+(?!and\\b|injured\\b|wounded\\b|hurt\\b|missing\\b)[a-z'-]+){0,4}\\s+(?:dead|die[sd]?|killed|deaths|fatalit(?:y|ies)|perish(?:ed)?|martyred|los[et] their li(?:fe|ves))\\b", "g"),
+      new RegExp("\\bclaim(?:s|ed|ing)?\\s+(?:at least |more than |over |nearly |about )?(\\d+)\\s+li(?:fe|ves)\\b", "g"),
+      /* a count that moved: "Victims of Flood in Parigi Moutong Rise to 5", "Death toll from storms, floods in Paraguay rises to 28".
+         "Victims" can also be the hurt, the cheated or the moved, so a headline that says so gives no count of deaths. */
+      new RegExp("(?<!\\b(?:injur(?:y|ed)|wounded|casualty|road|scams?|fraud|fireworks) )\\b(?:toll|dead|deaths|fatalities|martyrs|victims)\\b(?:(?!\\b(?:injur\\w*|wounded|hurt|sick|cases|scams?|fraud|evacu\\w*|displaced|relief|rates?)\\b)[^.;|]){0,100}?\\s(?:rise[sn]?|rose|rising|climb(?:s|ed|ing)?|grow[sn]?|grew|increase[sd]?|jump(?:s|ed)?|surge[sd]?|up|reach(?:es|ed)?|hits?|pass(?:es|ed)|exceed(?:s|ed)?|tops?|stands)\\s+(?:to |at |past )?(?:at least |more than |over |nearly |about )?(\\d+)" + no, "g"),
+      new RegExp("\\b(?:kill(?:s|ed|ing)?|claim(?:s|ed)|death toll(?:\\s+[a-z]+){0,4})\\s+(?:at least |more than |over |nearly |about |up to |to )?(\\d+)" + no, "g")];
+    R.forEach(function (r) { while ((m = r.exec(s))) if (!/^(19|20)\d\d$/.test(m[1])) out.push(+m[1]); });
+    return out;
+  }
+  function tollClash(head, text) {
+    var h = tolls(head); if (!h.length || !/\b(dead|die[sd]?|dying|deaths?|fatal\w*|kill\w*)\b/i.test(text)) return false;
+    var n = (figs(text).match(/\d+/g) || []).map(Number);
+    return !h.some(function (x) { return n.indexOf(x) >= 0; });
+  }
   function digestOf(e, d) {
     var G = W.OSAP_DIGEST && W.OSAP_DIGEST.items; if (!G) return null;
-    for (var i = 0; i < (e.refs || []).length; i++) { var r = d.refs[e.refs[i] - 1], g = r && G[r.url]; if (g && g.what) return { g: g, n: e.refs[i], label: W.OSAP_DIGEST.label }; }
+    for (var i = 0; i < (e.refs || []).length; i++) { var r = d.refs[e.refs[i] - 1], g = r && G[r.url]; if (g && g.what && !tollClash(e.text, g.what)) return { g: g, n: e.refs[i], label: W.OSAP_DIGEST.label }; }
     return null;
   }
   function dgTitle(x) { return (x.label || "Draft, AI-generated, not analyst-approved") + ". Digest of source [" + x.n + "] by " + (x.g.model || "an open model") + "; the article itself is not stored."; }
@@ -157,9 +182,12 @@
       (g.flagged ? ", " + g.flagged + " partly traced (what is missing is shown)" : "") + (g.rewritten ? ", " + g.rewritten + " written again from their sources after failing it" : "") +
       (g.dropped ? ", " + g.dropped + " removed for a number, casualty or date their sources don't give" : "") + ".</p>";
   }
+  /* a rules-built day can still carry AI drafts (a source's digest, AI What to watch lines), each tagged where it stands; the summary
+     must not then call the whole page free of AI */
+  function aiParts(d) { return !!(d.ai_watch || []).length || (d.events || []).some(function (e) { return !!digestOf(e, d); }); }
   function tag(d) {
     if (d.method === "ai") return '<span class="aitag" tabindex="0" title="' + esc(d.label || "Draft, AI-generated, not analyst-approved") + '">AI generated</span>';
-    return '<span class="dlauto" tabindex="0" title="Built by rules from the sources listed, with no AI: the most reported, security-first headlines of the day, as the outlets wrote them. Not an assessment.">Automatic</span>';
+    return '<span class="dlauto" tabindex="0" title="Built by rules from the sources listed' + (aiParts(d) ? "" : ", with no AI") + ": the most reported, security-first headlines of the day, as the outlets wrote them." + (aiParts(d) ? " The parts tagged AI generated are AI drafts, not analyst-approved." : "") + ' Not an assessment.">Automatic</span>';
   }
   /* every What to watch line opens what it rests on (owner 2026-10-03: "click on any of these and it will take me to those
      reports"): a conflict line opens its conflict tab, the travel advisory opens the State Department page, a country brief
@@ -278,7 +306,7 @@
     var nev = (d.events || []).length;
     if (kevOpen == null) kevOpen = !!(W.matchMedia && W.matchMedia("(min-width:761px)").matches);
     h += '<div class="dlcols"><div>' + (nev ? '<details class="dlkev"' + (kevOpen ? " open" : "") + '><summary class="dllbl">Key events (' + nev + ")</summary>" : '<p class="dllbl">Key events</p>') + (nev ? '<ul class="dlev">' + d.events.map(function (e) {
-      return "<li><b>" + esc(e.text) + "</b>" + refs(e.refs, d) + '<span class="dlmeta">' + (e.where ? esc(e.where) + " · " : "") + (e.n > 1 ? e.n + " outlets: " : "") + esc(e.outlets.join(", ")) + " · " + esc(when(e.when, false)) +
+      return "<li><b>" + esc(e.text) + "</b>" + refs(e.refs, d) + '<span class="dlmeta">' + (e.where ? esc(e.where) + " · " : "") + (e.n > 1 && !(window.OSAP_SRCS && window.OSAP_SRCS.list()) ? e.n + " outlets: " : "") + esc(e.outlets.join(", ")) + " · " + esc(when(e.when, false)) +
         (e.claim ? " · state media or official, a claim" : e.some_state ? " · includes state media" : "") + (e.mt ? " · machine translated" : "") + (e.conflict ? " · " + esc(e.conflict) : "") + "</span>" + dgHtml(e, d) + eventFollow(e, d) + "</li>";
     }).join("") + "</ul></details>" : '<p class="dlsub">No analyst-relevant reports in the window.</p>') + "</div>";
     h += '<div><p class="dllbl">What to watch</p><ul class="dlw">' + (watchList(d) || '<li class="dlsub">Nothing flagged.</li>') + "</ul></div></div>";
@@ -303,7 +331,7 @@
     var gp = function (x) { var m = (x && x.g && x.g.m) || []; return m.length ? ' <span class="pm">(' + esc(m.map(function (y) { return (y[0] === "outlet" ? "credits an outlet it doesn't cite: " : y[0] === "judge" ? "Claude source check, partly supported: " : "not in its sources: ") + y[1]; }).join("; ")) + ")</span>" : ""; };
     p.innerHTML = "<h1>" + esc(d.name) + ": daily brief</h1>" +
       '<p class="pm">AXIOM OSAP · ' + esc(d.window.hours) + " hours to " + esc(when(d.window.to)) + " · built " + esc(when(d.made)) + " · printed " + esc(W.OSAP_TIME ? W.OSAP_TIME.dualT(Date.now(), { date: true }) : new Date().toISOString()) +
-      " · " + (ai ? esc(d.label || "Draft, AI-generated, not analyst-approved") + " (" + esc(d.model || "") + ")" : "Automatic: built by rules, no AI") + "</p>" +
+      " · " + (ai ? esc(d.label || "Draft, AI-generated, not analyst-approved") + " (" + esc(d.model || "") + ")" : aiParts(d) ? "Headlines picked by rules; the parts marked AI generated are AI drafts, not analyst-approved" : "Automatic: built by rules, no AI") + "</p>" +
       ((d.bluf || []).length ? "<h2>" + (ai ? "BLUF" : "Top lines") + '</h2><div class="bl">' + d.bluf.map(function (s) { return "<p>" + esc(ct(s.text)) + cite(s.refs) + gp(s) + "</p>"; }).join("") + (ai ? gFoot(d) : "") + "</div>" : "") +
       "<h2>Key events</h2><ol>" + (d.events || []).map(function (e) { return "<li><b>" + esc(e.text) + "</b>" + cite(e.refs) + '<div class="pm">' + (e.where ? esc(e.where) + " · " : "") + esc(e.outlets.join(", ")) + " · " + esc(when(e.when)) + (e.claim ? " · state media or official, a claim" : e.some_state ? " · includes state media" : "") + (e.mt ? " · machine translated" : "") + "</div>" +
         (function (x) { return x ? '<div class="dg">(AI generated digest of [' + x.n + "], draft, not analyst-approved) " + esc(x.g.what) + (x.g.where ? " (" + esc(x.g.where) + ")" : "") + "</div>" : ""; })(digestOf(e, d)) + "</li>"; }).join("") + "</ol>" +
@@ -314,8 +342,7 @@
       '<p class="pm">From ' + (b.reports || 0) + " reports by " + (b.outlets || 0) + " outlets. Situational awareness only: reports are the sources' claims and are not verified; statements by any government, including figures, are its claims. " +
       ((d.gaps || []).length ? "Gaps: " + esc(d.gaps.join(" ")) + " " : "") + "SHA-256 " + esc(d.fp || "") + "</p>";
     D.documentElement.classList.add("dlprinting");
-    var dg = (d.events || []).some(function (e) { return !!digestOf(e, d); });
-    W.OSAP_PDF.print({ title: d.name + ": daily brief", root: p, ai: ai || dg || !!(d.ai_watch || []).length }).then(function () { D.documentElement.classList.remove("dlprinting"); });
+    W.OSAP_PDF.print({ title: d.name + ": daily brief", root: p, ai: ai || aiParts(d) }).then(function () { D.documentElement.classList.remove("dlprinting"); });
   }
   function load(cb) {
     if (state === 2) return cb && cb();
@@ -357,5 +384,5 @@
     el.addEventListener("change", function (e) { if (e.target.hasAttribute("data-dlday")) { sel = +e.target.value || 0; openW = {}; openG = {}; render(); } });
     load(); if (state === 2) render();
   }
-  W.OSAP_DAILYQ = { mount: mount, print: printIt, brief: brief, has: function () { var x = W.OSAP_DAILY && W.OSAP_DAILY[CC || (W.TSAP && W.TSAP.country)]; return state !== 2 || !!(x && x.days && x.days.length); } };
+  W.OSAP_DAILYQ = { mount: mount, print: printIt, brief: brief, _tollClash: tollClash, has: function () { var x = W.OSAP_DAILY && W.OSAP_DAILY[CC || (W.TSAP && W.TSAP.country)]; return state !== 2 || !!(x && x.days && x.days.length); } };
 })();

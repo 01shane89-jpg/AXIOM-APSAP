@@ -3,7 +3,7 @@
 // - all read, nothing there: every section with no list says "We looked and found nothing", what was checked and up to when;
 // - files missing, every source failed, or a snapshot two days old: "We couldn't look", never a claim that nothing was found;
 // - half the sources failed (NGA's warnings on 25 Dec 2026): "We couldn't look everywhere", naming the ones not read;
-// - a Free plan: the Mid sections say so, the Free ones still say what they found; signed out: sign in to see it.
+// - a Free plan: the Full sections say so, the Free ones still say what they found; signed out: sign in to see it.
 // In every state a section with neither a list nor the message fails, and no message names an owner-only feature.
 // Then the Alerts list, Today's warnings card, and the satellite flood layer (tiles refused, clear, under cloud,
 // and a view too wide to tell). On a 390 px phone nothing runs off the side.
@@ -135,7 +135,7 @@ ok(f.kind === "down" && /NASA flood map for \d{4}-\d\d-\d\d could not be read/.t
 f = await flood(await png(""), 9);
 ok(f.kind === "none" && /No flood water in this map view/.test(f.text), "flood map read and clear: looked and found nothing");
 f = await flood(await png("rgb(175,175,175)"), 9);
-ok(f.kind === "down" && /Cloud hid the ground/.test(f.text), "all cloud: couldn't look, not all clear (" + f.kind + " " + f.text + ")");
+ok(f.kind === "down" && /did not have enough data/.test(f.text), "all cloud: couldn't look, not all clear (" + f.kind + " " + f.text + ")");
 f = await flood(await png(""), 5);
 ok(f.kind === "down" && /too wide/.test(f.text), "a wide view does not claim there is no flood");
 f = await flood(await png("rgb(250,30,36)"), 9);

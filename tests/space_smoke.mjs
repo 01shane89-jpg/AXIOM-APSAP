@@ -38,9 +38,10 @@ if (!REP) { console.log("SKIP: no eligible strike report in the stored conflict 
 // a Today country with a Story coverage card, the first card's first headline standing for the report's link
 const CC = "ua";
 const threads = await readWin(`data/live/threads/${CC}.js`, "OSAP_THREADS"), stories = await readWin(`data/live/stories/${CC}.js`, "OSAP_STORIES");
-const cards = threads && threads.threads && threads.threads.length ? threads.threads.map((t) => t.rows || []) : ((stories && stories.stories) || []).filter((s) => !s.b).map((s) => s.src || []);
-if (!cards.length || !cards[0][0]) { console.log("SKIP: no Story coverage card for " + CC); server.close(); process.exit(0); }
-const LINK = cards[0][0][5];
+const inThreads = !!(threads && threads.threads && threads.threads.length);
+const cards = (inThreads ? threads.threads : ((stories && stories.stories) || []).filter((s) => !s.b)).map((s) => ({ id: s.id, u: s.u, rows: (inThreads ? s.rows : s.src) || [] }));
+if (!cards.length || !cards[0].rows[0]) { console.log("SKIP: no Story coverage card for " + CC); server.close(); process.exit(0); }
+const LINK = cards[0].rows[0][5];
 const LINKS = { schema: "osap-cf-links/1", asof: "2026-11-18 11:00Z", by: { [LINK]: [CID, REP.fp, REP.geo.la, REP.geo.lo, String(REP.date).slice(0, 16), REP.geo.p, REP.kind] } };
 const SENS = { schema: "osap-cf-sensors/1", rules: "sensor-v1", asof: "2026-11-18 00:00Z", src: [], skipped: {},
   by: { [CID]: { [REP.fp]: [{ km: 2.1, h: -3.2, t: "2026-11-17T19:30", sat: "NOAA-20", frp: 9.5, conf: "n" }] } }, seis: {}, seis_rules: "seismic-v1", pic: {}, pic_rules: "picture-v1" };
@@ -54,7 +55,7 @@ const OM = { hourly: { time: hours, cloud_cover: hours.map(() => 20) } };
 
 const browser = await chromium.launch(process.env.CHROME ? { executablePath: process.env.CHROME } : {});
 const asked = [];
-async function page(hash, home) {
+async function page(hash, home, files) {
   const ctx = await browser.newContext({ serviceWorkers: "block", viewport: { width: 1400, height: 950 } });
   await ctx.route(/^https?:\/\/(?!127\.0\.0\.1)/, (r) => {
     const u = r.request().url();
@@ -65,10 +66,23 @@ async function page(hash, home) {
   });
   await ctx.route(/data\/live\/conflicts\/sensor-links\.js/, (r) => r.fulfill({ contentType: "text/javascript", body: "window.OSAP_CF_LINKS=" + JSON.stringify(LINKS) + ";" }));
   await ctx.route(/data\/live\/conflicts\/sensors\.js/, (r) => r.fulfill({ contentType: "text/javascript", body: "window.OSAP_CF_SENSORS=" + JSON.stringify(SENS) + ";" }));
+  for (const [f, v] of Object.entries(files || {})) await ctx.route((u) => u.pathname === "/" + f, (r) => r.fulfill({ contentType: "text/javascript", body: v }));
   await ctx.addInitScript((h) => { try { localStorage.setItem("osap-home", h); localStorage.setItem("asap-period", JSON.stringify({ p: "all" })); } catch (e) {} }, home);
   const p = await ctx.newPage(); const errors = []; p.on("pageerror", (e) => errors.push(e.message));
   await p.goto(base + hash, { waitUntil: "domcontentloaded" });
   return { p, ctx, errors };
+}
+
+// the cards that carry the report's link, by id: a story that is breaking goes to the top, so the card can be anywhere in the list
+const carriers = (list) => list.filter((c) => c.u === LINK || c.rows.some((r) => r[5] === LINK)).map((c) => c.id);
+async function buttons(p, want, tag) {
+  const got = await p.evaluate(() => [...document.querySelectorAll("#td-cover .cvlist > li")].map((li) => {
+    const b = li.querySelector("[data-cvsp]"), d = li.querySelector("[data-cvid]"), t = li.querySelector("[data-cvdeep]");
+    return { id: d ? d.getAttribute("data-cvid") : t ? t.getAttribute("data-cvdeep") : "", b: !!b }; }));
+  const on = got.filter((x) => want.includes(x.id)), off = got.filter((x) => !want.includes(x.id));
+  ok(on.length > 0 && on.every((x) => x.b), tag + "the card carrying the strike report has a Sensor picture button (card " + (got.findIndex((x) => want.includes(x.id)) + 1) + ")");
+  ok(off.length > 0 && off.every((x) => !x.b), tag + "cards without one have no button (" + got.length + " cards)");
+  return got;
 }
 
 // ---------- Today > Story coverage ----------
@@ -77,9 +91,7 @@ async function page(hash, home) {
   await p.waitForFunction(() => window.OSAP_TODAY && window.OSAP_COVERAGEQ && window.TSAP, null, { timeout: 60000 });
   await p.evaluate(() => { if (!window.OSAP_TODAY.isOpen()) window.OSAP_TODAY.show(); });
   await p.waitForFunction(() => document.querySelector("#td-cover .cvlist > li [data-cvsp]"), null, { timeout: 40000 }).catch(() => {});
-  const btns = await p.evaluate(() => [...document.querySelectorAll("#td-cover .cvlist > li")].map((li) => !!li.querySelector("[data-cvsp]")));
-  ok(btns[0] === true, "the card carrying the strike report has a Sensor picture button");
-  ok(btns.length > 1 && btns.slice(1).every((b) => !b), "cards without one have no button (" + btns.length + " cards)");
+  await buttons(p, carriers(cards), "");
   await p.click("#td-cover .cvlist > li [data-cvsp]");
   await p.waitForFunction(() => document.querySelector("#td-cover .cvspbox .ospx[open] .ospbody .ospl"), null, { timeout: 20000 }).catch(() => {});
   const box = await p.evaluate(() => { const b = document.querySelector("#td-cover .cvspbox"); return b ? { text: b.textContent, html: b.innerHTML } : null; });
@@ -101,6 +113,24 @@ async function page(hash, home) {
   await p.click("#td-cover .cvlist > li [data-cvsp]");
   ok(await p.evaluate(() => !document.querySelector("#td-cover .cvspbox")), "a second tap closes it");
   ok(!errors.length, "Today: no page errors " + JSON.stringify(errors.slice(0, 3)));
+  await ctx.close();
+}
+// planted: another story is breaking, so its card goes above the one with the strike report; the button stays with its own card
+{
+  const src = (stories && stories.stories || []).filter((x) => (x.src || []).length && !x.src.some((r) => r[5] === LINK)).slice(0, 1).map((x) => ({ ...x, id: "planted-breaking" }));
+  const row = cards[0].rows[0], T = [{ id: "planted-strike", t: row[6] || "Strike", u: LINK, s: row[0], d0: row[4], d1: row[4], n: 1, rows: [row], parts: [] }]
+    .concat(src.map((x) => ({ id: x.id, t: x.t, u: x.u, s: x.s, d0: x.d, d1: x.d, n: x.n, k: x.k, o: x.o, rows: x.src, parts: [] })));
+  const at = new Date().toISOString().slice(0, 16);
+  const S = { ...stories, stories: src.map((x) => ({ ...x, b: undefined, br: { n: x.n, d0: at, at, w: [], l: x.src.map((r) => r[5]) } })) };
+  const { p, ctx, errors } = await page("#" + CC + "/timeline", "today", {
+    ["data/live/threads/" + CC + ".js"]: "window.OSAP_THREADS=" + JSON.stringify({ ...(threads || {}), schema: "osap-threads/1", cc: CC, threads: T }) + ";",
+    ["data/live/stories/" + CC + ".js"]: "window.OSAP_STORIES=" + JSON.stringify(S) + ";" });
+  await p.waitForFunction(() => window.OSAP_TODAY && window.OSAP_COVERAGEQ && window.TSAP, null, { timeout: 60000 });
+  await p.evaluate(() => { if (!window.OSAP_TODAY.isOpen()) window.OSAP_TODAY.show(); });
+  await p.waitForFunction(() => document.querySelector("#td-cover .cvlist > li [data-cvsp]"), null, { timeout: 40000 }).catch(() => {});
+  const got = await buttons(p, ["planted-strike"], "with a breaking story on top: ");
+  ok(got[0] && got[0].id === "planted-breaking", "the breaking story's card is first");
+  ok(!errors.length, "breaking story: no page errors " + JSON.stringify(errors.slice(0, 3)));
   await ctx.close();
 }
 ok(asked.length >= 3 && asked.every((u) => !/\d\.\d{4,}/.test(u.replace(/\d{4}-\d\d-\d\dT[\d:.]+Z/g, ""))), "only the pin rounded to 3 decimals is sent (" + asked.length + " requests)");

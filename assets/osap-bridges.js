@@ -4,7 +4,7 @@
    read live from OpenStreetMap through OSAP_OSM (Geofabrik Postpass first, the public Overpass servers if it fails; keyless, works
    in every country). Footbridges join from zoom 14 (the imagery base maps zoom that close).
    Each bridge is drawn along its mapped line, coloured by its posted limits (restrictive for heavy vehicles, limit posted, or no limit
-   mapped), with the official MIL-STD-2525D bridge symbol at its middle. The popup is a crossing summary: what it carries, length
+   mapped), with the bridge icon at its middle. The popup is a crossing summary: what it carries, length
    (measured from the mapped line), width, lanes, weight, axle, height and width limits, structure, material, and what it crosses
    (asked when the popup opens). Anything the map does not hold says "not mapped"; nothing is estimated. A posted weight limit is not a
    military load class, and the popup says so. In the United States the official FHWA National Bridge Inventory joins at street level (public domain, keyless): each inspected highway
@@ -14,7 +14,7 @@
   "use strict";
   var D = document, W = window;
   if (W.OSAP_BRIDGES) return;
-  /* zoom 13 is as close as the street and topographic base maps go; the imagery maps go closer, and footbridges join there */
+  /* footbridges join closer in than zoom 13, on the maps that go closer */
   var MINZ = 13, FOOTZ = 14, CAP = 2500;
   var FOOT = ["footway", "path", "steps", "cycleway", "pedestrian", "bridleway"];
   var S = { on: false, busy: false, err: "", box: null, foot: false, list: [], at: "", via: "", cut: false, ctl: null, seq: 0 };
@@ -369,7 +369,7 @@
   function nbiDraw() {
     if (!nbL) return;
     if (!S.on || !map || map.getZoom() < MINZ || !inUS(map.getBounds())) { nbiClear(); return; }
-    var b = map.getBounds().pad(0.1), want = {};
+    var b = map.dataBounds().pad(0.1), want = {};
     U.list.forEach(function (f) { if (b.contains(f._ll)) want[f._n] = f; });
     Object.keys(nbiHave).forEach(function (k) { if (!want[k]) { nbL.removeLayer(nbiHave[k]); delete nbiHave[k]; } });
     Object.keys(want).forEach(function (k) {
@@ -386,7 +386,7 @@
     if (U.busy) return " Reading US federal inspection records…";
     if (U.err) return " " + U.err;
     if (!U.box) return "";
-    var n = U.list.filter(function (f) { return map.getBounds().pad(0.1).contains(f._ll); }).length;
+    var n = U.list.filter(function (f) { return map.dataBounds().pad(0.1).contains(f._ll); }).length;
     return " " + fmt(n) + " US inspection record" + (n === 1 ? "" : "s") + " (FHWA National Bridge Inventory)" + (U.cut ? ", the " + fmt(NBI.cap) + " longest; zoom in for the rest" : "") + ".";
   }
 
@@ -412,7 +412,7 @@
   }
   function draw() {
     if (!S.on || !map || map.getZoom() < MINZ) { clear(); return; }
-    var z = map.getZoom(), b = map.getBounds().pad(0.1), want = {};
+    var z = map.getZoom(), b = map.dataBounds().pad(0.1), want = {};
     S.list.forEach(function (e) { if ((e._r.foot && z < FOOTZ) || !b.intersects(e._b)) return; want[e._k + (z >= FOOTZ ? "+" : "")] = e; });
     Object.keys(have).forEach(function (k) { if (!want[k]) { have[k].forEach(function (l) { ptL.removeLayer(l); lnL.removeLayer(l); }); delete have[k]; } });
     Object.keys(want).forEach(function (k) { if (!have[k]) have[k] = add(want[k]); });
@@ -459,7 +459,7 @@
   function refresh() {
     if (!map) return;
     if (!S.on || map.getZoom() < MINZ) { if (S.ctl) S.ctl.abort(); S.busy = false; draw(); paint(); redrawInfra(); return; }
-    var v = map.getBounds(), foot = map.getZoom() >= FOOTZ;
+    var v = map.dataBounds(), foot = map.getZoom() >= FOOTZ;
     nbiRefresh(v);
     /* the last read still covers this view (and its footbridges if wanted, and was not cut short): just draw */
     if (S.box && inside(S.box, v) && (S.foot || !foot) && (!S.cut || S.boxZ >= map.getZoom())) { draw(); paint(); redrawInfra(); return; }

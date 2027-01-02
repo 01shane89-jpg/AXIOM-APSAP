@@ -12,7 +12,7 @@
    - the Automatic summary (fixed rules, from assets/osap-areasum.js) and, on request, an AI summary from the same on-device
      writers as the Area summary, labelled "AI generated" and dropped sentence by sentence where it cites nothing.
    Every row keeps its source link and a SHA-256 fingerprint; a report fingerprint covers them all. Map marks use the
-   NATO-style symbols in assets/osap-symbols.js. Figures are the sources' claims (government figures included), never added up.
+   map icons in assets/osap-symbols.js. Figures are the sources' claims (government figures included), never added up.
    Nothing here changes a record, the area or a claim status, and nothing is sent anywhere except tile requests for the maps. */
 (function () {
   "use strict";
@@ -52,11 +52,19 @@
      tells of an accident, a disaster or a disease ("Bus crash kills four people") */
   var KILLS = /\b(kill(s|ed)?|wound(s|ed)?|injur(es|ed)|massacred?) (at least |more than |over |nearly |about |up to )?([\p{L}\d,-]+ ){0,2}(people|persons|civilians?|soldiers?|troops|police(men|man)?|officers?|residents?|villagers?|children|women|men)\b/iu;
   var NOT_ATTACK = /\b(accidents?|crash(es|ed)?|collisions?|collid(es|ed)|derail\w*|capsiz\w*|sinks?|sank|drown\w*|floods?|flooding|landslides?|mudslides?|(earth)?quakes?|storms?|cyclones?|typhoons?|hurricanes?|tornado\w*|lightning|avalanches?|heat ?waves?|cold|fires?|blazes?|collaps\w*|outbreaks?|disease|cholera|virus|dengue|poison\w*|stampede|crush|gas leak)\b/i;
+  /* animals: "Council shoots 115 peacocks" is a pest cull and "Man killed in elephant attack" is wildlife, neither is a shooting, clash
+     or attack between people (found 2027-01-01). Three readings of the title: people shoot or cull animals, an animal attacks, someone
+     is attacked by an animal. Names that only sound like animals (Tamil Tigers, Snake Island, cattle herders, a dog owner) do not count. */
+  var BEAST = "(?:peacocks?|peafowl|bears?|boars?|wolf|wolves|elephants?|dogs?|deer|kangaroos?|wallab(?:y|ies)|pigs?|geese|seagulls?|pigeons?|birds?|sharks?|tigers?|leopards?|lions?|hyenas?|monkeys?|baboons?|crocodiles?|alligators?|snakes?|hippos?|foxes|badgers?|moose|bison|coyotes?|dingo(?:e?s)?|animals?)(?!['\u2019-]|\\s+(?:owners?|handlers?|walkers?|units?|island|brigade|battalion|regiment|squad|farms?|markets?)\\b)";
+  var ANIMAL = new RegExp("\\b(?:shoot(?:s|ing)?|shot|cull(?:s|ed|ing)?)\\s+(?:(?!(?:in|at|near|on|by|after|and|with|over|during|for|from|as|while|who|man|men|woman|women|people|officers?|soldiers?|police)\\b)[\\w,'\u2019-]+\\s+){0,4}" + BEAST +
+    "|(?<!\\b(?:tamil|gr[ae]y|white|black|sea|air)\\s)\\b" + BEAST + "\\s+(?:(?!(?:and|as|after|near|in|at)\\b)[\\w-]+\\s+){0,2}(?:attack(?:s|ed)?|clash(?:es)?|raid(?:s|ed)?|maul(?:s|ed)?|kill(?:s|ed)?|shot|cull\\w*)\\b" +
+    "|\\b(?:attack(?:ed)?|killed|mauled|bitten)\\s+by\\s+(?:(?!(?:tamil|gr[ae]y|white|black|sea|air)\\b)[\\w-]+\\s+){0,3}" + BEAST, "i");
   var INC_KEYS = { landmine: 1, strike: 1, clash: 1, maritime: 1, civilian: 1 };
   function incKind(it) {
-    var t = (it.title || "") + " " + clip(it.detail, 300) + " " + (it.layer || "");
+    var t = (it.title || "") + " " + clip(it.detail, 300) + " " + (it.layer || ""), beast = ANIMAL.test(it.title || "");
     for (var i = 0; i < INC.length; i++) {
-      if (INC[i][0] === "maritime" && KILLS.test(it.title || "") && !NOT_ATTACK.test(t)) return "clash";
+      if (beast && INC[i][0] === "clash") continue;
+      if (INC[i][0] === "maritime" && !beast && KILLS.test(it.title || "") && !NOT_ATTACK.test(t)) return "clash";
       if (INC[i][1].test(t)) return INC[i][0];
     }
     return "";
@@ -68,7 +76,7 @@
     rtpvpane: 1, rtpvtop: 1, dwpane: 1, wxlbl: 1, wxvec: 1, cbase: 1, stlines: 1, hybpane: 1, satpane: 1, nimgpane: 1, roadpane: 1, tooltipPane: 1, popupPane: 1, rvpane: 1 };
   var PANE = { cfpane: "Conflict tab layers", dsbpane: "Conflict tab layers", terpane: "Terrain, flashpoints and presence", fpzone: "Terrain, flashpoints and presence",
     infpt: "Infrastructure", milpt: "Military installations", pwrpt: "Power", pwrpane: "Power", airpane: "Live aircraft", campt: "Cameras", dcpt: "Data centers", svpt: "Surveillance",
-    mobpane: "Movement and traffic", mobrx: "Movement and traffic", sidespane: "Military sites", lzpane: "Landing zones", dzpane: "Drop zones", evpane: "Incidents",
+    mobpane: "Movement and traffic", mobrx: "Movement and traffic", lzpane: "Landing zones", dzpane: "Drop zones", evpane: "Incidents",
     wxpane: "Weather stations", atakpane: "My map points", anpane: "Analyst workspace", routewppane: "Route", vspane: "Terrain" };
   function objects(P) {
     var a = A(), map = W.__asapMap, out = [], seen = {};
@@ -108,9 +116,8 @@
       it.ik = incKind(it); if (it.conflict && !INC_KEYS[it.ik]) it.ik = "clash";
       (INC_KEYS[it.ik] || (it.sev >= 3 && it.kind !== "open") ? inc : rep).push(it);
     });
-    /* the summary's gather tests open-data positions but does not keep them; read them back from the open-data list */
-    var od = {}; a.openData().forEach(function (i) { od["o:" + (i.u || i.t)] = i; });
-    g.items.forEach(function (it) { if (it.kind === "open" && od[it.id]) { it.lat = +od[it.id].la; it.lon = +od[it.id].lo; } });
+    /* an open-data item carries its own position: looking it up by link put every port of a list with one link where the last one is */
+    g.items.forEach(function (it) { if (it.kind === "open" && it.at) { it.lat = it.at[0]; it.lon = it.at[1]; } });
     function newest(x, y) { return (y.t || 0) - (x.t || 0); }
     inc.sort(newest); rep.sort(newest);
     var obj = objects(P).sort(function (x, y) { return x.group.localeCompare(y.group) || x.title.localeCompare(y.title); });
@@ -228,7 +235,7 @@
     var tz = Math.min(BASES[base()].max, Math.ceil(F.z - 1e-6)), nn = 256 * Math.pow(2, F.z), x = F.x0 + F.w / 2, y = F.y0 + F.h / 2;
     return I.svgLine(u, Math.atan(Math.sinh(Math.PI * (1 - 2 * y / nn))) * 180 / Math.PI, x / nn * 360 - 180, tz, F.w - 4, F.h - 16, { fs: 9.5, fill: "#1b232b", stroke: "#fff" });
   }
-  /* the key under a map: each NATO-style symbol on it, in plain words */
+  /* the key under a map: each icon on it, in plain words */
   var INC_LBL = { clash: "Shooting, clash or attack (reported)", strike: "Explosion: bomb, IED, shelling or strike (reported)", landmine: "Landmine or unexploded ordnance (reported)",
     maritime: "Incident at sea (reported)", civilian: "Civilian harm, abduction or displacement (reported)", diplomatic: "Talks or meeting (reported)" };
   function legendHtml(keys, dots) {
@@ -238,7 +245,7 @@
     return '<ul class="arpleg">' + rows.join("") + "</ul>";
   }
 
-  /* one item as a map mark: its NATO-style symbol where it has one, else a dot */
+  /* one item as a map mark: its icon where it has one, else a dot */
   function markOf(it) { return { lat: it.lat, lon: it.lon, sym: it.obj ? it.sym : (INC_KEYS[it.ik] || it.ik === "diplomatic" ? it.ik : ""), no: it.no, kind: it.kind }; }
   /* the report builder's map snip (assets/osap-rb.js): one map of area P with the given marks on base b, drawn by the same code
      as this report's maps, with its key. Symbols the library does not have are drawn as dots, and the key says so. */
@@ -364,7 +371,7 @@
         return order.map(function (gname, i) { return '<div class="arpgrp">' + esc(gname) + " (" + groups[gname].length + ")</div>" + table(groups[gname], objRow, "<b>Table " + (3 + i) + ".</b> " + esc(gname), "Symbol"); }).join("");
       });
     html += '<footer class="tlrf">Report fingerprint (SHA-256 over the row fingerprints above, in order): <span class="mg" id="arp-fp">computing…</span><br>' +
-      "Built in the browser from what OSAP holds and shows for this area; nothing was changed. Sources are linked, not stored. Base maps: " + esc(BASES[base()].attr) + "; borders: Natural Earth (public domain). Symbols: NATO-style (APP-6) from milsymbol (MIT); OSAP never marks anyone as hostile or friendly.</footer></article>";
+      "Built in the browser from what OSAP holds and shows for this area; nothing was changed. Sources are linked, not stored. Base maps: " + esc(BASES[base()].attr) + "; borders: Natural Earth (public domain). Icons: Phosphor Icons (MIT), Maki and Temaki (CC0); they show the kind of thing, and OSAP never marks anyone as hostile or friendly.</footer></article>";
     return html;
   }
   function fingerprints() {

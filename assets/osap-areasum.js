@@ -68,7 +68,7 @@
     return evs.map(function (v) {
       var st = storiesOf(a, v.m), m = [];
       v.m.forEach(function (r) { var it = copyOf[r.id]; if (it && m.indexOf(it) < 0) m.push(it); });
-      return { title: v.head.title, n: st.length, srcs: sourceCount(v.m.map(function (r) { return r.src && r.src.name; })), members: m, head: copyOf[v.head.id] || m[0], t: m.reduce(function (x, it) { return Math.max(x, it.t || 0); }, 0) };
+      return { title: v.head.title, n: st.length, srcs: sourceCount(v.m.map(function (r) { return r.src && r.src.name; })), names: v.m.map(function (r) { return r.src && r.src.name; }), members: m, head: copyOf[v.head.id] || m[0], t: m.reduce(function (x, it) { return Math.max(x, it.t || 0); }, 0) };
     }).filter(function (e) { return e.members.length >= 2; });
   }
 
@@ -106,7 +106,7 @@
     a.openData().forEach(function (i) {
       if (!inside(i.la, i.lo) || !a.inPeriodDate(i.d)) return;
       items.push({ id: "o:" + (i.u || i.t), title: i.t, detail: i.x || "", when: i.d ? (i.d.length > 10 ? T().asofT(i.d) : i.d.slice(0, 10)) : "", t: ms(i.d), src: i.src, url: i.u || "",
-        kind: "open", layer: i.cat || "Open data", place: "", sev: 0 });
+        kind: "open", layer: i.cat || "Open data", place: "", sev: 0, at: [+i.la, +i.lo] });
     });
     items.forEach(function (it) { copyOf[it.id] = it; });
     var evs = groupsOf(a, a.events().filter(function (v) { return v.loc && inside(v.loc.lat, v.loc.lon); }), copyOf);
@@ -136,19 +136,19 @@
     var topP = Object.keys(pl).filter(function (p) { return pl[p] >= 2; }).sort(function (x, y) { return pl[y] - pl[x]; }).slice(0, 3);
     if (topL.length) out.push("Most of it is " + topL.map(function (l) { return l.toLowerCase() + " (" + lay[l] + ")"; }).join(", ") + "." +
       (topP.length ? " The places named most often are " + topP.map(function (p) { return p + " (" + pl[p] + ")"; }).join(", ") + "." : ""));
-    /* trend: the last 7 days against the 7 before, when the period reaches that far back */
-    /* OSAP keeps only the newest automatic headlines of a layer, and a tab's news is read a few days at a time: older weeks look
-       emptier than they were, so those items never make a trend (g.newsShort: the news read does not cover both weeks) */
-    var now = Date.now(), w1 = 0, w2 = 0, left = 0;
-    I.forEach(function (it) { if (!isFinite(it.t)) return; if (it.kind === "feed" || (it.kind === "news" && g.newsShort)) { left++; return; } var d = (now - it.t) / 864e5; if (d >= 0 && d < 7) w1++; else if (d >= 7 && d < 14) w2++; });
-    if (w1 + w2 >= 4) out.push(w1 > w2 * 1.5 ? "Reporting is rising: " + w1 + " items in the last 7 days against " + w2 + " the week before."
-      : w2 > w1 * 1.5 ? "Reporting is falling: " + w1 + " items in the last 7 days against " + w2 + " the week before."
-      : "Reporting is steady: " + w1 + " items in the last 7 days and " + w2 + " the week before.");
-    else if (left) out.push("No trend is given: " + plural(left, "headline") + " here " + (left === 1 ? "comes" : "come") + " from a list that keeps or has read only the newest, so the week before would look quieter than it was.");
+    /* trend: the last 7 days against the 7 before, only from a news read known to hold both weeks whole (g.newsFull, set by a tab's
+       Summarize). Every other list here drops its older items as new ones come in (40 posts and 40 headlines a country, the newest of
+       a layer, alerts still in force), so the week before always looks quieter than it was and every place would seem to be rising */
+    var now = Date.now(), w1 = 0, w2 = 0;
+    if (g.newsFull) I.forEach(function (it) { if (it.kind !== "news" || !isFinite(it.t)) return; var d = (now - it.t) / 864e5; if (d >= 0 && d < 7) w1++; else if (d >= 7 && d < 14) w2++; });
+    if (w1 + w2 >= 4) out.push(w1 > w2 * 1.5 ? "News reporting is rising: " + w1 + " reports in the last 7 days against " + w2 + " the week before."
+      : w2 > w1 * 1.5 ? "News reporting is falling: " + w1 + " reports in the last 7 days against " + w2 + " the week before."
+      : "News reporting is steady: " + w1 + " reports in the last 7 days and " + w2 + " the week before.");
+    else if (!g.newsFull) out.push("No trend is given: the lists behind this summary keep the newest items and drop older ones, so the week before would look quieter than it was.");
     /* the largest automatic event groups */
     var ev = g.events.slice().sort(function (x, y) { return y.n - x.n || y.t - x.t; }).slice(0, 3);
     if (ev.length) out.push("The largest groups of reports about one incident: " + ev.map(function (e) {
-      return "\u201c" + clip(e.title, 110) + "\u201d, " + plural(e.n, "report") + " from " + plural(e.srcs, "source") + " " + e.members.slice(0, 3).map(cite).join("");
+      return "\u201c" + clip(e.title, 110) + "\u201d, " + plural(e.n, "report") + " from " + (window.OSAP_SRCS ? window.OSAP_SRCS.say(e.names, plural(e.srcs, "source"), false) : plural(e.srcs, "source")) + " " + e.members.slice(0, 3).map(cite).join("");
     }).join("; ") + ". Grouping is automatic and is not a finding.");
     /* casualty figures, as each source gives them, never added up. Most headlines carry a figure only in their words, which no rule
        here reads: they are pointed to, so the highest recorded figure is never taken for the highest reported one */
@@ -271,7 +271,7 @@
     var a = A(); if (!spec && (!a || !a.area())) return;
     style();
     var box = document.getElementById(boxId || "rv-pkg"); if (!box) return;
-    var g = spec ? { items: spec.items || [], events: spec.events || [], nolocIn: 0, period: spec.period || "the period shown", where: spec.where, about: spec.about, placeWhere: spec.placeWhere, newsShort: !!spec.newsShort } : gather(), au = automatic(g), refs = au.refs.slice();
+    var g = spec ? { items: spec.items || [], events: spec.events || [], nolocIn: 0, period: spec.period || "the period shown", where: spec.where, about: spec.about, placeWhere: spec.placeWhere, newsFull: spec.newsFull === true } : gather(), au = automatic(g), refs = au.refs.slice();
     /* the numbered list: what the Automatic text cites first, then the rest, newest first, up to MAX_REFS */
     var seen = {}; refs.forEach(function (it) { seen[it.id] = 1; });
     g.items.slice().sort(function (x, y) { return (y.t || 0) - (x.t || 0); }).forEach(function (it) { if (!seen[it.id] && refs.length < MAX_REFS) { seen[it.id] = 1; refs.push(it); } });

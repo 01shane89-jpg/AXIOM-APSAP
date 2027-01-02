@@ -16,8 +16,9 @@ async function pair() {
   return { pub: b64u(await subtle.exportKey("spki", k.publicKey)), pk: b64u(await subtle.exportKey("pkcs8", k.privateKey)) };
 }
 const A = await pair(), B = await pair(), BR = "live-paid-trails", DIRS = ["data/live/threads", "data/live/ledger"];
-ok(PAID_BRANCHES.some((b) => b.branch === BR && b.dirs.join() === DIRS.join()) && PAID_BRANCHES.every((b) => b.dirs.every((d) => tierOfPath(d + "/us.js") !== "free")), "the trails and ledgers have a branch, and every folder on one is a paid folder");
+ok(PAID_BRANCHES.some((b) => b.branch === BR && b.dirs.join() === DIRS.join()) && tierOfPath(DIRS[0] + "/us.js") === "free" && tierOfPath(DIRS[1] + "/us.js") === "full", "the trails and ledgers have a branch; a trail opens on every plan, a ledger on Full (owner 30 Dec 2026)");
 ok(paidBranchOf("data/live/threads/us.js") === BR && !paidBranchOf("data/live/trail-day.js") && !paidBranchOf("data/live/threads/../news.js") && !paidBranchOf("data/live/ledger-x/us.js"), "only those folders' country files are read from it");
+ok(paidBranchOf("data/live/trails/us.js") === "live-trails" && paidBranchOf("data/live/trails-past/us.js") === "live-trails-past", "every other report's trail comes from a sealed branch of its own, recent and older apart");
 
 /* ---------- publishing ---------- */
 const T = fs.mkdtempSync(path.join(os.tmpdir(), "paid-test-")), W = path.join(T, "work"), REMOTE = path.join(T, "remote.git");
@@ -80,7 +81,7 @@ git(W, "rm", "-q", "--cached", DIRS[1] + "/us.js");
 ok(run(["restore", "live-other", D]).code === 1, "a branch that is not on the list is refused");
 
 /* ---------- the edge gate ---------- */
-const P = "/data/live/threads/us.js", env = { OSAP_TIER_KEY: A.pk, OSAP_OWNERS: "", OSAP_EARLY_ACCESS: "off" }; globalThis.Netlify = { env: { get: (k) => env[k] } };
+const P = "/data/live/ledger/us.js", TR = "/data/live/threads/us.js", env = { OSAP_TIER_KEY: A.pk, OSAP_OWNERS: "", OSAP_EARLY_ACCESS: "off" }; globalThis.Netlify = { env: { get: (k) => env[k] } };
 const roles = { free: [], mid: ["mid"], full: ["full"] }; let asked = [], branch = {}, main = {};
 globalThis.fetch = async (u, o = {}) => {
   u = String(u); asked.push(u);
@@ -90,7 +91,7 @@ globalThis.fetch = async (u, o = {}) => {
 };
 const G = await import("../netlify/edge-functions/osap-data.js"), gate = G.default;
 const ask = (p, t) => { asked = []; return gate(new Request("https://osap.test" + p, { headers: t ? { cookie: "nf_jwt=" + t } : {} }), {}); };
-const setBranch = async (h, key = A.pub) => { G._resetPaid(); branch = { "_manifest.json": JSON.stringify({ schema: "osap-paid/1", built: new Date(Date.now() - h * 36e5).toISOString() }), "_probe.js": await seal("osap-paid-probe\n", [key], "p"), [P.slice(1)]: await seal("from-branch", [key], "x") }; };
+const setBranch = async (h, key = A.pub) => { G._resetPaid(); branch = { "_manifest.json": JSON.stringify({ schema: "osap-paid/1", built: new Date(Date.now() - h * 36e5).toISOString() }), "_probe.js": await seal("osap-paid-probe\n", [key], "p"), [P.slice(1)]: await seal("from-branch", [key], "x"), [TR.slice(1)]: await seal("trail-from-branch", [key], "t") }; };
 main = { [P.slice(1)]: "from-main" };
 await setBranch(0.2);
 for (const [who, st] of [[null, 401], ["forged", 401], ["free", 402]]) {
@@ -98,6 +99,10 @@ for (const [who, st] of [[null, 401], ["forged", 401], ["free", 402]]) {
   ok(r.status === st && !/from-(branch|main)/.test(body) && !asked.some((u) => u.endsWith(P)), `${who || "signed out"}: refused with ${st}, and the file is never read`);
 }
 r = await ask(P); ok(/^opens \d{4}-/.test(r.headers.get("x-osap-paid-branch")) && !JSON.stringify([...r.headers]).includes(A.pk.slice(0, 40)), "signed out: the answer says the gate can open the branch and when it was built, nothing else");
+// a story's trail: every signed-in plan, still off the sealed branch, still nothing signed out
+for (const who of ["free", "mid", "full"]) { r = await ask(TR, who); ok(r.status === 200 && (await r.text()) === "trail-from-branch" && r.headers.get("x-osap-from") === BR && /private/.test(r.headers.get("cache-control")), `${who}: a story's trail arrives from the sealed branch, opened`); }
+for (const who of [null, "forged"]) { r = await ask(TR, who); const body = await r.text(); ok(r.status === 401 && !/from-branch/.test(body) && !asked.some((u) => u.endsWith(TR)), `${who || "signed out"}: a trail is refused with 401, and never read`); }
+for (const p of ["/data/live/threads/..%2fledger%2fus.js", "/data/live/threads/%2e%2e/ledger/us.js", "/data/live/threads//us.js", "/data/live/THREADS/../ledger/us.js"]) { r = await ask(p, "free"); ok(!r || (r.status !== 200 && !/from-branch/.test(await r.text())), "free: a trail address cannot reach a ledger: " + p); }
 ok((await ask("/data/live/daily/us.js")).headers.get("x-osap-paid-branch") === null, "other files' answers are unchanged");
 for (const who of ["mid", "full"]) { r = await ask(P, who); ok(r.status === 200 && (await r.text()) === "from-branch" && r.headers.get("x-osap-from") === BR && /private/.test(r.headers.get("cache-control")), `${who}: the file arrives from the sealed branch, opened`); }
 branch[P.slice(1)] = "window.OPEN=1"; r = await ask(P, "full"); ok((await r.text()) === "from-main", "an open file on the branch is never served");
@@ -116,8 +121,10 @@ const commit = y[at(/name: Commit if a snapshot changed/)], park = y[at(/name: P
 const keep = at(/name: Keep the built claim trails/);
 ok(keep > at(/name: Strip non-commercial sources/) && keep < at(/name: Commit if a snapshot changed/) && /\|\| echo "::warning::/.test(y[keep]) && /PAID_SRC="\$RUNNER_TEMP\/paid-src"/.test(y[pub]), "the built files are copied aside after the strip and before the commit, published from there, and a missing folder never stops the news commit");
 ok(commit.indexOf("git rm -rq --cached --ignore-unmatch " + DIRS.join(" ")) > 0 && commit.indexOf("git rm -rq --cached") < commit.indexOf("git add ") && !/add -f/.test(commit), "the refresh takes any open copy back out of main before it commits");
+const pub2 = y[at(/paid_branch\.mjs publish live-trails$/m)];
+ok(pub2 && /PAID_SRC="\$RUNNER_TEMP\/paid-src"/.test(pub2) && !/^ {8}continue-on-error/m.test(pub2) && /data\/live\/trails /.test(y[keep]) && / data\/live\/trails data\/live\/trails-past\n/.test(commit), "every other report's trail is kept aside, published sealed and never committed, the same way");
 ok(!DIRS.some((d) => new RegExp(d + "[ ;]").test(park)), "a test run's public preview branch holds no open copy");
-ok(DIRS.every((d) => fs.readFileSync(path.join(ROOT, ".gitignore"), "utf8").split("\n").includes(d + "/")), ".gitignore names every folder");
+ok(PAID_BRANCHES.flatMap((b) => b.dirs).every((d) => fs.readFileSync(path.join(ROOT, ".gitignore"), "utf8").split("\n").includes(d + "/")), ".gitignore names every folder");
 fs.rmSync(T, { recursive: true, force: true });
 console.log(fails ? `${fails} failed` : "all passed");
 process.exit(fails ? 1 : 0);

@@ -47,9 +47,10 @@ async function menu(p) {
   await p.evaluate(() => { const pop = document.getElementById("tidy-pop"); if (pop && !pop.hidden) document.body.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true })); });
   const sel = await menuBtn(p); await p.click(sel); await p.waitForTimeout(250);
   return p.evaluate(() => {
-    const pop = document.getElementById("tidy-pop"), r = pop.getBoundingClientRect();
-    const items = [...pop.querySelectorAll("[data-tp^='@rep:'], .tpoff")].map((x) => ({ id: (x.getAttribute("data-tp") || "").slice(5), name: x.querySelector("b").textContent, off: x.classList.contains("tpoff"), hint: x.querySelector("span").textContent }));
-    return { open: !pop.hidden, groups: [...pop.querySelectorAll(".tprg > .tplbl")].map((x) => x.textContent), items, n: items.length,
+    const pop = document.getElementById("tidy-pop"), r = pop.getBoundingClientRect(), names = {};
+    window.OSAP_REPORTS.list().forEach((x) => { names[x.id] = x.name; });
+    const items = [...pop.querySelectorAll("[data-tp^='@rep:']")].map((x) => { const id = x.getAttribute("data-tp").slice(5); return { id, name: names[id], off: /\btpv?off\b/.test(x.className), hint: x.title }; });
+    return { open: !pop.hidden, groups: [...pop.querySelectorAll(".tprg > .tplbl")].map((x) => x.textContent), items, n: items.length, rows: pop.querySelectorAll(".tprg > .tprow, .tprg > [data-tp]").length,
       fits: r.top >= 0 && r.left >= 0 && r.right <= innerWidth + 1 && r.bottom <= innerHeight + 1, scrolls: pop.scrollHeight > pop.clientHeight };
   });
 }
@@ -64,13 +65,24 @@ async function closeBrief(p) { await p.evaluate(() => { const b = document.getEl
   let m = await menu(p);
   ok(m.open, "Reports opens its menu");
   ok(m.n === IDS.length, `the menu lists every report (${m.n} of ${IDS.length}): ${m.items.map((x) => x.name).join(", ")}`);
-  ok(["Country", "On screen now", "Drawn area", "Route", "My work"].every((g) => m.groups.includes(g)), "grouped: " + m.groups.join(" / "));
+  ok(m.rows === 12, "as 12 reports, versions of one report together (" + m.rows + ")");
+  ok(await p.evaluate(() => { const a = window.OSAP_REPORTS.menu().flatMap((x) => x.ids), b = window.OSAP_REPORTS.list().map((x) => x.id); return a.length === new Set(a).size && b.every((x) => a.includes(x)); }), "every report is in the menu once");
+  ok(["Country", "On the map", "Products"].every((g) => m.groups.includes(g)), "grouped: " + m.groups.join(" / "));
   ok(m.fits, "the menu fits the screen");
   ok(item(m, "Area summary").off && /Draw an area/.test(item(m, "Area summary").hint), "Area summary greyed: " + item(m, "Area summary").hint);
   ok(item(m, "Event report").off && /event/.test(item(m, "Event report").hint), "Event report greyed: " + item(m, "Event report").hint);
   ok(item(m, "Route plan (print)").off, "Route plan greyed: " + item(m, "Route plan (print)").hint);
   ok(item(m, "Report list (print)").off, "conflict report list greyed off a conflict tab");
   if (OUT) await p.screenshot({ path: OUT + "/reports-menu-desktop.png" });
+  /* a tester on a 1374 x 673 laptop could not scroll down to the rest of the menu (2026-12-29): the two columns ran off the
+     right edge of the panel. Every report must be inside the panel's width, and the wheel must bring the last one into view */
+  for (const vp of [{ width: 1374, height: 673 }, { width: 1440, height: 900 }]) {
+    await p.setViewportSize(vp); m = await menu(p);
+    const off = await p.evaluate(() => { const r = document.getElementById("tidy-pop").getBoundingClientRect(); return [...document.querySelectorAll("#tidy-pop [data-tp], #tidy-pop .tpoff")].filter((x) => { const q = x.getBoundingClientRect(); return q.left < r.left || q.right > r.right + 1; }).length; });
+    ok(m.n === IDS.length && off === 0, `${vp.width} x ${vp.height}: no report sits off the side of the menu (${off})`);
+    const b = await p.locator("#tidy-pop").boundingBox(); await p.mouse.move(b.x + b.width / 2, b.y + b.height / 2); await p.mouse.wheel(0, 5000); await p.waitForTimeout(300);
+    ok(await p.evaluate(() => { const r = document.getElementById("tidy-pop").getBoundingClientRect(); let low = 0; document.querySelectorAll("#tidy-pop [data-tp], #tidy-pop .tpoff").forEach((x) => { low = Math.max(low, x.getBoundingClientRect().bottom); }); return low > 0 && low <= Math.min(r.bottom, innerHeight) + 1; }), `${vp.width} x ${vp.height}: the wheel scrolls to the end of the menu`);
+  }
 
   await pick(p, "brief"); ok(await briefOpen(p), "Country brief opens"); await closeBrief(p);
   m = await menu(p); await pick(p, "report"); ok(await briefOpen(p, "#report"), "Country report opens"); await closeBrief(p);
@@ -93,6 +105,10 @@ async function closeBrief(p) { await p.evaluate(() => { const b = document.getEl
   await p.evaluate(() => { if (window.__pdfRelease) window.__pdfRelease(); window.__pdfHold = null; }); await p.waitForTimeout(300);
 
   ok(!item(m, "Medical plan").off, "Medical plan is ready without a drawn area (it opens on the map centre)");
+  // a greyed version with no shortcut says what to do first
+  await p.evaluate(() => { window.__toasts = []; const A = window.OSAP_ATAK, t = A.toast; A.toast = function (x) { window.__toasts.push(String(x)); return t.apply(this, arguments); }; });
+  m = await menu(p); await pick(p, "cflist");
+  ok(await p.evaluate(() => /Report list \(print\): open a conflict tab/.test(window.__toasts.join())), "a greyed version says what to do first when tapped");
   // a greyed area report starts Draw area
   m = await menu(p); await pick(p, "areasum");
   ok(await p.evaluate(() => { const a = document.getElementById("atk-pop"); return !!a && !a.hidden && /Lasso/.test(a.textContent); }), "tapping greyed Area summary opens Draw area");
@@ -156,6 +172,7 @@ async function closeBrief(p) { await p.evaluate(() => { const b = document.getEl
   const m = await menu(p);
   ok(m.open && m.n === IDS.length, `phone: Reports tool lists every report (${m.n})`);
   ok(m.fits, "phone: the menu stays on the screen" + (m.scrolls ? " (scrolls)" : ""));
+  ok(await p.evaluate(() => [...document.querySelectorAll("#tidy-pop [data-tp]")].every((x) => x.getBoundingClientRect().height >= 40)), "phone: every version is big enough to tap");
   if (OUT) await p.screenshot({ path: OUT + "/reports-menu-phone.png" });
   await pick(p, "brief"); ok(await briefOpen(p), "phone: Country brief opens");
   ok(!errors.length, "phone: no page errors" + (errors.length ? ": " + errors.slice(0, 2).join(" | ") : ""));

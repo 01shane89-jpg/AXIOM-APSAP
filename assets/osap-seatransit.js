@@ -736,7 +736,7 @@
   /* ---------- the map ---------- */
   function mk(p, t, cls, tip) {
     var w = Math.max(22, t.length * 7 + 8), SM = W.OSAP_SYM;
-    /* NATO (2525D) symbols with their label: hospitals keep the red cross; the vessel's own last position keeps its plain marker */
+    /* the symbols with their label: hospitals keep the red cross; the vessel's own last position keeps its plain marker */
     if (SM && SM.tag && cls !== "now") return L.marker(p, { icon: cls === "hosp" || cls === "osmh" ? SM.ptag("hospital", cls === "osmh" ? "" : t, { cls: "stmk " + cls }) : SM.tag({ port: "i_port", af: "i_air", wp: "g_waypoint" }[cls] || "g_poi", t, { cls: "stmk " + cls, scale: 0.65 }), keyboard: false }).bindTooltip(E(tip));
     return L.marker(p, { icon: L.divIcon({ className: "stmk " + cls, html: E(t), iconSize: [w, 18], iconAnchor: [w / 2, 9] }), keyboard: false }).bindTooltip(E(tip));
   }

@@ -17,11 +17,11 @@
 import fs from "fs";
 import path from "path";
 import zlib from "zlib";
+import { clientFor } from "./client_name.mjs";
 
 const OUT = process.argv[2] || "avwx-out";
 const LOCAL = process.argv[3] || "";
 const AWC = "https://aviationweather.gov/data/cache/";
-const UA = "AXIOM-OSAP/1.0 (+https://osap.axiom-intelligence-systems.com/; airfield weather in the Weather view)";
 const CELL = 10, MAX_OBS_H = 6, MAX_BYTES = 60e6;
 export const SCHEMA = "osap-avwx/1";
 
@@ -37,7 +37,7 @@ async function get(name) {
   for (let i = 0; i < 3; i++) {
     const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 60000);
     try {
-      const r = await fetch(AWC + name, { headers: { "User-Agent": UA }, signal: ctl.signal });
+      const r = await fetch(AWC + name, { headers: { "User-Agent": clientFor(AWC + name) }, signal: ctl.signal });
       if (!r.ok) throw new Error("HTTP " + r.status);
       const b = Buffer.from(await r.arrayBuffer());
       if (b.length > MAX_BYTES) throw new Error("answer too large (" + b.length + " bytes)");

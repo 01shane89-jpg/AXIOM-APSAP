@@ -1153,7 +1153,11 @@
     "#medplan .mplyr{min-height:30px;padding:2px 10px;border-radius:15px;border:1px solid var(--line,#b9c2cb);background:var(--surface,#fff);color:var(--muted,#56626F);font-size:12.5px;cursor:pointer;text-decoration:line-through}" +
     "#medplan .mplyr.on{background:#0b4f8a;border-color:#0b4f8a;color:#fff;text-decoration:none}#medplan .mplyr.mplya{text-decoration:none;color:var(--ink,#1b2733)}" +
     "#medplan .mpsel{margin:6px 0 10px;padding:8px 10px;border:1px solid var(--line,#d5dbe1);border-radius:6px}#medplan .mpselr{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;margin-top:6px}#medplan .mpselr select{max-width:100%;min-height:34px}#medplan .mpselr label{display:flex;gap:6px;align-items:center;flex-wrap:wrap;max-width:100%}#medplan .mpmine{display:inline-block;margin:2px 0;padding:1px 7px;border-radius:9px;background:#0b4f8a;color:#fff;font-size:11.5px;font-weight:600}" +
-    "#medplan .mphead h2{margin:0;font-size:17px;flex:1 1 auto}#medplan .mpcc{font-weight:400;color:var(--muted,#56626F)}#medplan .mphead button{min-height:32px}" +
+    "#medplan .mphead h2{margin:0;font-size:17px;flex:1 1 auto}#medplan .mpcc{font-weight:400;color:var(--muted,#56626F)}#medplan .mphead button{min-height:32px}#medplan .mphead>button{padding-left:8px;padding-right:8px}" +
+    /* beside the title at any width and in any font: the export buttons wrap under it, Close never does */
+    "@media (min-width:701px){#medplan .mphead{padding-right:66px}#medplan .mphead>[data-mp=close]{position:absolute;top:6px;right:0}}" +
+    /* a casualty type, aircraft or site is a table heading; the sentences under it are not, so they keep their capitals and spacing */
+    "#medplan th .sub,.mpdoc th .sub{text-transform:none;letter-spacing:0}" +
     "#medplan h3{font-size:14px;margin:14px 0 4px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}#medplan p{margin:4px 0;line-height:1.45}#medplan h4{font-size:13px;margin:8px 0 2px}" +
     "#medplan .obs{color:var(--muted,#56626F);font-size:12px}#medplan .mpwarn{color:#8a4b00}" +
     "#medplan .mppoi{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:flex-end;background:var(--bg,var(--surface2,#f6f8fa));border:1px solid var(--line,#d5dbe1);border-radius:6px;padding:8px;margin:8px 0}" +
@@ -1197,12 +1201,12 @@
     ".mpicon.air{background:#1d5fa8}.mpicon.e{background:#b35c00}.mpicon.o{background:#111;border-radius:10px}" +
     "#mp-pickbar{position:fixed;left:50%;top:70px;transform:translateX(-50%);z-index:4001;background:#111;color:#fff;border-radius:6px;padding:8px 12px;display:flex;gap:10px;align-items:center;font-size:14px;box-shadow:0 3px 12px rgba(0,0,0,.4)}" +
     "#mp-pickbar button{min-height:30px}" +
-    "@media (max-width:700px){#medplan{padding:0}#medplan .mpbox{border-radius:0;min-height:100%;padding:0 10px 18px}#medplan .mphead{top:0;gap:6px}#medplan .mplayers{flex-wrap:nowrap;overflow-x:auto;-webkit-overflow-scrolling:touch;padding-bottom:2px}#medplan .mphead .mplyr{flex:none;min-height:36px}#medplan .mphead h2{font-size:15px}#medplan .mphead .aitag{order:3}#medplan .mpgrid input{min-height:34px}#mp-pickbar{top:auto;bottom:80px;width:calc(100% - 32px);box-sizing:border-box}}" +
+    "@media (max-width:700px){#medplan{padding:0}#medplan .mpbox{border-radius:0;min-height:100%;padding:0 10px 18px}#medplan .mphead{top:0;gap:6px}#medplan .mphead h2{flex:1 1 120px;min-width:0}#medplan .mpcc{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:13px}#medplan .mphead .mpx{order:1}#medplan .mphead .mplayers{order:2}#medplan .mppoi label{flex-basis:100%}#medplan .mppoi>button{flex:1 1 0}#medplan .mplayers{flex-wrap:nowrap;overflow-x:auto;-webkit-overflow-scrolling:touch;padding-bottom:2px}#medplan .mphead .mplyr{flex:none;min-height:36px}#medplan .mphead h2{font-size:15px}#medplan .mphead .aitag{order:3}#medplan .mpgrid input{min-height:34px}#mp-pickbar{top:auto;bottom:80px;width:calc(100% - 32px);box-sizing:border-box}}" +
     "#medplan.dock{inset:auto;top:var(--osplit-top,0px);right:0;bottom:0;width:min(520px,48vw);padding:0;background:none;pointer-events:none;overflow:visible}" +
-    "#medplan.dock .mpbox{pointer-events:auto;height:100%;overflow:auto;border-radius:0;max-width:none;box-shadow:-4px 0 18px rgba(0,0,0,.3)}#medplan.dock .mphead{top:0}" +
+    "#medplan.dock .mpbox{pointer-events:auto;height:100%;overflow:auto;border-radius:0;max-width:none;box-shadow:-4px 0 18px rgba(0,0,0,.3)}#medplan.dock .mphead{top:0}#medplan.dock .mphead .mpx{order:1}#medplan.dock .mphead .aitag,#medplan.dock .mphead .mplayers{order:2}" +
     "@media (max-width:700px){#medplan.dock{top:auto;left:0;width:auto;height:55vh}#medplan.dock .mpbox{min-height:0;box-shadow:0 -4px 18px rgba(0,0,0,.3);border-top:3px solid var(--line,#d5dbe1)}}" +
     "#medplan .mppst{margin:4px 0 6px}#medplan .mprow{display:flex;flex-wrap:wrap;gap:4px 6px;align-items:center;margin-bottom:2px}#medplan .mprl{font-size:11.5px;color:var(--muted,#555)}" +
-    ".mprole{display:inline-block;font-size:10.5px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:#fff;background:#8b0010;border-radius:3px;padding:1px 5px;line-height:1.4}.mprole.r-sec,.mprole.r-ter{background:#222}.mprole.r-sta{background:#b34700}.mprole.r-alt{background:#fff;color:#8a4b00;border:1px dashed #b36b00;margin-right:4px}" +
+    ".mprole{display:inline-block;font-size:10.5px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:#fff;background:#8b0010;border-radius:3px;padding:1px 5px;line-height:1.4}.mprole.r-sec,.mprole.r-ter{background:#222}.mprole.r-sta{background:#b34700}:root[data-map=grey] #medplan .mprole.r-sec,:root[data-map=grey] #medplan .mprole.r-ter,:root[data-map=dark] #medplan .mprole.r-sec,:root[data-map=dark] #medplan .mprole.r-ter{background:#4a5563}.mprole.r-alt{background:#fff;color:#8a4b00;border:1px dashed #b36b00;margin-right:4px}" +
     "#medplan .mpalts{font-size:12.5px;margin:2px 0 8px}#medplan .mpaltl{display:block;margin:2px 0}#medplan .mpalt{display:block;font-weight:700;color:#8a4b00;font-size:12px}#medplan .mpalt2{color:#8a4b00}#medplan .mpstb{color:#9a3d00;font-weight:600}" +
     ":root[data-map=grey] #medplan .mpalt,:root[data-map=dark] #medplan .mpalt,:root[data-map=grey] #medplan .mpalt2,:root[data-map=dark] #medplan .mpalt2,:root[data-map=grey] #medplan .mpstb,:root[data-map=dark] #medplan .mpstb{color:#F5C877}.mpdoc .mpalt,.mpdoc .mpalt2,.mpdoc .mpstb{color:#8a4b00!important}" +
     "#medplan .mppst td{font-size:13px;padding:5px 8px;background:var(--bg,var(--surface2,#f6f8fa))}#medplan .mpchk{display:inline-flex;gap:5px;align-items:center;font-weight:600;margin-right:4px}" +
@@ -1439,8 +1443,16 @@
   function qLvl(f) { return esc(clip(tierLabel(f), 80)); }
   function quickRender() {
     var el = D.getElementById("mp-quick"), s = ST; if (!el || !s) return;
-    if (!s.fac) { el.innerHTML = '<p class="obs mpwait">Finding the closest and most capable hospitals…</p>'; return; }
-    if (failed(s)) { el.innerHTML = '<p class="obs mpwarn">The hospital lookup failed (' + esc(clip(lookupErr(s), 160)) + '). <button type="button" class="refresh" data-mp="retry">Try again</button></p>'; return; }
+    /* a failed live lookup blanks the card only when there is no hospital to show. With OSAP's stored copy or its own researched
+       list in hand, the plan below has picks and routes, so the card shows them under a line saying what is missing. */
+    var retry = ' <button type="button" class="refresh" data-mp="retry">Try again</button>';
+    if (!s.fac && !s.facFail) { el.innerHTML = '<p class="obs mpwait">Finding the closest and most capable hospitals…</p>'; return; }
+    if (!s.fac || failed(s) && !s.fac.H.length) {
+      el.innerHTML = '<p class="obs mpwarn"><b>The hospital list could not be read.</b> This does not mean there is no hospital near you. ' +
+        (s.ems && s.ems.nums.length ? "Emergency number here: <a href=\"tel:" + esc(s.ems.nums[0].n) + '">' + esc(s.ems.nums[0].n) + "</a>." : "Local emergency numbers are in section 4.") + retry + "</p>"; return;
+    }
+    var part = failed(s) ? '<p class="obs mpwarn">Some hospitals may be missing: the live map lookup failed, so this uses ' +
+      (s.stored ? "OSAP's stored copy" + (s.stored.at ? " from " + esc(s.stored.at.slice(0, 10)) : "") : "only OSAP's own researched hospitals") + "." + retry + "</p>" : "";
     var H = s.fac.H.filter(function (f) { return !isOff(f) && f.s != null; });
     var near = H.slice().sort(function (a, b) { return a.s - b.s; })[0];
     var top = H.filter(function (f) { return f.trauma || (f.eq && f.eq.level); }).sort(function (a, b) { return rankOf(b) - rankOf(a) || a.s - b.s; })[0];
@@ -1483,7 +1495,7 @@
       (setP ? "" : '<span class="sub">Suggested from this plan, not set by you.</span>') + "</li>";
     h += '<li><span class="mpqh">Evacuation <button type="button" class="refresh mpqbtn" data-mp-sec="ems">Contacts</button><button type="button" class="refresh mpqbtn" data-mp-sec="air">Landing sites</button></span>' +
       (ev.length ? ev.map(function (x) { return '<span class="sub">' + x + "</span>"; }).join("") : '<span class="obs mpwait">Looking up numbers and landing sites…</span>') + "</li>";
-    el.innerHTML = '<h3 class="mpqt">At a glance</h3>' + h + "</ol>" +
+    el.innerHTML = '<h3 class="mpqt">At a glance</h3>' + part + h + "</ol>" +
       '<p class="obs">Facts from the sections below, each linked to its source. Drive times assume open roads. Air estimates count the launch, the flight from the aircraft base at ' + esc(num("rwkn")) + ' kn and time on the ground, in straight lines; only a confirmed aircraft you record gives a real air time. Confirm by phone before relying on any of them.</p>';
   }
 
@@ -1527,7 +1539,7 @@
     var s = ST, o = s.o, live = !!s.forceLive;
     var rH = Math.min(150000, Math.max(40000, s.reach + 30000)), rC = Math.min(40000, Math.max(15000, s.reach + 5000)), rA = Math.min(200000, Math.max(80000, s.reach + 60000));
     s.radii = { h: rH, c: rC, a: rA, e: Math.max(rC, 30000) };
-    s.fac = null; s.osmErr = ""; s.osmAt = null; s.osmBase = null; s.stored = null; s.storedErr = ""; s.forceLive = false; s.route = null; s.routeErr = ""; s.routeDone = false;
+    s.fac = null; s.facFail = false; s.osmErr = ""; s.osmAt = null; s.osmBase = null; s.stored = null; s.storedErr = ""; s.forceLive = false; s.route = null; s.routeErr = ""; s.routeDone = false;
     s.wx = null; s.wxErr = ""; s.web = null; s.webErr = ""; s.gov = null; s.govErr = ""; GOV = null; GOV_P = null; s.rts = null; s.pac = null; s.pacTok = null; s.iso = null; s.isoErr = ""; s.ems = null; s.emsErr = ""; s.x = null; s.xErr = ""; s.xAt = ""; s.xMiss = null; s.xPart = ""; s.xLive = false; s.xPost = null;
     s.ph = null; s.phErr = ""; s.wxAt = null; s.hwx = null; s.sea = null; s.leg = null; s.ro = o;
     var seaP = seaCheck(s);
@@ -1569,7 +1581,7 @@
         routes(s);
       }, function (e) { if (ST !== s) return; s.routeErr = e.message; s.routeDone = true; s.fac.H.sort(byCap); facRender(); mapShow(); srcRender(); ghRender(); routes(s); });
     }).catch(function (e) {
-      if (ST !== s) return; s.osmErr = s.osmErr || e.message;
+      if (ST !== s) return; s.osmErr = s.osmErr || e.message; s.facFail = true;
       var m = '<p class="obs mpwarn"><b>The hospital lookup failed</b>: ' + esc(clip(lookupErr(s), 220)) + ". This does not mean there is no hospital: call the ambulance number in section 4 and check national sources. " +
         '<button type="button" class="refresh noprint" data-mp="retry">Try again</button></p>';
       var f = D.getElementById("mp-fac"); if (f) f.innerHTML = m;
@@ -2811,6 +2823,8 @@
   function conopRender() {
     var el = D.getElementById("mp-conop"), s = ST, M = W.OSAP_MEDPLAN_MODEL; if (!el || !s || !s.plan || !M || !M.conop) return;
     var cat = conopCat(), c = M.conop(s.plan, cat), v = fieldVals(), st = c.status.toLowerCase();
+    /* still reading is not an error: say so here as the plan status and the sheet bar already do (valHtml) */
+    var busy = s.plan.pending && s.plan.pending.length;
     function stopTxt(x, none) { return x ? "<b>" + esc(x.name) + "</b>" + "<span>" + esc((x.time_s != null ? mins(x.time_s) : "time not known") + (x.distance_m != null ? " / " + km(x.distance_m) : "") + (x.way ? " " + x.way : "")) + "</span>" : '<b class="mpcn">' + esc(none) + "</b>"; }
     function cell(k, h, cls) { return '<div class="mpcx' + (cls ? " " + cls : "") + '"><i>' + esc(k) + "</i>" + h + "</div>"; }
     function word(w) { return '<b class="' + (/^(AVAILABLE|CONFIRMED)$/.test(w) ? "mpcy" : "mpcn") + '">' + esc(w) + "</b>"; }
@@ -2818,7 +2832,7 @@
       '<h3 class="mpch">Medical plan: ' + esc(String(v.unit || "").trim() || s.name) + "</h3>" +
       '<div class="mpcats noprint" role="group" aria-label="Casualty type">' + Object.keys(CAT_BTN).map(function (k) { return '<button type="button" class="refresh' + (k === cat ? " on" : "") + '" data-mp-cat="' + k + '" aria-pressed="' + (k === cat) + '">' + esc(CAT_BTN[k]) + "</button>"; }).join("") + "</div>" +
       '<div class="mpcgrid">' +
-      cell("Status", '<b class="mpvs mpvs-' + st + '">' + esc(c.status_label) + "</b>", "wide") +
+      cell("Status", busy ? "<b>Building the plan</b><span>still reading " + esc(andList(s.plan.pending)) + "</span>" : '<b class="mpvs mpvs-' + st + '">' + esc(c.status_label) + "</b>", "wide") +
       cell("POI", "<b>" + esc(c.poi || "not set") + "</b>") + cell(c.at_sea ? "Boat and road evac" : "Ground evac", word(c.ground) + (c.sea_leg ? "<span>" + esc(nmTxt(c.sea_leg.nm) + " by boat to " + c.sea_leg.port + " (" + mins(c.sea_leg.s) + " at " + c.sea_leg.kn + " kn), then road") + "</span>" : "")) + cell("Air MEDEVAC", word(c.air) + (c.air_asset ? "<span>" + esc(c.air_asset) + "</span>" : "")) +
       cell("Stabilization", stopTxt(c.stabilization, c.stabilization_gap ? "NONE DOCUMENTED inside the golden hour" : c.bypass ? "BYPASS: direct is quicker" : "none planned")) +
       cell("Definitive care: " + (c.casualty ? c.casualty.label : ""), stopTxt(c.definitive, "NOT DOCUMENTED")) +
@@ -2853,7 +2867,7 @@
     var wet = s.wx.rain3 >= 20;
     el.innerHTML = '<div class="mpscroll"><table><thead><tr><th>Day (UTC)</th><th>Sunrise</th><th>Lowest visibility</th><th>Highest gust</th><th>Low cloud</th><th>Rain</th><th>Feels like (max)</th><th>Flags (rules)</th></tr></thead><tbody>' + rows + "</tbody></table></div>" +
       "<p>Ground: " + esc(s.wx.rain3) + " mm of rain in the last 3 days, so the ground is probably " + (wet ? "<b>wet</b>: expect slow-go off road and soft landing zones." : "<b>dry</b>.") +
-      ' <span class="obs noprint">The Ground movement layer (Overlays) shows go, slow-go and no-go terrain and movement restrictions.</span></p>' +
+      ' <span class="obs noprint">The ground mobility layer (Overlays, Elevation and terrain analysis) shows go, slow-go and no-go terrain and movement restrictions.</span></p>' +
       '<p class="obs">Forecast for ' + esc(fieldLabel(s.from)) + ". Visibility, gusts and low cloud are model values for one point; use an aviation forecast for flying decisions.</p>";
   }
   /* every source with its state, as [source, state text]; the sources section and the plan record both read it */
@@ -3062,8 +3076,8 @@
       return '<div class="lg">' + sw + "<div>" + esc(x[3]) + (x[4] ? '<span class="d">' + esc(x[4]) + "</span>" : "") + "</div></div>";
     }).join("");
   }
-  /* each plan mark as its NATO (2525D) symbol with its label: hospitals, clinics and chambers keep the red cross; landing zones,
-     unit points, ports and airfields their control-measure or installation symbol; the role colour is the dot */
+  /* each plan mark as its icon with its label: hospitals, clinics and chambers keep the red cross; landing zones,
+     unit points, ports and airfields their own icon; the role colour is the dot */
   var MPCOL = { off: "#7a8590", "": "#D7141A", e: "#b35c00", pt: "#0b4f8a", air: "#1d5fa8", o: "#111", bl: "#a4005b", dc: "#00727a", pk: "#8b0010", stb: "#b34700", alt: "#8a4b00", cp: "#1e7a3a", sw: "#7a1fa2", se: "#0b6e4f" };
   function mpKey(t, c) {
     t = String(t || "");

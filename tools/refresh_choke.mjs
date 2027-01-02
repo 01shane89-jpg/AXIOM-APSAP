@@ -11,9 +11,9 @@
 import fs from "node:fs";
 import { RULES, chokeLong, readXlsxSheet, pinkSeries, priceSummary, PINK } from "./choke_lib.mjs";
 import { COMMERCIAL } from "./nc_strip.mjs";
+import { clientFor } from "./client_name.mjs";
 
 const OUT = process.env.CHOKE_OUT || "data/live/choke";
-const UA = "AXIOM-OSAP chokepoints refresh (+https://osap.axiom-intelligence-systems.com/)";
 const PW = "https://services9.arcgis.com/weJ1QsnbMYJlCHdG/arcgis/rest/services/";
 const PINK_URL = "https://thedocs.worldbank.org/en/doc/74e8be41ceb20fa0da750cda2f6b9e4e-0050012026/related/CMO-Historical-Data-Monthly.xlsx";
 const PINK_PAGE = "https://www.worldbank.org/en/research/commodity-markets";
@@ -24,7 +24,7 @@ async function get(url, { type = "json", timeout = 90000, tries = 3 } = {}) {
   for (let i = 0; i < tries; i++) {
     const ac = new AbortController(), t = setTimeout(() => ac.abort(), timeout);
     try {
-      const r = await fetch(url, { headers: { "user-agent": UA }, signal: ac.signal, redirect: "follow" });
+      const r = await fetch(url, { headers: { "user-agent": clientFor(url) }, signal: ac.signal, redirect: "follow" });
       if (!r.ok) throw new Error("HTTP " + r.status);
       const v = type === "json" ? await r.json() : Buffer.from(await r.arrayBuffer());
       clearTimeout(t); return v;

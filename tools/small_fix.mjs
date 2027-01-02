@@ -17,7 +17,7 @@ const NAMES = [
   ["money", /(tier|stripe|(^|[\/_-])plans?\b|checkout|paywall|price|refund|invoice|billing|paid|teams?\b|team[-_]|codes?_store|\/codes|promo|osap-commission|osap-sold|sold_)/i],
   ["accounts", /(account|identity|sign-?in|owner|staff|support|osap-(sync|work|wipe|usage|leave|install|start)\b|sync|wipe|carry|preview_pass|users|reviews|report_requests|qa_(notes|fixes|run)|cases|case[-_])/i],
   ["privacy", /(privacy|privscan|protect|mail|push[-_.]|push$|vault|crypto|embargo|hidden|osap-lock|usage|locate|safety)/i],
-  ["a locked feature", /(locked|seal|LOCKED|MASINT|rfi|radar|nisar|gnss|jam|airdark|darkship|darkfleet|s1[-_]?ship|s1_|idtrick|tipcue|answerkey|msscore|thinning|exercue|satpass|satplane|planes|planeref|milpat|orbit|ugf|presence|quiet|ownerfree|seis|trackday|warzone|refresh_air|air_rows|air_tracks|refresh_drones|osap-drones|ais_|vessel_sanctions|nc_strip|s2planes)/i],
+  ["a locked feature", /(locked|seal|LOCKED|MASINT|rfi|radar|nisar|gnss|jam|airdark|darkship|darkfleet|s1[-_]?ship|s1_|idtrick|tipcue|answerkey|msscore|thinning|exercue|satpass|satplane|planes|planeref|milpat|orbit|ugf|presence|quiet|ownerfree|seis|trackday|photoplace|warzone|refresh_air|air_rows|air_tracks|refresh_drones|osap-drones|ais_|vessel_sanctions|nc_strip|s2planes)/i],
   ["the checks or the merge bot", /(auto_merge|bundle_merge|small_fix|hold_watch|check_index|smoke_shard|run_unit_list|required-in-index|push_rebase|sw_version|netlify_|ci_install|phone_walk|retry_once|package(-lock)?\.json)/i],
 ];
 // The same, by what the changed lines say (index.html and the big shared scripts hold a bit of everything).

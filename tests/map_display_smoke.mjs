@@ -1,7 +1,7 @@
 // Headless check of Map overlays > Map display (assets/osap-display.js): the section sits last in Map overlays, after Dense
-// points; Map scale, Names on my saved points, Grid on my saved points and Group crowded saved points each change the map and are remembered after a
+// points; Map scale, Labels on map items (points, routes, drawings, rulers; also in View and My places), Grid on my saved points and Group crowded saved points each change the map and are remembered after a
 // reload; Points of interest stays off until asked, draws OpenStreetMap places (answered here by a stand-in Postpass) only from
-// street level, with NATO symbols, never shows a phone number, follows the kind ticks, and says so when no server answers.
+// street level, with its icons, never shows a phone number, follows the kind ticks, and says so when no server answers.
 // Run from the repo root: node tests/map_display_smoke.mjs (needs playwright + Chromium; OUT=dir saves screenshots)
 import { createServer } from "node:http";
 import { readFile } from "node:fs/promises";
@@ -58,14 +58,14 @@ const at = async (c, z) => { await p.evaluate(([c, z]) => window.FW.map.setView(
 const vis = (sel) => p.evaluate((s) => Array.prototype.filter.call(document.querySelectorAll(s), (e) => e.offsetParent !== null && getComputedStyle(e).display !== "none").length, sel);
 const tick = (k, v) => p.evaluate(([k, v]) => { const i = document.querySelector('#ml-disp input[data-disp="' + k + '"]'); if (i.checked !== v) i.click(); }, [k, v]);
 
-/* the section: last in Map overlays, right after Dense points, with the defaults */
+/* the section: last in Map overlays, with country borders and dense points as its parts, and the defaults */
 const sec = await p.evaluate(() => {
-  const d = document.getElementById("ml-disp"), prev = d.previousElementSibling;
-  return { prev: prev && prev.id, head: d.querySelector(".mlh").textContent, on: Array.prototype.map.call(d.querySelectorAll(":scope > label input[data-disp]"), (i) => i.getAttribute("data-disp") + "=" + i.checked).join(" "),
+  const d = document.getElementById("ml-disp");
+  return { parts: [...d.querySelectorAll(":scope > [data-mlin]")].map((x) => x.id).join(), head: d.querySelector(".mlh").textContent, on: Array.prototype.map.call(d.querySelectorAll(":scope > label input[data-disp]"), (i) => i.getAttribute("data-disp") + "=" + i.checked).join(" "),
     kindsHidden: d.querySelector("[data-poikinds]").hidden, traffic: /traffic/i.test(d.textContent) };
 });
-ok(sec.head === "Map display" && sec.prev === "ml-heat", "Map display sits right after Dense points (" + sec.prev + ")");
-ok(sec.on === "scale=true ptlab=true group=true poi=false", "defaults: scale, names and grouping on, points of interest off (" + sec.on + ")");
+ok(sec.head === "Map display" && sec.parts === "ml-bounds,ml-heat", "Map display holds country borders and dense points (" + sec.parts + ")");
+ok(sec.on === "scale=true ptlab=true group=true poi=false street=false", "defaults: scale, names and grouping on, points of interest and street pictures off (" + sec.on + ")");
 ok(sec.kindsHidden && sec.traffic, "kinds of place stay folded while points of interest is off; the traffic note is there");
 
 /* Map scale */
@@ -73,12 +73,12 @@ ok(await vis(".o3s") >= 1, "the scale bar shows by default");
 await tick("scale", false);
 ok(await vis(".o3s") === 0, "Map scale off hides the scale bar");
 
-/* Names on my saved points */
+/* Labels on map items */
 await at([14.86, 100.72], 13);
 const labs = () => p.evaluate(() => Array.prototype.filter.call(document.querySelectorAll(".atk-pt:not(.atk-dc-hid) > span"), (s) => getComputedStyle(s).display !== "none").length);
 ok(await labs() >= 3, "up close the saved points show their names (" + (await labs()) + ")");
 await tick("ptlab", false);
-ok(await labs() === 0, "Names on my saved points off hides every name");
+ok(await labs() === 0, "Labels on map items off hides every point name");
 
 /* Grid on my saved points: on and off by itself, with the names on or off, kept in step with Point > Show MGRS on points */
 const gbox = (v) => p.evaluate((v) => { const i = document.querySelector("#ml-disp input[data-ptgrid]"); if (i.checked !== v) i.click(); return i.checked; }, v);
@@ -112,14 +112,15 @@ await p.reload({ waitUntil: "domcontentloaded" });
 await boot();
 const kept = await p.evaluate(() => ({ s: getComputedStyle(document.querySelector(".o3s")).display, cls: document.documentElement.className, st: localStorage.getItem("osap-display"),
   boxes: Array.prototype.map.call(document.querySelectorAll("#ml-disp > label input[data-disp]"), (i) => i.checked).join(",") }));
-ok(kept.s === "none" && /osap-noptlab/.test(kept.cls) && kept.boxes === "false,false,false,false", "after a reload the three choices are kept (" + kept.boxes + ")");
+ok(kept.s === "none" && /osap-noptlab/.test(kept.cls) && kept.boxes === "false,false,false,false,false", "after a reload the three choices are kept (" + kept.boxes + ")");
 await at([15.5, 101], 6);
 ok(await vis(".atk-pt.atk-dc-grp") === 0, "after a reload grouping stays off");
 await tick("scale", true); await tick("ptlab", true); await tick("group", true);
 
-/* Points of interest: a street map stops at zoom 13 and the panel says to pick a satellite map */
-await tick("poi", true); await at(C, 16);
-ok(pp === 0 && /pick Satellite or Hybrid/.test(await p.evaluate(() => document.querySelector("#ml-disp [data-poimsg]").textContent)), "on a street map (max zoom 13) the panel says to pick a satellite map; nothing asked");
+/* Points of interest: a map that stops short of street level (Daily satellite, zoom 13) says to pick one that does not */
+const pick = (id) => p.evaluate((id) => window.OSAP_BASEMAP.set(id), id);
+await pick("daily"); await tick("poi", true); await at(C, 16);
+ok(pp === 0 && /pick Streets, Satellite or Hybrid/.test(await p.evaluate(() => document.querySelector("#ml-disp [data-poimsg]").textContent)), "on a map that stops at zoom 13 the panel says to pick one that zooms closer; nothing asked");
 await tick("poi", false);
 /* on the Satellite map (zooms to street level); nothing asked while off */
 await p.evaluate(() => { const r = document.querySelector('input[name="ml-base"][value="sat"]'); r.checked = true; r.dispatchEvent(new Event("change", { bubbles: true })); });
@@ -134,7 +135,7 @@ let poi = await p.evaluate(() => Array.prototype.map.call(document.querySelector
 ok(pp === 1 && /'hospital'/.test(ppSql) && /'police'/.test(ppSql) && !/'restaurant'/.test(ppSql), "on at street level: one Postpass ask for the ticked kinds (food not ticked)");
 ok(poi.length === 5, "five places drawn: hospital, police, fuel, embassy, hotel; not the restaurant, not the park (" + poi.length + ")");
 ok(poi.some((s) => /^Lop Buri Police · Police station\|.*msk-i_police/.test(s)) && poi.some((s) => /^PTT · Fuel station\|.*msk-g_fuel/.test(s)) && poi.some((s) => /^Embassy of Nowhere · Embassy\|.*msk-i_gov/.test(s)),
-  "police, fuel and the embassy carry their NATO symbols");
+  "police, fuel and the embassy carry their icons");
 ok(poi.some((s) => /^Ban Mi Hospital · Hospital\|/.test(s)), "the hospital is drawn (red cross)");
 const kindsShown = await p.evaluate(() => !document.querySelector("#ml-disp [data-poikinds]").hidden && document.querySelector("#ml-disp [data-poimsg]").textContent);
 ok(/^5 places on screen/.test(kindsShown || ""), "the kinds unfold and the panel says how many places are on screen (" + kindsShown + ")");
@@ -172,6 +173,41 @@ ok(/Places did not load from OpenStreetMap/.test(bad), "with no server answering
 /* off again: the layer leaves the map */
 await tick("poi", false); await p.waitForTimeout(300);
 ok(await p.evaluate(() => document.querySelectorAll(".leaflet-marker-icon.osap-poi").length) === 0, "points of interest off clears the places");
+
+/* one switch for the label of every kind of item, from View on the toolbar and from My places */
+await p.evaluate(() => {
+  const c = window.TSAP.country, now = Date.now();
+  localStorage.setItem("osap-routes", JSON.stringify([{ id: "rt-l1", name: "MSR Gold", cc: c, mode: "car", wps: [{ lat: 14.8, lon: 100.6 }, { lat: 14.9, lon: 100.8 }], line: [[14.8, 100.6], [14.86, 100.7], [14.9, 100.8]], show: true, color: "#ae3ec9", saved: new Date(now).toISOString() }]));
+  localStorage.setItem("osap-rulers", JSON.stringify([{ id: "ru-label1", name: "Ruler 1", cc: c, pts: [[14.82, 100.65], [14.82, 100.75]], col: "#e03131", t: now }]));
+  window.OSAP_DRAW.add("pl", [[14.88, 100.62], [14.88, 100.82]], { name: "BLUE" });
+  window.OSAP_DRAW.add("text", [[14.80, 100.72]], { name: "Rally here" });
+});
+await p.reload({ waitUntil: "domcontentloaded" }); await boot();
+const KIND = { point: ".atk-pt:not(.atk-dc-hid) > span", route: ".rtkname", drawing: ".dwl[data-dw]:not(.dwl-text)", ruler: ".rulbl[data-rul]", text: ".dwl-text" };
+const seen = () => p.evaluate((K) => Object.keys(K).filter((k) => [...document.querySelectorAll("#map " + K[k])].some((e) => e.getClientRects().length > 0)).join(","), KIND);
+const items = () => p.evaluate(() => document.querySelectorAll("#map .atk-pt").length + ":" + document.querySelectorAll("#map .leaflet-dwpane-pane path").length + ":" + document.querySelectorAll("#map .leaflet-rulpane-pane path").length + ":" + document.querySelectorAll("#map .leaflet-plcpane-pane path").length);
+const view = async (shot) => { await p.click('#atk-tools [data-atk="view"]'); await p.waitForTimeout(150); if (shot && OUT) await p.screenshot({ path: OUT + "/" + shot }); const on = await p.evaluate(() => document.querySelector('#atk-pop [data-pk="labels"]').classList.contains("on")); await p.click('#atk-pop [data-pk="labels"]'); await p.waitForTimeout(300); return on; };
+for (const vp of [{ width: 1400, height: 900 }, { width: 390, height: 844 }]) {
+  const T = vp.width < 700 ? "phone" : "desktop";
+  await p.setViewportSize(vp); await p.waitForTimeout(500); await at([14.85, 100.72], T === "phone" ? 11 : 12);
+  const before = await items();
+  ok(await seen() === "point,route,drawing,ruler,text", T + ": labels on, every kind of item shows its label (" + (await seen()) + ")");
+  ok(await view("labels-" + T + "-on.png") === true, T + ": View > Labels on map items is ticked while they show");
+  ok(await seen() === "text" && await items() === before, T + ": one press hides them all; the items and a drawn text label stay (" + (await seen()) + ", " + before + ")");
+  if (OUT) await p.screenshot({ path: OUT + "/labels-" + T + "-off.png" });
+  ok(await p.evaluate(() => !document.querySelector('#ml-disp input[data-disp="ptlab"]').checked && JSON.parse(localStorage.getItem("osap-display")).ptlab === 0), T + ": the Map display box follows and the choice is saved");
+  ok(await view() === false && await seen() === "point,route,drawing,ruler,text", T + ": pressing it again brings every label back");
+}
+await p.setViewportSize({ width: 1400, height: 900 }); await p.waitForTimeout(400);
+await p.evaluate(() => window.OSAP_PLACES.open()); await p.waitForTimeout(400);
+const plb = () => p.evaluate(() => { const b = document.querySelector('#plc [data-pl="labels"]'); return b && b.getClientRects().length ? b.textContent : "none"; });
+ok(await plb() === "Hide labels", "My places has Hide labels (" + (await plb()) + ")");
+if (OUT) await p.screenshot({ path: OUT + "/labels-places.png" });
+await p.click('#plc [data-pl="labels"]'); await p.waitForTimeout(250);
+ok(await plb() === "Show labels" && await seen() === "text", "pressing it hides the labels and it now says Show labels");
+await tick("ptlab", true); await p.waitForTimeout(200);
+ok(await plb() === "Hide labels" && await seen() === "point,route,drawing,ruler,text", "the Map display box brings them back and My places follows");
+await p.evaluate(() => window.OSAP_PLACES.close());
 
 /* phone width: the section fits */
 await p.setViewportSize({ width: 390, height: 844 }); await p.waitForTimeout(500);

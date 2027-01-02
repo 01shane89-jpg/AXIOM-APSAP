@@ -7,9 +7,10 @@
 import fs from "node:fs";
 import { createHash } from "node:crypto";
 import { RULES, ruleFor, shardOf, extract, shardJs, EXTRACTOR, SHARDS, API_PREFIXES } from "./fulltext_lib.mjs";
+import { clientFor } from "./client_name.mjs";
 
 const DIR = process.env.FT_DIR || "data/live/fulltext";
-const MAX_NEW = +(process.env.FT_MAX || 60), KEEP_DAYS = 30, MISS_DAYS = 2, MAX_BYTES = 3 * 1024 * 1024, UA = "AXIOM-OSAP open-licence reader (+https://osap.axiom-intelligence-systems.com)";
+const MAX_NEW = +(process.env.FT_MAX || 60), KEEP_DAYS = 30, MISS_DAYS = 2, MAX_BYTES = 3 * 1024 * 1024;
 const now = new Date(), stamp = now.toISOString().slice(0, 16) + "Z";
 
 // every link the app shows today
@@ -37,7 +38,7 @@ function readShards() {
 async function read(url) {
   const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 15000);
   try {
-    const r = await fetch(url, { signal: ctl.signal, redirect: "follow", headers: { "user-agent": UA, accept: "text/html,application/json" } });
+    const r = await fetch(url, { signal: ctl.signal, redirect: "follow", headers: { "user-agent": clientFor(url), accept: "text/html,application/json" } });
     if (!r.ok || !r.body) return { why: "HTTP " + r.status };
     // a redirect off the publisher's site is not that publisher's text
     if (r.url && ruleFor(r.url) == null && !API_PREFIXES.some((p) => r.url.startsWith(p))) return { why: "moved off the publisher's site" };

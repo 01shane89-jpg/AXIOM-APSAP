@@ -14,7 +14,9 @@
      anything that does not open with the key is ignored.
    - What syncs: every workspace (its name) and its stores, the same stores a workspace holds (assets/osap-ws.js KEYS and the
      drawn areas): map points, My places folders, drawn areas and shapes, NAI/TAI, routes, rulers, imported shapes, viewsheds,
-     drop zones, flight plans, site surveys, keyword watches, My work, medical, evacuation and comms plans, analyst entities and links. Not synced: photos (they stay on the device they were taken on),
+     drop zones, flight plans, site surveys, keyword watches, My work, medical, evacuation and comms plans, analyst entities and links;
+     and which public map layers are on (assets/osap-layersync.js: units "L|<layer>", the person's and not a workspace's, so a team
+     never gets them; never a locked layer). Not synced: photos (they stay on the device they were taken on),
      device settings, caches, the current selection of a route or evacuation plan, watch hits, the hidden areas (the United
      States drawn area and any item marked cc "us") and the hidden-areas lock.
    - Merge: each store is cut into units (each item with an id in a list, each entry of a keyed map, or the whole value),
@@ -315,6 +317,13 @@
     Object.keys(by).forEach(function (k) { var s = join(by[k], localStores[k]); if (s != null) out[k] = s; });
     return out;
   }
+  /* the date (whole seconds) for a bucket's new event. Relays keep the newest date, so it must be later than the one it replaces:
+     this device's last (mine) and the one just read (held), which another device may have dated in this same second or by a
+     clock a little ahead. held more than 10 minutes ahead is not followed: relays refuse events dated far in the future. */
+  function dateFor(now, mine, held) {
+    var at = Math.floor(now / 1000);
+    return Math.max(at, (mine || 0) + 1, Number.isInteger(held) && held <= at + 600 ? held + 1 : 0);
+  }
   /* buckets: which event carries a unit */
   var NB = 16;
   function bucketOf(uk, nb) { return fnv(uk) % (nb || NB); }
@@ -328,7 +337,7 @@
     var S = {}; if (!plain(b)) return S;
     Object.keys(b).forEach(function (uk) {
       var r = b[uk];
-      if (!Array.isArray(r) || typeof r[0] !== "number" || typeof r[1] !== "string" || !/^[WS]\|/.test(uk) || uk.length > 600) return;
+      if (!Array.isArray(r) || typeof r[0] !== "number" || typeof r[1] !== "string" || !/^[WSL]\|/.test(uk) || uk.length > 600) return;
       S[uk] = r[3] ? { t: r[0], h: r[1], d: 1 } : { t: r[0], h: r[1], v: r[2] };
     });
     return S;
@@ -380,7 +389,7 @@
   function tagOf(e) { var t = (Array.isArray(e.tags) ? e.tags : []).filter(function (x) { return Array.isArray(x) && x[0] === "d"; })[0]; return t ? String(t[1]) : ""; }
 
   var core = { hex: hex, unhex: unhex, sign: sign, verify: verify, okPub: okPub, pubOf: pubOf, newCode: newCode, cleanCode: cleanCode, showCode: showCode, keys: keys, dtag: dtag, seal: seal, open: open, event: event, checkEvent: checkEvent,
-    split: split, join: join, unitsOf: unitsOf, parseUk: parseUk, stamp: stamp, merge: merge, newer: newer, storesFrom: storesFrom, buckets: buckets, fromBucket: fromBucket, trusted: trusted,
+    split: split, join: join, unitsOf: unitsOf, parseUk: parseUk, stamp: stamp, merge: merge, newer: newer, storesFrom: storesFrom, buckets: buckets, fromBucket: fromBucket, trusted: trusted, dateFor: dateFor,
     canon: canon, fp: fp, rand: rand, b2n: b2n, N: N, hidden: hidden, plain: plain, NOSYNC: NOSYNC, NB: NB, RELAYS: RELAYS, relayReq: relayReq, relayPub: relayPub, tagOf: tagOf };
 
   /* ================= the page ================= */
@@ -446,7 +455,11 @@
       Object.keys(p.keys).forEach(function (k) { var x = p.keys[k]; if (!plain(x) || (S[k] == null ? "" : fp(S[k])) !== x.b) return; if (x.v == null) delete S[k]; else S[k] = x.v; });
       return S;
     }
-    function localSig() { var r = reg(); if (!r) return ""; var S = liveStores(); return fp(canon([r.list.map(function (w) { return [w.id, w.name]; }), r.active, Object.keys(S).sort().map(function (k) { return [k, S[k]]; })])); }
+    /* the map layers that are on, as units of their own */
+    var LY = W.OSAP_LAYERSYNC;
+    function withLayers(L) { if (LY) { var s = LY.state(); Object.keys(s).forEach(function (id) { L["L|" + id] = s[id]; }); } return L; }
+    function takeLayers(M) { if (!LY) return 0; var o = {}; Object.keys(M).forEach(function (uk) { if (uk.slice(0, 2) === "L|" && !M[uk].d) o[uk.slice(2)] = M[uk].v; }); return LY.take(o); }
+    function localSig() { var r = reg(); if (!r) return ""; var S = liveStores(); return fp(canon([LY ? LY.sig() : "", r.list.map(function (w) { return [w.id, w.name]; }), r.active, Object.keys(S).sort().map(function (k) { return [k, S[k]]; })])); }
 
     /* a joining device's workspace takes the id of the other device's workspace of the same name, so "Default" meets "Default" */
     function adopt(r, R) {
@@ -481,7 +494,7 @@
       return busy;
     }
     function run(c) {
-      var K, tags = [], devTag, st, R = {}, fetched = {}, now = Date.now(), reached = 0, devices = [];
+      var K, tags = [], devTag, st, R = {}, fetched = {}, held = {}, now = Date.now(), reached = 0, devices = [];
       return keys(c.code).then(function (k) {
         K = k; var all = []; for (var i = 0; i < NB; i++) all.push(dtag(K, "bucket/" + i));
         all.push(dtag(K, "device/" + c.dev));
@@ -496,7 +509,7 @@
         return Promise.all(Object.keys(newest).map(function (d) {
           return open(K, d, newest[d].content).then(function (p) {
             if (!plain(p)) return;
-            if (p.type === "bucket" && tags.indexOf(d) >= 0) { fetched[d] = fp(canon(p.u || {})); var S = trusted(fromBucket(p.u)); Object.keys(S).forEach(function (uk) { if (newer(S[uk], R[uk])) R[uk] = S[uk]; }); }
+            if (p.type === "bucket" && tags.indexOf(d) >= 0) { fetched[d] = fp(canon(p.u || {})); held[d] = newest[d].created_at; var S = trusted(fromBucket(p.u)); Object.keys(S).forEach(function (uk) { if (newer(S[uk], R[uk])) R[uk] = S[uk]; }); }
             else if (p.type === "device" && d !== devTag && typeof p.name === "string") devices.push({ name: p.name.slice(0, 60), at: +p.at || 0 });
           });
         }));
@@ -505,7 +518,7 @@
         var r = reg(); if (!r) throw new Error("no workspaces yet");
         if (st.first) adopt(r, R);
         r = reg();
-        var L = unitsOf(r.list, storesOf(r), synced), S = stamp(L, st.O, st.M, now, st.first && !c.made);
+        var L = withLayers(unitsOf(r.list, storesOf(r), synced)), S = stamp(L, st.O, st.M, now, st.first && !c.made);
         var M = merge([st.M, S, R], now);
         /* a workspace open here that another device deleted stays, and comes back on the other device */
         var back = false;
@@ -514,16 +527,17 @@
           if (w.id === r.active && M[uk] && M[uk].d) { back = true; Object.keys(S).forEach(function (k) { if ((k === uk || k.indexOf("S|" + w.id + "|") === 0) && !S[k].d) M[k] = { t: now + 1, h: S[k].h, v: S[k].v }; }); }
         });
         var changes = writeBack(r, M);
+        changes.layers = takeLayers(M);
         st.M = M; st.first = false; st.O = {};
         /* "held" is what is really stored here, not writes still waiting for the reload: a waiting item the page then
            saves over (its old copy, without that item) was never here, so it is not counted as deleted here */
-        var Lb = unitsOf(r.list, function (id) { return id === r.active ? liveStores() : blob(id); }, synced);
+        var Lb = withLayers(unitsOf(r.list, function (id) { return id === r.active ? liveStores() : blob(id); }, synced));
         Object.keys(S).forEach(function (uk) { if (!S[uk].d && uk in Lb) st.O[uk] = { t: S[uk].t, h: fp(canon(Lb[uk])) }; });
         /* publish the buckets the relays do not already hold, and this device's name */
         var B = buckets(M), out = [], at = Math.floor(now / 1000), sizes = 0, big = 0;
         return Promise.all(B.map(function (b, i) {
           if (fetched[tags[i]] === fp(canon(b)) || (!Object.keys(b).length && !(tags[i] in fetched))) return null;
-          return seal(K, tags[i], { type: "bucket", v: 1, u: b }).then(function (s) { if (s.length > MAX_EVENT) { big++; return null; } sizes += s.length; return event(K, tags[i], s, Math.max(at, (sentAt[tags[i]] || 0) + 1)); });
+          return seal(K, tags[i], { type: "bucket", v: 1, u: b }).then(function (s) { if (s.length > MAX_EVENT) { big++; return null; } sizes += s.length; return event(K, tags[i], s, dateFor(now, sentAt[tags[i]], held[tags[i]])); });
         })).then(function (evs) {
           out = evs.filter(Boolean);
           if (!out.length && now - devAt < 600000) return null;
@@ -542,6 +556,7 @@
             lastSig = localSig();
             var cfgNow = cfg(); if (cfgNow) { cfgNow.last = last.at; put(CFG, JSON.stringify(cfgNow)); }
             if (changes.live) offerReload(changes);
+            else if (changes.layers) toast("Map layers set as on your other device (" + changes.layers + " changed)");
             else if (changes.other) toast("Synced " + changes.other + " change" + (changes.other > 1 ? "s" : "") + " to other workspaces");
             return last;
           });
@@ -586,20 +601,16 @@
       return ch;
     }
 
-    /* ---------- bringing the open workspace's changes in: reload now when that will not get in the way ---------- */
-    var shownAt = Date.now();
-    function quiet() {
-      var a = D.activeElement, tag = a && a.tagName;
-      if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || (a && a.isContentEditable)) return false;
-      return !D.querySelector('[role="dialog"]:not([hidden]):not(#syncdlg)');
-    }
+    /* ---------- bringing the open workspace's changes in ----------
+       They are saved on this device and written at the next start. OSAP used to load again by itself when they came within 20
+       seconds of opening, which took the page away just as it was being used (owner 2026-12-31: "It opens-then goes back to
+       loading"). Now Today's Refresh button says they are here and assets/osap-update.js brings them in once nobody is looking or
+       nothing can be lost; on the map the bar below offers them. */
+    var offered = 0, offer = null;
     function offerReload(ch) {
-      var lastAuto = 0; try { lastAuto = +(sessionStorage.getItem(AUTO) || 0); } catch (e) {}
-      if (Date.now() - shownAt < 20000 && quiet() && Date.now() - lastAuto > 120000 && D.visibilityState === "visible") {
-        try { sessionStorage.setItem(AUTO, String(Date.now())); sessionStorage.setItem(MSG, "Brought in " + ch.live + " change" + (ch.live > 1 ? "s" : "") + " from your other device"); } catch (e) {}
-        W.location.reload(); return;
-      }
-      bar(ch.live);
+      offered = ch.live; if (W.OSAP_UPDATE && W.OSAP_UPDATE.waiting) W.OSAP_UPDATE.waiting();
+      if (!offer) offer = setInterval(show, 1000); show();
+      function show() { if (W.OSAP_TODAY && W.OSAP_TODAY.isOpen()) return; clearInterval(offer); offer = null; bar(offered); }
     }
     function bar(n) {
       var b = D.getElementById("syncbar");
@@ -624,7 +635,7 @@
     function stop() { clearInterval(poll); poll = null; clearTimeout(timer); }
     D.addEventListener("visibilitychange", function () {
       if (!cfg()) return;
-      if (D.visibilityState === "visible") { shownAt = Date.now(); soon(800, "back"); }
+      if (D.visibilityState === "visible") soon(800, "back");
       else if (localSig() !== lastSig) syncNow("hide");
     });
 
@@ -696,9 +707,11 @@
         (UI.msg ? '<p class="mvwarn" role="alert">' + esc(UI.msg) + "</p>" : "") + h +
         /* Team workspace (assets/osap-team.js) lists this device's teams here */
         (W.OSAP_TEAM && W.OSAP_TEAM.syncHtml ? W.OSAP_TEAM.syncHtml() : "") +
+        /* the same saved work in one locked file, for a move or a backup with no relays (assets/osap-move.js) */
+        (W.OSAP_MOVE ? '<div class="mvbtns"><button type="button" data-sy-file>Move or back up with a file</button></div>' : "") +
         '<details class="mvnote"><summary>What syncs, and how it is protected</summary>' +
-        "<p>Syncs: every workspace with its map points, My places folders, drawn areas and shapes, NAI/TAI, routes, rulers, imported shapes, viewsheds, drop zones, flight plans, site surveys, keyword watches, saved reports and notes, and medical, evacuation and comms plans. Each item is merged on its own, and the newest change wins. Deleted items stay deleted.</p>" +
-        "<p>Stays on each device: photos, map and device settings, offline maps, and the hidden areas.</p>" +
+        "<p>Syncs: every workspace with its map points, My places folders, drawn areas and shapes, NAI/TAI, routes, rulers, imported shapes, viewsheds, drop zones, flight plans, site surveys, keyword watches, saved reports and notes, medical, evacuation and comms plans, and which map layers you have on. Each item is merged on its own, and the newest change wins. Deleted items stay deleted.</p>" +
+        "<p>Stays on each device: photos, the base map and other device settings, offline maps, and the hidden areas.</p>" +
         "<p>Your data is locked with AES-256-GCM before it leaves the device, using a key made from the sync code, and passed through free public Nostr relays. The relays see scrambled data, its size, when it changes and the device's internet address, but cannot read or change it. The relays promise nothing, so keep a backup with Move to another device.</p></details></div>";
     }
     /* signed in to OSAP: keep the code on the account, locked with the password, so signing in on a new device turns sync on
@@ -725,6 +738,7 @@
     box.addEventListener("click", function (e) {
       var t = e.target;
       if (t === box || t.closest(".x")) { closeP(); return; }
+      if (t.closest("[data-sy-file]")) { closeP(); W.OSAP_MOVE.open(); return; }
       if (t.closest("[data-sy-new]")) { UI.made = newCode(); UI.msg = ""; render(); return; }
       if (t.closest("[data-sy-havecode]")) { UI.join = true; UI.msg = ""; render(); var i = box.querySelector("[data-sy-in]"); if (i) i.focus(); return; }
       if (t.closest("[data-sy-cancel]")) { UI.made = ""; UI.join = false; UI.msg = ""; render(); return; }

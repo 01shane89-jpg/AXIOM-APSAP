@@ -1,11 +1,16 @@
 // OSAP's own email (owner 2026-12-08: team invites "should be automatic", from support@, "one email to each that is the generic
-// welcome and instructions"). The only email OSAP sends itself is the team invite; Stripe (Link) sends receipts, Netlify
-// Identity sends sign-up and password emails.
+// welcome and instructions") and the one reminder before a free trial ends (owner 2026-12-29). OSAP sends no other email itself;
+// Stripe (Link) sends receipts, Netlify Identity sends sign-up and password emails.
 //
-// Sent through Google Workspace's SMTP server as the support@ mailbox, with an app password for that mailbox:
-//   OSAP_MAIL_USER  the mailbox, e.g. support@axiom-intelligence-systems.com
-//   OSAP_MAIL_PASS  its Google app password (16 letters; Google Account > Security > 2-Step Verification > App passwords)
-// Without both, nothing is sent and the invite still works: the person sees it when they sign in.
+// Sent through Google Workspace's SMTP server. The account that signs in and the address people see are two settings, because
+// support@ is an alias, and an app password belongs to the account behind it:
+//   OSAP_MAIL_USER  the Google account that signs in (its own address, not an alias)
+//   OSAP_MAIL_PASS  that account's app password (16 letters; Google Account > Security > 2-Step Verification > App passwords)
+//   OSAP_MAIL_FROM  the address people see and reply to, e.g. support@axiom-intelligence-systems.com. It must be listed in that
+//                   account's Gmail under Settings > Accounts > Send mail as, or Google puts the account's own address instead.
+//                   Unset: the account's own address. Set to something that is not an address: mail is off, so a typing mistake
+//                   never shows customers the account's own address.
+// Without the first two, nothing is sent and the invite still works: the person sees it when they sign in.
 //
 // The message is the same generic text for everyone: no names, no team name, nothing the inviting admin typed, so an invite
 // cannot be used to put someone else's words in OSAP's mail. Logs never carry the address.
@@ -15,7 +20,13 @@ const COOLDOWN_MS = 6 * 3600e3; // one invite email per address per 6 hours, how
 
 export function mailEnv(get) {
   const user = String(get("OSAP_MAIL_USER") || "").trim(), pass = String(get("OSAP_MAIL_PASS") || "").replace(/\s+/g, "");
-  return { ok: !!(user && pass && /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(user)), user, pass };
+  const from = String(get("OSAP_MAIL_FROM") || "").trim() || user, address = /^[^@\s<>,;:"]+@[^@\s<>,;:"]+\.[^@\s<>,;:"]+$/;
+  return { ok: !!(pass && address.test(user) && address.test(from)), user, pass, from };
+}
+
+function htmlOf(lines, app) {
+  const esc = (s) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  return '<div style="font:15px/1.5 Arial,sans-serif;color:#222">' + lines.map((l) => (l ? "<p style=\"margin:0 0 8px\">" + esc(l).replace(esc(app), '<a href="' + esc(app) + '">' + esc(app) + "</a>") + "</p>" : "")).join("") + "</div>";
 }
 
 /** The invite email: { subject, text, html }. origin: the app's address, e.g. https://osap.axiom-intelligence-systems.com */
@@ -38,9 +49,32 @@ export function inviteMail(origin) {
     "",
     "Axiom Support",
   ];
-  const esc = (s) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
-  const html = lines.map((l) => (l ? "<p style=\"margin:0 0 8px\">" + esc(l).replace(esc(app), '<a href="' + esc(app) + '">' + esc(app) + "</a>") + "</p>" : "")).join("");
-  return { subject: "Welcome to your OSAP Team plan", text: lines.join("\n"), html: '<div style="font:15px/1.5 Arial,sans-serif;color:#222">' + html + "</div>" };
+  return { subject: "Welcome to your OSAP Team plan", text: lines.join("\n"), html: htmlOf(lines, app) };
+}
+
+/** The one reminder before a free trial of Full ends (tools/trial.mjs, from day 11). until: the trial's end. prices: PRICES in
+    tools/tiers.mjs, yearly first. selling: whether a plan can be bought today; when it cannot, the email does not offer one.
+    ranOn: the trial ran on while checkout was paused, and this is its seven days' notice. */
+export function trialMail(origin, until, prices, selling, ranOn = false) {
+  const app = String(origin || "https://osap.axiom-intelligence-systems.com").replace(/\/+$/, "");
+  const day = new Date(until).toLocaleDateString("en-US", { timeZone: "UTC", weekday: "long", month: "long", day: "numeric", year: "numeric" });
+  const lines = [
+    "Hello,",
+    "",
+    ...(ranOn ? ["Paid plans are open again on OSAP. Your free trial of Full ran on while they were closed.", ""] : []),
+    "Your free trial of OSAP Full ends on " + day + " at " + new Date(until).toISOString().slice(11, 16) + " UTC. You don't need to do anything: nothing is charged, and your account goes back to the Free plan by itself.",
+    "",
+    ...(selling ? [
+      "If you want to keep Full, it is " + prices.full + ".",
+      "To choose it, open " + app + " and go to Settings, then Plan and sign-in.",
+      "Plans renew until you cancel. You can cancel online at any time, and get a full refund within 14 days of any charge.",
+    ] : ["Paid plans are not on sale right now, so there is nothing to choose. Everything on the Free plan stays yours."]),
+    "",
+    (ranOn ? "" : "This is the only reminder we send before that date. ") + "If you have any questions, just reply to this email.",
+    "",
+    "Axiom Support",
+  ];
+  return { subject: "Your OSAP Full trial ends on " + day.replace(/, \d{4}$/, ""), text: lines.join("\n"), html: htmlOf(lines, app) };
 }
 
 async function hash(s) {
@@ -63,7 +97,7 @@ export async function sendInvite(env, to, origin, store, { transport, now = Date
     const last = store ? await store.get(key, { type: "json" }) : null;
     if (last && now - Date.parse(last.at) < COOLDOWN_MS) return "recent";
     const m = inviteMail(origin);
-    await (await transport(env)).sendMail({ from: "Axiom Support <" + env.user + ">", to: addr, replyTo: env.user, subject: m.subject, text: m.text, html: m.html });
+    await (await transport(env)).sendMail({ from: "Axiom Support <" + env.from + ">", to: addr, replyTo: env.from, subject: m.subject, text: m.text, html: m.html });
     if (store) await store.setJSON(key, { at: new Date(now).toISOString() });
     return "sent";
   } catch (e) {

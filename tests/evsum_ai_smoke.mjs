@@ -58,6 +58,28 @@ ok(res.points === 1 && /Police blamed insurgents \(Khaosod\)/.test(res.text), "k
 ok(/Where reports differ:.*\(Daily News; Khaosod\)/.test(res.text) && /Not established: Who carried it out/.test(res.text), "where reports differ and what is not established");
 ok(/Test-model/.test(res.tag) && /not analyst-approved/.test(res.tag), "AI tag tooltip names the model and says draft, not analyst-approved");
 ok(!res.img && !res.pwned && /<img src=x/.test(res.text), "report text is shown as text, not run as HTML");
+/* one country's file: the index names the countries, only the open one's file is fetched, and an index that still carries the
+   summaries itself (before 30 December 2026) is read as it is */
+async function files(index, hash) {
+  const q = await ctx.newPage(), got = [];
+  q.on("pageerror", (e) => errors.push(e.message));
+  await q.route(/\/data\/live\/evsum(_ai)?(\.js|\/)/, (r) => {
+    const u = new URL(r.request().url()).pathname; got.push(u.replace("/data/live/", ""));
+    r.fulfill({ contentType: "text/javascript", body: /_ai/.test(u) ? 'window.OSAP_EVSUM_AI={"items":{"a1":{"keys":[]}}};' : /evsum\.js/.test(u) ? "window.OSAP_EVSUM=" + JSON.stringify(index) + ";"
+      : "window.OSAP_EVSUM_CC=" + JSON.stringify({ cc: /(\w+)\.js/.exec(u)[1], items: { own: { keys: [] } } }) + ";" });
+  });
+  await q.goto(base + hash, { waitUntil: "domcontentloaded" });
+  await q.waitForFunction(() => window.TSAP && window.OSAP_EVSUM_LOAD, null, { timeout: 60000 });
+  const ids = await q.evaluate(() => new Promise((done) => {
+    let n = 2; const end = () => { if (!--n) done(Object.keys(window.OSAP_EVSUM.items).sort().join()); };
+    window.OSAP_EVSUM_LOAD(end); window.OSAP_EVSUM_LOAD(end);
+  }));
+  await q.close(); return ids + " | " + got.sort().join();
+}
+const f1 = await files({ files: { jp: 1, th: 1 } }, "#jp/timeline"), f2 = await files({ files: { th: 1 } }, "#jp/timeline"), f3 = await files({ items: { old: { keys: [] } } }, "#timeline");
+ok(f1 === "ai:a1,own | evsum.js,evsum/jp.js,evsum_ai.js", "the open country's summaries are fetched once, no other country's: " + f1);
+ok(f2 === "ai:a1 | evsum.js,evsum_ai.js", "a country with no summaries asks for no file: " + f2);
+ok(f3 === "ai:a1,old | evsum.js,evsum_ai.js", "an index written before the split still works: " + f3);
 ok(!errors.length, "no page errors" + (errors.length ? ": " + errors.join("; ") : ""));
 await browser.close(); server.close();
 if (fails) { console.log(fails + " failed"); process.exit(1); }

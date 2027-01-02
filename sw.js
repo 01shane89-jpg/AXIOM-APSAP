@@ -3,8 +3,8 @@
      must download before a new version takes over. Everything else in PRECACHE (all of data/, the packaged map tiles, the
      big logo) is saved afterwards one file at a time ("warm"), and a file that fails is simply tried again next time. An
      all-or-nothing 18 MB install used to fail on phones, which then kept an old version for good.
-   - App shell (index.html, manifest, assets/): the page network-first, the rest served cache-first from this version's
-     cache, replaced when VERSION changes. VERSION is a hash of index.html, the manifest and every file under assets/, set by
+   - App shell (index.html, manifest, assets/): the page and the rest served cache-first from this version's own cache, so an
+     open is always one whole release, replaced when VERSION changes. VERSION is a hash of index.html, the manifest and every file under assets/, set by
      `node tools/sw_version.mjs` (Check index.html fails a PR whose VERSION is out of date), so a phone never keeps an old script.
    - Everything under data/: network-first, kept in its own cache (DATA) that survives version changes, so a connected device
      always sees the newest published data and an offline one falls back to the last copy it saw. Data files wait at most
@@ -12,7 +12,7 @@
    - Live feeds (ThaiWater, GISTDA) are never cached here; the page handles their failure itself.
    - Map tiles from other hosts: cached as they are viewed, capped at MAX_TILES entries. Tiles a person saved for offline use
      (assets/osap-offline.js) live in their own cache, OFFLINE, which is read first and never trimmed. */
-const VERSION = "098ebf01da7a";
+const VERSION = "2a5ae1dfdddb";
 const SHELL = "asap-shell-" + VERSION, TILES = "asap-tiles", MAX_TILES = 1500, OFFLINE = "osap-offline";
 // A phone on a slow connection opens from its saved copies rather than waiting: feed files wait at most DATA_WAIT ms and the
 // page itself PAGE_WAIT ms for the network; the network copy keeps downloading and is used on the next open.
@@ -21,25 +21,28 @@ const DATA_WAIT = 1200, PAGE_WAIT = 2500;
 // for the network copy (10 Dec 2026: a phone showed the daily summary saved on 27 Nov, 13 days old, while the site's was new).
 const OLD_COPY_MS = 6 * 3600e3, OLD_WAIT = 8000;
 const oldCopy = (r) => { const t = Date.parse((r && r.headers.get("date")) || ""); return isFinite(t) && Date.now() - t > OLD_COPY_MS; };
-const OWNER_ONLY = [/^\/locked\//, /^\/data\/live\/gnss\//, /^\/data\/(cnpresence|rupresence|irpresence)\//, /^\/assets\/osap-(rfi|rfihist|radarcov|radarsite|radarhub|gnss|darkships|airdark|darkfleet|tipcue|tipcue-lib|planeref|planeref-lib|satplanes|planes-lib|planes-worker|planes-proof|quiet|ugf|ugf-data|presence|seis|answerkey|msscore|ownerfree|trackday|idtricks|thinning|exercues|jamloc)\.js$/];
+const OWNER_ONLY = [/^\/locked\//, /^\/data\/live\/gnss\//, /^\/data\/(cnpresence|rupresence|irpresence)\//, /^\/assets\/osap-(rfi|rfihist|radarcov|radarsite|radarhub|gnss|darkships|airdark|darkfleet|tipcue|tipcue-lib|planeref|planeref-lib|satplanes|planes-lib|planes-worker|planes-proof|quiet|ugf|ugf-data|presence|seis|answerkey|msscore|ownerfree|trackday|idtricks|thinning|exercues|jamloc|photoplace|photoplace-lib|photoplace-worker)\.js$/];
 const PRECACHE = [
 "./",
 "index.html",
 "manifest.webmanifest",
+"assets/osap-cyber.js",
+"assets/osap-bets.js",
 "assets/osap-readable.js",
 "assets/osap-news.js",
 "assets/osap-daily.js",
+"assets/osap-lineage.js",
 "assets/osap-threads.js",
 "assets/osap-trail.js",
 "assets/osap-trailmap.js",
 "assets/osap-gap.js",
 "assets/osap-ledger.js",
 "assets/osap-followtrail.js",
+"assets/osap-find.js",
 "data/basemap/capitals.js",
-"assets/osap-outletfacts.js",
+"assets/osap-outletfacts.js","assets/osap-statevoice.js",
 "assets/osap-reader.js",
 "assets/osap-coverage.js",
-"assets/osap-asiasec.js",
 "assets/osap-ask.js",
 "assets/osap-mobility.js",
 "assets/osap-panels.js",
@@ -428,6 +431,7 @@ const PRECACHE = [
 "data/live/roads.js",
 "data/basemap/country-outlines.js",
 "data/basemap/world-countries.js",
+"data/basemap/regions.js",
 "data/basemap/world-outlines.js",
 "data/basemap/tz-zones.json",
 "favicon.ico",
@@ -442,7 +446,6 @@ const PRECACHE = [
 "assets/logo-cover.webp",
 "assets/osap-cf-iran.js",
 "assets/osap-heat.js",
-"assets/osap-sides.js",
 "assets/osap-conflicts.js",
 "assets/osap-space.js",
 "assets/osap-cf-code.js",
@@ -450,6 +453,7 @@ const PRECACHE = [
 "assets/osap-incident-match.js",
 "assets/osap-incident-links.js",
 "assets/osap-source-docs.js",
+"assets/osap-docview.js",
 "assets/osap-cf-russia-ukraine.js",
 "assets/osap-cf-thailand.js",
 "assets/osap-cf-history.js",
@@ -463,6 +467,7 @@ const PRECACHE = [
 "assets/osap-share.js",
 "assets/osap-shared.js",
 "assets/osap-relmatch.js",
+"assets/osap-regions.js",
 "assets/osap-push.js",
 "assets/osap-team-alerts.js",
 "assets/osap-team-activity.js",
@@ -479,6 +484,7 @@ const PRECACHE = [
 "assets/osap-datagate.js",
 "assets/osap-start.js",
 "assets/osap-symbols.js",
+"assets/osap-loadbox.js",
 "assets/osap-tlreport.js",
 "assets/osap-ai.js",
 "assets/osap-ai-worker.js",
@@ -487,10 +493,10 @@ const PRECACHE = [
 "assets/osap-rb-core.js",
 "assets/osap-rb.js",
 "assets/osap-dssit.js",
+"assets/osap-wksit.js",
 "assets/osap-medcountry.js",
 "assets/osap-aoi.js",
 "assets/osap-viewrep.js",
-"assets/osap-et.js",
 "assets/osap-socialstats.js",
 "assets/osap-geo.js",
 "assets/osap-measure.js",
@@ -500,6 +506,10 @@ const PRECACHE = [
 "assets/osap-zonetime.js",
 "assets/osap-atak.js",
 "assets/osap-imgdate.js",
+"assets/osap-streetpics.js",
+"assets/osap-pano.js",
+"assets/osap-heatdates.js",
+"assets/osap-mapkeys.js",
 "assets/osap-tidy.js",
 "assets/osap-cpick.js",
 "assets/osap-install.js",
@@ -510,6 +520,7 @@ const PRECACHE = [
 "assets/osap-places.js",
 "assets/osap-desk.js",
 "assets/osap-stack.js",
+"assets/osap-onmap.js",
 "assets/osap-display.js",
 "assets/osap-mlfold.js",
 "assets/osap-3d.js",
@@ -602,6 +613,7 @@ const PRECACHE = [
 "assets/osap-vault.js",
 "assets/osap-safety.js",
 "assets/osap-wipe.js",
+"assets/osap-layersync.js",
 "assets/osap-sync.js",
 "assets/osap-team.js",
 "assets/osap-case-crypto.js",
@@ -618,6 +630,9 @@ const PRECACHE = [
 "assets/osap-tips.js",
 "assets/osap-help.js",
 "assets/osap-railfeat.js",
+"assets/osap-popmove.js",
+"assets/osap-cursor.js",
+"assets/osap-lite.js",
 "assets/osap-areafeat.js",
 "assets/osap-axopen.js",
 "assets/osap-i18n.js",
@@ -660,10 +675,12 @@ const PRECACHE = [
 "assets/osap-entity-lib.js",
 "assets/osap-entities.js",
 "assets/osap-today.js",
+"assets/osap-update.js",
 "assets/osap-archive.js",
 "assets/osap-orig.js",
 "assets/osap-mycountries.js",
 "assets/osap-empty.js",
+"assets/osap-srcs.js",
 "assets/osap-weather.js",
 "assets/osap-work.js",
 "assets/osap-grade.js",
@@ -823,11 +840,17 @@ const opened = (req) => (r) => (r && sealedPath(req.url) ? unseal(r) : r);
 // The saved copy answered for a Refresh-now request because the network failed is marked (X-OSAP-Saved-Copy), so the page can
 // say it is showing this device's last copy, not that OSAP stopped refreshing: on 9 Dec 2026 a laptop waking from sleep got the
 // copy saved 12 h 43 min earlier and the Today badge read "DATA 12 H 43 MIN OLD" in red while every feed was fresh.
-const savedCopy = (r) => {
+const savedCopy = (r, why) => {
   if (!r) return r;
-  const h = new Headers(r.headers); h.set("X-OSAP-Saved-Copy", "1");
+  const h = new Headers(r.headers); h.set("X-OSAP-Saved-Copy", "1"); if (why) h.set("X-OSAP-Saved-Why", why);
   return new Response(r.body, { status: r.status, statusText: r.statusText, headers: h });
 };
+
+// The host answered, but with a server error (500 to 599): the same as no answer, so this device's saved copy is used. Until 30 Dec
+// 2026 an outage at the host that answered 503 showed its error page on devices that held a full copy of OSAP. Only server errors:
+// signed out (401), not in the plan (402) and not there or locked (404) are real answers and are always passed on.
+// tests/sw_host_error_smoke.mjs
+const broke = (res) => !!res && res.status >= 500;
 
 self.addEventListener("install", (e) => {
   // cache: "reload" skips the browser's HTTP cache (GitHub Pages lets it keep files for 10 minutes),
@@ -840,10 +863,10 @@ self.addEventListener("install", (e) => {
 let warming = null;
 // plan: the signed-in plan's data rules, sent by the page on the Netlify site (assets/osap-datagate.js, tools/tiers.mjs). A file
 // the plan cannot open is left out rather than asked for (and refused) on every warm-up.
-const TIERS = ["free", "mid", "full"];
+const TIERS = ["free", "mid", "full"]; // mid: rules kept on a device from before 2026-12-30
 function locked(u, plan) {
   if (!plan || !plan.data || !/^(data|source)\//.test(u)) return false;
-  let need = plan.dataDefault || "mid";
+  let need = plan.dataDefault || "full";
   for (const [re, t] of plan.data) { try { if (new RegExp(re).test(u)) { need = t; break; } } catch (e) { /* skip that rule */ } }
   return TIERS.indexOf(plan.tier) < TIERS.indexOf(need);
 }
@@ -897,6 +920,35 @@ async function trim(name, max) {
 // worker busy while a map was filling in, and every tile waits on it.
 let trimT = 0;
 function trimTilesSoon() { if (!trimT) trimT = setTimeout(() => { trimT = 0; trim(TILES, MAX_TILES).catch(() => {}); }, 5000); }
+// The network's copy first, this device's saved one when the network is slow, gone or failing: data files, and the page when this
+// release has no saved copy of it.
+function newest(e, req, url) {
+  // "no-cache" asks the server every time (a cheap check when nothing changed), so a new deploy shows on the next load.
+  // The save is part of the event (waitUntil), so the new copy is kept even when the saved one was shown and the phone
+  // would otherwise stop the worker before the download finished.
+  // A data file is kept once, under its plain address: the page adds ?t=<10 minutes> to some of them, and one saved copy
+  // per value used to pile up, so a slow load (served with ignoreSearch) got the OLDEST copy, days out of date.
+  const key = /\/data\//.test(url.pathname) ? url.origin + url.pathname : req.url;
+  // The page gets the network copy as it comes; it used to wait until the copy was also written to this device's storage.
+  let keeping = null;
+  const net = fetch(req.url, { cache: "no-cache", credentials: "same-origin" }).then((res) => {
+    if (res.ok) keeping = save(key, res.clone());
+    return res;
+  });
+  e.waitUntil(net.then(() => keeping).catch(() => {}));
+  // With no network and no saved copy, only a page load gets the saved page; a script or data file gets a plain network
+  // error (handled by the page as a missing file) rather than the page's HTML, which threw "Unexpected token '<'" offline.
+  const fallback = () => saved(req).then((r) => r || (req.mode === "navigate" ? saved(home("index.html")) : null)).then((r) => r || Response.error());
+  // Feed files wait at most DATA_WAIT ms and the page PAGE_WAIT ms, then use the last saved copy so the page still opens;
+  // the network copy keeps downloading and is saved for the next open (or Refresh now, above).
+  const wait = /\/data\//.test(url.pathname) ? DATA_WAIT : PAGE_WAIT;
+  return Promise.race([net.catch(() => null), new Promise((r) => setTimeout(() => r(null), wait))])
+    .then((res) => res && !broke(res) ? res : saved(req).then((r) => {
+      if (!r) return req.mode === "navigate" ? net.then((n) => (broke(n) ? saved(home("index.html")).then((x) => x || n) : n), () => saved(home("index.html")).then((x) => x || Promise.reject(new TypeError("offline")))) : net;
+      if (wait !== DATA_WAIT || !oldCopy(r)) return r;
+      return Promise.race([net.then((n) => (n && n.ok ? n : r), () => r), new Promise((ok) => setTimeout(() => ok(r), OLD_WAIT))]);
+    })).catch(fallback).then(opened(req));
+}
 self.addEventListener("fetch", (e) => {
   const req = e.request;
   if (req.method !== "GET") return;
@@ -928,47 +980,36 @@ self.addEventListener("fetch", (e) => {
       })));
     return;
   }
+  // OSAP's own page opens from this release's saved copy, with this release's scripts. It used to come from the network first, so an
+  // open just after a release was the new page with the old scripts, and the page had to load a second time, after Today was already
+  // on screen, to put that right (owner 2026-12-31: "It opens-then goes back to loading"). A newer release is found, installed and
+  // moved to as before (index.html's last script, assets/osap-update.js), but never during an open. tests/open_once_smoke.mjs
+  if (req.mode === "navigate" && url.origin === location.origin && (url.href.split(/[?#]/)[0] === home("./") || url.href.split(/[?#]/)[0] === home("index.html"))) {
+    const own = caches.open(SHELL), kept = own.then((c) => find(c, home("index.html"))).catch(() => null);
+    e.respondWith(kept.then((r) => r || newest(e, req, url)));
+    // the host can still refuse the page itself (403, 451: a place OSAP may not be offered): then the saved page goes, so the next open
+    // shows the host's answer
+    e.waitUntil(kept.then((r) => r && fetch(home("index.html"), { method: "HEAD", cache: "no-store", credentials: "same-origin" })
+      .then((h) => (h.status === 403 || h.status === 451) && own.then((c) => Promise.all([c.delete(home("./")), c.delete(home("index.html"))])))).catch(() => {}));
+    return;
+  }
   if (url.origin === location.origin && FRESH.some((r) => r.test(url.pathname))) {
     if (/\/data\//.test(url.pathname) && url.searchParams.has("fresh")) {
       // Refresh now: wait for the network copy however long it takes, and save it as the copy for the plain address
       e.respondWith(fetch(req.url, { cache: "no-store", credentials: "same-origin" }).then((res) => {
         if (res.ok) e.waitUntil(save(url.origin + url.pathname, res.clone()));
-        return res;
-      }).catch(() => saved(req).then(savedCopy)).then(opened(req)));
+        return broke(res) ? saved(req).then((r) => savedCopy(r, "host-error") || res) : res;
+      }).catch(() => saved(req).then((r) => savedCopy(r))).then(opened(req)));
       return;
     }
-    // "no-cache" asks the server every time (a cheap check when nothing changed), so a new deploy shows on the next load.
-    // The save is part of the event (waitUntil), so the new copy is kept even when the saved one was shown and the phone
-    // would otherwise stop the worker before the download finished.
-    // A data file is kept once, under its plain address: the page adds ?t=<10 minutes> to some of them, and one saved copy
-    // per value used to pile up, so a slow load (served with ignoreSearch) got the OLDEST copy, days out of date.
-    const key = /\/data\//.test(url.pathname) ? url.origin + url.pathname : req.url;
-    // The page gets the network copy as it comes; it used to wait until the copy was also written to this device's storage.
-    let keeping = null;
-    const net = fetch(req.url, { cache: "no-cache", credentials: "same-origin" }).then((res) => {
-      if (res.ok) keeping = save(key, res.clone());
-      return res;
-    });
-    e.waitUntil(net.then(() => keeping).catch(() => {}));
-    // With no network and no saved copy, only a page load gets the saved page; a script or data file gets a plain network
-    // error (handled by the page as a missing file) rather than the page's HTML, which threw "Unexpected token '<'" offline.
-    const fallback = () => saved(req).then((r) => r || (req.mode === "navigate" ? saved(home("index.html")) : null)).then((r) => r || Response.error());
-    // Feed files wait at most DATA_WAIT ms and the page PAGE_WAIT ms, then use the last saved copy so the page still opens;
-    // the network copy keeps downloading and is saved for the next open (or Refresh now, above).
-    const wait = /\/data\//.test(url.pathname) ? DATA_WAIT : PAGE_WAIT;
-    e.respondWith(Promise.race([net.catch(() => null), new Promise((r) => setTimeout(() => r(null), wait))])
-      .then((res) => res || saved(req).then((r) => {
-        if (!r) return req.mode === "navigate" ? net.catch(() => saved(home("index.html")).then((x) => x || Promise.reject(new TypeError("offline")))) : net;
-        if (wait !== DATA_WAIT || !oldCopy(r)) return r;
-        return Promise.race([net.then((n) => (n && n.ok ? n : r), () => r), new Promise((ok) => setTimeout(() => ok(r), OLD_WAIT))]);
-      })).catch(fallback).then(opened(req)));
+    e.respondWith(newest(e, req, url));
     return;
   }
   if (url.origin === location.origin) {
-    // App files: this version's copy first, then the network; an older version's copy only when the network fails.
+    // App files: this version's copy first, then the network; an older version's copy only when the network or the host fails.
     e.respondWith(caches.open(isData(req.url) ? DATA : SHELL).then((c) => find(c, req)).then((hit) => hit || fetch(req).then((res) => {
       if (res.ok) e.waitUntil(save(req, res.clone()));
-      return res;
+      return broke(res) ? saved(req).then((r) => r || res) : res;
     }).catch(() => saved(req).then((r) => r || Promise.reject(new TypeError("offline"))))));
     return;
   }

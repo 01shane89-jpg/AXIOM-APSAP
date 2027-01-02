@@ -53,6 +53,7 @@ let wxFail = false;
 const AREA = [[14.6, 100.4], [14.6, 100.9], [15.0, 100.9], [15.0, 100.4]];
 async function open(viewport, init) {
   const ctx = await browser.newContext({ serviceWorkers: "block", viewport, ...(viewport.width < 600 ? { isMobile: true, hasTouch: true, deviceScaleFactor: 2 } : {}) });
+  await ctx.addInitScript(() => { try { sessionStorage.setItem("osap-mlfold-open", '{"*":1}'); } catch (e) {} }); // Map overlays starts folded: this test works inside its sections
   await ctx.route(/^https?:\/\/(?!127\.0\.0\.1)|\/live\/live-avwx\//, (r) => {
     const u = r.request().url(), h = new URL(u).host, cors = { "access-control-allow-origin": "*" };
     if (/open-meteo\.com$/.test(h) && !/geocoding/.test(h)) return wxFail ? r.fulfill({ status: 500, body: "boom", headers: cors }) : r.fulfill({ status: 200, contentType: "application/json", headers: cors, body: JSON.stringify(answer(u)) });
@@ -134,6 +135,7 @@ async function waitBrief(p, re) {
 {
   const { ctx, p, errors } = await open({ width: 1400, height: 900 }, () => { try { localStorage.setItem("osap-home", "map"); } catch (e) {} });
   await p.evaluate(() => window.OSAP_ATAK.overlays("weather"));
+  await p.click("#ml-wx .wxreps > summary");
   const btn = await p.waitForSelector("#ml-wx [data-wxbpick]", { state: "visible", timeout: 20000 });
   ok(/One-page weather brief: Thailand/.test(await p.$eval("#ml-wx [data-wxbrief]", (b) => b.textContent)), "toolbar brief button names the place");
   await btn.click();

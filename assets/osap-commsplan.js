@@ -345,7 +345,7 @@
     var col = { low: "#e67700", moderate: "#d9480f", severe: "#c92a2a" };
     L.slice(0, 200).forEach(function (r) {
       if (!isFinite(r.lat) || !isFinite(r.lon)) return;
-      // NATO (2525D) communications checkpoint, the severity colour as the dot
+      // the communications checkpoint, the severity colour as the dot
       (W.OSAP_SYM && W.OSAP_SYM.mark ? W.OSAP_SYM.mark([r.lat, r.lon], "g_comcheck", { badge: col[r.sev] || "#c92a2a", scale: 0.6, fillColor: col[r.sev] || "#c92a2a" }) : W.L.circleMarker([r.lat, r.lon], { radius: 7, color: "#fff", weight: 1.5, fillColor: col[r.sev] || "#c92a2a", fillOpacity: 0.9 }))
         .bindPopup("<b>Interference (operator report)</b><br>" + E(zT(r.t)) + " · " + E((R().BANDS.filter(function (x) { return x.id === r.band; })[0] || { label: "Other band" }).label) + (r.note ? "<br>" + E(r.note) : "")).addTo(intfLayer);
     });

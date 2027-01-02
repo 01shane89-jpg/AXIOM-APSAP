@@ -4,7 +4,7 @@
 // Usage: node tests/conflict_sudan_feeds.test.mjs
 import assert from "node:assert/strict";
 import fs from "node:fs";
-import { conflictFits, itemLang, mergeReport } from "../tools/conflict_lib.mjs";
+import { conflictFits, storedFits, itemLang, mergeReport } from "../tools/conflict_lib.mjs";
 
 const cfg = JSON.parse(fs.readFileSync(new URL("../tools/conflicts.json", import.meta.url), "utf8"));
 const sd = cfg.conflicts.find((c) => c.id === "sudan");
@@ -86,4 +86,36 @@ for (const t of ["35 miners killed, 9 injured in mine collapse in eastern Sudan"
   "43 قتيلاً في انهيار منجم للذهب في السودان"]) assert.ok(!fits(t, true), "an accident, not the war: " + t);
 assert.ok(fits("Drone strike causes gold mine collapse in South Darfur, 12 killed", true), "a strike on a mine is the war");
 assert.ok(fits("Airstrikes kill 15 civilians in South Darfur localities, gold mines", true));
+// 29 Dec 2026 SITREP: South Sudan news entered through the South Sudan news rows ("Sudan" inside "South Sudan"), and an Algerian story
+// through طويلة ("long", as in "long experience"), which is also the North Darfur town Tawila
+for (const t of ["EDITORIAL: South Sudan needs unified forces to end road ambushes, attacks", "Two UN peacekeepers killed in South Sudan road crash",
+  "Soudan du Sud: rester dans des camps, le dilemme des déplacés de Malakal South Sudan: displaced people from Malakal",
+  "مقتل ثلاثة في هجوم مسلح في جنوب السودان"]) assert.ok(!fits(t, false), "South Sudan, not this war: " + t);
+for (const t of ["Sudan accuses South Sudan fighters of joining RSF attack", "South Sudan mercenaries killed in Kordofan drone strike", "الجيش السوداني يتصدى لهجوم",
+  "Drone strike hits Sudanese border post", "Fighting at Gallabat crossing"]) assert.ok(fits(t, false), "keep: " + t);
+assert.ok(!fits("تحرير الرعايا الصينيين من قبل الجزائر.. نجاح يعكس خبرة طويلة في مكافحة الإرهاب", false, sd.news_extra.terms), "طويلة here means long");
+assert.ok(fits("هجوم بمسيرة على مخيم طويلة", false, sd.news_extra.terms));
+assert.ok(fits("قصف على معبر القلابات", false, sd.news_extra.terms));
+// 31 Dec 2026 SITREP: the reports stored before those terms were narrowed are read again by headline. Real stored rows.
+{
+  const still = storedFits(sd), old = "2026-12-22 09:27Z", at = (feed, title, title_en, first_seen = old) => still({ feed, title, title_en, first_seen });
+  assert.ok(sd.terms_since, "sudan has terms_since");
+  for (const t of ["EDITORIAL: South Sudan needs unified forces to end road ambushes", "Two UN peacekeepers killed in South Sudan road crash",
+    "Nine killed, six wounded in fresh attacks in South Sudan’s Ruweng", "Tonj East commissioner calls for forceful disarmament after clashes kill 26"]) assert.ok(!at("news:ss", t), "stored, now left out: " + t);
+  assert.ok(!at("news:sd", "UN’s Lacroix stresses ceasefire, inclusive political dialogue in South Sudan"));
+  assert.ok(!at("news:dz", "تحرير الرعايا الصينيين من قبل الجزائر.. نجاح يعكس خبرة طويلة في مكافحة الإرهاب"), "طويلة here means long");
+  assert.ok(!at("news:tr", "35 miners killed, 9 injured in mine collapse in eastern Sudan"), "the exclude rule holds for stored reports");
+  // kept: the summary gave the security word, or the feed is all about the war, or the outlet's own terms name the place
+  assert.ok(at("tamazuj", "Suffering Damazin IDPs appeal for urgent humanitarian assistance"));
+  assert.ok(at("tamazuj", "France’s Macron urges end to Sudan war after talks with Ethiopia’s Abiy"));
+  assert.ok(at("dabanga", "South Darfur camp residents warn of worsening hunger") && at("sudanwarmonitor", "Worrying deterioration of the security situation"));
+  assert.ok(at("news:sa", "مقتل 13 مدنياً بينهم 4 أطفال في قصف بمسيّرة لملعب كرة قدم في نيالا"), "Nyala is in the regional outlets' terms");
+  assert.ok(at("news:ss", "Sudan accuses South Sudan fighters of joining RSF attack"));
+  assert.ok(at("news:ss", "Two UN peacekeepers killed in South Sudan road crash", undefined, "2026-12-30 08:00Z"), "a later report was read by the current rule, with its summary");
+  // a conflict with neither date keeps everything; the older "broad" rule still works
+  assert.ok(storedFits({ terms: ["Sudan"] })({ title: "Beirut raid kills two", first_seen: old }));
+  const lb = JSON.parse(fs.readFileSync("tools/conflicts.json", "utf8")).conflicts.find((c) => c.id === "israel-lebanon"), lbs = storedFits(lb);
+  assert.ok(!lbs({ title: "Six years after Beirut port blast, Lebanon issues long-awaited indictment", first_seen: "2026-12-23 10:00Z" }));
+  assert.ok(lbs({ title: "Strike on Beirut kills three", first_seen: "2026-12-23 10:00Z" }));
+}
 console.log("conflict Sudan feeds ok");

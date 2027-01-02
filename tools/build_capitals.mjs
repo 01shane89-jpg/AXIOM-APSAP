@@ -4,7 +4,7 @@
 // Rules: the capital statement with the best rank (preferred over normal; deprecated and ended ones skipped), then the lowest
 // Wikidata id, so the result is the same on every run. OSAP's own codes that are not ISO get a fixed entry (OKI below).
 import { writeFileSync } from "node:fs";
-const UA = "AXIOM-OSAP capitals snapshot (+https://osap.axiom-intelligence-systems.com/)";
+import { clientFor } from "./client_name.mjs";
 const Q = `SELECT ?iso ?cap ?capLabel ?coord ?rank WHERE {
   ?c wdt:P297 ?iso; p:P36 ?st. ?st ps:P36 ?cap; wikibase:rank ?rank. FILTER(?rank != wikibase:DeprecatedRank)
   FILTER NOT EXISTS { ?st pq:P582 ?end }
@@ -27,7 +27,7 @@ export function pick(bindings) {
   return out;
 }
 if (import.meta.url === `file://${process.argv[1]}`) {
-  const r = await fetch("https://query.wikidata.org/sparql?query=" + encodeURIComponent(Q), { headers: { Accept: "application/sparql-results+json", "User-Agent": UA } });
+  const r = await fetch("https://query.wikidata.org/sparql?query=" + encodeURIComponent(Q), { headers: { Accept: "application/sparql-results+json", "User-Agent": clientFor("https://query.wikidata.org/sparql?query=" + encodeURIComponent(Q)) } });
   if (!r.ok) throw new Error("Wikidata answered " + r.status);
   const caps = pick((await r.json()).results.bindings);
   const n = Object.keys(caps).length; if (n < 190) throw new Error("only " + n + " capitals, not writing");

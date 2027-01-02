@@ -1,6 +1,6 @@
 // Seen it before? (assets/osap-seenit.js, rules prints-v1): the picture prints, the match rules, the trim of even borders, the
 // windows a news picture and a user's photo are printed at, the shard search, the grouping of matched stories, and the file's
-// own labels (Content Credentials, IPTC digital source type) on bytes built here. The print job's archive round trip
+// own labels (Content Credentials, IPTC digital source type) on bytes built here, and the words for a checked signature. The print job's archive round trip
 // (tools/refresh_prints.mjs) and its story list from news files built here. No network, no native modules.
 // Run: node tests/seenit.test.mjs
 import fs from "node:fs";
@@ -171,6 +171,26 @@ ok(C.strength(13, 10) === "close" && C.strength(14, 0) === "", "p <= 13 needs d 
   ok(refs[1][3] === "https://b.example/2", "story lines are stored in row order");
   fs.writeFileSync(path.join(out, "index.json"), JSON.stringify({ ...ix, rules: "prints-v0" }));
   ok(P.loadArchive(out).shards.size === 0, "an archive printed with other rules starts fresh");
+}
+
+// ---------- the signature check in plain words: codes and explanations as c2pa-web 0.17.5 gave them for real signed photos, 28 Dec 2026 ----------
+{
+  const F = (code, explanation = "") => ({ code, explanation }), UN = F("signingCredential.untrusted", "signing certificate untrusted");
+  const st = (state, own, inner = [], si = { issuer: "Adobe Inc.", common_name: "cai-prod", time: "2024-02-13T00:12:24+00:00" }) => ({ active_manifest: "a", manifests: { a: { signature_info: si } }, validation_state: state, validation_results: { activeManifest: { failure: own }, ingredientDeltas: inner.length ? [{ validationDeltas: { failure: inner } }] : [] } });
+  const k = (...a) => C.sigVerdict(st(...a), false).k, DIFF = F("assertion.dataHash.mismatch", "asset hash error, name: jumbf manifest, error: hash verification( Hashes do not match )");
+  const listed = C.sigVerdict(st("Trusted", []), false), older = C.sigVerdict(st("Trusted", []), true);
+  ok(listed.k === "listed" && /official list/.test(listed.text) && /Adobe Inc\. \(cai-prod\)/.test(listed.text), "a signer on the official list is named");
+  ok(older.k === "older" && /older list/.test(older.text) && /not the current official one/.test(older.text), "a signer only on the older list is said to be on the older list");
+  const un = C.sigVerdict(st("Valid", [UN]), false);
+  ok(un.k === "unlisted" && /not confirmed/.test(un.title) && /anyone can make a signature in any name/.test(un.text), "a signer on no list is never confirmed");
+  ok(k("Invalid", [UN, DIFF]) === "changed", "a hash that differs: changed after signing");
+  ok(k("Invalid", [UN, F("assertion.dataHash.mismatch", "data hash exclusion does not match the manifest location in the asset")]) === "unsure", "Truepic's 2023 record layout, whose hash does match, is never called changed");
+  ok(k("Invalid", [UN, F("claimSignature.mismatch", "claim signature is not valid")]) === "broken" && k("Invalid", [UN, F("assertion.hashedURI.mismatch", "hash does not match assertion data")]) === "broken", "a bad signature or an altered record: damaged or altered");
+  ok(k("Invalid", [UN], [F("assertion.hashedURI.mismatch")]) === "broken" && k("Valid", [UN], [UN]) === "unlisted", "an altered earlier record is told apart from an earlier signer on no list");
+  ok(k("Invalid", [UN, F("signingCredential.expired", "certificate expired")]) === "cert" && k("Invalid", [UN, F("signingCredential.invalid")], [F("signingCredential.invalid")]) === "cert", "a run-out or unacceptable certificate is not called a change");
+  ok(k("Invalid", [F("something.new")]) === "unsure" && C.sigVerdict(null, false).k === "unsure" && C.sigVerdict({}, true).k === "unsure", "anything unknown is not settled, never a good signature");
+  ok(!/[\u202e\n]/.test(C.sigVerdict(st("Valid", [UN], [], { issuer: "A\u202eB\nC" + "x".repeat(500) }), false).text) && C.sigVerdict(st("Valid", [UN], [], { issuer: "x".repeat(500) }), false).who.length <= 80, "a signer's name is cleaned and cut");
+  for (const s of [["Trusted", []], ["Valid", [UN]], ["Invalid", [UN, DIFF]], ["Invalid", []]]) ok(!/\b(real|fake|genuine|authentic)\b/i.test(JSON.stringify(C.sigVerdict(st(...s), false))), "no answer calls a photo real or fake (" + s[0] + ")");
 }
 
 console.log(fails ? fails + " FAILED" : "all passed");

@@ -81,7 +81,7 @@
 ["w808107472",8.38484,2.56021,"bj",{"amenity":"hospital"}],
 ["w808272697",8.40552,2.59092,"bj",{"amenity":"hospital"}],
 ["w808323677",8.34165,2.58564,"bj",{"amenity":"hospital"}],
-["w808798367",8.04809,2.70419,"bj",{"amenity":"hospital"}],
+["w808798367",8.04809,2.70419,"bj",{"amenity":"hospital","healthcare":"hospital"}],
 ["w808866559",8.01811,2.46435,"bj",{"name":"Aérodrome de Savè","aeroway":"aerodrome","iata":"SVF","wikidata":"Q3535924"}],
 ["w808876512",8.01035,2.40106,"bj",{"amenity":"hospital"}],
 ["w884059226",9.54172,2.88818,"bj",{"name":"CMC Sonon","amenity":"hospital","healthcare":"hospital","emergency":"no"}]]

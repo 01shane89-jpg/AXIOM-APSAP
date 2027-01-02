@@ -53,6 +53,7 @@ const OFF = { ...FIX, src: null, quiet: [], events: [], counts: { quiet: 0, reap
   off: { why: "sold", note: "Open Waters AIS is free for personal use only. The paid version of OSAP does not ask it until Open Waters' paid plan is in place." } };
 async function open(opts, mode = {}) {
   const ctx = await browser.newContext({ serviceWorkers: "block", ...opts });
+  await ctx.addInitScript(() => { try { sessionStorage.setItem("osap-mlfold-open", '{"*":1}'); } catch (e) {} }); // Map overlays starts folded: this test works inside its sections
   const errors = [], got = [];
   await ctx.route(/live-ais\/darkships\.json/, (r) => { got.push("darkships.json"); return mode.down ? r.fulfill({ status: 404, body: "" }) : r.fulfill({ status: 200, contentType: "application/json", headers: { "access-control-allow-origin": "*" }, body: JSON.stringify(mode.off ? OFF : FIX) }); });
   await ctx.route(/^https?:\/\/(?!127\.0\.0\.1)(?!raw\.githubusercontent\.com\/01shane89-jpg\/AXIOM-APSAP\/live-ais\/)/, (r) => r.abort());

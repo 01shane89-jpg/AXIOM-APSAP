@@ -10,6 +10,7 @@ import fs from "node:fs";
 import { parseFeed } from "./feedparse.mjs";
 import { getFeed } from "./news_fetch.mjs";
 import { FSCHEMA, checkItem } from "./factcheck_lib.mjs";
+import { feedId } from "./feed_ids.mjs";
 
 const OUT = process.env.FC_OUT || "data/live/factchecks.js", DAYS = Number(process.env.FC_DAYS || 90);
 const { feeds } = JSON.parse(fs.readFileSync("tools/factcheck_feeds.json", "utf8"));
@@ -26,15 +27,15 @@ async function one(f) {
         const items = parseFeed(await getFeed(url, plain)).map((i) => checkItem(f.id, i)).filter(Boolean);
         if (!items.length) throw new Error("no items");
         return { url, items };
-      } catch (e) { f.err = (url.slice(0, 80) + ": " + e.message).slice(0, 160); }
+      } catch (e) { f.err = e.message.slice(0, 80); }
     }
   }
   return null;
 }
 const res = await Promise.all(feeds.map(async (f) => [f, await one(f)]));
 for (const [f, r] of res) {
-  if (!r) { bad.push(f.id + " (" + f.err + ")"); continue; }
-  ok.push(f.id + " " + r.items.length + (r.url === f.url ? "" : " via " + r.url));
+  if (!r) { bad.push(feedId(f.url, f.cc) + " (" + f.err + ")"); continue; }
+  ok.push(feedId(f.url, f.cc) + " " + r.items.length + (r.url === f.url ? "" : " via " + feedId(r.url, f.cc)));
   for (const i of r.items) keep.set(i[3], i);
 }
 // English headlines for checks in other languages: kept from earlier runs, the newest missing ones translated now

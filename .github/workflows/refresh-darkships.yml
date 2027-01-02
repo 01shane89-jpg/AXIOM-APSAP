@@ -57,7 +57,7 @@ jobs:
           # carry on from the last published files (the held ships and coverage)
           git fetch -q --depth=1 origin "$TARGET" 2>/dev/null && git archive FETCH_HEAD | tar -x -C /tmp/ds/prev 2>/dev/null || true
           node tools/seal_owner.mjs --open --drop /tmp/ds/prev
-          # identity tricks planted case (tools/idtricks_proof.mjs, rules idtrick-v1): stand-in ids, plain in the repository
+          # identity tricks planted case (tools/idtricks_proof.mjs, rules idtrick-v4): stand-in ids, plain in the repository
           node tools/idtricks_proof.mjs || touch /tmp/ds/ids-red
           # traffic baselines planted case (tools/thinning_proof.mjs, rules thinning-v1): stand-in areas, plain in the repository
           node tools/thinning_proof.mjs || touch /tmp/ds/thinning-red

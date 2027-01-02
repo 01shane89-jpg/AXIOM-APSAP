@@ -1,7 +1,7 @@
 // The paywall's gate (tools/tiers.mjs): every data and source file the site asks for passes here.
 // Every file needs a signed-in account (owner 2026-10-18: a login is required to use the app); signed out gets 401.
 // A free file goes on to the plain proxy in netlify.toml (GitHub Pages holds the data, refreshed by the Actions jobs every few
-// minutes, so a data refresh never needs a Netlify deploy). A Mid or Full file is fetched here only for a signed-in user
+// minutes, so a data refresh never needs a Netlify deploy). A Full file is fetched here only for a signed-in user
 // whose Identity roles allow it (the Stripe webhook sets them), and opened when it is sealed for the server's tier key.
 // Anyone else gets 402 with a body that runs nothing when loaded as a script.
 import { tierOfPath, tierOfRoles, allows, TIER_SEALED, paidBranchOf } from "../../tools/tiers.mjs";
@@ -80,6 +80,37 @@ async function fromPaidBranch(branch, rel) {
 export function _resetPaid() { paidB = new Map(); } // for tests/paid_branch.test.mjs
 
 const ORIGIN = (Netlify.env.get("OSAP_DATA_ORIGIN") || "https://01shane89-jpg.github.io/AXIOM-APSAP").replace(/\/+$/, "");
+
+// When the publish to GitHub Pages falls behind, data comes straight from main (owner 1 Jan 2027: the site was 2 h 31 min old while
+// main was 9 minutes old). Every data commit replaces the Pages publish before it, so on a day when pull request checks hold
+// GitHub's machines no publish ever finishes. The health file's own time, in both places, says how far behind Pages is; that is
+// asked at most every 2 minutes, and Pages is used whenever it keeps up or main cannot be read.
+const PAGES = "https://01shane89-jpg.github.io/AXIOM-APSAP";
+const BEHIND = 10 * 60e3, BEHIND_KEEP = 120e3;
+let behindS = { at: 0, v: false, p: null };
+const healthAt = (base) => fetch(base + "/data/live/health.json", { cache: "no-store", signal: AbortSignal.timeout(2500) })
+  .then((r) => (r.ok ? r.json() : null)).then((h) => Date.parse(h && h.asof)).catch(() => NaN);
+async function pagesBehind() {
+  if (ORIGIN !== PAGES) return false; // a standby or a test that names its own data host
+  if (Date.now() - behindS.at < BEHIND_KEEP) return behindS.v;
+  // one question at a time, however many files a page asks for at once
+  behindS.p = behindS.p || Promise.all([healthAt(RAW + "main"), healthAt(PAGES)]).then(([main, pages]) => {
+    // main unreadable: Pages. Pages unreadable while main answers: main.
+    behindS = { at: Date.now(), v: isFinite(main) && !(main - pages <= BEHIND), p: null };
+    return behindS.v;
+  });
+  return behindS.p;
+}
+/** the file as it is on main, while Pages is behind; null = use Pages (it keeps up, a part of a file was asked for, or main refused) */
+async function fromMain(rel, req) {
+  const ext = (rel.match(/\.([a-z0-9]+)$/i) || [])[1] || "", type = TYPES[ext.toLowerCase()];
+  if (!/^data\//.test(rel) || !type || req.headers.get("range") || !(await pagesBehind())) return null;
+  const tag = req.headers.get("if-none-match");
+  const r = await fetch(RAW + "main/" + rel.split("/").map(encodeURIComponent).join("/"), { headers: tag ? { "if-none-match": tag } : {} }).catch(() => null);
+  return r && (r.ok || r.status === 304) ? { r, type } : null;
+}
+export function _resetBehind() { behindS = { at: 0, v: false, p: null }; } // for tests/data_behind.test.mjs
+
 let keyP = null;
 const tierKey = () => (keyP = keyP || loadTierKey(Netlify.env.get("OSAP_TIER_KEY")).catch(() => null));
 // owner-only data (tools/locked.mjs), sealed for the owner key, whose private half is OSAP_OWNER_KEY
@@ -138,7 +169,14 @@ export default async (req, context) => {
     if (plain) return new Response(plain, { headers: { "content-type": TYPES[ext.toLowerCase()] || "application/octet-stream", "cache-control": "private, no-store", "x-osap-owner-twin": "1", "x-osap-tier": who.tier } });
     // a copy that cannot be read: the public file, as for everyone else
   }
-  if (need === "free" && !ownerOnly) return; // the proxy in netlify.toml
+  // the proxy in netlify.toml; a free file kept on a sealed branch (the story trails) is not on main, so it is read and opened below
+  if (need === "free" && !ownerOnly && !paidBranchOf(rel)) {
+    const m = await fromMain(rel, req);
+    if (!m) return;
+    const headers = { "content-type": m.type, "cache-control": "private, no-cache", "x-osap-from": "main" }, tag = m.r.headers.get("etag");
+    if (tag) headers.etag = tag;
+    return new Response(m.r.status === 304 ? null : m.r.body, { status: m.r.status, headers });
+  }
   if (!ownerOnly && !allows(who.tier, need)) {
     return new Response("/* osap-locked: this needs the " + need + " plan */\n", {
       status: 402,
@@ -157,9 +195,11 @@ export default async (req, context) => {
   const paid = !ownerOnly && paidBranchOf(rel), fromPaid = (plain) => new Response(plain, { headers: { "content-type": TYPES.js, "cache-control": "private, no-cache", "x-osap-tier": who.tier, "x-osap-from": paid } });
   const fresh = paid ? await paidState(paid).then((s) => s.opens && Date.now() - s.built < PAID_FRESH) : false;
   if (fresh) { const plain = await fromPaidBranch(paid, rel); if (plain) return fromPaid(plain); }
-  const up = await fetch(ORIGIN + "/" + rel.split("/").map(encodeURIComponent).join("/") + url.search, { headers: { accept: req.headers.get("accept") || "*/*" } });
+  // without the reader's own tag: a sealed file is opened here, so an "unchanged" answer would have nothing to open
+  const main = await fromMain(rel, { headers: new Headers() });
+  const up = main ? main.r : await fetch(ORIGIN + "/" + rel.split("/").map(encodeURIComponent).join("/") + url.search, { headers: { accept: req.headers.get("accept") || "*/*" } });
   const ext = (rel.match(/\.([a-z0-9]+)$/i) || [])[1] || "";
-  const headers = { "content-type": up.headers.get("content-type") || TYPES[ext.toLowerCase()] || "application/octet-stream", "cache-control": ownerOnly ? "private, no-store" : "private, no-cache", "x-osap-tier": who.tier };
+  const headers = { "content-type": (main && main.type) || up.headers.get("content-type") || TYPES[ext.toLowerCase()] || "application/octet-stream", "cache-control": ownerOnly ? "private, no-store" : "private, no-cache", "x-osap-tier": who.tier };
   // no copy on main: the branch's last good build, however old (the page shows each file's own time), or a second try
   if (up.status === 404 && paid) { const plain = await fromPaidBranch(paid, rel); if (plain) return fromPaid(plain); }
   if (!up.ok) return new Response(up.status === 404 ? "not found" : "upstream " + up.status, { status: up.status, headers });

@@ -17,12 +17,12 @@ import readline from "node:readline";
 import { createHash } from "node:crypto";
 import { COUNTRIES, ccFromName, ccsInText, ccsAt } from "./geo_cc.mjs";
 import { parseElectionCalendar, nagerItems, topViolenceDays } from "./keydates_lib.mjs";
+import { clientFor } from "./client_name.mjs";
 
 // ANN_V: the anniversary rules; a change rebuilds them even when the UCDP release is the same
 const ANN_V = 2;
 const OUT = "data/live/keydates", CACHE = process.env.UCDP_CACHE || ".cache/ucdp", FORCE = process.env.FORCE === "1";
 const ONLY = (process.env.ONLY || "").split(",").filter(Boolean), want = (k) => !ONLY.length || ONLY.includes(k);
-const UA = "Mozilla/5.0 (AXIOM-OSAP key dates refresh; +https://osap.axiom-intelligence-systems.com/)";
 const stamp = new Date().toISOString().slice(0, 16).replace("T", " ") + "Z";
 const NOW = new Date(), Y = NOW.getUTCFullYear(), YEARS = NOW.getUTCMonth() === 0 ? [Y - 1, Y, Y + 1] : [Y, Y + 1];
 fs.mkdirSync(OUT, { recursive: true });
@@ -30,7 +30,7 @@ fs.mkdirSync(OUT, { recursive: true });
 async function get(url, kind = "json", ms = 30000) {
   const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), ms);
   try {
-    const r = await fetch(url, { signal: ctl.signal, redirect: "follow", headers: { "user-agent": UA, accept: kind === "json" ? "application/json" : "*/*" } });
+    const r = await fetch(url, { signal: ctl.signal, redirect: "follow", headers: { "user-agent": clientFor(url), accept: kind === "json" ? "application/json" : "*/*" } });
     if (r.status === 204 || r.status === 404) return null;
     if (!r.ok) throw new Error("HTTP " + r.status);
     if (kind === "buf") return Buffer.from(await r.arrayBuffer());

@@ -14,11 +14,11 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { ccFromA2, ccFromName, ccsInText, COUNTRIES } from "./geo_cc.mjs";
+import { clientFor } from "./client_name.mjs";
 
-const UA = "Mozilla/5.0 (AXIOM-OSAP refresh; gazetteer)";
 async function fetchBuf(url, ms = 60000) {
   const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), ms);
-  try { const r = await fetch(url, { signal: ctl.signal, headers: { "user-agent": UA } }); if (!r.ok) throw new Error("HTTP " + r.status); return Buffer.from(await r.arrayBuffer()); }
+  try { const r = await fetch(url, { signal: ctl.signal, headers: { "user-agent": clientFor(url) } }); if (!r.ok) throw new Error("HTTP " + r.status); return Buffer.from(await r.arrayBuffer()); }
   finally { clearTimeout(t); }
 }
 // Words that are also place names but far more often ordinary words in a headline.
@@ -46,6 +46,7 @@ const fold = (s) => s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
 // headlines use]. 22 Dec 2026 SITREP: "West Darfur", "Gedaref", "Damazin" and "Zalingei" placed nothing, and "Northern Kordofan"
 // was pinned in Northern State, 700 km away, because "Northern" alone was read as that state's short name.
 const SPELLINGS = {
+  cu: [["havana", "La Habana", "Habana"], ["guantánamo", "Guantanamo"], ["camagüey", "Camaguey"], ["holguín", "Holguin"]],
   sd: [
     ["northern darfur", "North Darfur"], ["southern darfur", "South Darfur"], ["western darfur", "West Darfur"], ["eastern darfur", "East Darfur"],
     ["north kordofan", "Northern Kordofan"], ["southern kordofan", "South Kordofan"], ["west kordofan", "Western Kordofan"],
@@ -59,8 +60,43 @@ const SPELLINGS = {
     ["wad medani", "Wad Madani"], ["babanusah", "Babanusa"], ["kabkabiyah", "Kabkabiya"],
   ],
 };
+// Towns in the news that the GeoNames lists read here (15,000 or 1,000 people and more) leave out, or hold only as a village that
+// needs its state named: [name, lat, lon, admin-1 code, then newsroom spellings]. 29 Dec 2026 SITREP: ten reports of the fighting at
+// Gallabat, on the Ethiopian border, had no pin or stood at Khartoum. GeoNames has Gallabat with no population and Khashm el Girba
+// under Gedaref (it is in Kassala state). Positions checked against GeoNames and OpenStreetMap; shown as approximate like any town.
+const ADDED_TOWNS = {
+  // GeoNames' lists spell it "L'gov". 2 Jan 2027: reports of the strike there had no pin, or stood on Lviv, Ukraine (a mistranslation)
+  ru: [["Lgov", 51.691, 35.284, "RU.41", "L'gov", "L’gov"]],
+  // the Mariana Islands: GeoNames calls Guam's villages "Dededo Village", and headlines leave "Village" out
+  gu: [
+    ["Dededo", 13.518, 144.839, "GU.GU"], ["Yigo", 13.536, 144.889, "GU.GU"], ["Mangilao", 13.448, 144.801, "GU.GU"], ["Barrigada", 13.469, 144.799, "GU.GU"],
+    ["Tumon", 13.512, 144.806, "GU.GU", "Tumon Bay"], ["Hagåtña", 13.476, 144.749, "GU.GU", "Agana"], ["Santa Rita", 13.386, 144.672, "GU.GU"],
+    ["Inarajan", 13.274, 144.748, "GU.GU", "Inalåhan"], ["Talofofo", 13.355, 144.758, "GU.GU", "Talo'fo'fo"], ["Merizo", 13.266, 144.669, "GU.GU", "Malesso"],
+    ["Apra Harbor", 13.443, 144.66, "GU.GU", "Naval Base Guam", "Port of Guam"], ["Andersen Air Force Base", 13.584, 144.93, "GU.GU", "Andersen AFB", "Andersen Base"],
+    ["Camp Blaz", 13.583, 144.84, "GU.GU"], ["Garapan", 15.205, 145.72, "MP.110"], ["Susupe", 15.156, 145.703, "MP.110"], ["Tanapag", 15.242, 145.756, "MP.110"],
+    ["Songsong", 14.14, 145.141, "MP.100"], ["Rota", 14.153, 145.206, "MP.100", "Rota Island"], ["Tinian", 14.99, 145.633, "MP.120", "Tinian Island"],
+    ["Tinian North Field", 15.074, 145.638, "MP.120", "North Field"], ["Pagan Island", 18.11, 145.77, "MP.085"],
+  ],
+  // the U.S. base, 20 km from the city whose name it carries (29 Dec 2026: base stories stood in the city)
+  cu: [["Guantanamo Naval Base", 19.906, -75.149, "CU.10", "Guantánamo Naval Base", "Naval Base Guantanamo", "Naval Base Guantánamo", "Naval Station Guantanamo Bay",
+    "Guantanamo Bay", "Guantánamo Bay", "Base Naval de Guantánamo", "Base Naval de Guantanamo", "Base Naval en Guantánamo", "Base Naval Guantánamo", "Base de Guantánamo"]],
+  sd: [
+    ["Gallabat", 12.963, 36.153, "SD.39", "Al-Gallabat", "El Gallabat", "Qallabat", "Al-Qallabat", "Galabat", "Qalabat", "Al-Qalabat"],
+    ["Basunda", 12.986, 35.845, "SD.39", "Basonda"],
+    ["Doka", 13.525, 35.762, "SD.39"],
+    ["Khashm el Girba", 14.967, 35.917, "SD.52", "Khashm el-Girba", "Khashm al-Girba", "Khashm al-Qirba", "Khashm al Qirbah", "Khashm El Gerba", "Khashm Al-Gerba"],
+    ["Umm Keddada", 13.602, 26.688, "SD.55", "Um Keddada", "Um Kaddada", "Umm Kaddada", "Umm Kaddadah", "Um Kadada"],
+  ],
+};
+// Everyday words in one country's press that are also towns there: "minas navales" (naval mines) is not Minas, Camagüey.
+const STOP_IN = { cu: new Set(["minas"]) };
 const COUNTRY_NAMES = new Set(COUNTRIES.map((c) => fold(c.name)));
 const isCountryName = (k) => COUNTRY_NAMES.has(fold(k));
+
+// GeoNames' first-level areas of Guam are its villages; here the whole island is one region named Guam, so a headline that names only
+// Guam is placed on the island, and a village named with it still counts. Saipan is a seat, not a second capital of the islands.
+const a1Of = (f) => (f[8] === "GU" ? "GU.GU" : f[10] ? f[8] + "." + f[10] : ""), GUAM_A1 = "\nGU.GU\tGuam\tGuam\t4043988";
+const isCap = (f) => f[7] === "PPLC" && f[8] !== "MP";
 
 let LOADED = null, WORLD = null;
 export function loadGazetteer(get = fetchBuf) {
@@ -75,9 +111,10 @@ export function loadGazetteer(get = fetchBuf) {
     try { adm = (await get("https://download.geonames.org/export/dump/admin1CodesASCII.txt")).toString("utf8"); } catch (e) {}
     const byCc = {}, regions = {}, regsBy = {};   // cc -> Map(lower name -> place); regsBy: cc -> Map(admin-1 code -> region)
     const world = WORLD = new Map();  // lower name -> every town of that name, in any country (to spot ambiguous names)
+    const worldRegs = new Map();      // lower name -> every first-level region of that name, in any country
     const put = (cc, name, p) => {
       const k = name.toLowerCase();
-      if (name.length < 4 || STOP.has(k) || isCountryName(k) || !/^\p{Lu}/u.test(name)) return;
+      if (name.length < 4 || STOP.has(k) || (STOP_IN[cc] && STOP_IN[cc].has(k)) || isCountryName(k) || !/^\p{Lu}/u.test(name)) return;
       const m = (byCc[cc] = byCc[cc] || new Map()), prev = m.get(k);
       // A name that is both a region and a town (Okinawa, Kharkiv) means the town only when the town is that region's seat;
       // otherwise the region wins, with its coarser precision, because the text cannot say which is meant.
@@ -88,17 +125,18 @@ export function loadGazetteer(get = fetchBuf) {
     for (const line of txt.split("\n")) {
       const f = line.split("\t"); if (f.length < 15) continue;
       const cc = ccFromA2(f[8]); if (!cc) continue;
-      const p = { name: f[1], lat: +f[4], lon: +f[5], pop: +f[14] || 0, kind: "city", cap: f[7] === "PPLC", seat: f[7] === "PPLA" || f[7] === "PPLC",
-        a1: f[10] ? f[8] + "." + f[10] : "" };
+      const p = { name: f[1], lat: +f[4], lon: +f[5], pop: +f[14] || 0, kind: "city", cap: isCap(f), seat: f[7] === "PPLA" || f[7] === "PPLC",
+        a1: a1Of(f) };
       for (const n of new Set([f[1], f[2]])) { const k = n.toLowerCase(), o = world.get(k) || []; o.push({ cc, pop: p.pop, cap: p.cap }); world.set(k, o); }
       for (const n of new Set([f[1], f[2]])) { put(cc, n, p); if (f[8] === "JP" && f[10] === "47") put("oki", n, p); }   // Okinawa Prefecture is JP.47
-      if (f[10]) { const k = f[8] + "." + f[10], g = (regions[k] = regions[k] || { w: 0, la: 0, lo: 0 }), w = Math.max(p.pop, 1); g.w += w; g.la += p.lat * w; g.lo += p.lon * w; }
+      if (f[10]) { const k = a1Of(f), g = (regions[k] = regions[k] || { w: 0, la: 0, lo: 0 }), w = Math.max(p.pop, 1); g.w += w; g.la += p.lat * w; g.lo += p.lon * w; }
     }
-    for (const line of adm.split("\n")) {
+    for (const line of (adm + GUAM_A1).split("\n")) {
       const f = line.split("\t"); if (f.length < 3) continue;
       const g = regions[f[0]], cc = ccFromA2(f[0].split(".")[0]); if (!g || !cc) continue;
       const p = { name: f[2] || f[1], lat: g.la / g.w, lon: g.lo / g.w, pop: 0, kind: "region", a1: f[0] };
       (regsBy[cc] = regsBy[cc] || new Map()).set(f[0], p);
+      const wk = p.name.toLowerCase(), wo = worldRegs.get(wk) || []; wo.push({ cc, pop: g.w }); worldRegs.set(wk, wo);
       // both "Kharkiv Oblast" (always the region) and the bare "Kharkiv" (the region unless a town of that name is its seat)
       const suf = /\s+(Province|Region|Governorate|State|Oblast|District|Division|Prefecture|Department)$/i;
       for (const n of new Set([f[1], f[2], f[1].replace(suf, ""), f[2].replace(suf, "")])) put(f[0] === "JP.47" ? "oki" : cc, n, p);
@@ -107,6 +145,8 @@ export function loadGazetteer(get = fetchBuf) {
       const p = byCc[cc] && byCc[cc].get(base);
       if (p) for (const n of others) if (!byCc[cc].has(n.toLowerCase())) put(cc, n, p);
     }
+    for (const [cc, list] of Object.entries(ADDED_TOWNS)) for (const [name, lat, lon, a1, ...others] of list)
+      if (byCc[cc]) for (const n of [name, ...others]) put(cc, n, { name, lat, lon, pop: 0, kind: "city", cap: false, seat: false, a1 });
     const idx = {};
     for (const [cc, m] of Object.entries(byCc)) {
       const names = [...m.keys()].sort((a, b) => b.length - a.length).map((s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
@@ -114,7 +154,10 @@ export function loadGazetteer(get = fetchBuf) {
       // or more at least three times its size (Paris, Texas; Athens, Georgia; San Antonio, Chile). A capital is ambiguous
       // only against another capital.
       for (const p of m.values()) if (p.kind === "city" && !p.amb)
-        p.amb = (world.get(p.name.toLowerCase()) || []).some((o) => o.cc !== cc && (o.cap || (!p.cap && o.pop >= 1e6 && o.pop >= 3 * p.pop)));
+        p.amb = (world.get(p.name.toLowerCase()) || []).some((o) => o.cc !== cc && (o.cap || (!p.cap && o.pop >= 1e6 && o.pop >= 3 * p.pop)))
+          // or when it is a small town with the name of a far larger foreign state (Florida, Camagüey: 29 Dec 2026, Cuban reports about
+          // the U.S. state were pinned there). A region's own seat keeps its name (Florida, Uruguay).
+          || (!p.cap && !p.seat && (worldRegs.get(p.name.toLowerCase()) || []).some((o) => o.cc !== cc && o.pop >= 1e6 && o.pop >= 20 * p.pop));
       let capital = null; for (const p of m.values()) if (p.kind === "city" && p.cap && (!capital || p.pop > capital.pop)) capital = p;
       idx[cc] = { m, capital, regs: regsBy[cc] || new Map(), re: new RegExp("(?<![\\p{L}\\p{N}])(" + names.join("|") + ")(?![\\p{L}\\p{N}])", "giu") };
     }
@@ -141,7 +184,7 @@ export const DATELINE = [
 ];
 // A capital followed by a speech or stance verb names a government, not a place ("Tehran warns", "Washington says it shot down").
 // Iran war audit 2026-11-16: 27 Bahrain reports were pinned in Tehran and 11 in Washington this way.
-export const METONYM_AFTER = /^\s+(?:says?|said|claims?|claimed|warns?|warned|denies|denied|accuses|accused|rejects?|rejected|urges?|urged|condemns?|condemned|vows?|vowed|threatens?|threatened|responds?|responded|insists?|insisted|confirms?|confirmed|announces?|announced|demands?|demanded|blames?|blamed|signals?|signalled|signaled|reaffirms?|reaffirmed|repeats?|repeated|retaliates?|retaliated|calls|called|tells|told|hits back|pushes|pushed|offers?|offered|agrees?|agreed|refuses?|refused|seeks?|sought)(?![\p{L}])/iu;
+export const METONYM_AFTER = /^\s+(?:says?|said|claims?|claimed|warns?|warned|denies|denied|accuses|accused|rejects?|rejected|urges?|urged|condemns?|condemned|vows?|vowed|threatens?|threatened|responds?|responded|insists?|insisted|confirms?|confirmed|announces?|announced|demands?|demanded|blames?|blamed|signals?|signalled|signaled|reaffirms?|reaffirmed|repeats?|repeated|retaliates?|retaliated|calls|called|tells|told|hits back|pushes|pushed|offers?|offered|agrees?|agreed|refuses?|refused|seeks?|sought|dice|dijo|acusa|acusó|denuncia|denunció|advierte|advirtió|niega|negó|rechaza|rechazó|condena|condenó|exige|exigió|responde|respondió|afirma|afirmó|asegura|aseguró)(?![\p{L}])/iu;
 // true when every mention of name in the text is such a stand-in for a government (a pin from an older rule can then be dropped)
 export function metonymOnly(text, name) {
   const t = stripDatelines(text), n = String(name || "").replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
@@ -196,7 +239,20 @@ export const partyCcs = (parties) => (parties || []).map((p) => ccFromName(p)).f
 // no region read from a bare "Northern" or "Western".
 // 8 (2026-12-26) a town that is also a first name (Vladimir) is not read from a person's name, and a pin it left behind is dropped;
 // a front-line report that uses Russia's name for a Ukrainian place is not pinned on the Russian town of that name (FRONT_NAMES).
-export const PLACE_V = 8;
+// 9 (2026-12-29) with ADDED_TOWNS (Gallabat and other Sudanese towns GeoNames' lists leave out).
+// 10 (2027-01-02) with Lgov, a Russian town near Kursk.
+export const PLACE_V = 10;
+// A machine translation that fails the guard can leave its pin behind: "Lgov", Russia, came out as "Lviv", and when the line was
+// translated again the 16 pins stayed on Lviv, Ukraine. A pin read from a town name that only the failed line had goes with it
+// (tools/refresh_conflicts.mjs, before the report is placed again). lostEn = the failed line; returns true when the pin was dropped.
+export function dropMistranslatedPin(item, lostEn) {
+  const i = item, n = i && i.geo && i.geo.n;
+  if (!n || !/^gazetteer/.test(i.geo.b || "") || !lostEn) return false;
+  const names = (t) => new RegExp("(?<![\\p{L}\\p{N}])" + n.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "(?![\\p{L}\\p{N}])", "iu").test(String(t || ""));
+  if (!names(lostEn) || [i.title, i.title_en, i.summary, i.summary_en].some(names)) return false;
+  delete i.geo; delete i.geo_c;
+  return true;
+}
 export function placeConflictReport(gz, item, conf, site) {
   const small = !!(gz && gz.__small), v = small ? PLACE_V : 1, i = item;
   if (!gz || (i.geo_c || 0) >= v) return { changed: false };
@@ -207,6 +263,9 @@ export function placeConflictReport(gz, item, conf, site) {
   const pc = conf.place_countries || conf.countries;
   let p = (site && site(text)) || placeIn(gz, text, pc) || (site && site.weak && site.weak(text));
   if (!p) p = placeCountry(gz, text, pc, partyCcs(conf.parties));
+  // a kept report holds its headline only (no summary): a town its summary gave is not swapped for the bare country
+  const finer = p && p.kind === "country" && i.geo && i.geo.p && i.geo.p !== "country" && !metonymOnly(text, i.geo.n) && !staleNamePin(text, i.geo.n);
+  if (p && finer) p = null;
   if (p) i.geo = { n: p.name, la: p.lat, lo: p.lon, p: p.prec, b: p.kind === "small" ? "gazetteer-small" : p.kind === "site" ? "site" : p.kind === "area" ? "area" : p.kind === "country" ? "country" : "gazetteer",
     ...(p.kind === "area" ? { r: p.r } : {}) };
   else if (i.geo && i.geo.p === "site" && site && site.areaOf && site.areaOf(i.geo.n)) {
@@ -243,6 +302,9 @@ export function stripDatelines(text) {
   for (const re of DATELINE) t = t.replace(re, (m, lead) => (typeof lead === "string" ? lead : "") + " ".repeat(m.length - (typeof lead === "string" ? lead.length : 0)));
   return t;
 }
+// true when this name is, in that country, a town whose name more often means somewhere else (loadGazetteer): a pin an older rule
+// left on it is not kept without the town's own region in the text
+export const isAmbiguousTown = (gz, cc, name) => { const p = gz && gz[cc] && gz[cc].m.get(String(name || "").toLowerCase()); return !!(p && p.kind === "city" && p.amb); };
 // Every town and region a text names in those countries (for placeIn and tools/probe_placement.mjs), datelines left out.
 export function namesIn(gz, text, ccs) {
   const towns = [], regs = [], smalls = [];
@@ -336,7 +398,7 @@ export async function addSmallPlaces(idx, ccs, get = fetchBuf, cacheDir = proces
     const names = new Set([f[1], f[2]].flatMap((n) => [n, n.replace(/-/g, " "), n.replace(/ /g, "-")]));
     for (const n of names) { const k = n.toLowerCase(), o = seen.get(k) || new Set(); o.add(cc); seen.set(k, o); }
     if (!want.has(cc) || !idx[cc]) continue;
-    const p = { name: f[1], lat: +f[4], lon: +f[5], pop: +f[14] || 0, kind: "small", a1: f[10] ? f[8] + "." + f[10] : "" };
+    const p = { name: f[1], lat: +f[4], lon: +f[5], pop: +f[14] || 0, kind: "small", a1: a1Of(f) };
     const m = (byCc[cc] = byCc[cc] || new Map());
     for (const n of names) {
       const k = n.toLowerCase();

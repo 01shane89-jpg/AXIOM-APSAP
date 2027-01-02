@@ -20,8 +20,16 @@
      4:5 crop 100%, an Instagram-style 4:5 phone screenshot 98%; an off-centre crop is almost always missed.
    - The file's own labels, read from its bytes (written here, no library): Content Credentials (C2PA) present, the app that made
      them, and the IPTC "digital source type" an AI tool or camera writes ("made with AI" / "edited with AI" / "camera"). Labels
-     are the file's own claim, not verified here; social apps usually strip them. Camera clock and GPS come from Photo and video
+     are the file's own claim; social apps usually strip them. Camera clock and GPS come from Photo and video
      check's reader (assets/osap-photocheck.js) when it is loaded.
+   - Check the signature (owner 2026-12-28, "Yes, build it"): when a file carries Content Credentials, a button checks their
+     signature here with Adobe's open checker (assets/vendor/c2pa-web-0.17.5.*, 3.4 MB, fetched only on that press). It says
+     whether the file still matches its signed record and whether the signer is on the official C2PA list, or on the older interim
+     list (frozen 1 Jan 2026), which signed most files before then. It never looks online: a record kept only online is not
+     fetched, and whether a certificate was withdrawn is not asked. The checker reports "data hash mismatch" both for a file that
+     changed and for a record laid out in a way it does not accept (Truepic's 2023 samples, whose hash does match), so only a hash
+     that really differs is called "changed". A good signature says who signed and that nothing changed since, not that the scene
+     is true.
    Doctrine, said on the screen: "seen before" means OSAP holds an earlier news story with this picture; it never says the photo is
    real, fake or misused. "Not seen" only means not in OSAP's archive, which starts on 27 Nov 2026. Nothing is stored or sent:
    display only, and the user's photo stays in this browser.
@@ -237,7 +245,33 @@
     return out;
   }
 
-  var CORE = { RULES: RULES, SCHEMA: SCHEMA, BASE: BASE, fitSize: fitSize, grey: grey, area: area, pHash: pHash, dHash: dHash,
+  /* what the signature check found, in plain words. store: the checker's manifest store read against the official list; older:
+     true when the signer is only on the older interim list. Returns { k, title, text, who, time } with k one of
+     listed | older | unlisted | changed | broken | cert | unsure */
+  function sigVerdict(store, older) {
+    var st = store || {}, vr = st.validation_results || {}, act = vr.activeManifest || {}, m = (st.manifests || {})[st.active_manifest] || {}, si = m.signature_info || {};
+    var own = act.failure || [], inner = [];
+    (vr.ingredientDeltas || []).forEach(function (d) { inner = inner.concat((d.validationDeltas || {}).failure || []); });
+    var clean = function (t) { return String(t || "").replace(/[\u0000-\u001f\u007f\u200b-\u200f\u2028-\u202e\u2066-\u2069]+/g, " ").trim().slice(0, 80); };
+    var org = clean(si.issuer), cn = clean(si.common_name), who = org && cn && cn !== org ? org + " (" + cn + ")" : org || cn;
+    var out = { k: "unsure", title: "", text: "", who: who, time: clean(si.time) };
+    function has(list, re) { return list.some(function (x) { return re.test(x.code || ""); }); }
+    function say(k, title, text) { out.k = k; out.title = title; out.text = text; return out; }
+    var named = who ? "The signature gives the name " + who + "." : "The signature gives no name.";
+    if (st.validation_state === "Trusted") {
+      return older ? say("older", "Signed, and unchanged since", "Signed by " + (who || "a signer with no name") + ", on the older list of accepted signers (closed on 1 January 2026), not the current official one. The file has not changed since it was signed.")
+        : say("listed", "Signed, and unchanged since", "Signed by " + (who || "a signer with no name") + ", on the official list of accepted signers. The file has not changed since it was signed.");
+    }
+    if (st.validation_state === "Valid") return say("unlisted", "Unchanged since signing, but the signer is not confirmed", "The file has not changed since it was signed. " + named + " That signer is on neither list of accepted signers OSAP holds, and anyone can make a signature in any name, so do not rely on it.");
+    if (own.some(function (x) { return /^assertion\.\w*hash\.mismatch$/i.test(x.code || "") && /do(es)? not match/i.test(x.explanation || "") && !/exclusion/i.test(x.explanation || ""); }))
+      return say("changed", "Changed after it was signed", "The file no longer matches its signed record. Any edit does this, including a crop or a re-save by an app, so it does not show why it was changed. " + named);
+    if (has(own, /^claimSignature\.(mismatch|missing)$|^claim\.(missing|multiple|malformed)|^assertion\.(hashedURI\.mismatch|missing)$/)) return say("broken", "The signed record is damaged or was altered", "The record inside this file does not hold together, so nothing it says can be relied on, including who signed it.");
+    if (has(inner, /mismatch$|\.missing$/) && !has(own, /mismatch$|\.missing$|^signingCredential\.(expired|invalid|revoked)$/)) return say("broken", "An earlier part of the record is damaged or was altered", "The record of a picture this file was made from does not hold together, so the file’s history cannot be relied on. " + named);
+    if (has(own, /^signingCredential\.(expired|invalid|revoked)$|^claimSignature\.outsideValidity$/) && !has(own, /mismatch$|\.missing$/)) return say("cert", "The signature cannot be accepted", (has(own, /revoked$/) ? "The signer’s certificate was withdrawn. " : has(own, /expired$|outsideValidity$/) ? "The signer’s certificate has run out, and nothing in the file shows it was signed before that. " : "The signer’s certificate does not meet the rules. ") + named + " That name is not confirmed.");
+    return say("unsure", "OSAP could not settle this one", "The checker does not accept this record, but not because the file was shown to have changed. " + named + " That name is not confirmed.");
+  }
+
+  var CORE = { sigVerdict: sigVerdict, RULES: RULES, SCHEMA: SCHEMA, BASE: BASE, fitSize: fitSize, grey: grey, area: area, pHash: pHash, dHash: dHash,
     flat: flat, print: print, trim: trim, VIEWS: VIEWS, indexBoxes: indexBoxes, queryBoxes: queryBoxes, px: px, aspectBox: aspectBox, ham: ham, strength: strength, searchShard: searchShard, rowBytes: rowBytes, summarise: summarise,
     labels: labels, host: host, T: { STRONG: STRONG, STRONG_D: STRONG_D, CLOSE_P: CLOSE_P, CLOSE_D: CLOSE_D, LOOSE_P: LOOSE_P, LOOSE_D: LOOSE_D } };
   if (typeof module === "object" && module.exports) { module.exports = CORE; return; }
@@ -377,7 +411,7 @@
     if (S.url) URL.revokeObjectURL(S.url);
     if (S.bmp && S.bmp.close) try { S.bmp.close(); } catch (e) {}
     S.file = { name: name || blob.name || "photo", size: blob.size, type: blob.type || "" }; S.blob = blob;
-    S.url = URL.createObjectURL(blob); S.bmp = null; S.crop = null; S.trimBox = null; S.res = null; S.err = ""; S.sha = ""; S.lab = null; S.meta = null; S.cropping = false; S.thumb = "";
+    S.url = URL.createObjectURL(blob); S.bmp = null; S.crop = null; S.trimBox = null; S.res = null; S.err = ""; S.sha = ""; S.lab = null; S.meta = null; S.sig = null; S.cropping = false; S.thumb = "";
     var my = ++S.run; paint(); status("Reading the picture on this device…");
     blob.arrayBuffer().then(function (buf) {
       try { S.lab = labels(buf); } catch (e) { S.lab = null; }
@@ -390,6 +424,72 @@
       if (!(S.pw >= 16 && S.ph >= 16)) throw new Error("the picture is too small to check");
       runCheck();
     }).catch(function (e) { if (my !== S.run) return; status(""); S.err = "This picture could not be opened here: " + (e && e.message || "error") + ". Try a screenshot of it."; paint(); });
+  }
+
+  /* ----- the signature check: only on a press; the checker and both lists come from this site, and nothing is asked online ----- */
+  var SIG = "assets/vendor/", SIG_JS = "c2pa-web-0.17.5.js", SIG_WASM = "c2pa-web-0.17.5.wasm.gz", SIG_WAIT = 90000, sigParts = null;
+  function sigUrl(f) { return new URL(SIG + f, location.href).href; }
+  function sigGet(f) { return fetch(sigUrl(f)).then(function (r) { if (!r.ok) throw new Error("the checker did not load"); return r; }); }
+  function sigLoad() {
+    if (sigParts) return sigParts;
+    sigParts = Promise.all([
+      import(sigUrl(SIG_JS)),
+      sigGet(SIG_WASM).then(function (r) { return r.arrayBuffer(); }).then(function (b) {
+        var u = new Uint8Array(b, 0, 2);
+        /* some servers unpack .gz on the way: gzip starts 1f 8b */
+        return u[0] === 0x1f && u[1] === 0x8b ? new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream("gzip"))).arrayBuffer() : b;
+      }).then(function (b) { return WebAssembly.compile(b); }),
+      sigGet("c2pa-trust-list.pem").then(function (r) { return r.text(); }),
+      sigGet("c2pa-interim-trust-list.pem").then(function (r) { return r.text(); }),
+      sigGet("c2pa-tsa-trust-list.pem").then(function (r) { return r.text(); })
+    ]);
+    sigParts.catch(function () { sigParts = null; }); /* a failed load can be tried again */
+    return sigParts;
+  }
+  function sigType(blob, name) {
+    var x = (/\.(\w+)$/.exec(name || "") || [])[1], t = blob.type || "";
+    return /^image\/(jpeg|png|webp|gif|avif|heic|heif)$/.test(t) ? t : { jpg: "image/jpeg", jpeg: "image/jpeg", png: "image/png", webp: "image/webp", gif: "image/gif", avif: "image/avif", heic: "image/heic", heif: "image/heif" }[String(x).toLowerCase()] || t || "image/jpeg";
+  }
+  function sigRead(blob, name) {
+    var api = null, tm;
+    var work = sigLoad().then(function (P) {
+      var M = P[0], type = sigType(blob, name);
+      function read(anchors) {
+        var ctx = new M.Context({ trust: { trustAnchors: anchors }, tsaTrust: { trustAnchors: P[4] }, verify: { verifyTrust: true, verifyTimestampTrust: true, ocspFetch: false, remoteManifestFetch: false } });
+        return M.Reader.fromBlob(api, type, blob, ctx).then(function (r) { return r ? r.manifestStore().then(function (s) { return Promise.resolve(r.free()).then(function () { return s; }); }) : null; });
+      }
+      return M.createC2pa({ wasmSrc: P[1] }).then(function (a) { api = a; return read(P[2]); }).then(function (s) {
+        if (!s) return { k: "none", title: "No signed record could be read", text: "The file mentions Content Credentials, but holds no signed record to check.", who: "", time: "" };
+        if (s.validation_state !== "Valid") return sigVerdict(s, false);
+        return read(P[2] + "\n" + P[3]).then(function (s2) { return s2 && s2.validation_state === "Trusted" ? sigVerdict(s2, true) : sigVerdict(s, false); });
+      });
+    });
+    var late = new Promise(function (_, no) { tm = setTimeout(function () { no(new Error("it took too long")); }, SIG_WAIT); });
+    function end() { clearTimeout(tm); if (api) try { api.dispose(); } catch (e) {} }
+    return Promise.race([work, late]).then(function (v) { end(); return v; }, function (e) {
+      end();
+      if (/RemoteManifest/i.test(String(e && e.message || e))) return { k: "online", title: "The signed record is kept online", text: "This file only points to a record on another site. OSAP does not fetch it, because that would tell the site which photo you are checking.", who: "", time: "" };
+      throw e;
+    });
+  }
+  function checkSig() {
+    var blob = S.blob; if (!blob || (S.sig && S.sig.busy)) return;
+    S.sig = { busy: true }; paintLabels();
+    var done = function (v) { if (S.blob !== blob || !S.file) return; S.sig = v; paintLabels(); };
+    if (typeof WebAssembly !== "object" || typeof DecompressionStream !== "function") { done({ k: "fail", title: "The signature was not checked", text: "This browser is too old for the check.", who: "", time: "" }); return; }
+    sigRead(blob, S.file.name).then(done, function (e) {
+      try { console.warn("[OSAP] signature check", e && e.message || e); } catch (x) {}
+      done({ k: "fail", title: "The signature was not checked", text: navigator.onLine === false ? "The checker could not be loaded without a connection." : "The checker could not read this file or did not load. This says nothing about the photo.", who: "", time: "", retry: true });
+    });
+  }
+  function sigHtml() {
+    var g = S.sig, out = '<a href="https://contentcredentials.org/verify" target="_blank" rel="noopener noreferrer">contentcredentials.org/verify ↗</a>';
+    if (!g) return '<div class="snb-sig"><button type="button" class="snb-b" data-snb="sig">Check the signature</button> <span class="snb-obs">On this device. Loads a 3.4 MB checker the first time.</span></div>';
+    if (g.busy) return '<div class="snb-sig" role="status">Checking the signature on this device…</div>';
+    var t = g.time && !isNaN(Date.parse(g.time)) && /^(listed|older|unlisted)$/.test(g.k) ? " Its time stamp says " + when(new Date(g.time).toISOString().slice(0, 16)) + "." : "";
+    return '<div class="snb-sig snb-sig-' + g.k + '" role="status"><b>' + esc(g.title) + "</b><p>" + esc(g.text + t) + "</p>" +
+      '<p class="snb-obs">' + (/^(listed|older|unlisted)$/.test(g.k) ? "A signature shows who signed the file, not that the scene is true. OSAP did not ask whether the certificate was withdrawn since." : "You can also open the file at " + out + ", which works outside OSAP.") + "</p>" +
+      (g.retry ? '<button type="button" class="snb-b" data-snb="sig">Try again</button>' : "") + "</div>";
   }
 
   /* ----- painting ----- */
@@ -454,14 +554,14 @@
     var lab = S.lab || { source: [] }, m = S.meta || {}, rows = [];
     if (lab.ai) rows.push(["warn", "The file says it was " + (lab.source.filter(function (x) { return x.kind === "ai" || x.kind === "ai-edit"; }).map(function (x) { return x.text.toLowerCase(); })[0] || "made with AI") + "."]);
     lab.source.filter(function (x) { return x.kind !== "ai" && x.kind !== "ai-edit"; }).forEach(function (x) { rows.push(["", "The file says: " + x.text.toLowerCase() + "."]); });
-    if (lab.c2pa) rows.push(["", "It carries Content Credentials (a signed record of how it was made)" + (lab.by ? ", written by " + lab.by : "") + ". OSAP does not check the signature: open it at <a href=\"https://contentcredentials.org/verify\" target=\"_blank\" rel=\"noopener noreferrer\">contentcredentials.org/verify ↗</a>.", true]);
+    if (lab.c2pa) rows.push(["", "It carries Content Credentials (a signed record of how it was made)" + (lab.by ? ", written by " + lab.by : "") + "."]);
     if (m.taken) rows.push(["", "Camera clock: " + m.taken + (m.offset ? " (UTC" + m.offset + ")" : "") + "."]);
     if (m.gps) rows.push(["", "GPS position in the file: " + (+m.gps.lat).toFixed(5) + ", " + (+m.gps.lon).toFixed(5) + "."]);
     if (m.make || m.model) rows.push(["", "Camera: " + [m.make, m.model].filter(Boolean).join(" ") + "."]);
     (m.hints || []).forEach(function (x) { rows.push(["", x]); });
     if (!rows.length) rows.push(["", "No camera details, AI label or Content Credentials in this file. That is normal: social apps and screenshots strip them."]);
-    o.innerHTML = '<h3>What the file says about itself</h3><ul class="snb-lab">' + rows.map(function (r) { return '<li class="' + r[0] + '">' + (r[2] ? r[1] : esc(r[1])) + "</li>"; }).join("") + "</ul>" +
-      '<p class="snb-obs">These are the file’s own labels. Any of them can be removed or faked.</p>' +
+    o.innerHTML = '<h3>What the file says about itself</h3><ul class="snb-lab">' + rows.map(function (r) { return '<li class="' + r[0] + '">' + (r[2] ? r[1] : esc(r[1])) + "</li>"; }).join("") + "</ul>" + (lab.c2pa ? sigHtml() : "") +
+      '<p class="snb-obs">These are the file’s own labels. Any of them can be removed or faked' + (lab.c2pa ? "; only a checked signature is harder to fake" : "") + ".</p>" +
       '<div class="snb-btns">' + (W.OSAP_PHOTOCHECK && W.OSAP_PHOTOCHECK.open && W.__asapMap ? '<button type="button" class="snb-b" data-snb="more">More checks: sun, shadows, skyline</button>' : "") +
       '<button type="button" class="snb-b" data-snb="copy">Copy the result</button></div>';
   }
@@ -474,7 +574,8 @@
       L.push(R.stories + " stories, " + R.outlets + " outlets, best match " + R.best + ".");
       R.list.slice(1, 20).forEach(function (x) { L.push("- " + x.ref[0] + " " + (x.ref[2] || host(x.ref[3])) + " " + x.ref[3] + " (" + x.s + ")"); });
     } else if (R) L.push("Not in OSAP's news archive.");
-    if (S.lab) L.push("File labels: " + (S.lab.source.map(function (x) { return x.code; }).join(", ") || "none") + (S.lab.c2pa ? "; Content Credentials present (not verified)" + (S.lab.by ? " by " + S.lab.by : "") : ""));
+    if (S.lab) L.push("File labels: " + (S.lab.source.map(function (x) { return x.code; }).join(", ") || "none") + (S.lab.c2pa ? "; Content Credentials present" + (S.lab.by ? " by " + S.lab.by : "") : ""));
+    if (S.lab && S.lab.c2pa) L.push("Signature: " + (S.sig && S.sig.title ? S.sig.title + ". " + S.sig.text + " (checked on this device with c2pa-web 0.17.5, signer lists of 28 Dec 2026, no online lookups)" : "not checked"));
     L.push("OSAP never rules a photo real or fake. First in OSAP's news is not proof of first publication.");
     return L.join("\n");
   }
@@ -509,6 +610,7 @@
     else if (k === "new") { S.run++; S.file = null; S.res = null; S.err = ""; status(""); paint(); var inp = S.el.querySelector("[data-snb-file]"); if (inp) inp.focus(); }
     else if (k === "retry") runCheck();
     else if (k === "copy") copy();
+    else if (k === "sig") checkSig();
     else if (k === "more" && W.OSAP_PHOTOCHECK && S.blob) { var bl = S.blob, nm = S.file.name; close(); W.OSAP_PHOTOCHECK.open({ blob: bl, name: nm }); }
   }
   function build() {
@@ -578,22 +680,25 @@
       "#snb .snb-cc{color:var(--muted,#56626f);font-size:12.5px}#snb .snb-when{font-variant-numeric:tabular-nums;color:var(--muted,#56626f);font-size:12.5px}#snb .snb-m{font-size:11px;color:var(--muted,#56626f)}" +
       "#snb .snb-list summary{cursor:pointer;font-weight:600;margin:6px 0}#snb .snb-list ol{margin:4px 0;padding-left:20px}#snb .snb-list li{margin:6px 0;overflow-wrap:anywhere}" +
       "#snb .snb-labels{border-top:1px solid var(--line,#d5dbe1);margin-top:10px;padding-top:6px}#snb .snb-lab{margin:4px 0;padding-left:18px}#snb .snb-lab li{margin:3px 0}#snb .snb-lab li.warn{color:#c92a2a;font-weight:700}" +
+      "#snb .snb-sig{margin:8px 0;padding:10px 12px;border:1px solid var(--line,#d5dbe1);border-radius:8px;overflow-wrap:anywhere}#snb .snb-sig p{margin:4px 0}#snb .snb-sig-listed,#snb .snb-sig-older{border-color:#0b7285;background:rgba(11,114,133,.06)}#snb .snb-sig-changed,#snb .snb-sig-broken{border-color:#e67700;background:rgba(230,119,0,.07)}" +
       "#snb .snb-srch{list-style:none;padding:0;margin:8px 0}#snb .snb-srch li{display:flex;gap:10px;align-items:center;margin:6px 0}#snb .snb-srch .snb-b{flex:none;min-width:160px}" +
       "#snb .snb-foot{color:var(--muted,#56626f);font-size:12px;border-top:1px solid var(--line,#d5dbe1);margin:12px 0 0;padding-top:8px}" +
       "#snb a{color:#0b7285}" +
-      ".snbq-card .snbq-row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.snbq-card p{margin:4px 0}.snbq-card .snbq-go{min-height:40px;padding:0 14px;border-radius:6px;border:0;background:#0b7285;color:#fff;font:600 14px system-ui,-apple-system,sans-serif;cursor:pointer}" +
-      "@media (max-width:700px){.snbq-card{display:grid;grid-template-columns:1fr auto;align-items:center;column-gap:10px}.snbq-card .tdh{margin:0}.snbq-card .snbq-row{display:contents}.snbq-card .snbq-row p{grid-column:1/-1;margin:6px 0 0}#snb:not([hidden]){padding:0}#snb .snb-box{border-radius:0;min-height:100%}#snb .snb-srch li{flex-direction:column;align-items:flex-start;gap:2px}}";
+      ".snbq-card .snbq-row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.snbq-card p{margin:4px 0}.snbq-bs{display:flex;gap:8px;flex-wrap:wrap}.snbq-card .snbq-go{min-height:40px;padding:0 14px;border-radius:6px;border:0;background:#0b7285;color:#fff;font:600 14px system-ui,-apple-system,sans-serif;cursor:pointer}" +
+      "@media (max-width:700px){.snbq-bs{flex:1 0 100%}.snbq-bs .snbq-go{flex:1}#snb:not([hidden]){padding:0}#snb .snb-box{border-radius:0;min-height:100%}#snb .snb-srch li{flex-direction:column;align-items:flex-start;gap:2px}}";
     D.head.appendChild(s);
   }
 
-  /* Today: a small card with one button */
+  /* Today: one small card for both photo checks, this one and assets/osap-photocheck.js */
   function mount(box) {
     if (!box) return;
     style();
     box.hidden = false; box.classList.add("snbq-card");
-    box.innerHTML = '<div class="tdh"><h2>Seen it before?</h2></div><div class="snbq-row"><button type="button" class="snbq-go" data-snbq>Check a photo</button>' +
-      '<p class="tdobs">Got a dramatic photo in your feed? See if it already ran in the news, and when. On this device, nothing uploaded.</p></div>';
+    box.innerHTML = '<div class="tdh"><h2>Photo and video check</h2></div><div class="snbq-row"><span class="snbq-bs"><button type="button" class="snbq-go" data-snbq>Seen it before?</button>' +
+      '<button type="button" class="snbq-go" data-snbpc>Where and when</button></span>' +
+      '<p class="tdobs">Got a dramatic photo in your feed? Seen it before? tells you if it already ran in the news. Where and when checks its metadata, signature, shadows and skyline. On this device, nothing uploaded.</p></div>';
     box.querySelector("[data-snbq]").addEventListener("click", function () { open(); });
+    box.querySelector("[data-snbpc]").addEventListener("click", function () { if (W.OSAP_PHOTOCHECK) W.OSAP_PHOTOCHECK.open(); });
   }
 
   /* Photo and video check: a "Seen it before?" button under a photo or a video frame */

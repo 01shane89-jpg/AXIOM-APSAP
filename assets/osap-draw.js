@@ -5,21 +5,24 @@
        arrow), direction of attack (a solid arrowhead)
      Areas: shape, objective (OBJ), assembly area (AA), engagement area (EA), battle position (BP), area to avoid, circle
      Ranges: range rings (one center, any distances), sector of fire (position, left limit, right limit, range)
-     Labels: a text label
+     Callouts and labels: a callout box (owner 2026-12-28: "I also want to be able to make a call out box right there on the map"): tap
+       a spot or an object, type in the box that opens beside it; a line joins the box to that spot. A text label
      Control measure points: checkpoint, rally point, contact point, start point, release point, linkup point, target reference
-       point (TRP), observation post; these are ordinary saved points carrying their NATO 2525D symbol (Point tool, My places)
+       point (TRP), observation post; these are ordinary saved points carrying their icon (Point tool, My places)
    Lines and areas: tap each corner, then Finish (or tap the last point again). Circles, rings, sectors and labels finish by
    themselves. Each item then opens its details: the name (after its fixed prefix, so "PL" + "RED" reads "PL RED"), one-tap colors,
    solid, dashed or dotted line, a note, ring distances or sector range, the grids of its points, Edit points (drag each corner, or
    the move handle to shift the whole item), Zoom to, Copy and Delete (with Undo). A tap on an item on the map opens it again.
-   The graphics follow MIL-STD-2525D / APP-6 tactical graphics in their plain form (shape, line style and the label letters); they
+   The graphics follow the usual tactical graphics in their plain form (shape, line style and the label letters); they
    are the analyst's own planning marks kept in this browser: never reports, never evidence, never sent anywhere unless the
    analyst exports or copies them.
    Each item is one record in localStorage "osap-draw" (a Workspace store in assets/osap-ws.js, so Workspace export, KML and GeoJSON
    carry it; My places in assets/osap-places.js lists each as "Drawing" with an on/off box and folders):
      [{ id: "dw-...", t: type, name, cc, pts: [[lat, lon], ...], col: "#rrggbb", dash: ""|"dash"|"dot", w: 1-8, note,
-        r: [meters, ...] (range rings), rng: meters (sector of fire), created, updated }]
-   window.OSAP_DRAW = { all, get, add(t, pts, opt), update(id, patch), remove(id), open(id), close, start(t), palette(on?), point(k),
+        r: [meters, ...] (range rings), rng: meters (sector of fire), created, updated,
+        txt, x, y, bw, bh, fs (callout box: its text, its top left corner in pixels from the spot it points at, its width, its
+        height (0 = as tall as its text) and its text size) }]
+   window.OSAP_DRAW = { callout([lat, lon]) (a new box there, open for typing), all, get, add(t, pts, opt), update(id, patch), remove(id), open(id), close, start(t), palette(on?), point(k),
      edit(id), redraw, features(rec), text(rec), label(rec), TYPES, KEY }
    Other tools (the range card) can call OSAP_DRAW.add("fan", [center, left, right], { rng }) or OSAP_DRAW.start("rings"). */
 (function () {
@@ -46,10 +49,11 @@
     circle: { g: "circle", lab: "Circle", col: "#1c7ed6", n: 2, grp: "areas", tip: "Tap the center, then the edge" },
     rings: { g: "rings", lab: "Range rings", col: "#e03131", n: 1, grp: "ranges", tip: "Tap the center" },
     fan: { g: "fan", lab: "Sector of fire", col: "#e03131", n: 3, grp: "ranges", tip: "Tap the position, then the left limit (sets the range), then the right limit" },
+    callout: { g: "callout", lab: "Callout box", col: "#fab005", n: 1, grp: "labels", tip: "Tap the spot or object it points at, then type" },
     text: { g: "text", lab: "Text label", col: "#212529", n: 1, grp: "labels", tip: "Tap where the label goes" }
   };
-  var GROUPS = [["lines", "Lines and arrows"], ["areas", "Areas"], ["ranges", "Ranges"], ["labels", "Labels"]];
-  /* control measure points: 2525D symbol set 25 (control measures), friend, as ordinary saved points */
+  var GROUPS = [["labels", "Callouts and labels"], ["lines", "Lines and arrows"], ["areas", "Areas"], ["ranges", "Ranges"]];
+  /* control measure points, as ordinary saved points; the code (MIL-STD-2525D, set 25) is what KML and ATAK exports carry, the map draws a plain icon */
   var CMPTS = [["cp", "Checkpoint", "130300"], ["rp", "Rally point", "131400"], ["ctp", "Contact point", "130500"], ["sp", "Start point", "131600"],
     ["rel", "Release point", "131500"], ["lu", "Linkup point", "131100"], ["trp", "Target reference point", "160300"], ["op", "Observation post", "160100"]];
   function sidcOf(code) { return "ms:1003250000" + code + "0000"; }
@@ -58,6 +62,9 @@
   function hex(v) { return /^#[0-9a-f]{6}$/i.test(v || "") ? String(v).toLowerCase() : ""; }
   function clean(s, n) { return String(s == null ? "" : s).replace(/[\u0000-\u001f\u007f]+/g, " ").replace(/\s+/g, " ").trim().slice(0, n); }
   function cleanNote(s) { return String(s == null ? "" : s).replace(/[\u0000-\u0009\u000b-\u001f\u007f]+/g, " ").slice(0, 1000); }
+  var CO_W = 90, CO_H = 32;      /* a callout box's smallest width and height */
+  function cleanTxt(s) { return cleanNote(String(s == null ? "" : s).replace(/\r\n?/g, "\n")).trim(); }
+  function num(v, a, b, d) { v = v == null || v === "" ? NaN : +v; return isFinite(v) ? Math.round(Math.max(a, Math.min(b, v))) : d; }
   function toast(t) { if (W.OSAP_ATAK && W.OSAP_ATAK.toast) W.OSAP_ATAK.toast(t); }
   function newId() { var b = new Uint8Array(6); crypto.getRandomValues(b); return "dw-" + Date.now().toString(36) + Array.prototype.map.call(b, function (x) { return (x % 36).toString(36); }).join(""); }
   function unit() { var p = W.OSAP_MEASURE && W.OSAP_MEASURE.prefs ? W.OSAP_MEASURE.prefs() : null; return p && G.UNITS[p.unit] ? p.unit : "km"; }
@@ -86,6 +93,11 @@
       dash: /^(dash|dot)$/.test(r.dash || "") ? r.dash : r.dash === "" ? "" : (T.dash || ""), w: Math.max(1, Math.min(8, +r.w || T.w || 3)),
       note: cleanNote(r.note), created: +r.created || Date.now(), updated: +r.updated || +r.created || Date.now() };
     if (!o.name && T.g === "text") return null;
+    if (T.g === "callout") {
+      o.txt = cleanTxt(r.txt); if (!o.txt) return null;
+      o.name = clean(o.txt.split("\n")[0], 60);      /* My places and exports list it by its first line */
+      o.x = num(r.x, -4000, 4000, 70); o.y = num(r.y, -4000, 4000, -20); o.bw = num(r.bw, CO_W, 900, 200); o.bh = r.bh ? num(r.bh, CO_H, 900, 0) : 0; o.fs = num(r.fs, 11, 28, 14);
+    }
     if (T.g === "rings") { o.r = okRadii(r.r); if (!o.r.length) o.r = [100, 200, 300]; }
     if (T.g === "fan") { var rg = +r.rng; o.rng = isFinite(rg) && rg > 0 && rg <= 2e6 ? Math.round(rg * 10) / 10 : Math.max(1, Math.round(G.dist(pts[0], pts[1]))); }
     return o;
@@ -110,7 +122,7 @@
   function add(t, pts, opt) {
     var T = TYPES[t]; if (!T) return null; opt = opt || {};
     var c = cc(), r = { id: newId(), t: t, name: clean(opt.name, 60) || (T.g === "text" ? "Label" : nextName(t, c)), cc: c, pts: pts, col: hex(opt.col) || T.col,
-      dash: opt.dash != null ? opt.dash : (T.dash || ""), w: opt.w || T.w || 3, note: opt.note || "", r: opt.r, rng: opt.rng, created: Date.now(), updated: Date.now() };
+      dash: opt.dash != null ? opt.dash : (T.dash || ""), w: opt.w || T.w || 3, note: opt.note || "", r: opt.r, rng: opt.rng, txt: opt.txt, x: opt.x, y: opt.y, bw: opt.bw, bh: opt.bh, fs: opt.fs, created: Date.now(), updated: Date.now() };
     if (T.g === "rings" && !okRadii(r.r).length) r.r = autoRadii();
     return upsert(r) ? r.id : null;
   }
@@ -212,10 +224,13 @@
   /* above saved rulers (664) and the report dots, below the drawn area (668) and the Measure line (675) */
   if (!map.getPane("dwpane")) { map.createPane("dwpane"); map.getPane("dwpane").style.zIndex = 665; }
   var layer = L.layerGroup().addTo(map), tmp = L.layerGroup().addTo(map), svg = L.svg({ pane: "dwpane" });
+  /* on another country's map: only while filed in a My places folder (shown() says whether it is ticked) */
+  function away(r) { return !!(r.cc && cc() && r.cc !== cc()) && !(W.OSAP_PLACES && W.OSAP_PLACES.anywhere("dw:" + r.id)); }
   function shown(r) { return !(W.OSAP_PLACES && W.OSAP_PLACES.shown && !W.OSAP_PLACES.shown("dw:" + r.id)); }
   function render(r, into, live) {
-    var T = TYPES[r.t], S = shapes(r), w = zw(r.w), white = r.col === "#ffffff", halo = white ? "#212529" : "#fff", ds = dashOf(r.dash, w);
+    var T = TYPES[r.t], PL = W.OSAP_PLACES, by = PL && !live && r.pts[0] ? PL.turn(r.pts[0][1]) : 0, S = shapes(r), w = zw(r.w), white = r.col === "#ffffff", halo = white ? "#212529" : "#fff", ds = dashOf(r.dash, w);
     var hit = function (lyr) { if (live) return; lyr.on("click", function (e) { if (e.originalEvent) L.DomEvent.stop(e.originalEvent); if (!placing) open(r.id); }); };
+    if (by) { ["fills", "lines", "solid"].forEach(function (k) { S[k] = PL.turned(S[k], by); }); S.labels.forEach(function (lb) { lb[0] = PL.turned(lb[0], by); }); }
     S.fills.forEach(function (f) { L.polygon(f, { pane: "dwpane", renderer: svg, stroke: false, fillColor: r.col, fillOpacity: T.fill || (T.g === "fan" ? 0.12 : T.head === "axis" ? 0.15 : 0.1), interactive: false }).addTo(into); });
     S.lines.forEach(function (ln) {
       L.polyline(ln, { pane: "dwpane", renderer: svg, color: halo, weight: w + 2.5, opacity: 0.8, interactive: false, lineJoin: "round" }).addTo(into);
@@ -231,10 +246,154 @@
   }
   function draw() {
     layer.clearLayers();
-    var here = cc();
-    all().forEach(function (r) { if ((r.cc && here && r.cc !== here) || !shown(r) || r.id === editing) return; try { render(r, layer, false); } catch (e) {} });
+    var list = all();
+    coSync(list);
+    list.forEach(function (r) { if (r.t === "callout" || away(r) || !shown(r) || r.id === editing) return; try { render(r, layer, false); } catch (e) {} });
     if (editing) editPaint();
   }
+
+  /* ---------- callout boxes: a box of the analyst's own words with a line to the spot it points at ----------
+     Each box is one marker at its spot, with the box and its line set out in pixels from there. So it moves with the map, keeps
+     its size and its distance from the spot at every zoom, and the line can never come loose. Drag the box to move it, pull an
+     edge or a corner to resize it, click its words to change them, ⋯ for color, text size, folder and Delete.
+     A box being typed in or dragged is never rebuilt under the user. */
+  var CO = {}, coEd = null, coG = null;      /* CO: id -> { m, el, r }; coEd: { id, isNew, t }; coG: the drag or resize under way */
+  function coSync(list) {
+    var keep = {};
+    list.forEach(function (r) {
+      if (r.t !== "callout" || away(r) || !shown(r)) return;
+      keep[r.id] = 1; coPut(r);
+    });
+    if (coEd && coEd.isNew) keep[coEd.id] = 1;
+    Object.keys(CO).forEach(function (id) { if (!keep[id]) { if (coEd && coEd.id === id) { clearTimeout(coEd.t); coEd = null; } if (coG && coG.o.r.id === id) coG = null; map.removeLayer(CO[id].m); delete CO[id]; } });
+  }
+  /* its spot on the turn of the world the map is showing, as the other drawings are placed (OSAP_PLACES.turn) */
+  function coAt(p) { var PL = W.OSAP_PLACES; return [p[0], p[1] + (PL && PL.turn ? PL.turn(p[1]) : 0)]; }
+  function coPut(r) {
+    var o = CO[r.id];
+    if (!o) {
+      var el = D.createElement("div"); el.className = "cowrap";
+      el.innerHTML = '<div class="coln" aria-hidden="true"></div><div class="cobox" role="group"><div class="cotx" role="button" tabindex="0" title="Click to change the words; drag to move the box"></div>' +
+        '<button type="button" class="como" aria-label="Callout box options" title="Color, text size, delete">\u22ef</button>' +
+        ["n", "e", "s", "w", "ne", "nw", "sw", "se"].map(function (d) { return '<div class="corz corz-' + d + '" data-d="' + d + '" aria-hidden="true"></div>'; }).join("") + "</div>";
+      o = CO[r.id] = { el: el, box: el.querySelector(".cobox"), tx: el.querySelector(".cotx"), ln: el.querySelector(".coln"), r: r };
+      o.m = L.marker(coAt(r.pts[0]), { pane: "dwpane", keyboard: false, interactive: false, zIndexOffset: 5000, icon: L.divIcon({ className: "dwco", iconSize: [0, 0], html: el }) }).addTo(map);
+      coWire(o);
+    }
+    if (coG && coG.go && coG.o === o) return;
+    o.r = r; coPaint(o);
+  }
+  function coPaint(o) {
+    var r = o.r, b = o.box, busy = coEd && coEd.id === r.id;
+    if (!(editing === r.id && edPts)) o.m.setLatLng(coAt(r.pts[0]));
+    o.el.style.setProperty("--dwc", r.col);
+    o.el.style.setProperty("--dwh", r.col === "#ffffff" || r.col === "#fab005" ? "#212529" : "#fff");
+    b.style.left = r.x + "px"; b.style.top = r.y + "px"; b.style.width = r.bw + "px"; b.style.height = r.bh ? r.bh + "px" : ""; b.style.fontSize = r.fs + "px";
+    b.setAttribute("aria-label", "Callout box: " + (r.name || "new")); o.tx.setAttribute("aria-label", (r.txt || "") + ". Press Enter to change it, arrow keys to move the box, Shift and the arrow keys to resize it.");
+    if (!busy && o.tx.textContent !== r.txt) o.tx.textContent = r.txt;
+    coLine(o);
+  }
+  /* from the nearest edge of the box to the spot; none while the box covers the spot */
+  function coLine(o) {
+    var r = o.r, w = o.box.offsetWidth, h = o.box.offsetHeight, ax = Math.max(r.x, Math.min(r.x + w, 0)), ay = Math.max(r.y, Math.min(r.y + h, 0)), d = Math.sqrt(ax * ax + ay * ay);
+    o.ln.style.display = d < 4 ? "none" : "";
+    o.ln.style.width = d + "px"; o.ln.style.transform = "rotate(" + Math.atan2(ay, ax) + "rad)";
+  }
+  function coSave(o) {
+    if (coEd && coEd.id === o.r.id && coEd.isNew) { coPaint(o); return; }      /* not kept until it has words */
+    var r = o.r; update(r.id, { x: r.x, y: r.y, bw: r.bw, bh: r.bh });
+  }
+  /* where a new box goes: right of its spot, or left, or on a narrow map under or over it, clear of the toolbar on the right */
+  function coSpot(ll) {
+    var p = map.latLngToContainerPoint(ll), s = map.getSize(), bw = phone() ? 180 : 220, right = s.x - 70;
+    if (p.x + 60 + bw < right) return { x: 60, y: -24, bw: bw };
+    if (p.x - 60 - bw > 8) return { x: -60 - bw, y: -24, bw: bw };
+    return { x: Math.round(Math.max(8, Math.min(right - bw, p.x - bw / 2)) - p.x), y: p.y > s.y - 170 ? -120 : 46, bw: bw };
+  }
+  /* a new box at a spot, open for typing; kept once it has words */
+  function callout(p) {
+    if (all().length >= MAX) { toast("Up to " + MAX + " drawings. Delete some first."); return null; }
+    coEnd(); close();
+    var c = coSpot(coAt(p)), r = { id: newId(), t: "callout", name: "", cc: cc(), pts: [[p[0], p[1]]], col: TYPES.callout.col, dash: "", w: 3, note: "", txt: "", x: c.x, y: c.y, bw: c.bw, bh: 0, fs: 14, created: Date.now(), updated: Date.now() };
+    coEd = { id: r.id, isNew: true, t: 0 }; coPut(r); coOpen(CO[r.id]);
+    return r.id;
+  }
+  function coEdit(id) {
+    var o = CO[id]; if (!o || (coEd && coEd.id === id)) return;
+    coEnd(); o = CO[id]; if (!o) return;
+    coEd = { id: id, isNew: false, t: 0 }; coOpen(o);
+  }
+  function coOpen(o) {
+    var ta = D.createElement("textarea"); ta.className = "cota"; ta.maxLength = 1000; ta.value = o.r.txt || ""; ta.placeholder = "Type here"; ta.setAttribute("aria-label", "Callout box text");
+    o.box.classList.add("coed"); o.box.insertBefore(ta, o.tx); o.tx.hidden = true;
+    function fit() { if (!o.r.bh) { ta.style.height = "auto"; ta.style.height = ta.scrollHeight + "px"; } coLine(o); }
+    o.fit = fit;
+    ta.addEventListener("input", function () { fit(); if (!coEd) return; clearTimeout(coEd.t); coEd.t = setTimeout(coKeep, 600); });
+    ta.addEventListener("keydown", function (e) { e.stopPropagation(); if (e.key === "Escape" || (e.key === "Enter" && (e.ctrlKey || e.metaKey))) { e.preventDefault(); coEnd(); } });
+    ta.addEventListener("blur", function () { if (!(coG && coG.o === o)) setTimeout(function () { if (coEd && coEd.id === o.r.id && D.activeElement !== ta && !(coG && coG.o === o)) coEnd(); }, 0); });
+    ta.focus({ preventScroll: true }); fit();
+  }
+  /* what is typed so far is saved as it is typed; a box emptied while typing keeps its last words until it is closed */
+  function coKeep() {
+    if (!coEd) return; clearTimeout(coEd.t);
+    var o = CO[coEd.id], ta = o && o.box.querySelector(".cota"), v = ta ? cleanTxt(ta.value) : "";
+    if (!o || !v || v === o.r.txt) return;
+    var r = Object.assign({}, coEd.isNew ? o.r : get(coEd.id) || o.r, { txt: v, updated: Date.now() }), was = coEd.isNew;
+    coEd.isNew = false; if (!upsert(r)) coEd && (coEd.isNew = was);
+  }
+  function coEnd() {
+    if (!coEd) return; coKeep(); if (!coEd) return;
+    var e = coEd, o = CO[e.id]; coEd = null; if (!o) return;
+    var ta = o.box.querySelector(".cota"); if (ta) ta.remove();
+    o.fit = null; o.box.classList.remove("coed"); o.tx.hidden = false;
+    if (e.isNew) { map.removeLayer(o.m); delete CO[e.id]; } else coPaint(o);
+  }
+  function coWire(o) {
+    var b = o.box;
+    L.DomEvent.disableClickPropagation(b); L.DomEvent.disableScrollPropagation(b);
+    b.addEventListener("pointerdown", function (e) {
+      if (coG || !e.isPrimary || (e.pointerType === "mouse" && e.button !== 0) || e.target.closest(".cota,.como")) return;
+      var z = e.target.closest(".corz");
+      coG = { o: o, id: e.pointerId, x: e.clientX, y: e.clientY, d: z ? z.getAttribute("data-d") : "", go: false };
+      try { b.setPointerCapture(e.pointerId); } catch (x) { /* the window listeners below still follow it */ }
+    });
+    /* the words stay open for typing while their box is dragged or resized */
+    b.addEventListener("mousedown", function (e) { if (!e.target.closest(".cota,.como")) e.preventDefault(); });
+    o.tx.addEventListener("keydown", function (e) {
+      if (e.key === "Enter" || e.key === " ") { e.preventDefault(); e.stopPropagation(); coEdit(o.r.id); return; }
+      var k = { ArrowLeft: [-10, 0], ArrowRight: [10, 0], ArrowUp: [0, -10], ArrowDown: [0, 10] }[e.key]; if (!k || e.altKey || e.ctrlKey || e.metaKey) return;
+      e.preventDefault(); e.stopPropagation(); var r = o.r;
+      if (e.shiftKey) { r.bw = Math.max(CO_W, b.offsetWidth + k[0]); if (k[1]) r.bh = Math.max(CO_H, b.offsetHeight + k[1]); } else { r.x += k[0]; r.y += k[1]; }
+      coSave(o);
+    });
+    b.querySelector(".como").addEventListener("click", function () { var id = o.r.id; coEnd(); if (get(id)) open(id); });
+  }
+  function coMove(e) {
+    var g = coG; if (!g || e.pointerId !== g.id) return;
+    var dx = e.clientX - g.x, dy = e.clientY - g.y, o = g.o, r = o.r, d = g.d, b = o.box;
+    if (!g.go) {
+      if (Math.abs(dx) + Math.abs(dy) < 5) return;
+      g.go = true; g.s = { x: r.x, y: r.y, w: b.offsetWidth, h: b.offsetHeight }; D.documentElement.classList.add("co-on");
+    }
+    var s = g.s, p = map.latLngToContainerPoint(o.m.getLatLng()), m = map.getSize();
+    function cl(v, a, z) { return Math.round(Math.max(a, Math.min(Math.max(a, z), v))); }
+    if (!d) { r.x = cl(s.x + dx, -p.x, m.x - s.w - p.x); r.y = cl(s.y + dy, -p.y, m.y - s.h - p.y); }
+    else {      /* the opposite edge stays where it is */
+      if (d.indexOf("e") >= 0) r.bw = cl(s.w + dx, CO_W, 900);
+      if (d.indexOf("w") >= 0) { r.bw = cl(s.w - dx, CO_W, 900); r.x = s.x + s.w - r.bw; }
+      if (d.indexOf("s") >= 0) r.bh = cl(s.h + dy, CO_H, 900);
+      if (d.indexOf("n") >= 0) { r.bh = cl(s.h - dy, CO_H, 900); r.y = s.y + s.h - r.bh; }
+    }
+    coPaint(o); if (o.fit) o.fit();
+  }
+  function coUp(e) {
+    var g = coG; if (!g || e.pointerId !== g.id) return;
+    coG = null; D.documentElement.classList.remove("co-on");
+    if (g.go) coSave(g.o); else if (!g.d && e.type === "pointerup") coEdit(g.o.r.id);
+  }
+  W.addEventListener("pointermove", coMove, true); W.addEventListener("pointerup", coUp, true); W.addEventListener("pointercancel", coUp, true);
+  W.addEventListener("pagehide", coKeep);
+
   /* a tap on a label opens its details; caught on the window first so a report dot under it does not take the tap */
   W.addEventListener("click", function (e) {
     var t = e.target && e.target.closest && e.target.closest("[data-dw]"); if (!t || placing) return;
@@ -252,6 +411,7 @@
     ea: '<path d="M4 6h16v12H4z"/><text x="7.5" y="14.5" font-size="7" stroke="none" fill="currentColor" font-weight="700">EA</text>',
     bp: '<path d="M4 18V7h16v11"/><text x="7.5" y="15" font-size="7" stroke="none" fill="currentColor" font-weight="700">BP</text>',
     avoid: '<path d="M4 5h16v14H4z" stroke-dasharray="3 2"/><path d="M8 9l8 6M16 9l-8 6"/>', circle: '<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="1" fill="currentColor"/>',
+    callout: '<path d="M9 4h12v9H12l-8 7 5-9z"/><path d="M12 7.2h6M12 10h4"/>',
     rings: '<circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="9.5"/>', fan: '<path d="M12 20 4 6a14 14 0 0 1 16 0z"/>',
     text: '<path d="M5 6h14M12 6v13"/>', pt: '<path d="M12 21s-6-5.6-6-10.5a6 6 0 0 1 12 0C18 15.4 12 21 12 21z"/><circle cx="12" cy="10.5" r="2"/>'
   };
@@ -284,7 +444,7 @@
         return '<h4>' + esc(g[1]) + '</h4><div class="dwgrid">' + Object.keys(TYPES).filter(function (k) { return TYPES[k].grp === g[0]; }).map(function (k) {
           return '<button type="button" data-dw-t="' + k + '" title="' + esc(TYPES[k].lab + ": " + TYPES[k].tip) + '">' + ic(k) + "<span>" + esc(TYPES[k].lab) + "</span></button>"; }).join("") + "</div>";
       }).join("") +
-      (W.OSAP_ATAK && W.OSAP_ATAK.pts && W.OSAP_ATAK.pts.add ? '<h4>Control measure points (2525D)</h4><div class="dwgrid">' + CMPTS.map(function (c) {
+      (W.OSAP_ATAK && W.OSAP_ATAK.pts && W.OSAP_ATAK.pts.add ? '<h4>Control measure points</h4><div class="dwgrid">' + CMPTS.map(function (c) {
         return '<button type="button" data-dw-p="' + c[0] + '" title="' + esc(c[1]) + ': tap the map to place it">' + ic("pt") + "<span>" + esc(c[1]) + "</span></button>"; }).join("") + "</div>" : "") +
       "</div>" +
       '<p class="dwnote">' + (n ? n + " drawing" + (n === 1 ? "" : "s") + " on this map. Tap one to change or delete it. " : "") + "Kept in this browser; in My work &gt; My places with an on/off box." +
@@ -328,6 +488,7 @@
   }
   function finish(p) {
     var T = TYPES[p.t], o = {};
+    if (T.g === "callout") { card.hidden = true; card.innerHTML = ""; paintBtn(); return callout(p.pts[0]); }
     if (T.g === "text") { var s = W.prompt("Label text", ""); s = clean(s, 60); if (!s) { palette(true); return null; } o.name = s; }
     if (T.g === "fan" && p.pts.length >= 2) o.rng = Math.round(G.dist(p.pts[0], p.pts[1]));
     var id = add(p.t, p.pts, o);
@@ -382,7 +543,7 @@
       else if ((e.key === "Backspace" || (e.key === "z" && (e.ctrlKey || e.metaKey))) && placing && placing.pts.length) { e.preventDefault(); placing.pts.pop(); placeUi(); }
     } else if (editing && e.key === "Escape") editEnd();
   });
-  /* a control measure point: an ordinary saved point with its 2525D symbol, opened in the point editor */
+  /* a control measure point: an ordinary saved point with its icon, opened in the point editor */
   function dropPoint(c, ll) {
     var A = W.OSAP_ATAK; if (!c || !A || !A.pts || !A.pts.add) return null;
     var n = 1, re = new RegExp("^" + c[1] + " (\\d+)$");
@@ -399,10 +560,10 @@
   function editStart(id) {
     var r = get(id); if (!r) return;
     if (placing) stop(true);
-    close(); editing = id; edPts = r.pts.map(function (p) { return p.slice(); });
+    coEnd(); close(); editing = id; edPts = r.pts.map(function (p) { return p.slice(); });
     card.hidden = false; place();
     card.innerHTML = '<div class="dwhd"><b>Edit ' + esc(label(r)) + '</b><button type="button" class="dwx" data-dw-k="done" aria-label="Done">&times;</button></div>' +
-      '<p class="dwtip">Drag a point to move it, or the ✥ handle to move the whole item.</p><div class="dwbtns"><button type="button" class="pri" data-dw-k="done">Done</button></div>';
+      '<p class="dwtip">' + (r.t === "callout" ? "Drag the numbered handle to the spot the line should point at." : "Drag a point to move it, or the ✥ handle to move the whole item.") + '</p><div class="dwbtns"><button type="button" class="pri" data-dw-k="done">Done</button></div>';
     draw(); paintBtn();
   }
   function editPaint() {
@@ -414,7 +575,8 @@
       m.on("drag", function () { var q = m.getLatLng(); edPts[i] = [q.lat, q.lng]; livePaint(); });
       m.on("dragend", function () { var q = m.getLatLng(); edPts[i] = [q.lat, q.lng]; commit(); });
     });
-    var g = TYPES[r.t].g, mv = L.marker(g === "area" ? centroid(edPts) : edPts[0], { pane: "dwpane", draggable: true, keyboard: false, icon: L.divIcon({ className: "dwh dwmv", iconSize: [30, 30], html: "<span>✥</span>" }) }).addTo(edLayer);
+    var g = TYPES[r.t].g; if (g === "callout") return;      /* one point: its own handle is enough */
+    var mv = L.marker(g === "area" ? centroid(edPts) : edPts[0], { pane: "dwpane", draggable: true, keyboard: false, icon: L.divIcon({ className: "dwh dwmv", iconSize: [30, 30], html: "<span>✥</span>" }) }).addTo(edLayer);
     /* a line, a ring, a sector, a circle or a label: the move handle sits just below-left of its first point, clear of the point's own handle */
     if (g !== "area") mv.setLatLng(map.containerPointToLatLng(map.latLngToContainerPoint(edPts[0]).add([-34, 34])));
     var from = null, base = null;
@@ -425,7 +587,7 @@
   function livePaint(all) {
     if (edT) return;
     edT = requestAnimationFrame(function () {
-      edT = 0; var r = get(editing); if (!r) return; r.pts = edPts; tmp.clearLayers(); try { render(r, tmp, true); } catch (e) {}
+      edT = 0; var r = get(editing); if (!r) return; r.pts = edPts; if (CO[r.id]) CO[r.id].m.setLatLng(edPts[0]); tmp.clearLayers(); try { render(r, tmp, true); } catch (e) {}
       if (all) { var ms = edLayer.getLayers(); edPts.forEach(function (p, i) { if (ms[i]) ms[i].setLatLng(p); }); }
     });
   }
@@ -457,35 +619,37 @@
         ["Right limit", G.fmtBrg(lim.rt, false) + " T · " + G.fmtBrg(lim.rt - dc, false) + " M · " + G.fmtBrg(lim.rt, true)],
         ["Sector", Math.round(cw(lim.l, lim.rt)) + "° wide"]);
     } else if (T.g === "text") out.push(["At", grid(P[0])]);
+    else if (T.g === "callout") out.push(["Points at", grid(P[0])]);
     return out;
   }
   function text(r) {
     var T = TYPES[r.t], lines = [label(r) + " (" + T.lab + ", AXIOM OSAP planning graphic, WGS 84)"];
     facts(r).forEach(function (f) { lines.push(f[0] + ": " + f[1]); });
     if (T.g === "line" || T.g === "area") r.pts.forEach(function (p, i) { lines.push((i + 1) + ". " + grid(p)); });
+    if (r.txt && r.txt !== r.name) lines.push("Text: " + r.txt);
     if (r.note) lines.push("Note: " + r.note);
     return lines.join("\n");
   }
   function open(id) {
     var r = get(id); if (!r) { close(); return; }
     ensure(); cur = r.id;
-    var T = TYPES[r.t], away = r.cc && cc() && r.cc !== cc(), u = unit();
+    var T = TYPES[r.t], u = unit();
     el.innerHTML = '<div class="cbox"><div class="chead"><h2 id="dw-h">' + esc(T.lab) + '</h2><button type="button" class="x" aria-label="Close" data-dx="close">&times;</button></div>' +
-      '<div class="dwname"><label for="dw-name">' + (T.g === "text" ? "Text" : "Name") + "</label>" + (T.pre ? '<b class="dwpre">' + esc(T.pre) + "</b>" : "") +
-      '<input id="dw-name" data-df="name" maxlength="60" value="' + esc(r.name) + '"><span class="dwcol" style="background:' + r.col + '"></span></div>' +
+      (T.g === "callout" ? '<label class="dwfield">Text<textarea data-df="txt" rows="4" maxlength="1000">' + esc(r.txt) + "</textarea></label>" : '<div class="dwname"><label for="dw-name">' + (T.g === "text" ? "Text" : "Name") + "</label>" + (T.pre ? '<b class="dwpre">' + esc(T.pre) + "</b>" : "") +
+      '<input id="dw-name" data-df="name" maxlength="60" value="' + esc(r.name) + '"><span class="dwcol" style="background:' + r.col + '"></span></div>') +
       '<div class="dwsw" role="group" aria-label="Color">' + SWATCH.map(function (c) { return '<button type="button" data-dsw="' + c[0] + '" style="background:' + c[0] + '" aria-label="' + c[1] + '" title="' + c[1] + '" aria-pressed="' + (r.col === c[0]) + '"></button>'; }).join("") + "</div>" +
-      (T.g === "text" ? "" : '<div class="dwls" role="group" aria-label="Line style">' + [["", "Solid"], ["dash", "Dashed"], ["dot", "Dotted"]].map(function (x) {
+      (T.g === "callout" ? '<div class="dwls"><label class="dwwid">Text size <input type="range" min="11" max="28" step="1" data-df="fs" value="' + r.fs + '"></label></div>' : T.g === "text" ? "" : '<div class="dwls" role="group" aria-label="Line style">' + [["", "Solid"], ["dash", "Dashed"], ["dot", "Dotted"]].map(function (x) {
         return '<button type="button" data-dls="' + x[0] + '" aria-pressed="' + (r.dash === x[0]) + '">' + x[1] + "</button>"; }).join("") +
         '<label class="dwwid">Width <input type="range" min="1" max="8" step="0.5" data-df="w" value="' + r.w + '"></label></div>') +
       (T.g === "rings" ? '<label class="dwfield">Ring distances in meters, separated by commas<input data-df="r" inputmode="decimal" value="' + esc((r.r || []).join(", ")) + '"></label>' : "") +
       (T.g === "fan" ? '<label class="dwfield">Range in meters<input data-df="rng" inputmode="decimal" value="' + esc(r.rng) + '"></label>' : "") +
       (T.g === "circle" ? '<label class="dwfield">Radius in meters<input data-df="rad" inputmode="decimal" value="' + Math.round(G.dist(r.pts[0], r.pts[1])) + '"></label>' : "") +
       '<div class="dwfacts">' + facts(r).map(function (f) { return "<div><span>" + esc(f[0]) + "</span><b>" + esc(f[1]) + "</b></div>"; }).join("") + "</div>" +
-      '<label class="dwfield">Note<textarea data-df="note" rows="2" maxlength="1000">' + esc(r.note) + "</textarea></label>" +
+      (T.g === "callout" ? "" : '<label class="dwfield">Note<textarea data-df="note" rows="2" maxlength="1000">' + esc(r.note) + "</textarea></label>") +
       /* which My places folder it is in (assets/osap-places.js); picking one files it there */
       (W.OSAP_PLACES && W.OSAP_PLACES.folderOptions ? '<label class="dwfield">Folder in My places<select data-df="fold">' + W.OSAP_PLACES.folderOptions(W.OSAP_PLACES.folderOf("dw:" + r.id)) + "</select></label>" : "") +
-      (away ? '<p class="obs">Saved on the ' + esc(String(r.cc).toUpperCase()) + " map; choose that country to see it.</p>" : "") +
-      '<div class="dwact"><button type="button" class="pri" data-dx="edit">Edit points</button><button type="button" data-dx="zoom">Zoom to</button><button type="button" data-dx="copy">Copy</button><button type="button" class="del" data-dx="remove">Delete</button><button type="button" data-dx="close">Done</button></div>' +
+      (away(r) ? '<p class="obs">Saved on the ' + esc(String(r.cc).toUpperCase()) + " map; choose that country to see it.</p>" : "") +
+      '<div class="dwact"><button type="button" class="pri" data-dx="edit">' + (T.g === "callout" ? "Move the tip" : "Edit points") + '</button><button type="button" data-dx="zoom">Zoom to</button><button type="button" data-dx="copy">Copy</button><button type="button" class="del" data-dx="remove">Delete</button><button type="button" data-dx="close">Done</button></div>' +
       '<p class="obs">Your own planning graphic, kept in this browser: not a report. In My work &gt; My places with an on/off box; exported with KML and GeoJSON. Distances in ' + esc((G.UNITS[u] || {}).name || u) + ".</p></div>";
     el.hidden = false;
   }
@@ -495,6 +659,8 @@
     var v = e.target.value;
     if (f === "fold") { var Pl = W.OSAP_PLACES; if (Pl && Pl.move && (!v || Pl.folderName(v))) { var was = Pl.folderOf("dw:" + r.id); if (v !== was) Pl.move("dw:" + r.id, v, was); } return; }
     if (f === "name") { v = clean(v, 60); if (!v) { e.target.value = r.name; return; } r.name = v; }
+    else if (f === "txt") { v = cleanTxt(v); if (!v) { e.target.value = r.txt; return; } r.txt = v; }
+    else if (f === "fs") r.fs = num(v, 11, 28, 14);
     else if (f === "note") r.note = cleanNote(v);
     else if (f === "w") r.w = Math.max(1, Math.min(8, +v || 3));
     else if (f === "r") { var a = okRadii(String(v).split(/[,;\s]+/)); if (!a.length) { e.target.value = (r.r || []).join(", "); return; } r.r = a; }
@@ -503,7 +669,7 @@
     else return;
     r.updated = Date.now(); upsert(r);
     /* drawn again after the event, so the field being left is not pulled out from under its own blur */
-    if (f !== "note" && f !== "name") setTimeout(function () { if (cur === r.id) open(r.id); }, 0);
+    if (f !== "note" && f !== "name" && f !== "txt") setTimeout(function () { if (cur === r.id) open(r.id); }, 0);
   }
   function copyText(t, b) {
     function ok() { if (b) { var o = b.textContent; b.textContent = "Copied"; setTimeout(function () { b.textContent = o; }, 1200); } }
@@ -520,9 +686,10 @@
     /* a typed name or note not yet committed is kept with the color change */
     var nm = el.querySelector("#dw-name"), nt = el.querySelector("[data-df=note]");
     if (nm && clean(nm.value, 60)) r.name = clean(nm.value, 60); if (nt) r.note = cleanNote(nt.value);
+    var tt = el.querySelector("[data-df=txt]"); if (tt && cleanTxt(tt.value)) r.txt = cleanTxt(tt.value);
     if (sw && hex(sw)) { r.col = hex(sw); r.updated = Date.now(); upsert(r); open(r.id); return; }
     if (ls !== null && /^(|dash|dot)$/.test(ls)) { r.dash = ls; r.updated = Date.now(); upsert(r); open(r.id); return; }
-    if (k === "close") { if (nm || nt) { r.updated = Date.now(); upsert(r); } close(); }
+    if (k === "close") { if (nm || nt || tt) { r.updated = Date.now(); upsert(r); } close(); }
     else if (k === "copy") copyText(text(r), b);
     else if (k === "zoom") { close(); try { map.fitBounds(bounds(r), { padding: [50, 50], maxZoom: 17 }); } catch (x) {} }
     else if (k === "edit") { upsert(r); try { if (!map.getBounds().contains(bounds(r))) map.fitBounds(bounds(r), { padding: [60, 60], maxZoom: 17 }); } catch (x) {} editStart(r.id); }
@@ -545,7 +712,7 @@
   function features(rec) {
     var r = okRec(rec); if (!r) return [];
     var T = TYPES[r.t], S = shapes(r), base = { kind: "drawing", name: label(r), note: text(r), cc: r.cc, col: r.col === "#ffffff" ? "#f1f3f5" : r.col }, F = [];
-    if (T.g === "text") return [Object.assign({ g: "Point", P: [r.pts[0]] }, base)];
+    if (T.g === "text" || T.g === "callout") return [Object.assign({ g: "Point", P: [r.pts[0]] }, base)];
     if (T.g === "area" || T.g === "circle" || T.g === "fan" || T.head === "axis") S.fills.forEach(function (f) { F.push(Object.assign({ g: "Polygon", P: f }, base)); });
     else S.lines.forEach(function (ln, i) { F.push(Object.assign({ g: "LineString", P: ln }, base, i ? { name: label(r) + (T.g === "rings" ? " " + G.fmtDist(r.r[i], "km") : " (head)") } : {})); });
     if (T.g === "rings") F[0] && (F[0].name = label(r) + " " + G.fmtDist(r.r[0], "km"));
@@ -569,6 +736,20 @@
     ".dwl{position:absolute;transform:translate(-50%,-50%);white-space:nowrap;color:var(--dwc,#212529);font:800 12px/1 system-ui,sans-serif;letter-spacing:.02em;cursor:pointer;" +
     "text-shadow:0 0 2px #fff,0 0 2px #fff,0 0 3px #fff,0 0 4px #fff}.dwl-end{transform:translate(-50%,-150%)}.dwl-ring{font-size:10.5px;font-weight:700;transform:translate(-50%,-110%)}" +
     ".dwl-lim{font-size:11px;font-weight:700}.dwl-ctr{transform:translate(-50%,40%)}.dwl-text{font-size:15px}.dwl-area{font-size:13px}" +
+    /* callout boxes. The line is drawn as a turned bar, not SVG, and the box's shadow is a filter, as the
+       map picture camera (assets/osap-mapshot.js) loses an SVG here and paints a box-shadow gray over the words */
+    ".dwco{background:none;border:0;pointer-events:none!important}.cowrap{position:absolute;left:0;top:0;width:0;height:0}" +
+    ".coln{position:absolute;left:0;top:-1.5px;height:3px;background:var(--dwc);transform-origin:0 1.5px;box-shadow:0 0 0 1px var(--dwh)}.coln::before{content:'';position:absolute;left:-4px;top:-2.5px;width:8px;height:8px;border-radius:50%;background:var(--dwc);box-shadow:0 0 0 1px var(--dwh)}" +
+    ".cobox{position:absolute;box-sizing:border-box;background:var(--surface,#fff);color:var(--ink,#111);border:2px solid var(--dwc);border-radius:6px;filter:drop-shadow(0 2px 4px rgba(0,0,0,.4));line-height:1.35;pointer-events:auto;cursor:move;touch-action:none;-webkit-user-select:none;user-select:none}" +
+    ".cotx,.cota{box-sizing:border-box;width:100%;height:100%;margin:0;padding:6px 24px 7px 9px;font:inherit;font-family:inherit;color:inherit;white-space:pre-wrap;overflow-wrap:anywhere;overflow:auto}.cotx{touch-action:none}.cotx[hidden]{display:none}.cotx:focus-visible{outline:2px solid var(--accent,#1c7ed6);outline-offset:2px;border-radius:3px}" +
+    ".cota{display:block;min-height:32px;background:none;border:0;outline:0;resize:none;cursor:text;touch-action:auto;-webkit-user-select:text;user-select:text}.cobox.coed{outline:2px solid var(--accent,#1c7ed6);outline-offset:1px}" +
+    ".como{position:absolute;z-index:3;top:0;right:0;width:24px;height:24px;padding:0;background:none;border:0;color:inherit;font:700 17px/1 system-ui,sans-serif;cursor:pointer;opacity:.6}.como:hover,.como:focus-visible{opacity:1}" +
+    ".corz{position:absolute;z-index:2;touch-action:none}.corz-n,.corz-s{left:8px;right:8px;height:8px;cursor:ns-resize}.corz-e,.corz-w{top:8px;bottom:8px;width:8px;cursor:ew-resize}.corz-n{top:-5px}.corz-s{bottom:-5px}.corz-e{right:-5px}.corz-w{left:-5px}" +
+    ".corz-ne,.corz-nw,.corz-sw,.corz-se{width:14px;height:14px}.corz-ne{top:-6px;right:-6px;cursor:nesw-resize}.corz-nw{top:-6px;left:-6px;cursor:nwse-resize}.corz-sw{bottom:-6px;left:-6px;cursor:nesw-resize}.corz-se{bottom:-6px;right:-6px;cursor:nwse-resize}" +
+    ".co-on,.co-on *{-webkit-user-select:none!important;user-select:none!important}" +
+    /* another tool is taking taps on the map: a box in the way lets them through */
+    "#map.dw-drawing .cobox,#map.measuring .cobox,#map.area-drawing .cobox{pointer-events:none}" +
+    "@media (pointer:coarse){.como{width:36px;height:34px}.cotx,.cota{padding-right:36px}.cota{font-size:max(16px,1em)}.corz:not(.corz-se){display:none}.corz-se{width:28px;height:28px;bottom:-10px;right:-10px}.corz-se::before{content:'';position:absolute;right:12px;bottom:12px;width:9px;height:9px;border-right:2px solid var(--muted);border-bottom:2px solid var(--muted)}}" +
     ".dwh{background:none;border:0}.dwh span{display:block;width:22px;height:22px;border-radius:50%;background:#e8590c;border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.5);color:#fff;font:700 11px/22px system-ui,sans-serif;text-align:center;cursor:grab}" +
     ".dwh.dwmv span{width:26px;height:26px;line-height:26px;background:#212529;font-size:16px}" +
     "#dwdlg{position:fixed;inset:0;z-index:100001;overflow:auto;background:rgba(0,0,0,.45);padding:16px}#dwdlg[hidden]{display:none}" +
@@ -590,15 +771,16 @@
 
   W.matchMedia("(max-width: 700px)").addEventListener && W.matchMedia("(max-width: 700px)").addEventListener("change", function () { if (!card.hidden) place(); });
   D.addEventListener("osap:places", draw);
+  D.addEventListener("osap:turn", draw);
   D.addEventListener("osap:view", function () { setTimeout(draw, 0); });
-  D.addEventListener("osap:country", function () { if (placing) stop(true); if (editing) { editing = ""; edLayer.clearLayers(); tmp.clearLayers(); card.hidden = true; } draw(); });
+  D.addEventListener("osap:country", function () { coEnd(); if (placing) stop(true); if (editing) { editing = ""; edLayer.clearLayers(); tmp.clearLayers(); card.hidden = true; } draw(); });
   W.addEventListener("osap-meas-unit", function () { draw(); if (cur && el && !el.hidden) open(cur); });
   W.addEventListener("storage", function (e) { if (e.key === KEY) draw(); });
   /* line widths follow the zoom (thinner when zoomed out), as the drawn area's do */
   map.on("zoomend", function () { draw(); if (placing) preview(); });
   map.on("resize", function () { if (!card.hidden) place(); });
 
-  W.OSAP_DRAW = { all: all, get: get, add: add, update: update, remove: remove, open: open, close: close, start: start, palette: palette, point: startPt,
+  W.OSAP_DRAW = { callout: callout, all: all, get: get, add: add, update: update, remove: remove, open: open, close: close, start: start, palette: palette, point: startPt,
     edit: editStart, editEnd: editEnd, redraw: draw, features: features, text: text, label: label, bbox: bbox, isOpen: isOpen, placing: function () { return placing ? { t: placing.t, pts: placing.pts.slice() } : null; },
     TYPES: TYPES, POINTS: CMPTS.map(function (c) { return { id: c[0], name: c[1], sym: sidcOf(c[2]) }; }), KEY: KEY };
   draw();

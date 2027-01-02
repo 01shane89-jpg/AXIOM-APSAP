@@ -10,7 +10,7 @@ import { tzOk } from "./push_brief.mjs";
 const BOOLQ = createRequire(import.meta.url)("../assets/osap-boolq.js");
 
 export const FILE = "data/push/watches.json";
-export const MAX_WATCHES = 25, MAX_AREA_POINTS = 150, MAX_WORDS = 20, MAX_LAYERS = 30;
+export const MAX_WATCHES = 25, MAX_AREA_POINTS = 150, MAX_WORDS = 20, MAX_LAYERS = 30, MAX_COUNTRIES = 20;   // MAX_COUNTRIES: as assets/osap-regions.js MAX
 
 // The push watches now live on OSAP's server (netlify/functions/osap-push.mjs), not in this public repository. In the refresh
 // job (with "permissions: id-token: write") the list is fetched with a GitHub Actions OIDC token for audience "osap-push",
@@ -64,6 +64,23 @@ export function writeList(o) {
 function cleanText(s, n) { return String(s == null ? "" : s).replace(/[\u0000-\u001f\u007f<>]/g, " ").replace(/\s+/g, " ").trim().slice(0, n); }
 export function countryOk(cc) { return typeof cc === "string" && /^[a-z]{2,3}$/.test(cc) && fs.existsSync(`data/live/news/${cc}.js`); }
 
+/** every country a watch covers, its own first */
+export const countriesOf = (w) => [w.cc, ...(w.also || [])];
+
+/** one watch's matches from its countries' pages ({ cc: [match] }) as one list, each with its country; a story filed under two of
+    them (same link, or same headline) is kept once, under the first */
+export function joinCountries(w, parts) {
+  const out = [], from = {};
+  for (const cc of countriesOf(w)) for (const m of parts[cc] || []) {
+    const ks = storyKeys(m);
+    if (ks.some((k) => from[k] && from[k] !== cc)) continue;
+    ks.forEach((k) => { from[k] = cc; });
+    out.push({ ...m, cc });
+  }
+  return out;
+}
+export const storyKeys = (m) => [m.sk && "s:" + m.sk, m.th && "t:" + m.th].filter(Boolean);
+
 // Checks one watch as sent from the app. Returns { watch } with only the known fields, cleaned, or { error } saying what is wrong.
 export function validate(w) {
   if (!w || typeof w !== "object" || Array.isArray(w)) return { error: "no watch found" };
@@ -72,6 +89,9 @@ export function validate(w) {
   const topic = String(w.topic || "");
   if (!/^osap-[a-z0-9]{16,40}$/.test(topic)) return { error: "the ntfy channel name is not one the app makes" };
   if (!countryOk(w.cc)) return { error: "unknown country" };
+  // an alert over several countries: w.cc is its own, w.also the others (assets/osap-regions.js)
+  const also = w.also == null ? [] : Array.isArray(w.also) ? [...new Set(w.also)].filter((c) => c !== w.cc) : null;
+  if (!also || also.length >= MAX_COUNTRIES || !also.every(countryOk)) return { error: `the other countries do not check (up to ${MAX_COUNTRIES} in one alert)` };
   const name = cleanText(w.name, 60) || w.cc.toUpperCase();
   let area = null;
   if (w.area != null) {
@@ -109,7 +129,7 @@ export function validate(w) {
   const claim = w.kind === "claim" && /^ldg-[0-9a-f]{12}$/.test(String(w.ledger || "")) && /^wc[0-9a-f]{8}-[0-9a-f]{12}$/.test(id)
     ? { kind: "claim", ledger: String(w.ledger), title: cleanText(w.title, 160) } : null;
   if (w.kind === "claim" && !claim) return { error: "a claim watch the server does not make" };
-  return { watch: { id, ...(claim || {}), name, cc: w.cc, area, layers, kw, ...(q ? { q } : {}), minSev, ...(conf ? { conf } : {}), topic, plan, ...(tz ? { tz } : {}), ...(brief === false ? { brief } : {}), ...(flash ? { flash: true } : {}), ...(wp ? { wp } : {}), ...(ntfy === false ? { ntfy } : {}) } };
+  return { watch: { id, ...(claim || {}), name, cc: w.cc, ...(also.length ? { also } : {}), area, layers, kw, ...(q ? { q } : {}), minSev, ...(conf ? { conf } : {}), topic, plan, ...(tz ? { tz } : {}), ...(brief === false ? { brief } : {}), ...(flash ? { flash: true } : {}), ...(wp ? { wp } : {}), ...(ntfy === false ? { ntfy } : {}) } };
 }
 
 // SILENT ZERO for alerts (9 Dec 2026 CEO brief, nightly audit 10 Dec): a push check can run green and still check nothing (its

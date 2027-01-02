@@ -1,7 +1,7 @@
 name: Keep the 15-minute refresh running
 
 # GitHub runs scheduled workflows late or skips them when it is busy (the 15-minute cron in refresh-flood.yml has been firing
-# only about every 3 hours). This job starts both lanes of "Refresh live snapshots" on main every 15 minutes itself (and the
+# only about every 3 hours). This job starts all three lanes of "Refresh live snapshots" on main every 15 minutes itself (and the
 # live air traffic and drone sweeps, the conflict tabs, the AI drafts, and any other scheduled data job the health file lists as
 # late), for about 5 h 30 min (under
 # GitHub's 6-hour job limit), then starts a fresh copy of itself so the chain carries on. The hourly schedule below restarts
@@ -38,12 +38,13 @@ jobs:
         run: |
           end=$(( $(date +%s) + 330*60 ))
           while :; do
-            # two lanes, each in its own queue: "fast" (weather, hazards, quick feeds; about 10 minutes) and "news" (news, data sets,
-            # Deep South, social, summaries; about 20). Skip a lane's round while one of its runs is still waiting, so rounds never pile up.
-            for lane in fast news; do
+            # three lanes, each in its own queue: "fast" (weather, hazards, quick feeds; about 10 minutes), "news" (news, data sets,
+            # summaries; about 17) and "people" (Deep South, social; its own lane so the news is published first).
+            # Skip a lane's round while one of its runs is still waiting, so rounds never pile up.
+            for lane in fast news people; do
               waiting=$(( $(gh run list --workflow refresh-flood.yml --branch main --status queued --json displayTitle --jq "[.[]|select(.displayTitle|endswith(\"($lane)\"))]|length" || echo 0) + $(gh run list --workflow refresh-flood.yml --branch main --status pending --json displayTitle --jq "[.[]|select(.displayTitle|endswith(\"($lane)\"))]|length" || echo 0) ))
               if [ "$waiting" = "0" ]; then
-                gh workflow run refresh-flood.yml --ref main -f lane=$lane && echo "$(date -u +%H:%MZ) started the $lane refresh" || echo "$(date -u +%H:%MZ) could not start the $lane refresh"
+                gh workflow run refresh-flood.yml --ref main -f lane=$lane $([ $lane = people ] && echo '-f only=people') && echo "$(date -u +%H:%MZ) started the $lane refresh" || echo "$(date -u +%H:%MZ) could not start the $lane refresh"
               else
                 echo "$(date -u +%H:%MZ) a $lane refresh is still queued; skipping this round"
               fi
@@ -77,6 +78,18 @@ jobs:
             fw=$(gh run list --workflow refresh-factchecks.yml --branch main --limit 20 --json createdAt --jq "[.[]|select(.createdAt > \"$since\")]|length" || echo 1)
             if [ "$fw" = "0" ]; then
               gh workflow run refresh-factchecks.yml --ref main && echo "$(date -u +%H:%MZ) started the fact checks" || echo "$(date -u +%H:%MZ) could not start the fact checks"
+            fi
+            # the 6-hourly cyber attack trail (refresh-cyber.yml, about 1 min a run): started by hand when its own schedule was skipped
+            since=$(date -u -d '400 minutes ago' +%Y-%m-%dT%H:%M:%SZ)
+            cw=$(gh run list --workflow refresh-cyber.yml --branch main --limit 20 --json createdAt --jq "[.[]|select(.createdAt > \"$since\")]|length" || echo 1)
+            if [ "$cw" = "0" ]; then
+              gh workflow run refresh-cyber.yml --ref main && echo "$(date -u +%H:%MZ) started the cyber attack trail" || echo "$(date -u +%H:%MZ) could not start the cyber attack trail"
+            fi
+            # the 2-hourly betting-market watch (refresh-bets.yml, about 2 min a run): started by hand when its own schedule was skipped
+            since=$(date -u -d '150 minutes ago' +%Y-%m-%dT%H:%M:%SZ)
+            bw=$(gh run list --workflow refresh-bets.yml --branch main --limit 20 --json createdAt --jq "[.[]|select(.createdAt > \"$since\")]|length" || echo 1)
+            if [ "$bw" = "0" ]; then
+              gh workflow run refresh-bets.yml --ref main && echo "$(date -u +%H:%MZ) started the betting-market watch" || echo "$(date -u +%H:%MZ) could not start the betting-market watch"
             fi
             # the daily AI pass (refresh-ai.yml task=daily, due on its 01:23Z schedule after the news lane has built the day's rules
             # summaries). GitHub skipped that schedule on 25 Oct 2026, leaving every country's daily summary rules-only. From 02:30Z, when

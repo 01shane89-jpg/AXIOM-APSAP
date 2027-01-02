@@ -11,6 +11,12 @@ this site and no browser ever calls Stripe.
 - `netlify/functions/ceo-metrics.mjs` (`GET /api/ceo-metrics`) returns `{ latest, history }` only with
   `Authorization: Bearer <CEO_METRICS_TOKEN>`. Unset or under 32 characters: 503 for everyone. Wrong: 401.
 
+## Free trials
+
+`latest.trials` (`tools/trial.mjs` `trialSummary`) counts the 14-day free trials: `started`, `running`, `ended`, `bought`, `paying_now`,
+`reminded`, and `review_due` once 20 have started. Counts only; our own and test accounts are in `left_out`. The history row has
+`trials`, `trials_running` and `trials_bought`. Money kept is always the buyers line.
+
 ## The buyers line
 
 `latest.buyers` (`tools/buyers.mjs`) counts people outside the company whose money we have kept: `buyers`, `monthly_usd`,

@@ -45,10 +45,10 @@ const FIX = {
 const BODY = "window.OSAP_UGF_DATA = " + JSON.stringify(FIX) + ";\n";
 
 const browser = await chromium.launch();
-async function page(opts, mode) {
+async function page(opts, mode, cc = "kp", on = false) {
   const ctx = await browser.newContext(opts);
   const asked = [];
-  await ctx.addInitScript(() => { try { localStorage.removeItem("osap-ugf"); localStorage.setItem("asap-today-open", "0"); } catch (e) {} });
+  await ctx.addInitScript((on) => { try { if (on) localStorage.setItem("osap-ugf", '{"on":true}'); else localStorage.removeItem("osap-ugf"); localStorage.setItem("asap-today-open", "0"); } catch (e) {} }, on);
   await ctx.route("**/*", (r) => {
     const u = r.request().url();
     if (u.startsWith(base + "assets/osap-ugf-data.js")) { asked.push(u); return mode === "granted" ? r.fulfill({ status: 200, contentType: "text/javascript", body: BODY }) : r.fulfill({ status: 404, body: "" }); }
@@ -59,7 +59,7 @@ async function page(opts, mode) {
   const p = await ctx.newPage(), errs = [];
   p.on("pageerror", (e) => errs.push(String(e.message || e)));
   p.on("dialog", (d) => { errs.push("dialog: " + d.message()); d.dismiss().catch(() => {}); });
-  await p.goto(base + "index.html#kp", { waitUntil: "domcontentloaded" });
+  await p.goto(base + "index.html#" + cc, { waitUntil: "domcontentloaded" });
   await p.waitForFunction(() => window.__asapMap && window.L, null, { timeout: 60000 });
   return { ctx, p, errs, asked };
 }
@@ -111,6 +111,16 @@ async function page(opts, mode) {
   const s = await p.evaluate(() => ({ api: !!window.OSAP_UGF, ui: !!document.getElementById("ml-ugf"), data: !!window.OSAP_UGF_DATA }));
   ok(!s.api && !s.ui && !s.data && asked.length === 0, "not granted: no switch, no layer, and the data file is never asked for");
   ok(!errs.length, "no page errors: " + errs.join(" | "));
+  await ctx.close();
+}
+/* the Korea tabs only (QA notes, 6 and 30 Dec 2026): no row, layer, legend or data request in Cuba or Utah, even left switched on */
+for (const [cc, want] of [["cu/timeline", false], ["us/timeline", false], ["kr/timeline", true]]) {
+  const { ctx, p, errs, asked } = await page({ viewport: { width: 390, height: 797 }, isMobile: true, hasTouch: true }, "granted", cc, true);
+  await p.waitForFunction(() => window.OSAP_UGF && window.TSAP && window.TSAP.country, null, { timeout: 60000 });
+  await p.waitForTimeout(3000);
+  const s = await p.evaluate(() => ({ cc: window.TSAP.country, ui: !!document.getElementById("ml-ugf"), kept: JSON.parse(localStorage.getItem("osap-ugf") || "{}").on === true }));
+  ok(cc.startsWith(s.cc) && s.ui === want && asked.length === (want ? 1 : 0) && s.kept, cc + ": " + (want ? "the switch is there and loads its list" : "no switch and no data asked for, and the choice is kept") + " " + JSON.stringify([s, asked.length]));
+  ok(!errs.length, cc + ": no page errors: " + errs.join(" | "));
   await ctx.close();
 }
 await browser.close(); server.close();

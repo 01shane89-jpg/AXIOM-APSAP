@@ -17,10 +17,10 @@ ok(new Set(COURSE.map((l) => l.id)).size === COURSE.length, "lesson ids are uniq
 ok(COURSE.every((l) => /^[a-z0-9]+(-[a-z0-9]+)*$/.test(l.id)), "lesson ids are plain (no path characters)");
 ok(COURSE.every((l, i) => l.n === i + 1), "lessons are numbered in order");
 ok(COURSE.every((l) => TIERS.includes(l.tier)), "every lesson names a real plan");
-// owner's card 2026-12-07 "Intro free, rest by feature": lesson 1 is free, every other lesson needs Mid at least
+// owner's card 2026-12-07 "Intro free, rest by feature": lesson 1 is free, every other lesson needs Full (two plans since 30 Dec 2026)
 ok(COURSE[0].tier === "free", "lesson 1 (the intro) is free");
 ok(COURSE.slice(1).every((l) => l.tier !== "free"), "every lesson after the intro needs a paid plan");
-// a lesson never needs less than the tool it teaches: Area and Watch are Mid (tools/tiers.mjs TOOLS)
+// a lesson never needs less than the tool it teaches: Area and Watch are Full (tools/tiers.mjs TOOLS)
 ok(COURSE.find((l) => l.id === "c2-report").tier === TOOLS.rbuild, "the SITREP lesson needs the plan the Report builder needs");
 ok(COURSE.find((l) => l.id === "b4-area").tier === TOOLS.area, "the area and watch lesson needs the plan Area needs");
 // public material: no owner-only feature is taught or named
@@ -54,9 +54,9 @@ COURSE.forEach((l) => { l.ready = true; });
 ok(courseAnswer("/api/course/a1-today.mp4", out).status === 401, "signed out: sign in first, even for the free lesson");
 ok(courseAnswer("/api/course/a1-today.jpg", out).status === 401, "signed out: no poster either");
 ok(courseAnswer("/api/course/a1-today.mp4", free).fetch === "a1-today.mp4", "Free can watch lesson 1");
-ok(courseAnswer("/api/course/a2-map.mp4", free).status === 402 && courseAnswer("/api/course/a2-map.mp4", free).need === "mid", "Free cannot watch a Mid lesson (402, needs Mid)");
-ok(courseAnswer("/api/course/a2-map.jpg", free).fetch === "a2-map.jpg", "Free sees the Mid lesson's poster (what it is missing)");
-ok(COURSE.filter((l) => l.tier !== "full").every((l) => courseAnswer("/api/course/" + l.id + ".mp4", mid).fetch), "Mid watches every Free and Mid lesson");
+ok(courseAnswer("/api/course/a2-map.mp4", free).status === 402 && courseAnswer("/api/course/a2-map.mp4", free).need === "full", "Free cannot watch a paid lesson (402, needs Full)");
+ok(courseAnswer("/api/course/a2-map.jpg", free).fetch === "a2-map.jpg", "Free sees the paid lesson's poster (what it is missing)");
+ok(COURSE.every((l) => courseAnswer("/api/course/" + l.id + ".mp4", mid).fetch), "an old Mid account watches every lesson");
 ok(COURSE.every((l) => courseAnswer("/api/course/" + l.id + ".mp4", full).fetch), "Full (and a Team seat, which gives Full) watches every lesson");
 COURSE.forEach((l, i) => { l.ready = save[i]; });
 
@@ -84,13 +84,13 @@ COURSE.forEach((l) => { l.ready = true; });
 let r = await gate(req("/api/course/a1-today.mp4"));
 ok(r.status === 401, "gate: signed out gets 401");
 r = await gate(req("/api/course/a2-map.mp4", "tokFree"));
-ok(r.status === 402 && r.headers.get("x-osap-tier-needed") === "mid", "gate: Free asking for a Mid lesson gets 402");
+ok(r.status === 402 && r.headers.get("x-osap-tier-needed") === "full", "gate: Free asking for a paid lesson gets 402");
 ok(!asked.length, "gate: nothing is fetched from the release for a refused request");
 r = await gate(req("/api/course/a1-today.mp4", "tokFree"));
 ok(r.status === 200 && r.headers.get("content-type") === "video/mp4" && (await r.text()).length === 100, "gate: Free streams lesson 1");
 ok(r.headers.get("cache-control") === "private, no-store", "gate: a lesson is never cached on the way");
 r = await gate(req("/api/course/b1-trail.mp4", "tokMid", { range: "bytes=0-4" }));
-ok(r.status === 206 && r.headers.get("content-range") === "bytes 0-4/100" && asked.at(-1).range === "bytes=0-4", "gate: Mid can seek (Range passes through, 206 back)");
+ok(r.status === 206 && r.headers.get("content-range") === "bytes 0-4/100" && asked.at(-1).range === "bytes=0-4", "gate: an old Mid account can seek (Range passes through, 206 back)");
 r = await gate(req("/api/course/b1-trail.mp4", "tokMid", { method: "POST" }));
 ok(r.status === 405, "gate: only GET and HEAD");
 r = await gate(req("/api/course/b1-trail.jpg", "tokFree"));

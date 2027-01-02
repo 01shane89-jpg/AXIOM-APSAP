@@ -40,6 +40,7 @@ function ok(c, m) { console.log((c ? "PASS " : "FAIL ") + m); if (!c) fails++; }
 const shown = (p, s) => p.evaluate((s) => { const e = document.querySelector(s); return !!e && !e.hidden && getComputedStyle(e).display !== "none" && e.getClientRects().length > 0; }, s);
 async function context(opts) {
   const ctx = await browser.newContext({ serviceWorkers: "block", ...opts });
+  await ctx.addInitScript(() => { try { sessionStorage.setItem("osap-mlfold-open", '{"*":1}'); } catch (e) {} }); // Map overlays starts folded: this test works inside its sections
   await ctx.route(/^https?:\/\/(?!127\.0\.0\.1)/, (r) => r.abort());
   await ctx.addInitScript(() => { try { localStorage.setItem("osap-home", "map"); } catch (e) {} });
   return ctx;
@@ -73,7 +74,7 @@ const popOf = (p, name) => p.evaluate((name) => {
   await om(p);
   ok(await shown(p, "#atk-om #ml-asp input[data-as=on]"), "switch in the Overlays sheet");
   ok(await p.evaluate(() => document.querySelector("#ml-asp .mlh").textContent === "Restricted airspace"), "section heading 'Restricted airspace'");
-  ok(await p.evaluate(() => { const a = document.getElementById("ml-warn"), b = document.getElementById("ml-asp"); return !!(a && b && a.nextElementSibling === b); }), "sits right after Airspace and sea warnings");
+  ok(await p.evaluate(() => { const a = document.getElementById("ml-warn"), b = document.getElementById("ml-asp"); return !!(a && b && a.parentNode === b.parentNode && (a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING)); }), "sits after Airspace and sea warnings, in the same section");
   await view(p, [20, 100], 3);
   await p.check("#ml-asp input[data-as=on]"); await p.waitForTimeout(1200);
   ok(asked.join() === "index.json", "far out: only the index is fetched (" + asked.join() + ")");
@@ -140,7 +141,7 @@ const popOf = (p, name) => p.evaluate((name) => {
   const { p, errors } = await open(ctx);
   await om(p);
   ok(await shown(p, "#ml-asp input[data-as=on]"), "phone: switch reachable in Map overlays");
-  ok(await p.evaluate(() => [...document.querySelectorAll(".mlchips > *")].some((c) => /^Restricted airspace/.test(c.textContent.trim()))), "phone: 'Restricted airspace' chip in the section bar");
+  ok(await p.evaluate(() => document.getElementById("ml-asp").parentNode.id === "ml-sea" && [...document.querySelectorAll(".mlchips > *")].some((c) => /^(Ships|Sea and air)/.test(c.textContent.trim()))), "phone: restricted airspace is a part of Ships, which has a chip in the section bar");
   ok(await p.evaluate(() => { const d = document.getElementById("ml-asp"); return d.scrollWidth <= d.clientWidth + 1 && d.getBoundingClientRect().right <= innerWidth + 1; }), "phone: section fits the width");
   ok(await p.evaluate(() => [...document.querySelectorAll("#ml-asp .mlrow")].every((r) => r.getBoundingClientRect().height >= 40)), "phone: switch row at least 40 px tall");
   if (OUT) await p.screenshot({ path: OUT + "/airspace-phone.png" });

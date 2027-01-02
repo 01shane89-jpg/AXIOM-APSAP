@@ -134,14 +134,14 @@ let job = (await alertsFor(TS, WS)).filter((w) => w.kind === "claim");
 const v = validate(job[0] || {});
 ok(job.length === 1 && job[0].ledger === LID && job[0].cc === CC && v.watch && v.watch.kind === "claim", "the push job's list has a claim watch for it that passes the job's check");
 await A.p.click('#tierdlg .tmalerts [data-ta="ldopen"]');
-ok(await ldHas(A.p, /Claim ledger/), "Open ledger opens the claim ledger");
+ok(await ldHas(A.p, /claim ledger/i), "Open ledger opens the claim ledger");
 if (process.env.SHOT) await A.p.screenshot({ path: process.env.SHOT + "-open.png" });
 ok(await A.p.evaluate(() => { const l = document.getElementById("ldv"), r = l && l.getBoundingClientRect(), e = r && document.elementFromPoint(r.left + r.width / 2, r.top + 40); return !!(e && l.contains(e)); }), "the opened ledger sits on top of the team screen");
 await A.ctx.close();
 
 // 4. the alert's link opens the ledger
 const L = await open("tok-adm", { width: 1400, height: 900 }, "?ldopen=" + encodeURIComponent(CC + ":" + LID) + "#" + (CC === "th" ? "" : CC + "/") + "timeline");
-ok(await ldHas(L.p, /Claim ledger/, 30000), "an alert's ?ldopen= link opens the claim ledger");
+ok(await ldHas(L.p, /claim ledger/i, 30000), "an alert's ?ldopen= link opens the claim ledger");
 ok(!/ldopen=/.test(await L.p.evaluate(() => location.search)), "the link's parameter is used once and dropped");
 
 // 5. phone width, then unpin

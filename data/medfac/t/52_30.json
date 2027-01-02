@@ -357,7 +357,7 @@
 ["w906584061",52.42819,31.7534,"ru",{"name":"Центральная районная больница","amenity":"hospital","healthcare":"hospital","website":"https://zcrb.brkmed.ru"}],
 ["w91029092",52.4398,31.0012,"by",{"name":"УЗ «Гомельский областной диспансер спортивной медицины»","amenity":"clinic","healthcare":"clinic","phone":"+375 232 55 03 28","website":"https://godsm.by/","addr:housenumber":"34","addr:street":"вуліца Песіна","opening_hours":"Mo-Fr 08:00-18:00"}],
 ["w913861583",52.90588,30.03587,"by",{"amenity":"clinic","healthcare":"clinic"}],
-["w915397253",53.91961,30.28488,"by",{"name":"Еўрамедыка","amenity":"clinic","healthcare:speciality":"general","contact:phone":"+375 29 18000 44","contact:website":"https://evromedica.by","addr:housenumber":"1","addr:street":"вуліца Бялыніцкага-Бірулі","addr:city":"Магілёў","opening_hours":"Mo-Fr 08:00-20:00; Sa 09:00-18:00; Su 09:00-15:00"}],
+["w915397253",53.91961,30.28483,"by",{"name":"Еўрамедыка","amenity":"clinic","healthcare:speciality":"general","contact:phone":"+375 29 18000 44","contact:website":"https://evromedica.by","addr:housenumber":"1","addr:street":"вуліца Бялыніцкага-Бірулі","addr:city":"Магілёў","opening_hours":"Mo-Fr 08:00-20:00; Sa 09:00-18:00; Su 09:00-15:00"}],
 ["w943080837",53.97941,30.14136,"by",{"amenity":"hospital"}],
 ["w95061373",52.42615,30.98059,"by",{"name":"Паліклініка філіял №12","amenity":"clinic","healthcare":"clinic","addr:housenumber":"56","addr:street":"вуліца Катоўскага","opening_hours":"Mo-Fr 07:00-20:00; Sa 08:00-14:00"}],
 ["w963142849",53.97994,31.29103,"by",{"amenity":"hospital"}]]

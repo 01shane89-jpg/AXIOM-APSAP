@@ -12,7 +12,14 @@ offline, and it updates itself whenever the website does. Rebuild the program on
   themselves unsigned / without root, say a new version is out and open its download. The feed is
   `releases/latest/download/latest.yml` and `latest-linux.yml`, which the release job checks (file name + SHA-512).
   `OSAP_UPDATE_URL=http://127.0.0.1:8765/` points a built program at a test feed; `OSAP_NO_UPDATE=1` turns checks off.
-- The package holds only `main.js`, `update.js`, `offline.html`, the icon and the updater's npm packages. `package-check.mjs` fails the build if anything else gets in,
+- Sam beside the map (`sam.js`): on a computer that has the Axiom AI Engine's data folder, a strip at the right edge opens
+  her panel. **Add what's open** hands her the text showing in OSAP (or the selected words), and only then; her panel's
+  chats stay on that computer. Her page runs in a session of its own that reaches nothing else, and OSAP's page can't see
+  the panel. With **Let Sam move the OSAP map** on in her Settings (off by default) she can go to a place and put the public
+  layers in `sam-map.js` on or off, in the sandbox only.
+- **Sandbox** in her panel opens a second OSAP in the same window to practise in (`sandbox.js`). It has its own storage and its own
+  sign-in, can read but not save, send or share, and starts empty each time. The real OSAP waits behind it, untouched. Without the AI Engine there is no strip and the window is as before. Needs an AI Engine with `osap.html`.
+- The package holds only `main.js`, `update.js`, the five `sam` files and the two `sandbox` files, `offline.html`, the icon and the updater's npm packages. `package-check.mjs` fails the build if anything else gets in,
   so site code, data and locked features can never ship inside the program (the server decides what each account sees).
 
 ## Build and release
@@ -32,5 +39,6 @@ Release files have fixed names, so these links always give the newest release (t
 cd desktop && npm ci && npm start                          # run against the live site
 OSAP_URL=http://127.0.0.1:8000/ npm start                  # run against a local copy (python3 -m http.server in the repo root)
 xvfb-run -a node test.mjs                                  # checks: links, permissions, offline start (Linux)
+xvfb-run -a node sam.test.mjs                              # checks: Sam's panel, with a stand-in Sam
 npx electron-builder --linux --publish never               # build installers into desktop/dist/
 ```

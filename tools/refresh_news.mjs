@@ -3,6 +3,7 @@
 // and national outlets' RSS feeds (tools/news_feeds.json), with a news search where a country has no working outlet. Headlines are machine-translated to English
 // (tools/translate.mjs) with the original kept. Items are unverified reports: a link, an outlet and a date.
 // Writes data/live/news.js. Exit codes: 0 = at least one source worked, 1 = all failed (old file left untouched).
+import { cleanPic, cleanItemPic } from "./pic_link.mjs";
 import fs from "node:fs";
 import { translateAll, saveCache, seed } from "./translate.mjs";
 import { updateHistory, storedTranslations } from "./history.mjs";
@@ -10,10 +11,11 @@ import { parseFeed, parseList } from "./feedparse.mjs";
 import { loadPics, savePics, fillPics, readPage, dropSharedPics } from "./news_pics.mjs";
 import { loadDates, saveDates, fillPageDates, indexSearchRows } from "./news_pagedate.mjs";
 import { ADAPTERS, ADAPTER_V } from "./news_adapters.mjs";
-import { getFeed, robotsAllow, unwrap } from "./news_fetch.mjs";
+import { getFeed, landed, robotsAllow, unwrap } from "./news_fetch.mjs";
 import { charsetOf } from "./feedparse.mjs";
 import { loadRelevance, itemRelevance, kept, preTranslation } from "./topics_lib.mjs";
 import { loadGazetteer, placeIn } from "./gazetteer.mjs";
+import { weakCapitalPin } from "./capital_pin.mjs";
 import { COUNTRIES, ccsInText } from "./geo_cc.mjs";
 import { splitByCountry } from "./split_country.mjs";
 import { wireElsewhere } from "./wire_elsewhere.mjs";
@@ -22,6 +24,8 @@ import { dedupeStories } from "./news_dedupe.mjs";
 import { itemDate, bingDate, isBing, firstItems } from "./news_date.mjs";
 import { US_STATES, stateQuery } from "./us_states.mjs";
 import { itemLang } from "./conflict_lib.mjs";
+import { publicSource, feedId } from "./feed_ids.mjs";
+import { clientFor } from "./client_name.mjs";
 
 // The run's own clock. The workflow stops this step at 14 minutes, and everything is written at the very end: on 23-24 Dec 2026,
 // 12 of 58 runs were stopped seconds before that, so the news they had read was lost and Local news waited for the next run.
@@ -40,15 +44,10 @@ const LANG = { English: "en", Thai: "th", Vietnamese: "vi", Khmer: "km", Lao: "l
   Korean: "ko", Japanese: "ja", Mongolian: "mn", Hindi: "hi", Urdu: "ur", Nepali: "ne", Bengali: "bn", Sinhala: "si", Sinhalese: "si", Tamil: "ta",
   Tagalog: "tl", Filipino: "tl", Dhivehi: "dv", Tetum: "tet", Marathi: "mr", Telugu: "te", Malayalam: "ml", Gujarati: "gu", Punjabi: "pa", Kannada: "kn", Russian: "ru", French: "fr", Spanish: "es", Portuguese: "pt" };
 
-// The Guardian turns away the browser-style user agent from a data-centre address (HTTP 403) but serves OSAP's plain,
-// honest name; seen in the 16 Dec 2026 SITREP gaps. Other sites keep the line they already answer.
-const UA_BROWSERLIKE = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/128.0 Safari/537.36 (AXIOM-ASAP hourly refresh)";
-const UA_PLAIN = "AXIOM-ASAP hourly refresh (+https://osap.axiom-intelligence-systems.com/)";
-const uaFor = (url) => { try { return /(^|\.)theguardian\.com$/i.test(new URL(url).hostname) ? UA_PLAIN : UA_BROWSERLIKE; } catch (e) { return UA_BROWSERLIKE; } };
 async function get(url, asText) {
   const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), TIMEOUT);
   try {
-    const r = await fetch(url, { signal: ctl.signal, headers: { "user-agent": uaFor(url), accept: "application/rss+xml, application/xml, application/json, text/xml, */*" } });
+    const r = await fetch(url, { signal: ctl.signal, headers: { "user-agent": clientFor(url), accept: "application/rss+xml, application/xml, application/json, text/xml, */*" } });
     if (!r.ok) throw new Error("HTTP " + r.status);
     if (!asText) return await r.json();
     // Pages in a legacy Chinese encoding (the Taiwan Affairs Office serves gb2312) are decoded by the charset the server
@@ -85,7 +84,7 @@ for (let b = 0; USE_GDELT && b < codes.length; b += BATCH) {
   const n = {};
   if (j) for (const a of j.articles || []) {
     const cc = SCN[a.sourcecountry]; if (!cc || !a.url || !a.title || !part.some((x) => x[0] === cc)) continue;
-    push(cc, [{ title: a.title.trim(), summary: "", date: gdeltDate(a.seendate), link: a.url, outlet: a.domain || "", ...(/^https:\/\//.test(a.socialimage || "") ? { img: a.socialimage } : {}),
+    push(cc, [{ title: a.title.trim(), summary: "", date: gdeltDate(a.seendate), link: a.url, outlet: a.domain || "", ...(/^https:\/\//.test(a.socialimage || "") ? { img: cleanPic(a.socialimage) } : {}),
       lang: LANG[a.language] || (a.language || "").slice(0, 2).toLowerCase(), via: "GDELT" }]);
     n[cc] = (n[cc] || 0) + 1;
   }
@@ -104,7 +103,7 @@ const feeds = listed.flatMap((f) => (f.covers ? [...(f.covers.includes(f.cc) ? [
 const seenAt = new Map(), seenDetail = new Map(), seenImg = new Map();
 try {
   const t = fs.readFileSync("data/live/news.js", "utf8"), prev = JSON.parse(t.slice(t.indexOf("=") + 1).trim().replace(/;$/, ""));
-  for (const l of Object.values(prev.items || {})) for (const i of l) if (i.link && i.date) { seenAt.set(i.link, i.date); if (i.detail) seenDetail.set(i.link, i); if (i.img) seenImg.set(i.link, i.img); }
+  for (const l of Object.values(prev.items || {})) for (const i of l) if (i.link && i.date) { seenAt.set(i.link, i.date); if (i.detail) seenDetail.set(i.link, i); if (i.img) seenImg.set(i.link, cleanPic(i.img)); }
 } catch (e) {}
 // item dates (time zone fixes, nothing in the future): tools/news_date.mjs
 // About 330 feeds: read several hosts at once but never more than one request at a time to the same host.
@@ -113,9 +112,9 @@ const bodies = {}, failed = new Set();   // one fetch per address a run (a regio
 async function readFeed(f) {
   try {
     if (f.search && !(await robotsAllow(f.url))) throw new Error("robots.txt does not allow this search");
-    const body = await (bodies[f.url] = bodies[f.url] || getFeed(f.url, !!f.plainUa));
+    const body = await (bodies[f.url] = bodies[f.url] || getFeed(f.url));
     // html: an agency's news list on a web page (links matching f.match), read like a feed
-    const found = f.html ? parseList(body, f.url, f.match) : parseFeed(body, { image: true });
+    const found = f.html ? parseList(body, f.url, f.match, landed(f.url)) : parseFeed(body, { image: true });
     // a page that answers but holds no link of the kind this outlet's stories have was redesigned: it read "ok, 0 items" for as long
     // as nobody looked (Al Ittihad and Vaterland, found 26 Dec 2026), so it is listed as failed
     if (f.html && !found.length) throw new Error("the page has no story links OSAP knows: its layout may have changed");
@@ -283,6 +282,7 @@ const OG_MAX = Number(process.env.OG_MAX || 400);
   const t1 = Date.now(), cache = loadPics();
   // a feed's own picture goes into the cache too, so the World list (tools/world_pictures.mjs) finds it after the item leaves the snapshot
   const day = new Date().toISOString().slice(0, 10), flat = Object.entries(items).filter(([k]) => !k.includes(":")).flatMap(([, l]) => l);
+  for (const i of Object.values(items).flat()) cleanItemPic(i);   // items carried over from the last run, regional ones included
   for (const i of flat) if (i.img && i.link) cache.set(i.link, [i.img, day]);
   for (const i of flat) if (!i.img && i.link && seenImg.has(i.link)) i.img = seenImg.get(i.link);
   const r = await fillPics(flat, cache, OG_MAX, new Date(), PICS_BY);
@@ -321,19 +321,20 @@ saveCache();
   for (const cc of Object.keys(items)) { const n = items[cc].length; items[cc] = items[cc].filter((i) => kept(itemRelevance(R, i))); out += n - items[cc].length; }
   console.log("relevance: left out", out, "headlines (sport, celebrity, lifestyle or no relevant word)");
 }
-const NAME_ALIAS = { th: ["Thai"], af: ["Afghan"], so: ["Somali"], kg: ["Kyrgyz"], uz: ["Uzbek"], tr: ["Turk", "Türkiye"], mm: ["Myanmar", "Burm"],
+const NAME_ALIAS = { gu: ["Guam", "Chamorr", "CHamor", "CNMI", "Northern Mariana", "Saipan", "Tinian"], th: ["Thai"], af: ["Afghan"], so: ["Somali"], kg: ["Kyrgyz"], uz: ["Uzbek"], tr: ["Turk", "Türkiye"], mm: ["Myanmar", "Burm"],
   kr: ["Korea", "Seoul"], kp: ["Korea", "Pyongyang"], cn: ["China", "Chinese", "Beijing"], ru: ["Russia", "Kremlin", "Moscow"], ua: ["Ukrain", "Kyiv"],
   ir: ["Iran", "Tehran"], vn: ["Vietnam", "Viet Nam", "Hanoi"], la: ["Lao"], ng: ["Nigeria"], et: ["Ethiopia"], er: ["Eritrea"], rs: ["Serb"], br: ["Brazil", "Brasil"] };
 // Pin each item to the first town or region its headline or summary names inside its own country (GeoNames, tools/gazetteer.mjs).
 // geo.p is the honest precision: "approx" = a town or city centre, "province" = the rough centre of a named region.
 // Items that name no place carry no geo and are not pinned.
 let gzWire = null;
+const unpinned = new Set();   // items whose capital pin was dropped: still that country's own news for the wire rule below
 try {
   const gz = await loadGazetteer();
   gzWire = gz;
   let placed = 0;
   for (const [cc, list] of Object.entries(items)) for (const i of list) {
-    if (i.geo !== undefined) continue;
+    if (i.geo !== undefined) { if (!cc.startsWith("us:") && weakCapitalPin(cc, i)) { i.geo = null; unpinned.add(i); } continue; }
     const texts = [[i.title_en, i.summary_en].filter(Boolean).join(" \n "), i.title];
     let g = null;
     // a US state's own outlet: only a place inside that state, else the state's rough centre
@@ -346,12 +347,14 @@ try {
     if (!g && !st && i._local && !namesCountry(cc, texts.join(" "))) { i._drop = true; continue; }
     if (!g && st) g = stateCentre(gz, st);
     i.geo = g ? { n: g.name, la: g.lat, lo: g.lon, p: g.prec } : null;
-    if (g) placed++;
+    // a capital named only by the summary is mostly where the reporter or the government sits (tools/capital_pin.mjs)
+    if (!st && weakCapitalPin(cc, i)) { i.geo = null; unpinned.add(i); }
+    if (i.geo) placed++;
   }
   let dropped = 0;
   for (const k of Object.keys(items)) { const n = items[k].length; items[k] = items[k].filter((i) => !i._drop); dropped += n - items[k].length; }
   for (const l of Object.values(items)) for (const i of l) { delete i._local; delete i._pair; }
-  console.log("placed", placed, "of", all.length, "items by name;", dropped, "items from mixed feeds (local TV, world services) naming no place in their state or country left out");
+  console.log("placed", placed, "of", all.length, "items by name;", dropped, "items from mixed feeds (local TV, world services) naming no place in their state or country left out;", unpinned.size, "not pinned on a capital only their summary names");
   function namesCountry(cc, text) {
     // the page's name, and the demonyms and short forms a name does not start (Thai, Afghan, Korea, Burma)
     const c = COUNTRIES.find((x) => x.id === cc), extra = NAME_ALIAS[cc] || [];
@@ -370,7 +373,7 @@ try {
   let wired = 0;
   for (const k of Object.keys(items)) {
     const n = items[k].length;
-    items[k] = items[k].filter((i) => !i._wire || !!(i.geo) || !wireElsewhere(gzWire, k, [i.title_en, i.summary_en, i.title].filter(Boolean).join(" \n ")));
+    items[k] = items[k].filter((i) => !i._wire || !!(i.geo) || unpinned.has(i) || !wireElsewhere(gzWire, k, [i.title_en, i.summary_en, i.title].filter(Boolean).join(" \n ")));
     wired += n - items[k].length;
     for (const i of items[k]) delete i._wire;
   }
@@ -380,6 +383,8 @@ if (!status.some((s) => s.ok)) { console.error("every news source failed"); proc
 // headline, link and what OSAP derived only: the outlet's summary is dropped before anything is written (tools/outlet_text.mjs)
 { const R = await loadRelevance(); for (const i of all) stripOutletText(i, R); }
 fs.mkdirSync("data/live", { recursive: true });
+// the published source lines and the log name a feed by its id, never its address (tools/feed_ids.mjs)
+const pub = (s) => publicSource(s, s.st ? "us-" + s.st.toLowerCase() : s.cc);
 // US state news: one file per state (the page loads only the open state's), taken out of the national snapshot
 {
   fs.mkdirSync("data/live/news/us-states", { recursive: true });
@@ -387,14 +392,14 @@ fs.mkdirSync("data/live", { recursive: true });
   const stItems = Object.fromEntries(US_STATES.map(([code]) => ["us:" + code, items["us:" + code] || []]));
   try { await updateHistory("news", stItems, stamp); } catch (e) { console.error("state history not updated:", e.message); }
   for (const [code] of US_STATES) {
-    const k = "us:" + code, part = { asof: stamp, st: code, sources: status.filter((s) => s.st === code), items: items[k] || [] };
+    const k = "us:" + code, part = { asof: stamp, st: code, sources: status.filter((s) => s.st === code).map(pub), items: items[k] || [] };
     fs.writeFileSync("data/live/news/us-states/" + code.toLowerCase() + ".js", "window.ASAP_NEWS_ST=" + JSON.stringify(part).replace(/<\//g, "<\\/") + ";\n");
     delete items[k];
   }
 }
-fs.writeFileSync("data/live/news.js", "window.ASAP_NEWS=" + JSON.stringify({ asof: stamp, sources: status.filter((s) => !s.st), coverage, items }).replace(/<\//g, "<\\/") + ";\n");
+fs.writeFileSync("data/live/news.js", "window.ASAP_NEWS=" + JSON.stringify({ asof: stamp, sources: status.filter((s) => !s.st).map(pub), coverage, items }).replace(/<\//g, "<\\/") + ";\n");
 splitByCountry("data/live/news.js", "ASAP_NEWS"); // one small file per country for the page (tools/split_country.mjs)
 try { await updateHistory("news", items, stamp, Object.fromEntries(Object.entries(focus).map(([cc, v]) => [cc, v.history]).filter((e) => e[1]))); } catch (e) { console.error("history not updated:", e.message); }
-status.forEach((s) => console.log(s.ok ? "ok  " : "FAIL", s.cc, s.source, s.ok ? s.n + " items" : s.error));
+status.forEach((s) => console.log(s.ok ? "ok  " : "FAIL", s.cc, s.url ? feedId(s.url, s.st || s.cc) : s.source, s.ok ? s.n + " items" : s.error));
 console.log("items with a picture:", Object.entries(items).map(([cc, l]) => cc + " " + l.filter((i) => i.img).length + "/" + l.length).join(", "));
 console.log("timing: whole run", ((Date.now() - START) / 1000).toFixed(0) + " s");

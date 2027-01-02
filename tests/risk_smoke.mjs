@@ -36,6 +36,11 @@ const TW = { schema: "osap-risk/1", cc: "tw", name: "Taiwan", asof: "2026-11-20T
 const TW4R = L.rate({ deaths: { n: 0, popM: 23, window: "2025-11-21 to 2026-11-21", src: "https://ucdp.uu.se/" }, homicide: { v: 0.8 }, rl: { v: 1.2 }, u5: { v: 4 }, elec: { v: 100 }, net: { v: 90 } }, { hazards: [] });
 const TW4 = { schema: "osap-risk/1", cc: "tw", name: "Taiwan", asof: "2026-11-21T09:00Z", rule: L.RULE, kind: "derived-equivalent", note: "x", overall: TW4R.overall, cats: TW4R.cats,
   cities: [{ n: "Taipei", lat: 25.03, lon: 121.56, pop: 2.6e6, cap: true, overall: TW4R.overall, cats: {} }], inputs: {}, sources: {} };
+/* Cuba after the 28 Dec 2026 strike (rule 0.5): same figures as before, but the level is withheld and the headlines are shown */
+const CUR = L.rate({ pv: { v: 0.31, y: "2025" }, deaths: { n: 0, popM: 10.9, window: "2025-12-30 to 2026-12-30", src: "https://ucdp.uu.se/" }, homicide: { v: 4.5 }, rl: { v: -1.1 }, u5: { v: 8.6 }, elec: { v: 100 }, net: { v: 70.5 },
+  strike: { first: "2026-12-28T07:18Z", last: "2026-12-30T07:36Z", outlets: 511, links: [{ outlet: "News.am", title: 'US struck Cuba, Trump Says<img src=x onerror="window.__xss=1">', url: "https://news.am/en/news/1083949" }] } }, { hazards: [] });
+const CU = { schema: "osap-risk/1", cc: "cu", name: "Cuba", asof: "2026-12-30T08:00Z", rule: L.RULE, kind: "derived-equivalent", note: "x", overall: CUR.overall, cats: CUR.cats,
+  cities: [{ n: "Havana", lat: 23.13, lon: -82.38, pop: 2163824, cap: true, overall: CUR.overall, cats: CUR.cats }], inputs: {}, sources: {} };
 let twRec = TW;
 TH.cities.push(Object.assign({}, TH.cities[0], { n: '<img src=x onerror="window.__xss=1">', cap: false }));
 TH.cats.hazards.events = [{ k: "gdacs", text: '<img src=x onerror="window.__xss=1">', link: "javascript:alert(1)", pts: 5 }];
@@ -56,6 +61,7 @@ async function open(cc, opts) {
   await ctx.route(/^https?:\/\/(?!127\.0\.0\.1)/, (r) => r.abort());
   await ctx.route(/\/data\/live\/risk\//, (r) => r.fulfill({ status: 404, body: "" }));
   await ctx.route(/\/data\/live\/risk\/th\.json/, (r) => r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(TH) }));
+  await ctx.route(/\/data\/live\/risk\/cu\.json/, (r) => r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(CU) }));
   await ctx.route(/\/data\/live\/risk\/tw\.json/, (r) => r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(twRec) }));
   await ctx.addInitScript(() => { try { localStorage.setItem("osap-home", "today"); } catch (e) {} });
   const p = await ctx.newPage(); const errors = []; p.on("pageerror", (e) => errors.push(e.message));
@@ -130,6 +136,18 @@ async function open(cc, opts) {
   ok(errors.length === 0, "Taiwan 0.4: no page errors" + (errors.length ? ": " + errors.join(" | ") : ""));
   await ctx.close();
   twRec = TW;
+}
+{
+  const { p, ctx, errors } = await open("cu", { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+  const t = await p.evaluate(() => { const c = document.querySelector("#today .rkcard"); return { chips: c.querySelector(".rkchips").textContent, head: c.querySelector(".rkhead").textContent, cities: c.querySelector(".rkcities").textContent }; });
+  ok(/Security and conflict Partial/.test(t.chips) && /^\s*Partial .*strikes reported between 28 Dec 2026 and 30 Dec 2026/.test(t.head) && /Havana Partial/.test(t.cities), "Cuba after a reported strike: Partial with the reason, not Minimal (" + t.head.trim() + ")");
+  await p.click("#today .rkcard [data-go='@brief']");
+  await p.waitForSelector("#brief #risk .rkstrike", { timeout: 10000 });
+  const b = await p.evaluate(() => { const e = document.getElementById("risk"), s = e.querySelector(".rkstrike"); return { s: s.textContent, a: s.querySelectorAll("a").length, city: e.querySelector(".rkcity").textContent, xss: !!window.__xss || s.querySelectorAll("img").length > 0, over: e.scrollWidth - e.clientWidth }; });
+  ok(/not counted in the score/.test(b.s) && /not confirmed by OSAP/.test(b.s) && /511 outlets/.test(b.s) && b.a === 1 && !b.xss, "the risk page shows the headlines behind it, unscored, unconfirmed and escaped");
+  ok(!/No rating/.test(b.city) && b.over <= 1, "the city table says Partial, not No rating, and nothing runs off the phone (" + b.over + " px)");
+  ok(errors.length === 0, "Cuba: no page errors" + (errors.length ? ": " + errors.join(" | ") : ""));
+  await ctx.close();
 }
 {
   const { p, ctx, errors } = await open("ke", { viewport: { width: 1200, height: 800 } });

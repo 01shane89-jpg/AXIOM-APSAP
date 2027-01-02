@@ -25,18 +25,18 @@ import { ccsAt, ccFromA2, COUNTRIES } from "./geo_cc.mjs";
 import * as Q from "./quiet_lib.mjs";
 import { isSealed, open as openSealed } from "./seal_lib.mjs";
 import { loadOwnerPriv, OWNER_PUB } from "./seal_owner.mjs";
+import { clientFor } from "./client_name.mjs";
 
 const OUT = process.argv[2] || "/tmp/quiet";
 const RAW = process.env.QUIET_RAW || "https://raw.githubusercontent.com/01shane89-jpg/axiom-apsap";
 const NOW = process.env.QUIET_NOW ? Date.parse(process.env.QUIET_NOW) : Date.now();
 const DAYS = Math.max(1, +(process.env.QUIET_DAYS || 4));
 const FX = process.env.QUIET_FIXTURES || "";
-const UA = "AXIOM-OSAP/1.0 (situational awareness; quiet-v1)";
 const FIRMS = "https://firms.modaps.eosdis.nasa.gov/data/active_fire/";
 const sources = [];
 
 async function get(url, ms = 120000) {
-  const r = await fetch(url, { headers: { "user-agent": UA }, signal: AbortSignal.timeout(ms) });
+  const r = await fetch(url, { headers: { "user-agent": clientFor(url) }, signal: AbortSignal.timeout(ms) });
   if (!r.ok) throw new Error("HTTP " + r.status);
   return Buffer.from(await r.arrayBuffer());
 }

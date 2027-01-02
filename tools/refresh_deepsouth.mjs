@@ -12,17 +12,17 @@ import path from "node:path";
 import os from "node:os";
 import { translateAll, saveCache, decodeEntities, forget } from "./translate.mjs";
 import { parseFeed } from "./feedparse.mjs";
+import { clientFor, isUs } from "./client_name.mjs";
 
 const PROBE = process.env.PROBE === "1", TIMEOUT = 20000, KEEP_DAYS = 1095, CAP = 4000, OUT = "data/live/deepsouth.js";
 const stamp = new Date().toISOString().slice(0, 16).replace("T", " ") + "Z";
-const UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/128.0 Safari/537.36 (AXIOM-OSAP Deep South refresh)";
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const iso = (d) => { const t = new Date(d); return isNaN(t) ? "" : t.toISOString().slice(0, 16); };
 
 async function get(url, accept) {
   const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), TIMEOUT);
   try {
-    const r = await fetch(url, { signal: ctl.signal, redirect: "follow", headers: { "user-agent": UA, accept: accept || "application/rss+xml, application/xml, text/xml, */*" } });
+    const r = await fetch(url, { signal: ctl.signal, redirect: "follow", headers: { "user-agent": clientFor(url), accept: accept || "application/rss+xml, application/xml, text/xml, */*" } });
     if (!r.ok) throw new Error("HTTP " + r.status);
     return await r.text();
   } finally { clearTimeout(t); }
@@ -36,12 +36,14 @@ import { readIndex, plan as capturePlan, write as captureWrite, toCapture, toTra
 import { plan as claimPlan, RULES as CLAIM_RULES } from "./claim_lib.mjs";
 import { build as buildIncidents } from "./incident_lib.mjs";
 import { plan as decisionPlan, TITLE as DECISION_TITLE } from "./decision_lib.mjs";
+import { publicSource, feedId } from "./feed_ids.mjs";
+import { robotsText } from "./news_fetch.mjs";
 
 // Kept from refresh_news.mjs: a search engine's result list is read only where its robots.txt allows the path for every agent.
 const robotsCache = {};
 async function robotsAllow(url) {
   const u = new URL(url);
-  if (!(u.origin in robotsCache)) robotsCache[u.origin] = get(u.origin + "/robots.txt", "text/plain").catch((e) => (/HTTP 4/.test(e.message) ? "" : null));
+  if (!(u.origin in robotsCache)) robotsCache[u.origin] = robotsText(u.origin, (r) => get(r, "text/plain"));
   const txt = await robotsCache[u.origin];
   if (txt === null) return false;
   let on = false, best = { len: -1, allow: true };
@@ -49,7 +51,7 @@ async function robotsAllow(url) {
   for (const raw of txt.split(/\r?\n/)) {
     const line = raw.replace(/#.*/, "").trim(), m = line.match(/^([a-z-]+)\s*:\s*(.*)$/i); if (!m) continue;
     const k = m[1].toLowerCase(), v = m[2].trim();
-    if (k === "user-agent") { on = v === "*"; continue; }
+    if (k === "user-agent") { on = isUs(v); continue; }
     if (!on || (k !== "allow" && k !== "disallow") || !v) continue;
     const re = new RegExp("^" + v.replace(/[.+?^${}()|[\]\\]/g, "\\$&").replace(/\*/g, ".*").replace(/\\\$$/, "$"));
     if (re.test(path) && v.length > best.len) best = { len: v.length, allow: k === "allow" };
@@ -376,7 +378,7 @@ try {
 // The capture and claim stores above still keep it (follow-up: the evidence stores, 2026-10-17).
 for (const i of items) stripOutletText(i);
 fs.mkdirSync("data/live", { recursive: true });
-fs.writeFileSync(OUT, "window.ASAP_DS=" + JSON.stringify({ asof: stamp, keep_days: KEEP_DAYS, sources: status, items,
+fs.writeFileSync(OUT, "window.ASAP_DS=" + JSON.stringify({ asof: stamp, keep_days: KEEP_DAYS, sources: status.map((s) => publicSource(s, s.id)), items,
   ucdp: [...ucdp.values()].filter((e) => e.date >= cutoff.slice(0, 10)).sort((a, b) => (a.date < b.date ? 1 : -1)), ucdp_files: [...ucdpFiles] }).replace(/<\//g, "<\\/") + ";\n");
-status.forEach((s) => console.log(s.ok ? "ok  " : "FAIL", s.id, s.ok ? (s.kept != null ? s.kept + " of " + s.n + " kept" : s.n + " events") : s.error));
+status.forEach((s) => console.log(s.ok ? "ok  " : "FAIL", s.url ? feedId(s.url, "th") : s.id, s.ok ? (s.kept != null ? s.kept + " of " + s.n + " kept" : s.n + " events") : s.error));
 console.log("Deep South items kept:", items.length, "(placed:", items.filter((i) => i.geo).length + ")", "IED alerts:", items.filter((i) => i.alert).length, "UCDP events:", ucdp.size);

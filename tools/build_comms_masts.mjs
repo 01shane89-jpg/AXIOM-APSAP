@@ -12,12 +12,12 @@
 import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
 import { join } from "node:path";
 import "../assets/osap-comms.js";
+import { clientFor } from "./client_name.mjs";
 
 const LIB = globalThis.OSAP_COMMS_LIB;
 const OUT = process.env.MASTS_OUT || "data/comms/masts";
 const BUDGET = (+process.env.MASTS_BUDGET_MIN || 45) * 60000, MAX_AGE = (+process.env.MASTS_MAX_AGE_D || 28) * 864e5;
 const DEBUG = !!process.env.MASTS_DEBUG, T0 = Date.now();
-const UA = "AXIOM-OSAP comms mast snapshot (+https://osap.axiom-intelligence-systems.com/)";
 /* probed 2026-10-01: maps.mail.ru answered mast queries when overpass-api.de did not */
 const OVERPASS = ["https://maps.mail.ru/osm/tools/overpass/api/interpreter", "https://overpass-api.de/api/interpreter", "https://overpass.private.coffee/api/interpreter"];
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -42,7 +42,7 @@ async function post(url, q, ms) {
   const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), ms);
   try {
     const r = await fetch(url, { method: "POST", signal: ctl.signal, body: "data=" + encodeURIComponent(q),
-      headers: { "user-agent": UA, accept: "application/json", "content-type": "application/x-www-form-urlencoded" } });
+      headers: { "user-agent": clientFor(url), accept: "application/json", "content-type": "application/x-www-form-urlencoded" } });
     if (!r.ok) throw new Error("HTTP " + r.status);
     const j = await r.json();
     if (j.remark && /runtime error|out of memory|timed out/i.test(j.remark)) throw new Error("Overpass: " + j.remark.slice(0, 120));

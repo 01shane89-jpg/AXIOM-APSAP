@@ -1,7 +1,7 @@
 /* AXIOM OSAP · Share this trail (owner 2026-11-18: build what the Instagram data favors; OSAP's brand is following the reporting
    trail, and posts had 0 shares). One tap in Go deeper (assets/osap-threads.js) makes a vertical picture (1080 x 1920, a phone
    story) of one story's reporting trail and hands it to the device's share menu, or saves it where there is none:
-     the first report OSAP holds (outlet, owner, base, time, headline), who repeated it and when, the headlines that deny or
+     the first report OSAP holds (outlet, owner, base, time, headline), who else carried it and when, the headlines that deny or
      dispute it, figures that differ between reports, the sources' sites, and a link back to the full trail in OSAP.
    Situational awareness only, never a verdict: every line is a source's claim and is labeled so; state media lines say "a claim";
    "deny or dispute" is a fixed word match on the headlines (DISPUTE below), not an analyst's or an AI's judgment, and the picture
@@ -26,6 +26,8 @@
   function zulu(t) { return isFinite(t) ? new Date(t).toISOString().slice(0, 16).replace("T", " ") + "Z" : ""; }
   function host(u) { var m = /^https?:\/\/(?:www\.)?([^\/?#:]+)/i.exec(String(u || "")); return m ? m[1].toLowerCase() : ""; }
   function plural(n, one, many) { return n + " " + (n === 1 ? one : many || one + "s"); }
+  /* the count of outlets is withheld (assets/osap-srcs.js): the picture names them and gives no number */
+  function ON() { var S = window.OSAP_SRCS; return !!(S && S.list()); }
   function cName(id) {
     if (!id) return "";
     var w = (W.ASAP_WORLD || []).filter(function (x) { return x && x.id === id; })[0];
@@ -172,18 +174,18 @@
         y = line("“" + m.first.head + "”" + (m.first.mt ? " (machine translated)" : ""), "400 32px " + FONT, C.ink, y + 4, 4);
         y = line(host(m.first.link), "500 26px " + FONT, C.muted, y + 2, 1) + 22 + G;
       }
-      // repeated by
-      y = head(C.rep, "REPEATED BY", y);
+      // also carried by
+      y = head(C.rep, "ALSO CARRIED BY", y);
       var kk = [m.k.state ? m.k.state + " state media" : "", m.k.public ? m.k.public + " public" : "", m.k.other ? m.k.other + " private or independent" : ""].filter(Boolean).join(", ");
-      if (!m.claim.whole) y = line(plural(m.claim.outlets, "outlet") + " carried this headline in nearly the same words" + (m.spanH ? " over " + plural(m.spanH, "hour") : "") + ".", "600 30px " + FONT, C.ink, y, 2);
-      y = line((m.claim.whole ? "" : "The wider story: ") + plural(m.n, "outlet") + ", " + plural(m.r, "report") + " in " + plural(m.countries, "country", "countries") + (m.claim.whole && m.spanH ? " over " + plural(m.spanH, "hour") : "") + (kk ? " (" + kk + ")" : "") + ".",
+      if (!m.claim.whole) y = line((ON() ? "Several outlets" : plural(m.claim.outlets, "outlet")) + " carried this headline in nearly the same words" + (m.spanH ? " over " + plural(m.spanH, "hour") : "") + ".", "600 30px " + FONT, C.ink, y, 2);
+      y = line((m.claim.whole ? "" : "The wider story: ") + (ON() ? "outlets" : plural(m.n, "outlet") + ", " + plural(m.r, "report")) + " in " + plural(m.countries, "country", "countries") + (m.claim.whole && m.spanH ? " over " + plural(m.spanH, "hour") : "") + (kk && !ON() ? " (" + kk + ")" : "") + ".",
         (m.claim.whole ? "600 30px " : "400 27px ") + FONT, m.claim.whole ? C.ink : C.muted, y, 2) + 6;
       var shownR = 0;
       m.repeats.forEach(function (r) {
         if (shownR >= maxRep) return; shownR++;
         y = line(zulu(r.t).slice(5) + "  " + whoShort(r), "500 28px " + FONT, r.kind === "state" ? C.state : C.ink, y, 1);
       });
-      if (m.repeats.length > shownR) y = line("and " + (m.repeats.length - shownR) + " more outlets", "500 26px " + FONT, C.muted, y, 1);
+      if (m.repeats.length > shownR) y = line(ON() ? "and others" : "and " + (m.repeats.length - shownR) + " more outlets", "500 26px " + FONT, C.muted, y, 1);
       y = line("Many outlets repeat one agency's report: more outlets is not more evidence.", "400 25px " + FONT, C.muted, y + 2, 2) + 22 + G;
       // denied or disputed
       {
@@ -219,7 +221,7 @@
       ctx.fillStyle = C.ink; ctx.font = "700 34px " + FONT; ctx.fillText("Every link, in order, in OSAP:", X + 12, fy + 56);
       ctx.fillStyle = C.rep; ctx.font = "700 34px " + FONT; ctx.fillText("osap.axiom-intelligence-systems.com", X + 12, fy + 102);
       ctx.fillStyle = C.muted; ctx.font = "400 24px " + FONT;
-      wrap(ctx, "Today > Story coverage > Go deeper. Built from " + plural(m.listed, "report") + " OSAP holds" + (m.r > m.listed ? " (the first and the newest of " + m.r + ")" : "") +
+      wrap(ctx, "Today > Story coverage > Follow the trail. Built from " + plural(m.listed, "report") + " OSAP holds" + (m.r > m.listed ? " (the first and the newest of " + m.r + ")" : "") +
         ". Situational awareness only: who reported what, and when. Record SHA-256 " + m.fp.slice(0, 16) + "…", R - X - 24, 3).forEach(function (l, i) { ctx.fillText(l, X + 12, fy + 146 + i * 32); });
       return contentEnd;
     }

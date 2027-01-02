@@ -3,6 +3,8 @@
 import { admin } from "@netlify/identity";
 import { tierOfRoles } from "../../tools/tiers.mjs";
 import { isOwner, userRow } from "../../tools/owner.mjs";
+import { ownAccount } from "../../tools/buyers.mjs";
+import { trialSummary } from "../../tools/trial.mjs";
 import { ownerStep } from "../../tools/stepup.mjs";
 
 export default async (req) => {
@@ -12,14 +14,16 @@ export default async (req) => {
   const me = await ownerStep(req, r && r.ok ? await r.json().catch(() => null) : null);
   if (!me) return new Response("sign in", { status: 401 });
   if (!isOwner(me, Netlify.env.get("OSAP_OWNERS"))) return new Response("owner only", { status: 403 });
-  const rows = [];
+  const rows = [], all = [], get = (k) => Netlify.env.get(k);
   for (let page = 1; page <= 50; page++) {
     const batch = await admin.listUsers({ page, perPage: 100 });
+    all.push(...batch);
     rows.push(...batch.map((u) => userRow(u, tierOfRoles, Netlify.env.get("OSAP_OWNERS"))));
     if (batch.length < 100) break;
   }
   rows.sort((a, b) => String(b.lastSeen || b.lastSignIn || "").localeCompare(String(a.lastSeen || a.lastSignIn || "")));
-  return Response.json({ count: rows.length, users: rows }, { headers: { "cache-control": "no-store" } });
+  const trials = trialSummary(all, { leaveOut: (u) => ownAccount(u, { owners: get("OSAP_OWNERS"), company: get("OSAP_COMPANY_ACCOUNTS"), tests: get("OSAP_TEST_ACCOUNTS") }) });
+  return Response.json({ count: rows.length, users: rows, trials }, { headers: { "cache-control": "no-store" } });
 };
 
 export const config = { path: "/api/osap-users" };

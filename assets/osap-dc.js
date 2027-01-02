@@ -43,7 +43,7 @@
 
   /* ---------- map ---------- */
   var map = null, aiL = null, allL = null, rend = null;
-  /* official symbol (MIL-STD-2525D telecoms installation, cyberspace modifier, neutral frame) from assets/osap-symbols.js;
+  /* the data center icon from assets/osap-symbols.js;
      AI data centres carry a dot in the AI colour, and a faded symbol when placed at the named town only */
   function sym() { return !!(W.OSAP_SYM && W.OSAP_SYM.d.i_data && W.OSAP_SYM.mark); }
   function aiIcon(i) {
@@ -136,8 +136,7 @@
     if (!S.ai && !S.all) { W.OSAP_LEGEND.set("dc", ""); return; }
     W.OSAP_LEGEND.set("dc", '<div class="lgh" style="font-weight:600;margin-bottom:2px">Data centers</div>' +
       (S.ai ? '<div class="lg' + (sym() ? ' msyml">' + W.OSAP_SYM.sw("i_data", AIC) : '"><span class="dc-ai" style="display:inline-flex"><span style="width:16px;height:16px">' + RACK + "</span></span>") + '<div>AI data center (Epoch AI). Faded: placed at the named town</div></div>' : "") +
-      (S.all ? '<div class="lg' + (sym() ? ' msyml">' + W.OSAP_SYM.sw("i_data") : '"><span class="sw" style="background:' + ALLC + ';border-radius:50%;width:10px;height:10px;border:1.5px solid #fff"></span>') + "<div>Data center (OpenStreetMap, Wikidata)</div></div>" : "") +
-      (sym() ? '<div class="lg"><div><span class="d">Official map symbol (MIL-STD-2525D telecoms installation, cyberspace).</span></div></div>' : ""));
+      (S.all ? '<div class="lg' + (sym() ? ' msyml">' + W.OSAP_SYM.sw("i_data") : '"><span class="sw" style="background:' + ALLC + ';border-radius:50%;width:10px;height:10px;border:1.5px solid #fff"></span>') + "<div>Data center (OpenStreetMap, Wikidata)</div></div>" : ""));
   }
   function set(k, on) {
     if (!/^(ai|all)$/.test(k) || !map) return;
@@ -150,8 +149,8 @@
     "#dc-sec{margin:2px 0 6px}#dc-sec .dc-t{font-weight:600;font-size:13px;margin:8px 0 0}#dc-sec .pwr-m[hidden]{display:none}" +
     "#dc-sec .dc-un{margin:4px 0}#dc-sec .dc-un summary{cursor:pointer;font-size:12.5px;font-weight:600;padding:3px 0}#dc-sec .dc-un ul{list-style:none;margin:0;padding:0}" +
     "#dc-sec .dc-un li{font-size:12px;padding:4px 0;border-bottom:1px solid var(--line-soft,rgba(128,128,128,.2))}#dc-sec .dc-un .pwr-m{display:block}" +
-    ".dc-ai>span{display:flex;align-items:center;justify-content:center;border-radius:5px;background:" + AIC + ";color:#fff;border:1.5px solid #fff;box-shadow:0 0 2px rgba(0,0,0,.55);box-sizing:border-box;padding:3px}" +
-    ".dc-ai>span>svg{width:100%;height:100%}.dc-approx>span{opacity:.72;border-style:dashed}" +
+    ".dc-ai:not(.msym)>span{display:flex;align-items:center;justify-content:center;border-radius:5px;background:" + AIC + ";color:#fff;border:1.5px solid #fff;box-shadow:0 0 2px rgba(0,0,0,.55);box-sizing:border-box;padding:3px}" +
+    ".dc-ai:not(.msym)>span>svg{width:100%;height:100%}.dc-approx:not(.msym)>span{opacity:.72;border-style:dashed}" +
     ".pop .dc-why{margin:2px 0 6px;font-size:12.5px}";
   D.head.appendChild(css);
 

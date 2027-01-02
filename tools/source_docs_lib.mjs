@@ -19,11 +19,12 @@ import zlib from "node:zlib";
 import { Readable } from "node:stream";
 import { checkable, privateAddr } from "./link_health.mjs";
 import { SEC_UA } from "./sec_ua.mjs";
+import { CLIENT, isUs } from "./client_name.mjs";
+import { newest as newestArticles, HOURS as NEWEST_HOURS } from "./newest_lib.mjs";
 
 export const RULES = "srcdoc-v1";
 export const MAX_Q = 120, PER = 8, SEARCH_MS = 9000, READ_MS = 15000, MAX_DOC = 25 * 1024 * 1024, MAX_HOPS = 4;
 export const MAX_PASSAGES = 30, SPAN = 320, MAX_PASSAGE = 1400;
-const UA = "Mozilla/5.0 (compatible; OSAP-source-check/1.0)";
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 
 /* ---------- words ---------- */
@@ -97,10 +98,12 @@ export function unjoin(s) {
   return String(s).replace(/[\ufb00-\ufb06]/g, (c) => c.normalize("NFKC")).replace(/(?<=\p{Ll})[\u019f\u01a9\u014c]|[\u019f\u01a9](?=\p{Ll})/gu, (c) => ({ "\u019f": "ti", "\u01a9": "tt", "\u014c": "ft" })[c]);
 }
 const reEsc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-/** Matches a word at a word start in any case ("subpoena" finds "Subpoenas"); a phrase across line breaks and curly quotes. */
+/** Matches a word at a word start in any case ("subpoena" finds "Subpoenas"); a phrase across line breaks and curly quotes. The
+ *  document viewer (assets/osap-find.js) counts by these same rules, and tests/docview.test.mjs holds the two together. */
+const UNSPACED = /^[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Thai}\p{Script=Lao}\p{Script=Khmer}\p{Script=Myanmar}]/u;   // written without spaces between words, so a word start can't be told
 export function wordRe(w) {
   const body = w.split(/\s+/).map((x) => reEsc(x).replace(/['\u2019]/g, "['\u2019]")).join("\\s+");
-  return new RegExp("(?<![\\p{L}\\p{N}])" + body, "giu");
+  return new RegExp((UNSPACED.test(w) ? "" : "(?<![\\p{L}\\p{N}])") + body, "giu");
 }
 /**
  * The passages of a document that hold the analyst's words. pages: [text] (one entry for a web page, one per page of a PDF).
@@ -144,6 +147,14 @@ export function hostKind(u) {
   return "other";
 }
 
+/** May OSAP show the whole document here, not only passages? Only for sites that let anyone reuse what they publish: the U.S. government
+ *  (federal works carry no copyright), the UK government and Parliament (their open licences) and the European Union (free reuse
+ *  with the source named). Every other site keeps passages and its link (owner 17 Nov 2026: full text only where reuse is free). */
+export function showsWhole(u) {
+  let h; try { const x = new URL(u); if (x.protocol !== "https:" && x.protocol !== "http:") return false; h = x.hostname.toLowerCase(); } catch { return false; }
+  return /(^|\.)(gov|mil)$/.test(h) || /(^|\.)(gov\.uk|parliament\.uk|europa\.eu)$/.test(h);
+}
+
 /* ---------- the collections ---------- */
 const d10 = (d) => String(d || "").slice(0, 10);
 const txt = (s, n = 300) => decode(String(s || "").replace(/<[^>]*>/g, "")).replace(/\s+/g, " ").trim().slice(0, n);
@@ -172,11 +183,15 @@ export function fedregItems(j) {
 }
 // these five together are a query GovInfo answers (checked live 23 Dec 2026); with PLAW, GAOREPORTS and DCPD added it answers 500
 const GI = { CREC: "Congressional Record", CHRG: "Congressional hearing", CRPT: "Congressional report", CPRT: "Committee print", BILLS: "Bill text" };
+// presidential documents answer to CPD (the DCPD of their file names finds nothing); checked live 28 Dec 2026
+const PD = { CPD: "Presidential document", USCODE: "U.S. Code" }, GOV = { ...GI, ...PD };
+const govSearch = (codes) => ({ words, from, to, key }) => ["https://api.govinfo.gov/search", { method: "POST", headers: { accept: "application/json", "content-type": "application/json", "x-api-key": key || "DEMO_KEY", "user-agent": CLIENT },
+  body: JSON.stringify({ query: asQuery(words) + (from || to ? ` AND publishdate:range(${from || "1994-01-01"},${to || "2100-01-01"})` : "") + " AND collection:(" + Object.keys(codes).join(" OR ") + ")", pageSize: 20, offsetMark: "*", sorts: [{ field: "relevancy", sortOrder: "DESC" }] }) }];
 export function govinfoItems(j) {
-  return ((j && j.results) || []).filter((r) => r && GI[r.collectionCode] && /^[\w.-]+$/.test(r.packageId || "") && (!r.granuleId || /^[\w.-]+$/.test(r.granuleId))).map((r) => {
+  return ((j && j.results) || []).filter((r) => r && Object.hasOwn(GOV, r.collectionCode) && /^[\w.-]+$/.test(r.packageId || "") && (!r.granuleId || /^[\w.-]+$/.test(r.granuleId))).map((r) => {
     const g = r.granuleId || r.packageId;
-    return { title: txt(r.title), kind: GI[r.collectionCode], who: txt((r.governmentAuthor || []).join(", "), 200), date: d10(r.dateIssued),
-      u: "https://www.govinfo.gov/app/details/" + r.packageId + (r.granuleId ? "/" + r.granuleId : ""), read: `https://www.govinfo.gov/content/pkg/${r.packageId}/html/${g}.htm`, note: "" };
+    return { title: txt(r.title), kind: GOV[r.collectionCode], who: txt((r.governmentAuthor || []).join(", "), 200), date: d10(r.dateIssued),
+      u: "https://www.govinfo.gov/app/details/" + r.packageId + (r.granuleId ? "/" + r.granuleId : ""), read: `https://www.govinfo.gov/content/pkg/${r.packageId}/html/${g}.htm`, note: r.collectionCode === "USCODE" ? "The law as it stood in this edition: check for later changes." : "" };
   });
 }
 export function hansardItems(j) {
@@ -211,7 +226,7 @@ export function committeeRows(host, body) {
     x = x.slice(0, 6000);
     const u = feed ? part(x, /<link>([^<]{1,600})<\/link>/) : decode((/<a\b[^>]{0,300}\bhref="([^"]{1,600})"/.exec(x) || [])[1] || ""), t = feed ? part(x, /<title>([^<]{1,600})<\/title>/) : part(x, /<h2\b[^>]{0,200}>([^<]{1,600})<\/h2>/);
     const file = /\/download\/|[?&]download=1/.test(u), name = /^https?:|^[A-Z]:\\/.test(t) ? u.split("?")[0].split("/").pop() : t; // an unnamed file is listed by its address
-    return { date: dayOf(feed ? part(x, /<pubDate>([^<]{1,60})</) : part(x, /Heading--time[^>]{0,60}>([^<]{1,60})</)), title: name.replace(/[-_]+(?=\S)/g, name === t ? "$&" : " "), [file ? "source_url" : "url"]: u };
+    return { date: dayOf(feed ? part(x, /<pubDate>([^<]{1,60})</) : part(x, /Heading--(?:time|overline)[^>]{0,60}>([^<]{1,60})</)), title: name.replace(/[-_]+(?=\S)/g, name === t ? "$&" : " "), [file ? "source_url" : "url"]: u };
   });
 }
 const low = (s) => String(s).toLowerCase().normalize("NFKD").replace(/[^\p{L}\p{N}]+/gu, " ").trim();
@@ -229,6 +244,9 @@ export function committeeItems(host, j) {
   }
   return out;
 }
+/** With dates set, a file its site gives no date for is left out and counted, never listed as if it were in range (owner's search of
+ *  2 Oct to 31 Dec 2026 listed nomination papers from years before). With no dates set everything is kept. */
+const datedOnly = (l, o) => { const list = o.from || o.to ? l.filter((x) => x.date) : l, n = l.length - list.length; return { list, left: n ? n + (n === 1 ? " more match carries" : " more matches carry") + " no date on the site, so OSAP can't tell whether " + (n === 1 ? "it is" : "they are") + " in your dates. Clear the dates to see " + (n === 1 ? "it." : "them.") : "" }; };
 const inRange = (d, o) => !d || ((!o.from || d >= o.from.slice(0, d.length)) && (!o.to || d <= o.to.slice(0, d.length)));
 async function committees(o, get) {
   const q = encodeURIComponent(asQuery(o.words).replace(/"/g, "")), asks = [];
@@ -236,13 +254,13 @@ async function committees(o, get) {
   for (const h of Object.keys(COMMITTEE_PAGES)) asks.push([h, h === "oversight.house.gov" ? `https://${h}/?s=${q}&feed=rss2` : `https://${h}/search?q=${q}`]);
   const bad = new Set(), seen = new Set(), items = [];
   await Promise.all(asks.map(async ([h, u]) => {
-    try { const r = await get(u, { headers: { ...(COMMITTEES[h] ? J : {}), "user-agent": UA }, signal: AbortSignal.timeout(SEARCH_MS) }); if (!r.ok) throw 0; const j = COMMITTEES[h] ? await r.json() : committeeRows(h, await r.text()); if (!Array.isArray(j)) throw 0; items.push(...committeeItems(h, j)); } catch { bad.add(h); }
+    try { const r = await get(u, { headers: { ...(COMMITTEES[h] ? J : {}), "user-agent": CLIENT }, signal: AbortSignal.timeout(SEARCH_MS) }); if (!r.ok) throw 0; const j = COMMITTEES[h] ? await r.json() : committeeRows(h, await r.text()); if (!Array.isArray(j)) throw 0; items.push(...committeeItems(h, j)); } catch { bad.add(h); }
   }));
   if (bad.size === COMMITTEE_COUNT) return { fail: true };
-  const list = items.filter((x) => inRange(x.date, o) && !seen.has(x.u) && seen.add(x.u));
+  const { list, left } = datedOnly(items.filter((x) => inRange(x.date, o) && !seen.has(x.u) && seen.add(x.u)), o);
   const rank = (x) => hits(x.title, o.words) * 2 + (/transcript|testimony|interview/i.test(x.title) ? 1 : 0) + (x.kind === "Committee document" ? 1 : 0);
   list.sort((a, b) => rank(b) - rank(a) || (a.date < b.date ? 1 : a.date > b.date ? -1 : 0));
-  return { items: list, total: list.length, partial: bad.size ? "Did not answer, so not searched: " + [...bad].map(committeeName).sort().join(", ") + "." : "" };
+  return { items: list, total: list.length, partial: [bad.size ? "Did not answer, so not searched: " + [...bad].map(committeeName).sort().join(", ") + "." : "", left].filter(Boolean).join(" ") };
 }
 /* The House's own document repository: every committee's newest meetings, each page holding the witness statements. */
 export const HOUSE = { AG: "Agriculture", AP: "Appropriations", AS: "Armed Services", BA: "Financial Services", BU: "Budget", ED: "Education and Workforce", FA: "Foreign Affairs", GO: "Oversight", HA: "House Administration", HM: "Homeland Security",
@@ -261,7 +279,7 @@ async function houseDocs(o, get, now) {
   await Promise.all(codes.map(async (c) => {
     let m = houseMem.get(c);
     if (!m || now - m.at > 36e5) try {
-      const r = await get(`https://docs.house.gov/Committee/RSS.ashx?Code=${c}00`, { headers: { "user-agent": UA }, signal: AbortSignal.timeout(SEARCH_MS) }), l = r.ok ? houseMeetings(await r.text()) : null; if (!l) throw 0;
+      const r = await get(`https://docs.house.gov/Committee/RSS.ashx?Code=${c}00`, { headers: { "user-agent": CLIENT }, signal: AbortSignal.timeout(SEARCH_MS) }), l = r.ok ? houseMeetings(await r.text()) : null; if (!l) throw 0;
       m = { at: now, l }; houseMem.set(c, m);
     } catch { bad.push(HOUSE[c]); return; }
     for (const x of m.l) all.push([hits(x.title + " " + x.part, o.words), { title: x.title, kind: "House committee meeting", who: "House " + HOUSE[c] + (/subcommittee/i.test(x.part) ? ", " + x.part : ""), date: x.day, u: x.u, read: x.u, note: "Open it for the witness statements and other papers posted for the meeting. It may have been moved or canceled." }]);
@@ -278,7 +296,7 @@ export function transcriptList(xml) {
 }
 async function transcripts(o, get, now) {
   if (!tpList || now - tpAt > 36e5) {
-    const r = await get(TP, { headers: { "user-agent": UA }, signal: AbortSignal.timeout(SEARCH_MS) }); if (!r.ok) return { fail: true };
+    const r = await get(TP, { headers: { "user-agent": CLIENT }, signal: AbortSignal.timeout(SEARCH_MS) }); if (!r.ok) return { fail: true };
     const l = transcriptList(await r.text()); if (!l.length) return { fail: true }; tpList = l; tpAt = now;
   }
   const list = tpList.map((x) => [hits(x.title, o.words), x]).filter((x) => x[0]).sort((a, b) => b[0] - a[0] || (a[1].day < b[1].day ? 1 : -1));
@@ -301,12 +319,158 @@ export function justiceItems(j, words) {
 }
 async function justice(o, get) {
   const p = new URLSearchParams({ "parameters[title]": asQuery(o.words).replace(/"/g, ""), pagesize: String(DOJ_MAX), sort: "date", direction: "DESC", fields: "title,url,date" });
-  const r = await get(DOJ + p, { headers: { ...J, "user-agent": UA }, signal: AbortSignal.timeout(SEARCH_MS) }); if (!r.ok) return { fail: true };
+  const r = await get(DOJ + p, { headers: { ...J, "user-agent": CLIENT }, signal: AbortSignal.timeout(SEARCH_MS) }); if (!r.ok) return { fail: true };
   const j = await r.json(); if (!j || !Array.isArray(j.results)) return { fail: true };
   // the search ignores a filter it does not know and answers with every release: that is a failure, not "nothing found"
   if (j.results.length && !j.results.some((r) => titled(txt(r && r.title), o.words))) return { fail: true };
   const n = +(((j.metadata || {}).resultset || {}).count) || 0, items = justiceItems(j, o.words).filter((x) => inRange(x.date, o));
   return { items, total: items.length, partial: n > DOJ_MAX ? "Only the newest " + DOJ_MAX + " of " + n.toLocaleString("en-US") + " matching releases were read. Add a word to narrow it." : "" };
+}
+/* ---------- the White House, the president's words, the Treasury and the Geological Survey (owner 2026-12-28, after a deep dive on
+   Cuba that had to find all of these outside OSAP: "we need to be able to replicate the searches you did to make that deep dive-
+   but to do it inside OSAP"). Each was checked live that day. */
+const listMem = new Map();
+/** A list a site publishes for its own search page, kept for an hour. parse returns null when it is not that list. */
+async function listOf(u, get, now, parse) {
+  const m = listMem.get(u); if (m && now - m.at < 36e5) return m.l;
+  const r = await get(u, { headers: { "user-agent": CLIENT }, signal: AbortSignal.timeout(SEARCH_MS) }), l = r.ok ? parse(await r.text()) : null; if (!l) throw new Error("not the list");
+  listMem.set(u, { at: now, l }); return l;
+}
+/** tests only */
+export const forgetLists = () => listMem.clear();
+const newest = (a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0);
+/** Those of a list whose title holds any of the words: the most words first, then the newest */
+const byTitle = (l, o) => l.map((x) => [hits(x.title, o.words), x]).filter(([n, x]) => n && inRange(x.date, o)).sort((a, b) => b[0] - a[0] || newest(a[1], b[1])).map(([, x]) => x);
+const asJson = (s) => { try { return JSON.parse(s); } catch { return null; } };
+/** A site map -> { maps: [{ u, day }], pages: [{ u, day }] }; null when it is not one */
+export function siteMap(xml) {
+  const s = String(xml); if (!/<(urlset|sitemapindex)\b/.test(s)) return null;
+  const out = { maps: [], pages: [] };
+  for (const x of s.split(/<(?=(?:sitemap|url)>)/).slice(1)) { const u = decode((/<loc>\s*([^<\s]{1,1000})\s*<\/loc>/.exec(x.slice(0, 4000)) || [])[1] || ""), day = d10((/<lastmod>\s*([^<]{1,40})</.exec(x.slice(0, 4000)) || [])[1]); if (u) out[x.startsWith("sitemap>") ? "maps" : "pages"].push({ u, day: DAY.test(day) ? day : "" }); }
+  return out;
+}
+/** The words of an address's last part: /2026/05/imposing-sanctions-on-cuba/ -> "Imposing sanctions on cuba" */
+const slugTitle = (path) => { let t = path.split("/").filter(Boolean).pop() || ""; try { t = decodeURIComponent(t); } catch { /* kept as it is */ } t = t.replace(/\.\w{2,5}$/, "").replace(/[-_+]+/g, " ").trim(); return t.slice(0, 1).toUpperCase() + t.slice(1, 300); };
+const WHITE_HOUSE = { "presidential-actions": "Presidential action", "fact-sheets": "White House fact sheet", "briefings-statements": "White House statement", remarks: "White House remarks", releases: "White House release", research: "White House research", articles: "White House article" };
+export function whiteHouseItems(pages) {
+  const out = []; for (const p of pages) { const m = /^https:\/\/www\.whitehouse\.gov\/([a-z-]+)\/(20\d\d)\/(\d\d)\/[^/?#]+\/?$/.exec(p.u); if (m && WHITE_HOUSE[m[1]]) out.push({ title: slugTitle(p.u), kind: WHITE_HOUSE[m[1]], who: "The White House", date: m[2] + "-" + m[3], u: p.u, read: p.u, note: "The administration's own account. The title is taken from the page's address." }); }
+  return out;
+}
+async function whiteHouse(o, get, now) {
+  const top = await listOf("https://www.whitehouse.gov/sitemap_index.xml", get, now, siteMap), maps = top.maps.filter((x) => /^https:\/\/www\.whitehouse\.gov\/post-sitemap\d*\.xml$/.test(x.u)); if (!maps.length) return { fail: true };
+  let bad = 0; const l = (await Promise.all(maps.map((m) => listOf(m.u, get, now, siteMap).catch(() => { bad++; return { pages: [] }; })))).flatMap((m) => m.pages); if (bad === maps.length) return { fail: true };
+  const items = byTitle(whiteHouseItems(l), o); return { items, total: items.length, partial: bad ? "Part of the site's list did not load, so not all pages were searched." : "" };
+}
+/* The Senate Democratic Caucus types up the president's remarks and interviews within days; the government's own compilation comes
+   later. The publisher is the president's opposition, and the page says so. */
+const CAUCUS = "www.democrats.senate.gov";
+export function remarkItems(body) {
+  const l = committeeRows(CAUCUS, body); if (!l) return null;
+  return l.filter((x) => { try { return new URL(x.url).hostname === CAUCUS && /^\/newsroom\/[a-z-]+\/transcript-/.test(new URL(x.url).pathname); } catch { return false; } })
+    .map((x) => ({ title: x.title.replace(/^TRANSCRIPT:\s*/i, ""), kind: "Unofficial transcript", who: "Senate Democratic Caucus", date: x.date, u: x.url, read: x.url, note: "Typed up by the president's political opposition, not by the White House: check a quote against the recording." }));
+}
+async function remarks(o, get) {
+  const q = encodeURIComponent(asQuery(o.words).replace(/"/g, "")), page = async (n) => { const r = await get(`https://${CAUCUS}/search?q=${q}${n > 1 ? "&page=" + n + "&pagenum_rs=" + n : ""}`, { headers: { "user-agent": CLIENT }, signal: AbortSignal.timeout(SEARCH_MS) }); return r.ok ? r.text() : ""; };
+  const first = await page(1), all = remarkItems(first); if (!all) return { fail: true };
+  const n = +((/SearchResults__summary[\s\S]{0,200}?<b>([\d,]{1,9})<\/b>/.exec(first) || [])[1] || "0").replace(/,/g, ""), pages = Math.min(4, Math.ceil(n / 10)); let bad = 0;
+  for (const l of await Promise.all(Array.from({ length: Math.max(0, pages - 1) }, (_, i) => page(i + 2).then(remarkItems, () => null)))) if (l) all.push(...l); else bad++;
+  const seen = new Set(), items = all.filter((x) => inRange(x.date, o) && !seen.has(x.u) && seen.add(x.u)).sort(newest);
+  return { items, total: items.length, partial: n > 40 || bad ? "Only the first " + Math.min(40, n) + " of " + n + " matches on the site were looked at" + (bad ? ", and part of those did not load" : "") + ". Add a word to narrow it." : "" };
+}
+const TREASURY = "https://home.treasury.gov", OFAC = "https://ofac.treasury.gov", TREASURY_YEARS = 6;
+export function treasuryItems(j) {
+  return ((j && j.items) || []).filter((x) => x && /^\/news\/press-releases\/[\w-]+\/?$/.test(x.url || "") && x.title).map((x) => ({ title: txt(x.title), kind: "Treasury release", who: "U.S. Department of the Treasury", date: d10(x.date), u: TREASURY + x.url, read: TREASURY + x.url, note: "The government's account." }));
+}
+export function ofacItems(j) {
+  return (Array.isArray(j) ? j : []).filter((x) => x && /^\/recent-actions\/[\w-]+\/?$/.test(x.url || "") && x.title).map((x) => ({ title: txt(x.title, 400), kind: "Sanctions notice", who: "Treasury, Office of Foreign Assets Control", date: d10(x.date), u: OFAC + x.url, read: OFAC + x.url, note: "Lists who was added or removed that day, State Department designations included, and new licenses." }));
+}
+async function treasury(o, get, now) {
+  const bad = [], releases = async () => {
+    const m = await listOf(TREASURY + "/news-data/press-releases/manifest.json", get, now, (s) => { const j = asJson(s); return j && Array.isArray(j.searchShards) && j.searchShards.length ? j.searchShards : null; });
+    const y = m.filter((x) => /^\/news-data\/press-releases\/search\/[\w-]+\.json$/.test(x.path || "") && (!o.from || +x.endYear >= +o.from.slice(0, 4)) && (!o.to || +x.startYear <= +o.to.slice(0, 4))).sort((a, b) => b.endYear - a.endYear);
+    const l = (await Promise.all(y.slice(0, TREASURY_YEARS).map((x) => listOf(TREASURY + x.path, get, now, (s) => { const j = asJson(s); return j && Array.isArray(j.items) ? treasuryItems(j) : null; })))).flat();
+    return { l, cut: y.length > TREASURY_YEARS ? +y[TREASURY_YEARS - 1].startYear : 0 };
+  };
+  const [a, b] = await Promise.all([releases().catch(() => { bad.push("press releases"); return { l: [], cut: 0 }; }), listOf(OFAC + "/recent-actions/index.json", get, now, (s) => { const j = asJson(s); return Array.isArray(j) && j.length ? ofacItems(j) : null; }).catch(() => { bad.push("sanctions notices"); return []; })]);
+  if (bad.length === 2) return { fail: true };
+  const items = byTitle([...a.l, ...b], o);
+  return { items, total: items.length, partial: [bad.length ? "Did not answer, so not searched: " + bad[0] + "." : "", a.cut ? "Press releases were searched back to " + a.cut + ". Set the dates to look further back." : ""].filter(Boolean).join(" ") };
+}
+export function usgsItems(j) {
+  return ((j && j.records) || []).filter((r) => r && /^[\w.-]+$/.test(r.indexId || "") && (r.title || r.displayTitle)).map((r) => ({ title: txt(r.title || r.displayTitle), kind: "U.S. Geological Survey " + txt((r.publicationType || {}).text || "publication", 40).toLowerCase(), who: txt((r.seriesTitle || {}).text, 120), date: d10(r.displayToPublicDate),
+    u: "https://pubs.usgs.gov/publication/" + r.indexId, read: "https://pubs.usgs.gov/publication/" + r.indexId, note: "Open it for the summary and a link to the full report. An estimate of undiscovered resources is not a proven reserve." }));
+}
+/* ---------- one site the analyst names ----------
+   A company listed outside the U.S., a ministry or a member of Congress is in no collection above. The analyst gives the site; OSAP
+   uses the site's own search where its robots.txt allows it, else the site's published list of pages or its newest items. The same
+   address rules as reading a document hold for every request (loadPublic), and only links on that site are kept. */
+export const SITE_MS = 20000, SITE_MAPS = 16;
+/** What the analyst typed -> a host name, or "" */
+export function siteHost(s) { s = String(s || "").trim(); if (!s) return ""; const u = checkable(/^https?:\/\//i.test(s) ? s : "https://" + s); return u ? u.hostname.toLowerCase() : ""; }
+/** May this client read the path? The longest matching rule wins, and Allow wins a tie. */
+export function robotsOk(text, path) {
+  let on = false, naming = false, best = -1, allow = true;
+  for (const raw of String(text || "").slice(0, 2e5).split(/\r?\n/)) {
+    const m = /^\s*(user-agent|allow|disallow)\s*:\s*([^#]{0,500})/i.exec(raw); if (!m) continue; const k = m[1].toLowerCase(), v = m[2].trim();
+    if (k === "user-agent") { if (!naming) on = false; naming = true; if (isUs(v)) on = true; continue; }
+    naming = false; if (!on || !v) continue;
+    if (robotsHit(v, path) && (v.length > best || (v.length === best && k === "allow"))) { best = v.length; allow = k === "allow"; }
+  }
+  return allow;
+}
+// "*" matches anything and a final "$" the end; walked piece by piece, so a hostile rule can't stall it
+function robotsHit(rule, path) {
+  const end = rule.endsWith("$"), parts = (end ? rule.slice(0, -1) : rule).split("*"); let at = 0;
+  if (!path.startsWith(parts[0])) return false; at = parts[0].length;
+  for (let i = 1; i < parts.length; i++) { if (end && i === parts.length - 1) { return path.length - parts[i].length >= at && path.endsWith(parts[i]); } const k = path.indexOf(parts[i], at); if (k < 0) return false; at = k + parts[i].length; }
+  return !end || at === path.length;
+}
+// The newest lists by their date. Where the dates don't tell lists apart, a site may number them either way: both ends are read, more
+// of the last
+function newestMaps(l) {
+  if (l.length <= SITE_MAPS) return l;
+  const cut = l.map((x) => x.day).sort().reverse()[SITE_MAPS], sure = l.filter((x) => x.day > cut), tied = l.filter((x) => x.day === cut), n = SITE_MAPS - sure.length, head = Math.floor(n / 4);
+  return [...sure, ...(tied.length > n ? [...tied.slice(0, head), ...tied.slice(head - n)] : tied)];
+}
+const bare = (h) => h.replace(/^www\./, "");
+export async function searchSite(site, o, deps = {}) {
+  const host = siteHost(site), base = { id: "site", name: "One site: " + (host || "not an address"), covers: "What the site itself lists for these words", total: 0, items: [] }, fail = (why) => ({ ...base, state: "failed", why });
+  if (!host) return fail("Type the site's address, such as example.com.");
+  const signal = AbortSignal.timeout(SITE_MS), at = "https://" + host, load = async (u) => { const d = await loadPublic(u, deps, signal); return d.ok ? { ...d, text: d.buf.toString("utf8") } : d; };
+  const rb = await load(at + "/robots.txt"); if (!rb.ok && !(rb.code >= 400 && rb.code < 500)) return fail(rb.why);
+  // a refusal of robots.txt itself (401, 403, 429) is a refusal
+  if (!rb.ok && rb.code !== 404 && rb.code !== 410) return fail("The site does not let OSAP search it. Open it yourself and paste the document's address below.");
+  const rules = rb.ok && !/<html/i.test(rb.text.slice(0, 2000)) ? rb.text : "", may = (u) => { const x = new URL(u); return robotsOk(rules, x.pathname + x.search); };
+  const mine = (u) => { try { const x = new URL(u, at); return x.protocol === "https:" && bare(x.hostname) === bare(host) ? x.href : ""; } catch { return ""; } };
+  const item = (title, date, u, kind, note) => ({ title: txt(title), kind, who: host, date, u, read: u, note: note || "" }), done = (l, how, partial = "") => {
+    // a site's list often gives no dates at all, so here such pages stay, after the dated ones, and each says so
+    const seen = new Set(), got = l.filter((x) => x.u && x.title && inRange(x.date, o) && !seen.has(x.u) && seen.add(x.u)), set = o.from || o.to, items = !set ? got : [...got.filter((x) => x.date), ...got.filter((x) => !x.date).map((x) => ({ ...x, note: "The site gives no date for it, so it may be from outside your dates." }))]; return { ...base, covers: how, state: "ok", total: items.length, items: items.slice(0, PER * 2), ...(partial ? { partial } : {}) };
+  };
+  const q = encodeURIComponent(asQuery(o.words)), when = (o.from ? "&after=" + o.from + "T00:00:00" : "") + (o.to ? "&before=" + o.to + "T23:59:59" : "");
+  let wpGot = null;
+  // 1. WordPress, which a third of the web runs on: its pages by their text, its files by their title
+  const wp = (k, f) => `${at}/wp-json/wp/v2/${k}?search=${q}&per_page=20&_fields=${f}${when}`;
+  if (may(wp("posts", "date,title,link"))) {
+    const got = await Promise.all([["posts", "date,title,link"], ["pages", "date,title,link"], ["media", "date,title,source_url"]].map(async ([k, f]) => { const d = await load(wp(k, f)), j = d.ok ? asJson(d.text) : null; return Array.isArray(j) ? j.map((r) => { const u = mine((r && (r.link || r.source_url)) || ""), t = (r && r.title && r.title.rendered) || ""; return k === "media" && !/\.(pdf|txt|html?)$/i.test(u) ? null : item(t, d10(r && r.date), u, k === "media" ? "File on the site" : "Page"); }).filter(Boolean) : null; }));
+    if (got[0]) wpGot = done(got.flatMap((x) => x || []).sort(newest), "Pages whose text holds all the words, and files by their title, from the site's own search");
+    if (wpGot && wpGot.total) return wpGot;   // some sites answer this search with an empty list for words they do hold: their list of pages is asked too
+  }
+  // 2. the search page many U.S. senators' sites share
+  const sp = `${at}/search?q=${encodeURIComponent(o.words.join(" "))}`;
+  if (/\.senate\.gov$/.test(host) && may(sp)) { const d = await load(sp), l = d.ok ? committeeRows(host, d.text) : null; if (l) return done(l.map((r) => item(r.title, r.date, mine(r.url || r.source_url || ""), "Page")), "The first page of the site's own search"); }
+  // 3. the list of pages the site publishes for search engines: words in the address only
+  const lists = [...new Set([...rules.matchAll(/^\s*sitemap:\s*(\S{1,500})/gim)].map((m) => mine(m[1])).filter(Boolean).concat(at + "/sitemap.xml"))].slice(0, 3); let maps = [], pages = [], read = 0, more = false;
+  for (const u of lists) { const d = await load(u), m = d.ok ? siteMap(d.text) : null; if (!m) continue; read++; maps.push(...m.maps.map((x) => ({ ...x, u: mine(x.u) })).filter((x) => x.u)); pages.push(...m.pages); if (maps.length || pages.length) break; }
+  if (maps.length) { more = maps.length > SITE_MAPS; maps = newestMaps(maps);
+    for (const d of await Promise.all(maps.map((x) => load(x.u)))) { const m = d.ok ? siteMap(d.text) : null; if (m) pages.push(...m.pages); else more = true; } }
+  if (pages.length) { const l = pages.map((p) => { const u = mine(p.u), m = /\/(20\d\d)[/-](\d\d?)(?:[/-](\d\d?))?[/-]/.exec(p.u); return u ? item(slugTitle(new URL(u).pathname), m ? [m[1], m[2], m[3]].filter(Boolean).map((x) => x.padStart(2, "0")).join("-") : "", u, "Page", m ? "" : "The site's list gives no date for it.") : null; }).filter(Boolean);
+    const byList = done(byTitle(l, o), "Pages whose address holds any of the words, from the list the site publishes. Words inside a page are not searched", more ? "Only part of the site's list of pages was read." : ""); return wpGot && !byList.total ? wpGot : byList; }
+  if (wpGot) return wpGot;
+  // 4. its newest items
+  for (const f of ["/news/rss.aspx", "/feed/", "/rss.xml"]) { if (!may(at + f)) continue; const d = await load(at + f); if (!d.ok || !/<(rss|feed)\b/.test(d.text.slice(0, 3000))) continue;
+    const l = d.text.split(/<item\b[^>]{0,200}>/).slice(1).map((x) => { const p = (k, n) => decode(((new RegExp("<" + k + "\\b[^>]{0,100}>([\\s\\S]{0," + n + "}?)</" + k + ">").exec(x) || [])[1] || "").replace(/^\s*<!\[CDATA\[|\]\]>\s*$/g, "")).trim(), t = p("title", 1000); return [t + " " + htmlText(p("description", 40000)), item(t, dayOf(p("pubDate", 60)), mine(p("link", 1000).replace(/^http:/, "https:")), "Page")]; });
+    if (l.length) return done(l.map(([t, x]) => [hits(t, o.words), x]).filter((x) => x[0]).sort((a, b) => b[0] - a[0] || newest(a[1], b[1])).map(([, x]) => x), "Only the site's newest " + l.length + " items, by the words in them, any of yours"); }
+  return fail("This site has no search or list of pages that OSAP can use. Open it yourself and paste the document's address below.");
 }
 const J = { accept: "application/json" };
 // each: request({ words, from, to, key }) -> [url, init]; parse(json) -> { items, total }
@@ -315,19 +479,28 @@ export const COLLECTIONS = {
     request: ({ words, from, to }) => ["https://efts.sec.gov/LATEST/search-index?" + new URLSearchParams({ q: asQuery(words), ...(from || to ? { dateRange: "custom", startdt: from || "2001-01-01", enddt: to || "2100-01-01" } : {}) }), { headers: { ...J, "user-agent": SEC_UA } }],
     parse: (j) => ({ items: edgarItems(j), total: +((j.hits && j.hits.total && j.hits.total.value) || 0) }) },
   fedreg: { name: "U.S. rules and notices (Federal Register)", covers: "Rules, trade blacklist additions, notices and presidential documents since 1994",
-    request: ({ words, from, to }) => { const p = new URLSearchParams({ "conditions[term]": asQuery(words), per_page: "20", order: "relevance" }); if (from) p.set("conditions[publication_date][gte]", from); if (to) p.set("conditions[publication_date][lte]", to); return ["https://www.federalregister.gov/api/v1/documents.json?" + p, { headers: { ...J, "user-agent": UA } }]; },
+    request: ({ words, from, to }) => { const p = new URLSearchParams({ "conditions[term]": asQuery(words), per_page: "20", order: "relevance" }); if (from) p.set("conditions[publication_date][gte]", from); if (to) p.set("conditions[publication_date][lte]", to); return ["https://www.federalregister.gov/api/v1/documents.json?" + p, { headers: { ...J, "user-agent": CLIENT } }]; },
     parse: (j) => ({ items: fedregItems(j), total: +j.count || 0 }) },
   congress: { name: "U.S. Congress (GovInfo)", covers: "The Congressional Record, published hearing transcripts, committee reports and prints, and bills. A hearing transcript is often published months after the hearing",
-    request: ({ words, from, to, key }) => ["https://api.govinfo.gov/search", { method: "POST", headers: { ...J, "content-type": "application/json", "x-api-key": key || "DEMO_KEY", "user-agent": UA },
-      body: JSON.stringify({ query: asQuery(words) + (from || to ? ` AND publishdate:range(${from || "1994-01-01"},${to || "2100-01-01"})` : "") + " AND collection:(" + Object.keys(GI).join(" OR ") + ")", pageSize: 20, offsetMark: "*", sorts: [{ field: "relevancy", sortOrder: "DESC" }] }) }],
+    request: govSearch(GI),
     parse: (j) => ({ items: govinfoItems(j), total: +j.count || 0 }) },
   committees: { name: "Congress committees' own sites", covers: "Letters, testimony, interview transcripts and pages posted by " + COMMITTEE_COUNT + " of the House and Senate committee sites; the others have no search OSAP can use. A document is found by its title, a page by its text",
     run: committees },
   house: { name: "House committee meetings (docs.house.gov)", covers: "Upcoming and past meetings of " + Object.keys(HOUSE).length + " House committees, with their witness statements. Only each committee's newest 25 or so, found by the words in their title, any of yours", run: houseDocs },
   justice: { name: "U.S. Justice Department", covers: "National press releases on charges, pleas and settlements, found by the words in their title (all of yours). District offices' releases are not searched", run: justice },
   transcripts: { name: "Hearing transcripts by others (Tech Policy Press)", covers: "Unofficial transcripts of hearings and speeches on technology, found by the words in their title. All dates are searched", run: transcripts },
+  whitehouse: { name: "The White House", covers: "Orders, fact sheets, statements and releases on whitehouse.gov, found by the words in their address, any of yours. A page is dated by its month", run: whiteHouse },
+  presdocs: { name: "Presidential documents and the U.S. Code (GovInfo)", covers: "The government's own record of what presidents said and signed, from 1993 and often two months behind, and the laws in force. The laws carry the date of their edition, so leave the dates empty to find them",
+    request: govSearch(PD), parse: (j) => ({ items: govinfoItems(j), total: +j.count || 0 }) },
+  remarks: { name: "The president's remarks and interviews (unofficial transcripts)", covers: "Transcripts typed up and posted by the Senate Democratic Caucus, found by the words spoken", run: remarks },
+  treasury: { name: "U.S. Treasury and sanctions notices (OFAC)", covers: "Press releases, and each day's sanctions listings and licenses, found by the words in their title, any of yours. State Department sanctions notices are also in the Federal Register", run: treasury },
+  // news, not a document: only when it is asked for by name (col=newest), so a search of the official collections never waits for it
+  newest: { name: "Newest articles worldwide (GDELT)", covers: "Headlines of news articles read in the last " + NEWEST_HOURS + " hours, in each article's own language. All of your words must be in the headline", asked: true, per: 40, run: newestArticles },
+  usgs: { name: "U.S. Geological Survey", covers: "Reports on minerals, oil and gas, water and hazards, found by title and summary. The yearly mineral figures are in one report: search for mineral commodity summaries",
+    request: ({ words, from, to }) => { const p = new URLSearchParams({ q: asQuery(words), page_size: "20" }); if (from) p.set("startYear", from.slice(0, 4)); if (to) p.set("endYear", to.slice(0, 4)); return ["https://pubs.usgs.gov/pubs-services/publication/?" + p, { headers: { ...J, "user-agent": CLIENT } }]; },
+    parse: (j) => ({ items: usgsItems(j), total: +j.recordCount || 0 }) },
   hansard: { name: "UK Parliament (Hansard)", covers: "What was said in the Commons and the Lords, and written statements and answers",
-    request: ({ words, from, to }) => { const p = new URLSearchParams({ "queryParameters.searchTerm": asQuery(words), "queryParameters.take": "20" }); if (from) p.set("queryParameters.startDate", from); if (to) p.set("queryParameters.endDate", to); return ["https://hansard-api.parliament.uk/search.json?" + p, { headers: { ...J, "user-agent": UA } }]; },
+    request: ({ words, from, to }) => { const p = new URLSearchParams({ "queryParameters.searchTerm": asQuery(words), "queryParameters.take": "20" }); if (from) p.set("queryParameters.startDate", from); if (to) p.set("queryParameters.endDate", to); return ["https://hansard-api.parliament.uk/search.json?" + p, { headers: { ...J, "user-agent": CLIENT } }]; },
     parse: (j) => ({ items: hansardItems(j), total: (+j.TotalContributions || 0) + (+j.TotalWrittenStatements || 0) + (+j.TotalWrittenAnswers || 0) }) },
 };
 /** One collection searched: { id, name, covers, state: "ok"|"failed"|"busy", total, items, why? }. A failure is said, never shown as "none". */
@@ -335,7 +508,7 @@ export async function searchOne(id, o, deps = {}) {
   const C = COLLECTIONS[id], get = deps.fetch || fetch, base = { id, name: C.name, covers: C.covers, total: 0, items: [] };
   if (C.run) {
     let x; try { x = await C.run(o, get, (deps.now || Date.now)()); } catch { x = { fail: true }; }
-    return x.fail ? { ...base, state: "failed", why: "The collection did not answer." } : { ...base, state: "ok", total: x.total, items: x.items.slice(0, PER), ...(x.partial ? { partial: x.partial } : {}) };
+    return x.fail ? { ...base, state: "failed", why: "The collection did not answer." } : { ...base, state: "ok", total: x.total, items: x.items.slice(0, C.per || PER), ...(x.partial ? { partial: x.partial } : {}) };
   }
   const [url, init] = C.request(o);
   for (let k = 0; k < 3; k++) {   // EDGAR answers the first search after a quiet spell with an error, twice at once: asked again after a pause
@@ -390,18 +563,16 @@ export function pinnedGet(u, { headers, signal, lookup, request } = {}) {
   });
 }
 const READS = /^(text\/|application\/(pdf|x-pdf|octet-stream|json|xml|xhtml\+xml|[\w.+-]+\+(xml|json))\b|binary\/octet-stream)/;
-/** Fetches one public address (the same address rules as tools/link_health.mjs, checked again on every redirect) and returns
- *  { ok: true, url, title, type, sha256, bytes, pages: [text] } or { ok: false, why, code? }. deps: { pdf (required to
- *  read a PDF: buf -> { pages: [text], title }), fetch, lookup } */
-export async function readDoc(u, deps = {}) {
+/** Fetches one public address: the same address rules as tools/link_health.mjs, checked again on every redirect, one time limit for
+ *  redirects and download together, and the size limit. { ok, buf, type, url } or { ok: false, why, code? }. */
+async function loadPublic(u, deps = {}, signal = AbortSignal.timeout(READ_MS)) {
   const lookup = deps.lookup || ((h) => dnsLookup(h, { all: true, verbatim: true })), get = deps.fetch || ((x, o) => pinnedGet(x, { ...o, lookup }));
-  const signal = AbortSignal.timeout(READ_MS);   // one limit for the whole reading, redirects and download included
   let url = checkable(u); if (!url) return no(CLOSED);
   for (let hop = 0; hop <= MAX_HOPS; hop++) {
     let ad; try { ad = await lookup(url.hostname); } catch { return no("The site could not be found."); }
     if (!ad || !ad.length || ad.some((x) => closedAddr(x.address || x))) return no(CLOSED);
     const sec = /(^|\.)sec\.gov$/i.test(url.hostname);
-    let r; try { r = await get(url.href, { redirect: "manual", headers: { "user-agent": sec ? SEC_UA : UA, accept: "text/html,application/pdf,application/json,text/plain,*/*;q=0.5" }, signal }); }
+    let r; try { r = await get(url.href, { redirect: "manual", headers: { "user-agent": sec ? SEC_UA : CLIENT, accept: "text/html,application/pdf,application/json,text/plain,*/*;q=0.5" }, signal }); }
     catch (e) { return no(e && e.code === "ECLOSED" ? CLOSED : "The site did not answer in time."); }
     const code = r.status, drop = () => { try { r.body && r.body.cancel(); } catch {} };
     if (code >= 300 && code < 400) { const loc = r.headers.get("location"); drop(); let n; try { n = new URL(loc, url); } catch { return no("The site sent a bad redirect.", { code }); } url = checkable(n.href); if (!url) return no("The page moved to an address OSAP does not open.", { code }); continue; }
@@ -411,23 +582,47 @@ export async function readDoc(u, deps = {}) {
     if (+(r.headers.get("content-length") || 0) > MAX_DOC) { drop(); return no("The document is too large to read here."); }
     let buf; try { buf = await body(r); } catch { return no("The document did not finish loading."); }
     if (!buf) return no("The document is too large to read here.");
-    const sha256 = createHash("sha256").update(buf).digest("hex"), base = { ok: true, url: url.href, sha256, bytes: buf.length };
-    if (buf.subarray(0, 1024).includes("%PDF-")) {
-      let p; try { p = await deps.pdf(buf); } catch { return no("This PDF could not be read."); }
-      if (!p.pages.some((x) => /\p{L}{3}/u.test(x))) return no("This PDF is a scan with no text in it, so OSAP cannot search its words.", { sha256 });
-      return { ...base, type: "pdf", title: txt(p.title), pages: p.pages.map(unjoin) };
-    }
-    if (/json/.test(type)) { const h = hansardDoc(buf.toString("utf8")); return h ? { ...base, type: "transcript", ...h } : no("This address holds data, not a document."); }
-    if (type && !/html|text|xml/.test(type)) return no("OSAP reads web pages, text files and PDFs. This is another kind of file.");
-    const cs = (/charset=["']?([\w-]+)/.exec(type) || /<meta[^>]+charset=["']?([\w-]+)/i.exec(buf.subarray(0, 4096).toString("latin1")) || [])[1] || "utf-8";
-    let s; try { s = new TextDecoder(cs).decode(buf); } catch { s = buf.toString("utf8"); }
-    if (WALL.test(s.slice(0, 2e4))) return no("The site does not let OSAP read it.");
-    if (/html|xml/.test(type) && GONE.test(titleOf(s))) return no("The site says this document is not there.");
-    const html = /html|xml/.test(type) || /<html|<body|<p[ >]/i.test(s.slice(0, 5000)), t = html ? htmlText(s) : s;
-    if (!/\p{L}{3}/u.test(t)) return no("The page came back with no text in it.");
-    return { ...base, type: html ? "page" : "text", title: html ? titleOf(s) : "", pages: [t], links: html ? docLinks(s, url.href) : [] };
+    return { ok: true, buf, type, url };
   }
   return no("Too many redirects.");
+}
+/** Reads one public address (loadPublic) and returns
+ *  { ok: true, url, title, type, sha256, bytes, pages: [text] } or { ok: false, why, code? }. deps: { pdf (required to
+ *  read a PDF: buf -> { pages: [text], title }), fetch, lookup } */
+export async function readDoc(u, deps = {}) { const d = await loadPublic(u, deps); return d.ok ? parsed(d, deps) : d; }
+// Netlify streams at most 20 MB from a function (docs.netlify.com/build/functions/api, read 31 Dec 2026)
+export const MAX_WHOLE = 18 * 1024 * 1024, MAX_TEXT = 3e6;
+const isPdf = (buf) => buf.subarray(0, 1024).includes("%PDF-");
+const NOT_WHOLE = "OSAP shows a whole document only from sites that let anyone reuse what they publish. From other sites it shows passages. Open it yourself, or save the file and open it here from your device.";
+/** One whole public document for the viewer: a PDF as its bytes (kept: true when they were read a moment ago), a page as its text. The address asked for and the
+ *  one it ends at must both be open for reuse (showsWhole). A scanned PDF is fine here: it can be looked at, not searched. */
+export async function wholeDoc(u, deps = {}, kept = null) {
+  if (!showsWhole(u)) return no(NOT_WHOLE, { closed: true });
+  const d = kept || (await loadPublic(u, deps)); if (!d.ok) return d;
+  if (!showsWhole(String(d.url.href || d.url))) return no(NOT_WHOLE, { closed: true });
+  if (d.buf && isPdf(d.buf)) return d.buf.length > MAX_WHOLE ? no("This PDF is " + Math.round(d.buf.length / 1048576) + " MB, too large for OSAP to pass on whole. Its passages can still be read here. To see the page, save the file from its site and open it here from your device.") :
+    { ok: true, type: "pdf", url: String(d.url.href || d.url), buf: d.buf, bytes: d.buf.length, sha256: d.sha256 || createHash("sha256").update(d.buf).digest("hex") };
+  const p = kept || (await parsed(d, deps)); if (!p.ok) return p;
+  const t = p.pages.join("\n\n");
+  return { ok: true, type: p.type, url: p.url, title: p.title, bytes: p.bytes, sha256: p.sha256, text: t.slice(0, MAX_TEXT), cut: t.length > MAX_TEXT ? t.length : 0 };
+}
+async function parsed(d, deps) {
+  const { buf, type, url } = d;
+  const sha256 = createHash("sha256").update(buf).digest("hex"), base = { ok: true, url: url.href, sha256, bytes: buf.length };
+  if (isPdf(buf)) {
+    let p; try { p = await deps.pdf(buf); } catch { return no("This PDF could not be read."); }
+    if (!p.pages.some((x) => /\p{L}{3}/u.test(x))) return no("This PDF is a scan with no text in it, so OSAP cannot search its words.", { sha256, scan: showsWhole(url.href) });
+    return { ...base, ...(showsWhole(url.href) && buf.length <= MAX_WHOLE ? { buf } : {}), type: "pdf", title: txt(p.title), pages: p.pages.map(unjoin) };
+  }
+  if (/json/.test(type)) { const h = hansardDoc(buf.toString("utf8")); return h ? { ...base, type: "transcript", ...h } : no("This address holds data, not a document."); }
+  if (type && !/html|text|xml/.test(type)) return no("OSAP reads web pages, text files and PDFs. This is another kind of file.");
+  const cs = (/charset=["']?([\w-]+)/.exec(type) || /<meta[^>]+charset=["']?([\w-]+)/i.exec(buf.subarray(0, 4096).toString("latin1")) || [])[1] || "utf-8";
+  let s; try { s = new TextDecoder(cs).decode(buf); } catch { s = buf.toString("utf8"); }
+  if (WALL.test(s.slice(0, 2e4))) return no("The site does not let OSAP read it.");
+  if (/html|xml/.test(type) && GONE.test(titleOf(s))) return no("The site says this document is not there.");
+  const html = /html|xml/.test(type) || /<html|<body|<p[ >]/i.test(s.slice(0, 5000)), t = html ? htmlText(s) : s;
+  if (!/\p{L}{3}/u.test(t)) return no("The page came back with no text in it.");
+  return { ...base, type: html ? "page" : "text", title: html ? titleOf(s) : "", pages: [t], links: html ? docLinks(s, url.href) : [] };
 }
 async function body(r) {
   if (!r.body || !r.body.getReader) { const b = Buffer.from(await r.arrayBuffer()); return b.length > MAX_DOC ? null : b; }

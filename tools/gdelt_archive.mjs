@@ -11,8 +11,8 @@ import { pathToFileURL } from "node:url";
 import { github, folderStore, putDay, publishBatch, writeManifest } from "./news_archive.mjs";
 import { manifestFrom, revOf, DAY_RE } from "./news_archive_lib.mjs";
 import { dayFiles, addEvents, rowsOf, daysTodo, a3Map, unzipFirst } from "./gdelt_lib.mjs";
+import { clientFor } from "./client_name.mjs";
 
-const UA = { "user-agent": "osap-news-archive (+https://osap.axiom-intelligence-systems.com)" };
 // Revision 2 (13 Dec 2026, owner: "Yes, re-seal with full country tags"): rev 1 took actor countries from
 // data/basemap/world-countries.js alone, 170 countries without the 28 Asia-Pacific areas the app researches (Thailand, Cambodia,
 // China, Japan...), so those rows carried no country code. Rev 2 uses every country the app offers (tools/geo_cc.mjs) and
@@ -25,7 +25,7 @@ export async function countryA3() { const { COUNTRIES } = await import("./geo_cc
 async function getFile(url, f) {
   for (let k = 0; k < 3; k++) {
     try {
-      const r = await f(url, { headers: UA, signal: AbortSignal.timeout(60000) });
+      const r = await f(url, { headers: { "user-agent": clientFor(url) }, signal: AbortSignal.timeout(60000) });
       if (r.status === 404) return null;
       if (!r.ok) throw new Error("HTTP " + r.status);
       return Buffer.from(await r.arrayBuffer());

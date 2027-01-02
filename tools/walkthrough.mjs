@@ -184,7 +184,7 @@ const SCENES = [
     await k.press("Go to map"); await k.wait(4000);
   }],
   ["map-screen", "The map screen", "Reports, details and the toolbar", { z: 6, at: [13.2, 101.0], list: true }, async ({ k, p }) => {
-    await k.caption("The map: the open country's reporting, in NATO symbols", "The toolbar runs down the right; the grid of the map centre runs along the bottom.");
+    await k.caption("The map: the open country's reporting, as map icons", "The toolbar runs down the right; the grid of the map centre runs along the bottom.");
     await k.wait(4500);
     await k.caption("Set the period: 24 h to All, or Custom", "Only reports in the period show on the map and in the lists.");
     await k.press("7 d"); await k.wait(2500); await k.press("All"); await k.wait(2500);
@@ -244,7 +244,7 @@ const SCENES = [
   ["long-press", "Long-press the map", "A ring of actions at any point", {}, async ({ k }) => {
     await k.caption("Press and hold anywhere on the map (right-click with a mouse)", "A ring of actions opens at that point.");
     await k.ring(); await k.wait(4500);
-    await k.caption("Measure, Route, Point, NAI/TAI, Watch, Plans, Find LZ and Terrain", "Copy copies the grid of the point.");
+    await k.caption("Measure, Route, Point, NAI/TAI, Watch, Plans, Find LZ, Terrain and Satellite", "Copy copies the grid of the point.");
     await k.wait(5000);
     await k.caption("Plans: a medical plan or an evacuation plan from here");
     await k.ringPress("plans"); await k.wait(4000);

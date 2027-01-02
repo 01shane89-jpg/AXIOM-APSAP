@@ -14,8 +14,9 @@ const TYPES = { ".html": "text/html", ".js": "text/javascript", ".json": "applic
 const root = process.cwd();
 const uid = (n) => "00000000-0000-4000-8000-00000000000" + n;
 const users = {
+  "tok-trial": { id: uid(8), email: "trial@test" }, // takes the 14-day free trial, buys Full during it
   "tok-buyer": { id: uid(1), email: "buyer@test" }, // buys Full, later cancels
-  "tok-leaver": { id: uid(2), email: "leaver@test" }, // opens checkout for Mid, then leaves it
+  "tok-leaver": { id: uid(2), email: "leaver@test" }, // opens checkout, leaves it, then buys Full
 };
 const meta = {}; // app_metadata as Identity's admin API holds it, by user id
 for (const t in users) meta[users[t].id] = { roles: [], osap_terms: { version: TERMS_VERSION, at: "2026-10-01T00:00:00Z" } };
@@ -171,16 +172,16 @@ const shot = (p, n) => p.screenshot({ path: process.env.SHOT_DIR ? process.env.S
 {
   const { ctx, p, errors } = await open("tok-buyer");
   let s = await state(p);
-  ok(s.tier === "free" && s.locked.includes("comms") && s.locked.includes("overlays"), "Free: Mid and Full tools locked " + JSON.stringify(s));
-  ok((await get(p, "data/live/evsum.js")) === 402 && (await get(p, "data/live/ucdp.js")) === 402 && (await get(p, "data/live/news.js")) === 200, "Free: Full and Mid data refused at the gate, news opens");
+  ok(s.tier === "free" && s.locked.includes("comms") && s.locked.includes("overlays"), "Free: the paid tools are locked " + JSON.stringify(s));
+  ok((await get(p, "data/live/evsum.js")) === 402 && (await get(p, "data/live/ucdp.js")) === 402 && (await get(p, "data/live/news.js")) === 200, "Free: paid data refused at the gate, news opens");
   await p.evaluate(() => document.querySelector('#atk-tools [data-atk="comms"]').click()); await p.waitForTimeout(500);
   const text = await dialog(p), btns = await buyButtons(p);
-  ok(text && /needs the Full plan/.test(text) && /US\$100 a year or US\$10 a month/.test(text) && /US\$50 a year or US\$5 a month/.test(text), "Free: a locked Full tool opens the plans with both prices");
+  ok(text && /needs the Full plan/.test(text) && /US\$100 a year or US\$10 a month/.test(text) && !/\bMid\b|US\$50 a year/.test(text), "Free: a locked Full tool opens the plans with one paid plan and its price; Mid is not offered");
   // yearly first (2026-12-17): each plan with a yearly price shows "Choose <plan>, yearly" first, then Monthly
-  ok(JSON.stringify(btns) === JSON.stringify(["mid:Yearly", "mid:Monthly", "full:Yearly", "full:Monthly"]), "payments live: Mid and Full each have working yearly and monthly buttons, yearly first " + JSON.stringify(btns));
+  ok(JSON.stringify(btns) === JSON.stringify(["full:Yearly", "full:Monthly"]), "payments live: Full has working yearly and monthly buttons, yearly first " + JSON.stringify(btns));
   ok(text && !/open soon/i.test(text) && !/days free/.test(text), "payments live: no 'opens soon' note and no free trial offered (Stripe charges at checkout)");
   const renew = await p.evaluate(() => { const e = document.querySelector("#tierdlg .trrenew"); return e ? { t: e.textContent, links: [...e.querySelectorAll("a")].map((a) => a.getAttribute("href")).join() } : null; });
-  ok(renew && /renew automatically/.test(renew.t) && /until you cancel/.test(renew.t) && /Cancel online at any time/.test(renew.t) && /14 days/.test(renew.t) && renew.links === "terms.html,refunds.html",
+  ok(renew && /renews automatically/.test(renew.t) && /until you cancel/.test(renew.t) && /Cancel online at any time/.test(renew.t) && /14 days/.test(renew.t) && renew.links === "terms.html,refunds.html",
     "payments live: the auto-renewal terms and how to cancel sit beside the Choose buttons, with the Terms and Refund links " + JSON.stringify(renew));
   // the plan the locked tool needs is marked (and on a phone sorted first), the plan already held is not (2026-12-19)
   const marked = await p.evaluate(() => [...document.querySelectorAll("#tierdlg .trplan.need h3")].map((e) => e.textContent).join("|"));
@@ -204,7 +205,7 @@ const shot = (p, n) => p.screenshot({ path: process.env.SHOT_DIR ? process.env.S
   s = await state(p);
   ok(s.tier === "full" && !s.locked.length, "back from checkout: Full, nothing locked " + JSON.stringify(s));
   ok(!/checkout=/.test(p.url()), "back from checkout: the checkout mark is taken out of the address " + p.url().slice(base.length));
-  ok((await get(p, "data/live/evsum.js")) === 200 && (await get(p, "data/live/ucdp.js")) === 200, "back from checkout: Full and Mid data open at the gate");
+  ok((await get(p, "data/live/evsum.js")) === 200 && (await get(p, "data/live/ucdp.js")) === 200, "back from checkout: paid data opens at the gate");
   const acct = await p.evaluate(() => fetch("api/osap-account", { headers: { authorization: "Bearer tok-buyer" } }).then((r) => r.json()));
   ok(acct.tier === "full" && acct.early === false && acct.owner === false, "the account answer says Full, paid (not early access, not owner) " + JSON.stringify({ t: acct.tier, e: acct.early, o: acct.owner }));
   await shot(p, "paid-full");
@@ -212,18 +213,18 @@ const shot = (p, n) => p.screenshot({ path: process.env.SHOT_DIR ? process.env.S
   await ctx.close();
 }
 
-// 4. another Free account opens checkout for Mid and leaves it: nobody is charged, nothing changes
+// 4. another Free account opens checkout for Full and leaves it: nobody is charged, nothing changes
 {
   const { ctx, p, errors } = await open("tok-leaver");
   await p.evaluate(() => document.querySelector('#atk-tools [data-atk="overlays"]').click()); await p.waitForTimeout(500);
   const before = deliveries.length;
-  await Promise.all([p.waitForURL(/pay\.stripe\.standin/, { timeout: 15000 }), p.evaluate(() => document.querySelector('#tierdlg [data-tr-buy="mid"]:not([data-tr-period])').click())]).catch(() => {});
-  ok(sessions[Object.keys(sessions).pop()].price === "price_mid_m", "Choose Mid: checkout opens for the Mid monthly price");
+  await Promise.all([p.waitForURL(/pay\.stripe\.standin/, { timeout: 15000 }), p.evaluate(() => document.querySelector('#tierdlg [data-tr-buy="full"]:not([data-tr-period])').click())]).catch(() => {});
+  ok(sessions[Object.keys(sessions).pop()].price === "price_full_m", "Choose Full: checkout opens for the monthly price");
   await p.click("#back"); await p.waitForTimeout(6000);
   // yearly first (2026-12-17): the yearly button opens checkout at the yearly price; leaving it charges nothing either
   await p.evaluate(() => document.querySelector('#atk-tools [data-atk="overlays"]').click()); await p.waitForTimeout(500);
-  await Promise.all([p.waitForURL(/pay\.stripe\.standin/, { timeout: 15000 }), p.evaluate(() => document.querySelector('#tierdlg [data-tr-buy="mid"][data-tr-period="year"]').click())]).catch(() => {});
-  ok(sessions[Object.keys(sessions).pop()].price === "price_mid_y", "Choose Mid, yearly: checkout opens for the Mid yearly price");
+  await Promise.all([p.waitForURL(/pay\.stripe\.standin/, { timeout: 15000 }), p.evaluate(() => document.querySelector('#tierdlg [data-tr-buy="full"][data-tr-period="year"]').click())]).catch(() => {});
+  ok(sessions[Object.keys(sessions).pop()].price === "price_full_y", "Choose Full, yearly: checkout opens for the yearly price");
   await p.click("#back"); await p.waitForTimeout(6000);
   const text = await dialog(p), s = await state(p);
   ok(text && /Checkout closed\. Nobody was charged\./.test(text), "leaving checkout: the plans say nobody was charged");
@@ -243,44 +244,34 @@ const shot = (p, n) => p.screenshot({ path: process.env.SHOT_DIR ? process.env.S
   ok((await CHECKOUT(new Request(base + "api/stripe-checkout", { method: "POST", headers: { authorization: "Bearer tok-leaver" }, body: '{"tier":"team"}' }))).status === 400, "checkout for a plan that is not sold here is refused");
 }
 
-// 6. the same account then buys Mid, and Stripe's event arrives after the site has loaded again as Free: Mid switches on
+// 6. the same account then buys Full, and Stripe's event arrives after the site has loaded again as Free: Full switches on
 {
   const { ctx, p, errors } = await open("tok-leaver");
   await p.evaluate(() => document.querySelector('#atk-tools [data-atk="overlays"]').click()); await p.waitForTimeout(500);
-  await Promise.all([p.waitForURL(/pay\.stripe\.standin/, { timeout: 15000 }), p.evaluate(() => document.querySelector('#tierdlg [data-tr-buy="mid"]:not([data-tr-period])').click())]).catch(() => {});
+  await Promise.all([p.waitForURL(/pay\.stripe\.standin/, { timeout: 15000 }), p.evaluate(() => document.querySelector('#tierdlg [data-tr-buy="full"]:not([data-tr-period])').click())]).catch(() => {});
   await p.click("#paylate");
-  await p.waitForFunction(() => document.documentElement.getAttribute("data-osap-tier") === "mid", null, { timeout: 40000 }).catch(() => {});
+  await p.waitForFunction(() => document.documentElement.getAttribute("data-osap-tier") === "full", null, { timeout: 40000 }).catch(() => {});
   await p.waitForTimeout(6000);
   const s = await state(p);
-  ok(s.tier === "mid" && !s.locked.includes("overlays") && s.locked.includes("comms"), "slow webhook: Mid switches on by itself, Full tools still locked " + JSON.stringify(s));
-  ok((await get(p, "data/live/ucdp.js")) === 200 && (await get(p, "data/live/evsum.js")) === 402, "slow webhook: Mid data opens at once, Full data still refused");
+  ok(s.tier === "full" && !s.locked.length, "slow webhook: Full switches on by itself, nothing locked " + JSON.stringify(s));
+  ok((await get(p, "data/live/ucdp.js")) === 200 && (await get(p, "data/live/evsum.js")) === 200, "slow webhook: paid data opens at once");
   ok(errors.length === 0, "slow webhook: no page errors " + errors.join(" | "));
   await ctx.close();
 }
 
-// 6b. the Mid account chooses Full: no second checkout or subscription; it is asked once, then its Mid subscription becomes Full
-//     (before 2026-12-08 this opened a second checkout, and Mid kept billing beside Full)
+// 6b. an account still paying the old Mid price (no longer sold since 2026-12-30) has everything in Full: nothing is locked, no plan is
+//     pushed at it, a second Mid cannot be bought, and Stripe's events for that price keep it on, never drop it to Free
 {
-  const { ctx, p, errors } = await open("tok-leaver");
   const id = users["tok-leaver"].id, nSessions = Object.keys(sessions).length;
-  await p.evaluate(() => document.querySelector('#atk-tools [data-atk="comms"]').click()); await p.waitForTimeout(500);
-  const btns = await buyButtons(p);
-  ok(JSON.stringify(btns) === JSON.stringify(["full:Switch to Full"]), "Mid: the plans offer Switch to Full " + JSON.stringify(btns));
-  await p.evaluate(() => document.querySelector('#tierdlg [data-tr-buy="full"]').click()); await p.waitForTimeout(1500);
-  let text = await dialog(p);
-  ok(/Switch from Mid to Full\?/.test(text || "") && /charged the difference/.test(text || "") && Object.keys(sessions).length === nSessions && !updates.length && !/pay\.stripe\.standin/.test(p.url()), "Switch to Full: asked first, no checkout opened, nothing changed yet");
-  await shot(p, "switch-confirm");
-  await p.evaluate(() => document.querySelector('#tierdlg [data-tr="swyes"]').click());
-  await p.waitForFunction(() => document.documentElement.getAttribute("data-osap-tier") === "full", null, { timeout: 30000 }).catch(() => {});
-  await p.waitForTimeout(6000);
-  const s = await state(p), mine = Object.values(stripeSubs).filter((x) => x.metadata.osap_uid === id && x.status === "active");
-  ok(updates.length === 1 && updates[0].sub === "sub_" + id && updates[0].price === "price_full_m" && updates[0].proration === "always_invoice" && updates[0].behavior === "pending_if_incomplete", "confirmed: the one Mid subscription moves to the Full price, difference charged now " + JSON.stringify(updates));
-  ok(mine.length === 1 && Object.keys(sessions).length === nSessions, "still one live subscription for the account, and no second checkout " + mine.length);
-  ok(s.tier === "full" && !s.locked.length && (meta[id].roles || []).includes("full") && !(meta[id].roles || []).includes("mid"), "after the switch: Full, nothing locked, the Mid role replaced " + JSON.stringify(meta[id].roles));
-  // a direct request for a second Mid checkout is refused too: a move down goes to the customer portal
-  const down = await CHECKOUT(new Request(base + "api/stripe-checkout", { method: "POST", headers: { authorization: "Bearer tok-leaver" }, body: '{"tier":"mid"}' }));
-  ok(down.status === 409 && (await down.json()).portal === true && Object.keys(sessions).length === nSessions, "Full asking for Mid: no checkout, sent to the customer portal");
-  ok(errors.length === 0, "switch: no page errors " + errors.join(" | "));
+  const d = await deliver(subEvent("customer.subscription.updated", "active", "price_mid_m", id));
+  ok(d.status === 200 && meta[id].roles.join() === "mid", "old Mid: Stripe's event keeps the subscription known " + JSON.stringify(meta[id].roles));
+  const { ctx, p, errors } = await open("tok-leaver"), s = await state(p);
+  ok(s.tier === "full" && !s.locked.length && (await get(p, "data/live/evsum.js")) === 200, "old Mid: everything in Full is open " + JSON.stringify(s));
+  await p.evaluate(() => window.OSAP_TIER.open()); await p.waitForTimeout(500);
+  ok(!(await buyButtons(p)).length, "old Mid: the plans offer nothing to buy " + JSON.stringify(await buyButtons(p)));
+  const mid = await CHECKOUT(new Request(base + "api/stripe-checkout", { method: "POST", headers: { authorization: "Bearer tok-leaver" }, body: '{"tier":"mid"}' }));
+  ok(mid.status === 410 && Object.keys(sessions).length === nSessions && !updates.length, "a request for Mid sent by hand: refused, no checkout, nothing changed at Stripe " + mid.status);
+  ok(errors.length === 0, "old Mid: no page errors " + errors.join(" | "));
   await ctx.close();
 }
 
@@ -307,6 +298,76 @@ const shot = (p, n) => p.screenshot({ path: process.env.SHOT_DIR ? process.env.S
   const s = await state(p);
   ok(s.tier === "free" && s.locked.includes("comms") && (await get(p, "data/live/evsum.js")) === 402, "after cancelling: Free again, Full tools locked, Full data refused " + JSON.stringify(s));
   ok(errors.length === 0, "after cancelling: no page errors " + errors.join(" | "));
+  await ctx.close();
+}
+
+// 8. the 14-day free trial of Full (docs/FREE_TRIAL.md): offered on Today and in the plans, started without checkout, Full at once,
+//    owner-only data still not there, a paid plan can be bought during it, the reminder at day 11, and Free again after day 14
+{
+  const id = users["tok-trial"].id, note = (p) => p.evaluate(() => { const e = document.getElementById("td-trial"); return e && !e.hidden && e.offsetParent !== null ? e.textContent : null; });
+  const today = (p) => p.evaluate(() => { document.getElementById("tierdlg") && (document.getElementById("tierdlg").hidden = true); if (window.OSAP_TODAY && !window.OSAP_TODAY.isOpen()) window.OSAP_TODAY.show(); }).then(() => p.waitForTimeout(800));
+  const { ctx, p, errors } = await open("tok-trial");
+  await today(p);
+  ok(/Try Full free for 14 days/.test((await note(p)) || "") && /No card needed/.test((await note(p)) || ""), "trial: Today offers it to a Free account " + (await note(p)));
+  await shot(p, "trial-today-offer");
+  await p.click("#td-trial [data-acct]"); await p.waitForTimeout(500);
+  const nSessions = Object.keys(sessions).length;
+  ok(/Try Full free for 14 days/.test(await dialog(p)) && /One trial for each account/.test(await dialog(p)) && (await buyButtons(p)).length === 2, "trial: the plans open with the offer on top and the plans still on sale");
+  await shot(p, "trial-offer");
+  ok((await get(p, "data/live/evsum.js")) === 402 && !meta[id].osap_trial, "trial: looking at the offer starts nothing");
+  await Promise.all([p.waitForEvent("load", { timeout: 20000 }).catch(() => null), p.click('#tierdlg [data-tr="trial"]')]);
+  await p.waitForTimeout(6000);
+  let s = await state(p);
+  ok(s.tier === "full" && !s.locked.length && (await get(p, "data/live/evsum.js")) === 200 && Object.keys(sessions).length === nSessions, "trial: started, Full opens at once and Stripe was never asked " + JSON.stringify(s));
+  ok((await get(p, "data/cnpresence/ae.json")) === 404, "trial: owner-only data is still not there");
+  const again = await p.evaluate(() => fetch("api/osap-account", { method: "POST", headers: { authorization: "Bearer tok-trial", "content-type": "application/json" }, body: '{"trial":"start"}' }).then((r) => r.status));
+  ok(again === 409, "trial: a second start is refused " + again);
+  await today(p);
+  ok(!(await note(p)) && /Full trial/.test(await p.evaluate(() => (document.querySelector(".tdacct") || {}).textContent || "")), "trial: Today says nothing more until day 11; the plan chip reads Full trial");
+  await p.evaluate(() => window.OSAP_TIER.open()); await p.waitForTimeout(400);
+  ok(/Full \(free trial, ends /.test(await dialog(p)) && /goes back to Free by itself/.test(await dialog(p)) && JSON.stringify(await buyButtons(p)) === JSON.stringify(["full:Yearly", "full:Monthly"]), "trial: the plans show the end date, and Full can be bought");
+  await shot(p, "trial-on");
+  // day 11
+  const from = (d) => ({ at: new Date(Date.now() - d * 864e5).toISOString(), until: new Date(Date.now() + (14 - d) * 864e5).toISOString() });
+  meta[id].osap_trial = from(10.5); await p.reload(); await p.waitForTimeout(5000); await today(p);
+  const n11 = (await note(p)) || "";
+  ok(/Your free trial of Full ends on/.test(n11) && /Nothing is charged/.test(n11) && n11.indexOf("a year") > 0 && n11.indexOf("a year") < n11.indexOf("a month"), "trial, day 11: Today says it ends soon, with the yearly price first: " + n11);
+  await shot(p, "trial-today-day11");
+  // checkout paused (docs/FREE_TRIAL.md): kept on with no end date shown; then the seven days' notice, also to someone who closed the day 11 note
+  await p.click("#td-trial [data-tdtrx]"); await p.waitForTimeout(300);
+  meta[id].osap_trial = { at: from(14).at, was: from(14).until, held: new Date().toISOString(), until: new Date(Date.now() + 6.5 * 864e5).toISOString() };
+  await p.reload(); await p.waitForTimeout(5000); await today(p);
+  ok((await state(p)).tier === "full" && !(await note(p)), "trial kept on: still Full, and Today gives no end date");
+  await p.evaluate(() => window.OSAP_TIER.open()); await p.waitForTimeout(400);
+  const kept = (await dialog(p)) || "";
+  ok(/Your free trial of Full runs on for now/.test(kept) && /seven more days/.test(kept) && !/ends on|ends soon|free trial, ends/.test(kept), "trial kept on: the plans say so, with no date that will not hold");
+  await shot(p, "trial-kept-on");
+  meta[id].osap_trial = { at: from(14).at, was: from(14).until, released: new Date().toISOString(), until: new Date(Date.now() + 7 * 864e5).toISOString() };
+  await p.reload(); await p.waitForTimeout(5000); await today(p);
+  ok(/Your free trial of Full ends on/.test((await note(p)) || ""), "trial, checkout open again: Today shows the notice, though the day 11 one was closed " + (await note(p)));
+  await shot(p, "trial-notice-today");
+  await p.evaluate(() => window.OSAP_TIER.open()); await p.waitForTimeout(400);
+  ok(/its last seven days/.test((await dialog(p)) || ""), "trial, checkout open again: the plans give the reason");
+  await shot(p, "trial-notice-plans");
+  meta[id].osap_trial = from(10.5); await p.evaluate(() => localStorage.removeItem("osap-trial-closed")); await p.reload(); await p.waitForTimeout(5000); await today(p);
+  // buys Full with three days left: the page sees the payment, and no trial notice is left
+  await p.click("#td-trial [data-acct]"); await p.waitForTimeout(500);
+  await shot(p, "trial-day11-plans");
+  await Promise.all([p.waitForURL(/pay\.stripe\.standin/, { timeout: 15000 }), p.click('#tierdlg [data-tr-buy="full"][data-tr-period="year"]')]).catch(() => {});
+  await p.click("#paylate"); await p.waitForFunction(() => /Your Full plan is on/.test((document.getElementById("tierdlg") || {}).textContent || ""), null, { timeout: 30000 }).then(() => ok(true, "trial: Full bought during it is seen by the page"), () => ok(false, "trial: Full bought during it is seen by the page"));
+  await p.waitForTimeout(7000); s = await state(p);
+  await p.evaluate(() => window.OSAP_TIER.open()); await p.waitForTimeout(400);
+  ok(s.tier === "full" && !/free trial/i.test(await dialog(p)), "trial: Full paid, and the plans no longer speak of a trial");
+  await shot(p, "trial-paid-full");
+  // over: the gate gives the plan paid for, and Free to someone who bought nothing
+  meta[id].osap_trial = from(14.01); await p.reload(); await p.waitForTimeout(5000);
+  ok((await state(p)).tier === "full" && (await dialog(p)) === null, "trial over, Full paid: Full, and nothing pops up");
+  await deliver(subEvent("customer.subscription.deleted", "canceled", "price_full_y", id)); await p.reload(); await p.waitForTimeout(5000); await today(p);
+  ok((await state(p)).tier === "free" && !(await note(p)), "trial over, nothing paid: Free, and it is not offered again");
+  await p.evaluate(() => window.OSAP_TIER.open()); await p.waitForTimeout(400);
+  ok(/Your free trial of Full ended on/.test(await dialog(p)) && !(await p.$('#tierdlg [data-tr="trial"]')), "trial over: the plans say when it ended, with no second start");
+  await shot(p, "trial-over");
+  ok(errors.length === 0, "trial: no page errors " + errors.join(" | "));
   await ctx.close();
 }
 
