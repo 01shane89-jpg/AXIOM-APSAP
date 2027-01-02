@@ -26,6 +26,7 @@ import "./dense_edits.mjs";
 import "./dense_congress.mjs";
 import { ukSanctionsItems } from "./uk_sanctions.mjs";
 import { COUNTRIES, ccsAt, ccFromName, ccFromA2, ccFromA3, ccsInText, withOki } from "./geo_cc.mjs";
+import { RAW as LIVE_RAW } from "./repo_home.mjs";
 
 const IDS = COUNTRIES.map((c) => c.id);
 const pt = (g) => { // first point of a GeoJSON geometry (or the centre of its first ring)
@@ -394,7 +395,7 @@ run("mil-air", async (g) => {
       for (const a of j.ac || []) if (a.lat != null && a.hex && !seen.has(a.hex)) seen.set(a.hex, a);
     } catch (e) {
       // backup: OSAP's own snapshot of the same adsb.lol lists (positions up to a few minutes older)
-      const d = await g("https://raw.githubusercontent.com/01shane89-jpg/axiom-apsap/live-drones/drones.json");
+      const d = await g(LIVE_RAW + "/live-drones/drones.json");
       if (!(d && Array.isArray(d.ac)) || Date.now() - Date.parse(d.built) > 60 * 60e3) throw new Error("adsb.lol failed (" + err1(e) + ") and the live-drones backup is missing or over an hour old");
       for (const x of d.ac) if (x.src === "lol" && x.lat != null) seen.set(x.hex, { hex: x.hex, flight: x.cs, r: x.reg, t: x.t, desc: x.desc, lat: x.lat, lon: x.lon, alt_baro: x.alt, gs: x.gs, track: x.trk, squawk: x.sqk, seen: (Date.now() - x.pos_ms) / 1000 });
       via = "OSAP live-drones snapshot (adsb.lol did not answer)";
@@ -421,7 +422,7 @@ const err1 = (e) => String((e && e.message) || e).slice(0, 60);
 // alone (ODbL), so the feed is tagged nc only when a non-commercial source (adsb.fi, OpenSky) took part in this sweep.
 feed("air-count", { name: "Aircraft in the air over each country (OSAP air-traffic sweep)", org: "OSAP, from adsb.lol / adsb.fi volunteer receivers", cat: "Aviation", lic: "ODbL 1.0 (adsb.lol); tagged nc while adsb.fi or OpenSky data are in the sweep", nc: true, ncDyn: true, url: "https://adsb.lol/" });
 run("air-count", async (g) => {
-  const RAW = "https://raw.githubusercontent.com/01shane89-jpg/axiom-apsap/live-air/";
+  const RAW = LIVE_RAW + "/live-air/";
   const ix = await g(RAW + "index.json");
   if (!ix || ix.schema !== "osap-air-traffic/1" || Date.now() - Date.parse(ix.built) > 2 * 3600e3) throw new Error("air-traffic sweep missing or over 2 hours old");
   const srcs = ix.sources || [], F = ix.f || [], iLa = F.indexOf("lat"), iLo = F.indexOf("lon"), iS = F.indexOf("src"), iFl = F.indexOf("fl");

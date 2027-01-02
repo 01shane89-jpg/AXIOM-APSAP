@@ -26,6 +26,7 @@ import { fileURLToPath } from "node:url";
 import { isSealed, open as openSealed } from "./seal_lib.mjs";
 import { loadOwnerPriv, OWNER_PUB } from "./seal_owner.mjs";
 import { clientFor } from "./client_name.mjs";
+import { RAW as LIVE_RAW } from "./repo_home.mjs";
 
 const require = createRequire(import.meta.url);
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -105,7 +106,7 @@ async function pool(items, n, fn) {
 
 async function main() {
   const OUT = process.argv[2] || "/tmp/tipcue/out", PREV = process.argv[3] || "";
-  const RAW = process.env.TIPCUE_RAW || "https://raw.githubusercontent.com/01shane89-jpg/axiom-apsap";
+  const RAW = process.env.TIPCUE_RAW || LIVE_RAW;
   const NOW = process.env.TIPCUE_NOW ? Date.parse(process.env.TIPCUE_NOW) : Date.now(), FX = process.env.TIPCUE_FIXTURES || "";
   fs.mkdirSync(OUT, { recursive: true });
   const PRIV = await loadOwnerPriv(process.env.OSAP_OWNER_KEY).catch(() => null);

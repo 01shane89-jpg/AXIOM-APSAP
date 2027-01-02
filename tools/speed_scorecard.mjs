@@ -7,10 +7,11 @@
 //   - quakes: seconds from USGS publishing a quake to the loop seeing it (the hazard lane, for comparison).
 // Read only: it fetches logs through the GitHub API and writes the scorecard to stdout (and to $GITHUB_STEP_SUMMARY when set).
 // The loop's log lines name countries, outlets and seconds only, never report text, so neither does this.
-// Env: GH_REPO (default 01shane89-jpg/AXIOM-APSAP), SPEED_HOURS (24), SPEED_JSON=1 (JSON instead of Markdown). Needs gh, signed in
+// Env: GH_REPO (default: this repository), SPEED_HOURS (24), SPEED_JSON=1 (JSON instead of Markdown). Needs gh, signed in
 // (GH_TOKEN in Actions). Exit 0 always: a scorecard is a report, not a gate.
 import fs from "node:fs";
 import { execFileSync } from "node:child_process";
+import { REPO } from "./repo_home.mjs";
 
 export const TARGET = { newsMed: 120, newsP90: 300, flashMed: 180 };
 export const BEFORE = { newsMed: 47 * 60 };
@@ -92,7 +93,7 @@ export function alertPath(p) {
 }
 
 if (process.argv[1] && /speed_scorecard\.mjs$/.test(process.argv[1])) {
-  const repo = process.env.GH_REPO || "01shane89-jpg/AXIOM-APSAP", hours = Math.max(1, +(process.env.SPEED_HOURS || 24));
+  const repo = process.env.GH_REPO || REPO, hours = Math.max(1, +(process.env.SPEED_HOURS || 24));
   const since = Date.now() - hours * 36e5, gh = (p) => execFileSync("gh", ["api", p], { encoding: "utf8", maxBuffer: 256e6 });
   // a job log has colour codes, and newer gh (the Actions runner's) refuses to print escape sequences without
   // --allow-escape-sequences ("the response contains terminal escape sequences"): every log failed and the daily scorecard read

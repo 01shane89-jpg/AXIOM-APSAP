@@ -14,6 +14,7 @@ import fs from "node:fs";
 import vm from "node:vm";
 import { gibsLastDay, stampOf, sourcesOf, countOf, freshSources, newestOf, regionZeros, behindOf, evaluate, decide, lastAnnounced, fpTag, updateSeen, quietSources, cronsOf, jobLimitMin, jobLimitFor, cronGapMin, lateJobs, jobStarted, askRunning, stepOutcomes } from "./health_lib.mjs";
 import { migrateSeen } from "./feed_ids.mjs";
+import { REPO } from "./repo_home.mjs";
 
 const cfg = JSON.parse(fs.readFileSync(new URL("./health.json", import.meta.url), "utf8"));
 const SITE = (process.env.HEALTH_SITE || cfg.site).replace(/\/?$/, "/");
@@ -44,7 +45,7 @@ async function gibsStamp(f, prev) {
 // every scheduled workflow's last successful run on main (tools/health_lib.mjs lateJobs); asked at most hourly, else the last
 // answer is carried over. Needs a token with actions: read (refresh-flood.yml gives its GITHUB_TOKEN); without one, skipped.
 async function jobs(prev) {
-  const token = process.env.GITHUB_TOKEN || process.env.GH_TOKEN, repo = process.env.GITHUB_REPOSITORY || "01shane89-jpg/AXIOM-APSAP";
+  const token = process.env.GITHUB_TOKEN || process.env.GH_TOKEN, repo = process.env.GITHUB_REPOSITORY || REPO;
   if (prev && prev.at && Date.now() - Date.parse(prev.at) < 55 * 60000 && !process.env.HEALTH_JOBS_NOW) return prev;
   if (!token) return prev || null;
   const dir = ".github/workflows", list = []; let asked = 0, failed = 0;
