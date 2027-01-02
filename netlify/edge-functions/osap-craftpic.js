@@ -3,13 +3,18 @@
 // Only identifiers that name one hull or one airframe are looked up, never a name (names repeat and change):
 //   a ship by its IMO number (7 digits with a valid check digit): Commons category "IMO <n>", or the ship category inside it;
 //   an aircraft by its registration: Commons category "<registration> (aircraft)".
+// An aircraft type (owner, 1 Jan 2027: "can we get pictures of the aircraft in the info boxes?") is asked for by its ICAO type
+// code when there is no picture of that airframe: one Commons file per type, chosen and looked at by hand, with its author and
+// licence kept beside it (tools/craft_types.mjs), so Commons is not asked at all. The answer says basis "type", and the page says
+// it is the same type, not this aircraft.
 // Only files whose licence allows reuse are passed on: public domain, CC0, CC BY and CC BY-SA. Anything marked non-free or carrying
 // a restriction (personality rights, trademark) is skipped. The answer carries the author, licence and file page, and the page
 // shows them with the picture. Nothing found, or Commons unreachable: the page shows no picture.
 // Asked through OSAP's server, so Commons never sees who is looking at which craft; signed-in pages only (as /api/ships), no
 // key needed, nothing about the user is passed on, nothing logged; each answer is kept a day so one craft is asked once.
-//   GET /api/craft-photo?imo=9321483    GET /api/craft-photo?reg=G-EUPT
+//   GET /api/craft-photo?imo=9321483    GET /api/craft-photo?reg=G-EUPT    GET /api/craft-photo?type=B748
 import { clientFor } from "../../tools/client_name.mjs";
+import { CRAFT_TYPES } from "../../tools/craft_types.mjs";
 const API = "https://commons.wikimedia.org/w/api.php";
 const KEEP = 864e5, KEEP_MISS = 6 * 36e5, WAIT = 12000, WIDTH = 640;
 const cache = new Map();
@@ -35,9 +40,14 @@ export function imoOk(s) {
   const d = String(s).split("").map(Number);
   return d.slice(0, 6).reduce((a, x, i) => a + x * (7 - i), 0) % 10 === d[6];
 }
-/** The Commons category to look in for a request, or null when the request names no single craft. */
+/** Where on Commons to look for a request (a category, or for a type one file), or null when the request names no craft or type. */
 export function categoryOf(q) {
-  const imo = q.get("imo"), reg = q.get("reg");
+  const imo = q.get("imo"), reg = q.get("reg"), type = q.get("type");
+  if (type != null) {
+    const t = String(type).trim().toUpperCase();
+    if (imo != null || reg != null || !/^[A-Z0-9]{2,4}$/.test(t)) return null;
+    return { cat: "", basis: "type", id: t };
+  }
   if (imo != null && reg == null) return imoOk(imo) ? { cat: "IMO " + imo, basis: "imo", id: imo } : null;
   if (reg != null && imo == null) {
     const r = String(reg).trim().toUpperCase();
@@ -61,7 +71,8 @@ export function pick(page) {
   const ii = page && Array.isArray(page.imageinfo) && page.imageinfo[0];
   if (!ii || !/^image\/(jpeg|png|webp)$/.test(String(ii.mime || "")) || !freeLicence(ii.extmetadata)) return null;
   const thumb = String(ii.thumburl || "").replace(/\?.*$/, ""), pageUrl = String(ii.descriptionurl || "");
-  if (!/^https:\/\/upload\.wikimedia\.org\//.test(thumb) || !/^https:\/\/commons\.wikimedia\.org\/wiki\//.test(pageUrl)) return null;
+  // Commons moved its thumbnails from upload. to thumb.wikimedia.org (seen 1 Jan 2027); both are its own picture servers
+  if (!/^https:\/\/(upload|thumb)\.wikimedia\.org\/wikipedia\/commons\//.test(thumb) || !/^https:\/\/commons\.wikimedia\.org\/wiki\//.test(pageUrl)) return null;
   const m = ii.extmetadata, lurl = meta(m, "LicenseUrl");
   return { thumb, w: +ii.thumbwidth || null, h: +ii.thumbheight || null, page: pageUrl, title: String(page.title || "").replace(/^File:/, "").slice(0, 160),
     author: strip(meta(m, "Artist")).slice(0, 140) || "not named on Commons", licence: strip(meta(m, "LicenseShortName")).slice(0, 40),
@@ -82,6 +93,11 @@ async function filesIn(cat) {
   for (const p of pages) { const x = pick(p); if (x) return x; }
   return null;
 }
+/** The kept picture of an aircraft type, or found false. */
+export function typePicture(id) {
+  const row = Object.hasOwn(CRAFT_TYPES, id) ? CRAFT_TYPES[id] : null;
+  return row ? { found: true, basis: "type", id, ...row } : { found: false, basis: "type", id };
+}
 export async function lookup(c) {
   let found = await filesIn(c.cat), from = c.cat;
   if (!found) {
@@ -99,8 +115,9 @@ export async function lookup(c) {
 export default async (req) => {
   if (req.method !== "GET") return reply({ error: "method" }, 405);
   const c = categoryOf(new URL(req.url).searchParams);
-  if (!c) return reply({ error: "imo (7 digits, valid check digit) or reg (an aircraft registration) needed" }, 400);
+  if (!c) return reply({ error: "imo (7 digits, valid check digit), reg (an aircraft registration) or type (an ICAO aircraft type code) needed" }, 400);
   if (!(await signedIn(req))) return reply({ error: "sign in" }, 401);
+  if (c.basis === "type") return reply(typePicture(c.id), 200);
   const hit = cache.get(c.cat);
   if (hit && Date.now() - hit.at < (hit.body.found ? KEEP : KEEP_MISS)) return reply(hit.body, 200);
   try {
