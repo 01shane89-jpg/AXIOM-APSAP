@@ -99,7 +99,11 @@
   }
   function tolls(t) {
     var s = figs(t), out = [], m, no = "(?![\\d.,]*\\d|[- ]?(?:years?|months?|weeks?|days?|hours?|minutes?|km|percent|january|february|march|april|may|june|july|august|september|october|november|december)\\b|%)";
-    var R = [new RegExp("\\b(\\d+)" + no + "(?:\\s+(?!and\\b|injured\\b|wounded\\b|hurt\\b|missing\\b)[a-z'-]+){0,4}\\s+(?:dead|die[sd]?|killed|deaths)\\b", "g"),
+    var R = [new RegExp("\\b(\\d+)" + no + "(?:\\s+(?!and\\b|injured\\b|wounded\\b|hurt\\b|missing\\b)[a-z'-]+){0,4}\\s+(?:dead|die[sd]?|killed|deaths|fatalit(?:y|ies)|perish(?:ed)?|martyred|los[et] their li(?:fe|ves))\\b", "g"),
+      new RegExp("\\bclaim(?:s|ed|ing)?\\s+(?:at least |more than |over |nearly |about )?(\\d+)\\s+li(?:fe|ves)\\b", "g"),
+      /* a count that moved: "Victims of Flood in Parigi Moutong Rise to 5", "Death toll from storms, floods in Paraguay rises to 28".
+         "Victims" can also be the hurt, the cheated or the moved, so a headline that says so gives no count of deaths. */
+      new RegExp("(?<!\\b(?:injur(?:y|ed)|wounded|casualty|road|scams?|fraud|fireworks) )\\b(?:toll|dead|deaths|fatalities|martyrs|victims)\\b(?:(?!\\b(?:injur\\w*|wounded|hurt|sick|cases|scams?|fraud|evacu\\w*|displaced|relief|rates?)\\b)[^.;|]){0,100}?\\s(?:rise[sn]?|rose|rising|climb(?:s|ed|ing)?|grow[sn]?|grew|increase[sd]?|jump(?:s|ed)?|surge[sd]?|up|reach(?:es|ed)?|hits?|pass(?:es|ed)|exceed(?:s|ed)?|tops?|stands)\\s+(?:to |at |past )?(?:at least |more than |over |nearly |about )?(\\d+)" + no, "g"),
       new RegExp("\\b(?:kill(?:s|ed|ing)?|claim(?:s|ed)|death toll(?:\\s+[a-z]+){0,4})\\s+(?:at least |more than |over |nearly |about |up to |to )?(\\d+)" + no, "g")];
     R.forEach(function (r) { while ((m = r.exec(s))) if (!/^(19|20)\d\d$/.test(m[1])) out.push(+m[1]); });
     return out;
