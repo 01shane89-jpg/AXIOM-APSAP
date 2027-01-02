@@ -16,7 +16,7 @@ import fs from "node:fs";
 import { cleanPic } from "./pic_link.mjs";
 import { parseFeed } from "./feedparse.mjs";
 import { bingDate, isBing } from "./news_date.mjs";
-import { conflictFits, storedFits, itemLang, classify, figure, KILLED, INJURED, sha256, shrink, fcKm2, KIND_NAMES, staleSearchResult, mergeReport } from "./conflict_lib.mjs";
+import { conflictFits, storedFits, itemLang, classify, figure, KILLED, INJURED, sha256, shrink, fcKm2, KIND_NAMES, staleSearchResult, mergeReport, capReports } from "./conflict_lib.mjs";
 import { ccsAt } from "./geo_cc.mjs";
 import { zonesFront } from "./front_zones.mjs";
 import { tgItems } from "./tg_preview.mjs";
@@ -437,8 +437,8 @@ for (const c of LIST) {
   if (unfit) console.log(c.id + ": " + unfit + " earlier reports left out, their headlines do not fit the conflict's current terms");
   // an outlet's own copy of a report beats a search copy of the same link (tools/conflict_lib.mjs mergeReport)
   for (const i of fresh) byLink.set(i.link, mergeReport(byLink.get(i.link), i, stamp));
-  let items = [...byLink.values()].filter((i) => i.date && i.date >= cutoffOf(c) && i.date <= new Date(NOW + 36e5).toISOString().slice(0, 16))
-    .sort((a, b) => (b.date > a.date ? 1 : -1)).slice(0, c.cap || CAP);
+  let items = capReports([...byLink.values()].filter((i) => i.date && i.date >= cutoffOf(c) && i.date <= new Date(NOW + 36e5).toISOString().slice(0, 16))
+    .sort((a, b) => (b.date > a.date ? 1 : -1)), c.cap || CAP);
   // an old story that a search listed with a fresh date (its link or its own text dates it earlier) is left out
   const oldRe = c.old_stories && c.old_stories.length ? new RegExp(c.old_stories.join("|"), "i") : null;
   const stale = items.filter((i) => i.via === "search" && staleSearchResult([i.title, i.summary].join(" "), i.date, 60, { link: i.link, old: oldRe }));

@@ -75,3 +75,5 @@ tests/pack_scripts.test.mjs
 tests/mariana_islands.test.mjs
 # the newest articles worldwide (tools/newest_lib.mjs): found by headline, whose time it is, files that failed said
 tests/newest.test.mjs
+# war tabs keep a week of reports: link-only posts sit beside the readable ones, never in their place (tools/conflict_lib.mjs)
+tests/cf_week.test.mjs

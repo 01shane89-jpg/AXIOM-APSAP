@@ -39,7 +39,7 @@ const TAB = { id: "russia-ukraine", name: "Russia–Ukraine war", short: "Russia
 const F = ["cc", "date", "title", "orig", "outlet", "link", "summary", "flags", "topics", "views"];
 const js = (s) => ({ contentType: "text/javascript", body: s });
 
-async function open({ tier = "", vp = { width: 1500, height: 1000 }, mobile = false } = {}) {
+async function open({ tier = "", vp = { width: 1500, height: 1000 }, mobile = false, week = false } = {}) {
   const ctx = await browser.newContext({ serviceWorkers: "block", viewport: vp, hasTouch: mobile, isMobile: mobile });
   await ctx.addInitScript((signed) => { try { localStorage.setItem("osap-home", "map"); if (signed) localStorage.setItem("osap-auth", JSON.stringify({ access_token: "tok", refresh_token: "tok", until: Date.now() + 36e5 })); } catch (e) {} window.print = () => { const e = document.querySelector(".wsp"); window.__printed = e ? e.outerHTML : "none"; }; }, !!tier);
   await ctx.route(/^https?:\/\/(?!127\.0\.0\.1)/, (r) => r.abort());
@@ -55,7 +55,7 @@ async function open({ tier = "", vp = { width: 1500, height: 1000 }, mobile = fa
   await p.goto(base + "#ua/timeline", { waitUntil: "domcontentloaded" });
   await p.waitForFunction(() => window.TSAP && window.OSAP_CONFLICT_TABS && window.OSAP_WKSIT && window.OSAP_RB, null, { timeout: 60000 });
   await p.waitForTimeout(3000);
-  await p.evaluate(() => { if (window.OSAP_TODAY && window.OSAP_TODAY.isOpen()) document.querySelector(".tdmap").click(); window.OSAP_CONFLICT_TABS.activate("russia-ukraine"); });
+  await p.evaluate((week) => { if (window.OSAP_TODAY && window.OSAP_TODAY.isOpen()) document.querySelector(".tdmap").click(); if (week) document.querySelector('#period-seg [data-p="7"]').click(); window.OSAP_CONFLICT_TABS.activate("russia-ukraine"); }, week);
   /* a Free plan is not served this tab's file, so there is no button to press; the plan test below calls what the button calls */
   if (tier === "free") return { ctx, p };
   await p.waitForSelector("[data-wssit]", { state: "attached", timeout: 30000 }).catch(async (e) => { if (OUT) await p.screenshot({ path: join(OUT, "war-sitrep-" + (tier || "open") + "-no-button.png") }); throw e; });
@@ -136,6 +136,14 @@ async function desktop() {
   ok((await p.evaluate(() => JSON.stringify(window.OSAP_CF["russia-ukraine"].items.map((i) => [i.title, i.link])))) === before, "no record was changed");
   ok(!p.errs.length, "no page errors " + p.errs.join(" | ")); await ctx.close();
 }
+/* the tab's own list: the file it opens with holds only the newest reports, so the rest of the period is offered, not left out in silence */
+async function tabList() {
+  const { ctx, p } = await open({ week: true }); const txt = () => p.evaluate(() => document.getElementById("cf-list").innerText);
+  const t = await txt(); ok(!/Dunstable/.test(t) && /Load 1 older report/.test(t) && /Only the newest 5 are loaded/.test(t), "the war tab says its list is not the whole period and offers the older reports");
+  await p.evaluate(() => document.querySelector("#cf-list [data-cfolder]").click()); await p.waitForTimeout(1200);
+  const u = await txt(); ok(/Dunstable/.test(u) && !/older report/.test(u), "one press lists them, and the offer goes");
+  ok(!p.errs.length, "tab list: no page errors " + p.errs.join(" | ")); await ctx.close();
+}
 async function phone() {
   const { ctx, p } = await open({ vp: { width: 390, height: 844 }, mobile: true }); await make(p); await add(p, "https://a.example/1", "ds-add"); await p.waitForTimeout(500);
   const m = await p.evaluate(() => { const b = document.getElementById("brief"); return { over: b.scrollWidth - b.clientWidth, ta: document.querySelector(".wsi textarea").offsetWidth, small: [...document.querySelectorAll(".wsed button, .wsed select, .wsed summary")].filter((e) => e.offsetWidth && e.offsetHeight < 24).length }; });
@@ -150,7 +158,7 @@ async function plan(tier) {
   await ctx.close();
 }
 const run = (n, f) => f().catch((e) => ok(false, n + ": " + String(e.message).split("\n").slice(0, 3).join(" ")));
-await Promise.all([run("desktop", desktop), run("phone", phone), run("free", () => plan("free"))]);
+await Promise.all([run("desktop", desktop), run("phone", phone), run("tab list", tabList), run("free", () => plan("free"))]);
 await run("full", () => plan("full"));
 await browser.close(); server.close();
 console.log(fails ? fails + " FAILED" : "all passed");
