@@ -1667,7 +1667,7 @@
          start, lock, sign-out and wipe screens (300000 and up) stay above it. It steps aside while this dialog is open, and the
          note form opens in front of the window it is about. */
       "#osap-qa-fab{position:fixed;left:10px;bottom:84px;z-index:270000;min-width:44px;min-height:44px;border-radius:22px;border:2px solid #fff;background:#5f3dc4;color:#fff;font:700 14px/1 system-ui,sans-serif;box-shadow:0 2px 6px rgba(0,0,0,.35);cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none}#osap-qa-fab.dragging{cursor:grabbing;opacity:.85}" +
-      /* on Today it starts above Help on the right: on the left it sat on the buttons under each headline (owner 2027-01-01). Help's
+      /* on Today it starts at the bottom right: on the left it sat on the buttons under each headline (owner 2027-01-01). Help's
          open panel takes that corner, so it goes left then. A place the tester dragged it to always wins (fabPlace). */
       "html.td-on:not(:has(#helpchat.open)) #osap-qa-fab{left:auto;right:16px;bottom:max(92px,calc(env(safe-area-inset-bottom,0px) + 84px))}" +
       "body:has(>#tierdlg:not([hidden])) #osap-qa-fab{visibility:hidden}#tierdlg.trqaform{z-index:280000}@media print{#osap-qa-fab,#osap-qa-toast{display:none!important}}" +

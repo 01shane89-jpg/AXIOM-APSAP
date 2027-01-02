@@ -807,7 +807,7 @@ for (const [w, h] of [[1440, 760], [820, 600], [390, 844]]) {
     return [[.5, .5], [.5, .1], [.5, .9], [.1, .5], [.9, .5]].every(([x, y]) => { const e = document.elementFromPoint(r.left + r.width * x, r.top + r.height * y); return !!e && (e === b || b.contains(e)); }); }, sel);
   await p.waitForFunction(() => window.OSAP_FOLLOW && window.OSAP_TODAY && document.getElementById("osap-qa-fab"), null, { timeout: 20000 }).catch(() => {});
   await p.evaluate(() => { if (!window.OSAP_TODAY.isOpen()) window.OSAP_TODAY.show(); }); await p.waitForTimeout(400);
-  const hit = await p.evaluate(() => { const q = document.getElementById("osap-qa-fab").getBoundingClientRect(); return [".hc-fab", "#td-gofloat"].filter((s) => { const e = document.querySelector(s), r = e && e.getBoundingClientRect(); return r && r.width && r.left < q.right && r.right > q.left && r.top < q.bottom && r.bottom > q.top; }); });
+  const hit = await p.evaluate(() => { const q = document.getElementById("osap-qa-fab").getBoundingClientRect(); return [".hc-fab", "#hc-topq", "#td-gofloat"].filter((s) => { const e = document.querySelector(s), r = e && e.getBoundingClientRect(); return r && r.width && r.left < q.right && r.right > q.left && r.top < q.bottom && r.bottom > q.top; }); });
   ok(!hit.length, "QA " + at + ": the button is clear of Help and Go to map " + JSON.stringify(hit));
   /* on Today's search results it never covers the words of a button under a headline, wherever the page is scrolled (owner 2027-01-01) */
   await p.fill("#td-news input", "trump"); await p.keyboard.press("Enter");
