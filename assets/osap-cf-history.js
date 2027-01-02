@@ -73,7 +73,8 @@
       need().forEach(function (c) { var k = chunk(c); if (!k) return; k.rows.forEach(function (r) { if (inSel(r[1], r[5])) out.push([r, k]); }); });
       return out;
     }
-    function loaded() { var n = need(); return n.length && n.every(function (c) { return !!chunk(c); }); }
+    /* no year file covers the dates (early January, before the new year's first events are published): nothing to wait for, 0 events */
+    function loaded() { return !!idx() && need().every(function (c) { return !!chunk(c); }); }
 
     /* ---------- totals for the selection (from the per-year figures, so they need no chunk) ---------- */
     function totals() {
