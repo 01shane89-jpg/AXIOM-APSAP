@@ -9,6 +9,9 @@
    What it says: something hot was seen then and there. It cannot tell a wildfire from field burning, a gas flare, a factory or a
    strike, and no dot never means no fire: cloud hides fires, and each satellite passes a place about twice a day.
    NASA's published records shown as published, so it stays public (docs/LOCKED_FEATURES.md: satellite heat).
+   Known places near a detection (owner 2 Jan 2027): each dot's box names the volcanoes and oil and gas fields within 10 km, with the
+   distance and a link to each one's record (data/places/heat-places.json, tools/build_heat_places.mjs). What is there, never why it
+   is hot. Single facilities are not in the list, nor any field in or near an active war zone (docs/LOCKED_FEATURES.md).
    index.html loads this file the first time the layer is switched on. W.OSAP_HEATDATES {start(map, off), stop, setOpacity, state};
    module.exports = core (tests/heatdates.test.mjs, tests/heatdates_smoke.mjs). */
 (function (root) {
@@ -97,7 +100,19 @@
     return { la: +la.toFixed(5), lo: +lo.toFixed(5), t: t, s: s.id, c: conf(p.CONFIDENCE), cp: typeof p.CONFIDENCE === "number" ? p.CONFIDENCE : null, frp: p.FRP == null ? null : +(+p.FRP).toFixed(1),
       k: +(p.BRIGHT_TI4 || p.BRIGHTNESS || 0).toFixed(1), px: p.SCAN && p.TRACK ? [+(+p.SCAN).toFixed(2), +(+p.TRACK).toFixed(2)] : null, nrt: /NRT/.test(p.VERSION || "") };
   }
-  var CORE = { SATS: SATS, FIRST: FIRST, days: days, squares: squares, url: url, readTile: readTile, dot: dot, conf: conf, flew: flew, validDay: validDay, addDays: addDays };
+  /* what the list of known places has within NEAR km of a detection, nearest first: [{ k, name, km, dir, url }] */
+  var NEAR = 10, DIRS = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"];
+  function near(items, la, lo) {
+    var R = Math.PI / 180, out = [];
+    items.forEach(function (i) {
+      if (Math.abs(i[2] - la) > NEAR / 110) return;
+      var dLo = ((i[3] - lo + 540) % 360) - 180, x = dLo * R * Math.cos((i[2] + la) / 2 * R), y = (i[2] - la) * R, km = 6371 * Math.sqrt(x * x + y * y);
+      if (km <= NEAR) out.push({ k: i[0], name: i[1], km: km, dir: DIRS[Math.round(((Math.atan2(x, y) / R) + 360) % 360 / 45) % 8],
+        url: i[0] === "v" ? "https://volcano.si.edu/volcano.cfm?vn=" + i[4] : "https://www.wikidata.org/wiki/" + i[4] });
+    });
+    return out.sort(function (a, b) { return a.km - b.km; });
+  }
+  var CORE = { near: near, NEAR: NEAR, SATS: SATS, FIRST: FIRST, days: days, squares: squares, url: url, readTile: readTile, dot: dot, conf: conf, flew: flew, validDay: validDay, addDays: addDays };
   if (typeof module !== "undefined" && module.exports) module.exports = CORE;
   var W = root, D = W.document; if (!D || !D.createElement) return;
   var L = W.L, KEY = "osap-heatdates", map = null, off = null, ctl = null, box = null, grp = null, rend = null, op = 1, cache = {}, order = [], run = 0, abort = null, T = 0;
@@ -180,6 +195,34 @@
     legend(n);
   }
   function satName(id) { var s = SATS.filter(function (x) { return x.id === id; })[0]; return s ? s.name : id; }
+  /* the list of known places: read once, when the layer is first switched on; a failed read is tried again at a dot opened half a minute later or more */
+  var known = null, knownBad = false, knownBusy = false, knownAt = 0;
+  function loadKnown() {
+    if (known || knownBusy || Date.now() - knownAt < 3e4) return; knownBusy = true; knownAt = Date.now();
+    fetch("data/places/heat-places.json").then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
+      .then(function (j) { if (!j || !Array.isArray(j.items) || !j.items.length) throw new Error("no places"); known = j; knownBad = false; })
+      .catch(function () { knownBad = true; })
+      .then(function () { knownBusy = false; knownAt = Date.now(); if (grp) redo(); });
+  }
+  function key(p) { return [p.la, p.lo, p.t, p.s].join(); }
+  /* the list arrived with a box open. On a phone, and beside the open Reports list, the page shows a copy of the box (popPkg in
+     index.html), which never changes by itself: the dot is opened again, so the copy, its links and its fingerprint are made anew */
+  function redo() {
+    var c = Array.prototype.filter.call(D.querySelectorAll("#rv-pkg .hd-k"), function (e) { return e.getClientRects().length; })[0], k = c && c.getAttribute("data-dot"), again = null;
+    grp.eachLayer(function (l) { if (l.isPopupOpen()) l.getPopup().update(); else if (k && l.hd && key(l.hd) === k) again = l; });
+    if (again) again.openPopup();
+  }
+  function knownHtml(p) {
+    var note = function (t) { return '<p class="note" style="margin:4px 0">' + t + "</p>"; }, head = '<div class="hd-k" data-dot="' + esc(key(p)) + '" style="margin:6px 0"><b>Known places within ' + NEAR + " km</b>";
+    if (!known) { loadKnown(); return head + note(knownBad && !knownBusy ? "The list of known places did not load, so nothing was checked." : "Reading the list…") + "</div>"; }
+    var a = near(known.items, p.la, p.lo), war = (known.zones || []).some(function (b) { return p.lo >= b[0] && p.lo <= b[2] && p.la >= b[1] && p.la <= b[3]; });
+    return head + (a.length ? '<ul style="margin:3px 0;padding-left:18px">' + a.slice(0, 3).map(function (x) {
+      return "<li>" + esc(known.kinds[x.k]) + ': <a href="' + esc(x.url) + '" target="_blank" rel="noopener noreferrer">' + esc(x.name) + "</a>, " + (x.km < 1 ? "under 1 km" : x.km.toFixed(x.km < 9.95 ? 1 : 0) + " km " + x.dir) + "</li>"; }).join("") + "</ul>" +
+      (a.length > 3 ? note("And " + (a.length - 3) + " more.") : "") + note("This says what is nearby, not what caused the heat. Distances are to one listed point; a volcano or a field can spread for kilometers.")
+      : note("None in OSAP's list. The list holds volcanoes and oil and gas fields, and it is not complete.")) +
+      (war ? note("Oil and gas fields are left out in and near active war zones.") : "") +
+      note("Names and places: Wikidata, list of " + esc(fmtDay(known.at)) + "." + (a.slice(0, 3).some(function (x) { return x.k === "v"; }) ? " Volcano links open the Smithsonian's record." : "")) + "</div>";
+  }
   function popup(p) {
     var Z = W.OSAP_ZTIME, z = Z && Z.at(p.la, p.lo, p.t), lt = z ? new Date(p.t + z.off * 6e4).toISOString() : "", s = SATS.filter(function (x) { return x.id === p.s; })[0];
     var g = W.OSAP_ATAK && W.OSAP_ATAK.fmt ? W.OSAP_ATAK.fmt(p.la, p.lo) : p.la + ", " + p.lo;
@@ -190,7 +233,7 @@
       row("Confidence", (["not given", "Low", "Nominal", "High"][p.c]) + (p.cp != null ? " (" + p.cp + " of 100)" : "")) +
       (p.frp != null ? row("Heat output", p.frp + " MW") : "") + (p.k ? row("Brightness", p.k + " K") : "") +
       row("Position", esc(g)) + (p.px ? row("Spot size", p.px[0] + " by " + p.px[1] + " km") : "") + "</table>" +
-      '<p class="note" style="margin:4px 0">The heat is somewhere inside the spot, not exactly on the dot. A detection does not say what caused it.</p>' +
+      '<p class="note" style="margin:4px 0">The heat is somewhere inside the spot, not exactly on the dot. A detection does not say what caused it.</p>' + knownHtml(p) +
       '<p class="note" style="margin:4px 0">NASA FIRMS, ' + (p.nrt ? "near real-time" : "standard quality") + ' record. <a href="https://firms.modaps.eosdis.nasa.gov/map/#d:' + iso(p.t) + ";@" + p.lo.toFixed(3) + "," + p.la.toFixed(3) + ',12.0z" target="_blank" rel="noopener noreferrer">See it on NASA FIRMS</a></p>';
   }
   function say(t) { var e = box && box.querySelector(".hd-n"); if (e) e.textContent = t; }
@@ -254,7 +297,7 @@
   W.OSAP_HEATDATES = {
     /* m: the map; turnOff: called when the card's own close button is pressed, so the tick in Data sets goes off with it */
     start: function (m, turnOff) {
-      if (map) return; map = m; off = turnOff; S.d = today(); if (W.OSAP_ZTIME) W.OSAP_ZTIME.load();
+      if (map) return; map = m; off = turnOff; S.d = today(); if (W.OSAP_ZTIME) W.OSAP_ZTIME.load(); loadKnown();
       if (!m.getPane("heatdpane")) { m.createPane("heatdpane"); m.getPane("heatdpane").style.zIndex = 432; }
       rend = rend || L.canvas({ pane: "heatdpane", padding: 0.1, tolerance: 4 }); grp = L.layerGroup().addTo(m);
       ctl = new (L.Control.extend({ options: { position: "bottomleft" }, onAdd: build }))().addTo(m);

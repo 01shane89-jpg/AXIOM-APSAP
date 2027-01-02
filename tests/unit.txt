@@ -79,3 +79,5 @@ tests/newest.test.mjs
 tests/live_files.test.mjs
 # the repository is named in one place (tools/repo_home.mjs), and which jobs and which login the server and the decision jobs trust
 tests/repo_home.test.mjs
+# known volcanoes and oil and gas fields near a heat detection (data/places/heat-places.json, assets/osap-heatdates.js)
+tests/heat_places.test.mjs

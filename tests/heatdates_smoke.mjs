@@ -3,6 +3,8 @@
 // - switching it on opens a card on today; a day picked there asks NASA for that day only, and each detection is a dot
 // - a dot opens with its UTC and local time, satellite, confidence and position
 // - an old day uses the satellites that flew then; the confidence choice hides without asking again
+// - a dot's box names the known volcanoes and oil and gas fields within 10 km with a link to each record, and says so plainly when
+//   there is none, when the list did not load, and that near is not the cause
 // - a satellite that does not answer, or a day NASA does not hold, is named, never shown as an all clear
 // Run from the repo root: node tests/heatdates_smoke.mjs   (needs playwright + Chromium)
 import { createServer } from "node:http";
@@ -24,7 +26,7 @@ const ok = (c, m, x) => { console.log((c ? "ok   " : "FAIL ") + m + (c || x === 
 
 const n20 = await readFile("tests/fixtures/heat/n20.mvt"), aqua = await readFile("tests/fixtures/heat/aqua2010.mvt");
 for (const phone of [false, true]) {
-  const at = phone ? "phone: " : "computer: ", asked = []; let down = "", gap = "";
+  const at = phone ? "phone: " : "computer: ", asked = []; let down = "", gap = "", list = "none";
   const p = await (await browser.newContext({ serviceWorkers: "block", viewport: phone ? { width: 390, height: 844 } : { width: 1400, height: 900 }, hasTouch: phone, isMobile: phone })).newPage();
   const errs = []; p.on("pageerror", (e) => errs.push(String(e)));
   await p.addInitScript(() => localStorage.setItem("osap-home", "map"));
@@ -38,6 +40,11 @@ for (const phone of [false, true]) {
     const here = m[3] === "6/16/62", b = here && m[1] === "VIIRS_NOAA20" && m[2] === "2026-12-20" ? n20 : here && m[1] === "MODIS_Aqua" && m[2] === "2010-03-01" ? aqua : Buffer.alloc(0);
     return r.fulfill({ status: 200, contentType: "application/vnd.mapbox-vector-tile", headers: h, body: b });
   });
+  /* made-up places round the first detection (15.49081, 100.54045), or none near, or a failed read */
+  const KINDS = { v: "Volcano", o: "Oil field", g: "Gas field", b: "Oil and gas field" }, PL = { none: [["v", "Elsewhere", -40, 10, "111111"]],
+    near: [["v", "Test Peak", 15.5088, 100.54045, "123456"], ["g", "Test <b>Field", 15.49081, 100.5871, "Q5"], ["o", "Too Far", 15.6, 100.54045, "Q6"]] };
+  await p.route("**/data/places/heat-places.json", async (r) => { if (list === "slow") await new Promise((d) => setTimeout(d, 2500)); return list === "down" ? r.fulfill({ status: 503, body: "" }) : r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ v: 1, at: "2027-01-02", kinds: KINDS, zones: [], items: PL[list === "slow" ? "near" : list] }) }); });
+  list = phone ? "down" : "near";
   await p.goto(`http://127.0.0.1:${server.address().port}/#th/timeline`, { waitUntil: "domcontentloaded" });
   await p.waitForFunction(() => window.__asapMap && window.OSAP_DISASTERX && window.OSAP_LEGEND && window.OSAP_ZTIME, null, { timeout: 60000 });
   await p.evaluate(() => window.__asapMap.setView([14.7, 100.4], 8, { animate: false }));
@@ -74,6 +81,21 @@ for (const phone of [false, true]) {
   const said = await p.waitForFunction(() => { const e = [...document.querySelectorAll("table")].find((t) => /Heat output/.test(t.textContent) && t.offsetParent); return e && e.textContent; }, null, { timeout: 8000 }).then((h) => h.jsonValue(), () => "");
   ok(/20 Dec 2026 07:07Z/.test(said) && /14:07 local \(UTC\+7/.test(said), at + "a dot opens with its exact time, UTC and local", said);
   ok(/NOAA-20 \(VIIRS, 375 m\)/.test(said) && /Nominal/.test(said) && /2\.7 MW/.test(said), at + "and its satellite, confidence and heat output", said);
+
+  const box0 = () => p.evaluate(() => { const e = [...document.querySelectorAll(".hd-k")].find((x) => x.getClientRects().length); return e ? { t: e.textContent, a: [...e.querySelectorAll("a")].map((a) => [a.textContent, a.href]), seen: e.scrollWidth <= e.clientWidth + 1 } : null; });
+  let k = await box0();
+  if (phone) {
+    ok(k && /did not load, so nothing was checked/.test(k.t) && !/None in/.test(k.t), at + "a list that did not load is said, never shown as nothing there", k);
+    list = "slow"; await p.evaluate(() => { const n = Date.now; Date.now = () => n() + 31e3; }); await p.locator("#rv-pkg .pkghead .x").click(); await p.waitForTimeout(700); await idle();
+    const again = await p.evaluate(() => { const m = window.__asapMap, r = m.getContainer().getBoundingClientRect(), q = m.latLngToContainerPoint([15.49081, 100.54045]); return [r.left + q.x, r.top + q.y]; });   /* opening the box may have moved the map */
+    await p.touchscreen.tap(again[0], again[1]); await p.waitForFunction(() => [...document.querySelectorAll(".hd-k")].some((e) => /Reading the list/.test(e.textContent) && e.getClientRects().length), null, { timeout: 8000 }).catch(() => 0); k = await box0();
+    ok(k && /Reading the list/.test(k.t), at + "half a minute later the next dot opened asks for the list again", k);
+    await p.waitForFunction(() => [...document.querySelectorAll(".hd-k")].some((e) => /Test Peak/.test(e.textContent) && e.getClientRects().length), null, { timeout: 8000 }).catch(() => 0); k = await box0();   /* with no second tap */
+  }
+  ok(k && /Volcano: Test Peak, 2\.0 km N/.test(k.t) && /Gas field: Test <b>Field, 5\.0 km E/.test(k.t) && !/Too Far/.test(k.t), at + "the box names the known places within 10 km, nearest first", k);
+  ok(k && k.a.map((a) => a[1]).join() === "https://volcano.si.edu/volcano.cfm?vn=123456,https://www.wikidata.org/wiki/Q5", at + "each with a link to its record", k);
+  ok(k && /not what caused the heat/.test(k.t) && k.seen, at + "it says near is not the cause, and fits the box", k);
+  if (process.env.SHOT) await p.screenshot({ path: process.env.SHOT + (phone ? "-phone" : "-desk") + "-box.png" });
 
   await p.evaluate(() => { window.__asapMap.panBy([6, 0], { animate: false }); }); await p.waitForTimeout(1200);
   ok(await p.evaluate(() => [...document.querySelectorAll("table")].some((t) => /Heat output/.test(t.textContent) && t.getClientRects().length)), at + "and it stays open when the map moves a little");

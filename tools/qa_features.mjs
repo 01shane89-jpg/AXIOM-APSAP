@@ -585,7 +585,7 @@ export const QA_FEATURES = {
    "name": "Heat detections by date: any day since November 2000, with exact time and satellite",
    "tier": "free",
    "where": "Data sets > Natural disasters > Heat detections by date",
-   "check": "Pick an old day and today: dots change; tapping one gives UTC and local time, satellite, confidence and position; a satellite or day that did not load is named."
+   "check": "Pick an old day and today: dots change; tapping one gives UTC and local time, satellite, confidence, position and the known volcanoes and oil and gas fields within 10 km, each with a link to its record; a satellite or day that did not load is named."
   },
   {
    "id": "wx-flood",

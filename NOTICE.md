@@ -79,6 +79,7 @@ Some feeds are only free for non-commercial use. They are marked `"nc": true` in
 | GISTDA flood and admin boundary services | Flooded subdistricts, boundaries | Terms unclear; treat as non-commercial until permission is given | [terms](https://gistdaportal.gistda.or.th) |
 | NOAA Pacific Tsunami Warning Center bulletins | Tsunami bulletins | Free to use | [terms](https://www.tsunami.gov) |
 | Smithsonian Global Volcanism Program weekly report | Volcano reports | Non-commercial only (NC) | [terms](https://volcano.si.edu/gvp_termsofuse.cfm) |
+| Wikidata: volcanoes with a Smithsonian number, oil and gas fields | Known places near a heat detection (`data/places/heat-places.json`, built by `tools/build_heat_places.mjs`) | CC0 1.0: free to use, no conditions | [terms](https://www.wikidata.org/wiki/Wikidata:Licensing) |
 | NASA EONET events | Open natural events | Free to use | [terms](https://www.earthdata.nasa.gov/engage/open-data-services-software-policies) |
 | WHO Disease Outbreak News | Outbreak notices, health records | Non-commercial only (NC) | [terms](https://www.who.int/about/policies/publishing/copyright) |
 | CDC travel health notices | Health notices | Free to use | [terms](https://www.cdc.gov/other/agencymaterials.html) |
