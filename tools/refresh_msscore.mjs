@@ -1,4 +1,4 @@
-// Multi-sensor agreement: the hourly run (rules msscore-v1 in tools/msscore_lib.mjs; .github/workflows/refresh-msscore.yml).
+// Multi-sensor agreement: the hourly run (rules msscore-v2 in tools/msscore_lib.mjs; .github/workflows/refresh-msscore.yml).
 // Usage: node tools/refresh_msscore.mjs OUT_DIR
 //   MS_DIR  a folder holding the opened inputs, any of them may be missing:
 //           dark.json, ids-air.json (live-air), darkships.json, ids-sea.json (live-ais), tipcue-state.json (live-tipcue state.json),

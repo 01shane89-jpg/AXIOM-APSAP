@@ -1,4 +1,4 @@
-// Unit tests for multi-sensor agreement (tools/msscore_lib.mjs, rules msscore-v1) and its run (tools/refresh_msscore.mjs).
+// Unit tests for multi-sensor agreement (tools/msscore_lib.mjs, rules msscore-v2) and its run (tools/refresh_msscore.mjs).
 // Run: node tests/msscore.test.mjs
 import fs from "node:fs";
 import os from "node:os";
@@ -41,6 +41,11 @@ const inp = { air, sea,
   answerkey: { entries: [{ kind: "air", hex: "a00011" }], matches: [{ key: "sea:299999302@" + (T - 7200) }] } };
 const s = MS.score(inp, T + 3600), A = s.find((e) => e.kind === "air"), S1 = s.find((e) => e.id === "299999301"), S2 = s.find((e) => e.id === "299999302");
 ok(line(A, "idt").v === "agree" && /cs_change/.test(line(A, "idt").why), "identity tricks on the same address in the window agree");
+const idt = (...es) => line(MS.score({ ...inp, idsAir: { events: es.map((e, i) => ({ k: "cs_change", kind: "air", id: "a00011", t: T + 600 + i, ...e })) } }, T + 3600).find((e) => e.kind === "air"), "idt");
+const MX = { mix: { id: "a00013", cs: "X", bits: 1, nm: 90 }, odd: 0 };
+ok(idt(MX).v === "clear" && /1 call sign change set aside as a likely receiver mix-up/.test(idt(MX).why) && /2 call sign changes set aside/.test(idt(MX, MX).why), "a likely receiver mix-up does not agree, and the line says it was set aside");
+ok(idt(MX, { k: "jump" }).v === "agree" && !/cs_change/.test(idt(MX, { k: "jump" }).why), "a real identity trick next to a mix-up still agrees, and only it is named");
+ok(idt({ ...MX, odd: 1 }).v === "agree" && idt({ odd: 0 }).v === "agree", "a mix-up with another check standing out, and a call sign change that is no mix-up, still agree");
 ok(line(S1, "idt").v === "clear", "an identity trick more than 24 h before the silence is outside the window");
 ok(line(A, "sat").v === "to_read" && /1 usable pass /.test(line(A, "sat").why) && line(S1, "sat").v === "clear", "a usable pass is an image to read, never an agreement; passes not usable are clear");
 ok(line(A, "key").v === "agree" && line(S2, "key").v === "agree" && line(S1, "key").v === "clear", "answer key: by hex, by a tallied match; others clear");

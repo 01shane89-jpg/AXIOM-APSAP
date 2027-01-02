@@ -1,4 +1,4 @@
-// Multi-sensor agreement (rules msscore-v1, owner 16 Dec 2026, idea 4 of the seven dark-detection additions).
+// Multi-sensor agreement (rules msscore-v2, owner 16 Dec 2026, idea 4 of the seven dark-detection additions).
 //
 // For every aircraft or ship the sweeps flagged as gone quiet, this lays out what each OTHER sensor OSAP already runs says about
 // the same event, one line per sensor, and counts them. It never grades the event, never changes a grade and never adds anything
@@ -9,8 +9,10 @@
 //          innocent explanation fits (dark-v2 "explained") is "against" with the reasons.
 //   gps    OSAP's own GPS-interference cells at its last position and where it would be (aircraft: the airdark-assess gnss test).
 //          Interference there = "against" (a receiver problem fits); measured clean = "clear"; ships: no_look (no ship test yet).
-//   idt    identity tricks (idtrick-v1, live-air/ids.json, live-ais/ids.json): an event on the same address / MMSI from 24 h
+//   idt    identity tricks (idtrick-v4, live-air/ids.json, live-ais/ids.json): an event on the same address / MMSI from 24 h
 //          before the silence to 24 h after it ended = "agree" (the same identity also did something odd); none = "clear".
+//          msscore-v2 (2 Jan 2027): a call sign change that identity tricks marks as a likely receiver mix-up (idtrick-v4 "mix",
+//          nothing else about it standing out) is a receiver's error about another aircraft, so it is set aside and said so.
 //   sat    tip and cue (tipcue-v1, live-tipcue/state.json): a usable Sentinel-2 / Landsat / Sentinel-1 pass over the likely area
 //          while it was dark = "to_read" (an image to look at, not an answer); passes but none usable, or none = "clear".
 //   radar  radar ships (s1ships-v2, live-s1ships/s1ships.json, ships only): a radar ship with no AIS match ("dark_candidate")
@@ -23,7 +25,7 @@
 // Pure: no network, no clock except the now passed in. Every input may be missing; a missing input makes its sensor no_look.
 // Planted case (proof): stand-in events built here must give exact counts; a second pass must give the same answer.
 
-export const RULES = "msscore-v1", SCHEMA = "osap-msscore/1", PROOF = "osap-msscore-proof/1";
+export const RULES = "msscore-v2", SCHEMA = "osap-msscore/1", PROOF = "osap-msscore-proof/1";
 export const IDT_PAD_H = 24, RADAR_NM = 15, MAX_EVENTS = 400, SAT_STATES_DONE = ["none", "seen_not_usable"];
 export const SENSORS = ["rx", "gps", "idt", "sat", "radar", "key"];
 export const NAMES = { rx: "Receivers that lost it", gps: "GPS interference cells", idt: "Identity tricks", sat: "Satellite passes (tip and cue)", radar: "Radar ships (Sentinel-1)", key: "Answer key" };
@@ -91,6 +93,8 @@ function onKey(cx, ev) {
   return cx.keyEntries.some((k) => k && k.kind === ev.kind && (ev.kind === "air" ? k.hex === ev.id : (ev.imo && k.imo === ev.imo) || (k.mmsi && k.mmsi === ev.id)));
 }
 
+/** a call sign borrowed from a near-identical address by a receiver, with nothing else odd: no evidence about this aircraft */
+const mixedUp = (e) => !!(e && e.k === "cs_change" && e.mix && !(e.odd > 0));
 /** The lines for one event: [{ s, v, why }]. nowS: seconds. */
 export function lines(ev, cx, nowS) {
   const L = [], end = ev.t1 || nowS;
@@ -103,9 +107,10 @@ export function lines(ev, cx, nowS) {
   // idt
   if (!cx.have.idt) L.push({ s: "idt", v: "no_look", why: "identity tricks file missing" });
   else {
-    const hits = (cx.idt.get(ev.kind + ":" + ev.id) || []).filter((e) => e.t >= ev.t - IDT_PAD_H * 3600 && e.t <= end + IDT_PAD_H * 3600);
+    const all = (cx.idt.get(ev.kind + ":" + ev.id) || []).filter((e) => e.t >= ev.t - IDT_PAD_H * 3600 && e.t <= end + IDT_PAD_H * 3600);
+    const hits = all.filter((e) => !mixedUp(e)), mix = all.length - hits.length;
     L.push(hits.length ? { s: "idt", v: "agree", why: [...new Set(hits.map((e) => e.k))].join(", ") + " on the same " + (ev.kind === "air" ? "address" : "MMSI") + " within " + IDT_PAD_H + " h" } :
-      { s: "idt", v: "clear", why: "nothing odd about its identity within " + IDT_PAD_H + " h" });
+      { s: "idt", v: "clear", why: "nothing odd about its identity within " + IDT_PAD_H + " h" + (mix ? " (" + mix + " call sign change" + (mix === 1 ? "" : "s") + " set aside as a likely receiver mix-up)" : "") });
   }
   // sat
   const cue = cx.cues[ev.key];
@@ -161,7 +166,7 @@ export function plantedInputs() {
       explained: [{ mmsi: "299999203", name: "PLANTED EXPLAINED", last: new Date(T0 * 1000).toISOString(), la: 30, lo: 30, why: ["port_or_anchorage"] }],
       events: [],
     },
-    idsAir: { events: [] },
+    idsAir: { events: [{ k: "cs_change", kind: "air", id: "a00097", t: T0 + 600, odd: 0, mix: { id: "a00093", cs: "PLNT93", bits: 1, nm: 80 } }] }, // a receiver mix-up: must not agree
     idsSea: { events: [{ k: "id_change", kind: "sea", id: "299999201", t: T0 + 3600 }, { k: "id_change", kind: "sea", id: "299999202", t: T0 - 5 * 86400 }] },
     tipcue: { targets: [{ key: "sea:299999201@" + T0, pts }], cues: { ["sea:299999201@" + T0]: { state: "usable", during: [{ src: "s1", usable: true }] }, ["sea:299999202@" + T0]: { state: "none" } } },
     s1: { passes: [{ t: new Date((T0 + 7200) * 1000).toISOString(), aoi: "hormuz", targets: [{ lat: 26.55, lon: 56.45, status: "dark_candidate" }, { lat: 10.01, lon: 10.01, status: "matched" }] },
