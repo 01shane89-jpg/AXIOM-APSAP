@@ -58,3 +58,14 @@ tests/evsum_store.test.mjs
 tests/layersync.test.mjs
 # one dropped connection to a site's robots.txt never switches off every search on that site
 tests/robots_retry.test.mjs
+# the Easter egg hunt: every clue solved with OSAP's own tools, and the answers it accepts
+tests/hunt.test.mjs
+# country reports: a national outlet's world news stays out of its own country's report, and wrong stored lines come off
+tests/report_home.test.mjs
+# a trail for every report on every country's page: the test fails when any has none (owner 2027-01-01 "Fix that for all reports")
+tests/trails.test.mjs
+# 360 degree street pictures: directions, camera tilt and the full-turn check
+tests/pano.test.mjs
+
+# start-up scripts joined at build time (tools/pack_scripts.mjs), for slow and restricted networks
+tests/pack_scripts.test.mjs

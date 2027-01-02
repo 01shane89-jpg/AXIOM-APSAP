@@ -1,7 +1,8 @@
 // Headless check of the shorter Map overlays panel (assets/osap-mlfold.js) and the headed Settings list (assets/osap-tidy.js):
-// the Overlays panel gets a find box and a chip per section; Fold all makes the panel far shorter and a chip opens its section
-// again; a heading folds and opens its section and the choice survives a reload; typing "ships" leaves only the Ships section;
-// a switch turned on shows in its chip and heading; a phone has no sideways scroll; the Settings gear shows its four headings.
+// the Overlays panel gets a find box and a chip per section; every section and Your marks starts folded, layers that are on stay on;
+// Fold all makes the panel far shorter and a chip opens its section again; a heading folds and opens its section, and what was
+// opened survives a reload but not a new session; typing "ships" leaves only the Ships section;
+// a switch turned on shows in its chip and heading, which count layers and not settings; a phone has no sideways scroll; the Settings gear shows its four headings.
 // Run from the repo root: node tests/mlfold_smoke.mjs   (needs the playwright package and Chromium)
 import { createServer } from "node:http";
 import { readFile } from "node:fs/promises";
@@ -42,7 +43,25 @@ const height = (p) => p.evaluate(() => document.querySelector("#atk-om .atk-omb"
   ok(!S.some((s) => /^(Base map|Grid)$/.test(s.name)), "rows the toolbar does not show (Base map, classic Grid) get no chip");
   ok(await p.locator("#atk-om .mlnav .mlchips button").count() === S.length, "one chip per section");
   ok(await p.locator("#atk-om .mlnav .mlfind").isVisible(), "the find box shows");
-  ok(S.every((s) => !s.shut), "sections start open");
+  ok(S.every((s) => s.shut), "every section starts folded");
+  // the count beside a section is layers that are on: with none on, no settings that are on by default (ship kinds, map labels) count
+  const set0 = await p.evaluate(() => [...document.querySelectorAll("#ml-panel .mlsec input[type=checkbox]:checked")].length);
+  ok(set0 > 10 && S.every((s) => !s.on) && await p.locator("#atk-om .mlchips button.on, #atk-om .mlsec > [data-on]").count() === 0, "no layer on: no section counts any, though settings are on by default", { set0, on: S.filter((s) => s.on).map((s) => s.name + " " + s.on) });
+  ok(await p.locator("#ml-infra > .mlh").isVisible() && !(await p.locator("#ml-infra .mlrow").first().isVisible()), "a folded section shows its heading only");
+  // the folds of the old version, kept on the device, are gone
+  ok(await p.evaluate(() => localStorage.getItem("osap-mlfold")) === null, "nothing about folds is kept on the device");
+  // Your marks folds too, without a chip of its own
+  const mk = p.locator("#atk-om section:has(> #atk-marks) > h3");
+  ok(await mk.isVisible() && !(await p.locator("#atk-marks").isVisible()), "Your marks starts folded");
+  await mk.click(); ok(await p.locator("#atk-marks").isVisible() && await mk.getAttribute("aria-expanded") === "true", "its heading opens it");
+  await mk.focus(); await p.keyboard.press("Enter"); ok(!(await p.locator("#atk-marks").isVisible()), "Enter on its heading folds it again");
+  // folding only changes what the list shows: a layer that is on stays on
+  await p.click("#ml-infra > .mlh"); const lay = p.locator("#ml-infra input[type=checkbox]").first(); await lay.check(); await p.waitForTimeout(300);
+  await p.click("#ml-infra > .mlh"); await p.waitForTimeout(200);
+  ok(await lay.isChecked() && !(await lay.isVisible()) && /^\d+ on$/.test(await p.getAttribute("#ml-infra > .mlh", "data-on") || ""), "a folded section keeps its layer on and says so");
+  await lay.evaluate((i) => i.click()); await p.waitForTimeout(300);
+  await p.click('#atk-om [data-mlall="open"]'); await p.waitForTimeout(250);
+  ok(await p.locator("#atk-marks").isVisible(), "Open all opens Your marks too");
   const moves = await p.evaluate(() => new Promise((res) => { let n = 0; const mo = new MutationObserver((r) => { n += r.length; }); mo.observe(document.getElementById("ml-panel"), { childList: true }); setTimeout(() => { mo.disconnect(); res(n); }, 1500); }));
   ok(moves < 5, "the panel settles (the bar and the section order do not keep moving)", moves);
   const tall = await height(p);
@@ -65,7 +84,12 @@ const height = (p) => p.evaluate(() => document.querySelector("#atk-om .atk-omb"
   await p.reload(); await p.waitForFunction(() => window.__asapMap && window.OSAP_MLFOLD, null, { timeout: 60000 }); await p.waitForTimeout(1500);
   await overlays(p);
   const R = await p.evaluate(() => window.OSAP_MLFOLD.sections());
-  ok(R.find((s) => /^Ships/.test(s.name)).shut === false && R.find((s) => /^Infrastructure/.test(s.name)).shut === true, "folds are remembered after a reload");
+  ok(R.find((s) => /^Ships/.test(s.name)).shut === false && R.find((s) => /^Infrastructure/.test(s.name)).shut === true, "what was opened stays open after a reload, the rest stays folded");
+  const fresh = await ctx.newPage(); await fresh.goto(base + "#th/map");   // a new tab in the same browser: a new session
+  await fresh.waitForFunction(() => window.__asapMap && window.OSAP_ATAK && window.OSAP_MLFOLD, null, { timeout: 60000 }); await fresh.waitForTimeout(1500);
+  await overlays(fresh);
+  ok((await fresh.evaluate(() => window.OSAP_MLFOLD.sections())).every((s) => s.shut), "a new session starts with every section folded");
+  await fresh.close();
   await p.click('#atk-om [data-mlall="open"]'); await p.waitForTimeout(250);
   ok((await p.evaluate(() => window.OSAP_MLFOLD.sections())).every((s) => !s.shut), "Open all opens every section");
   // the find box
@@ -91,6 +115,8 @@ const height = (p) => p.evaluate(() => document.querySelector("#atk-om .atk-omb"
   ok(before0 === 0 && !(await offBtn.isVisible()), "Turn off all layers is hidden when no layer is on (ship kinds, trails and keys are not layers)", await p.evaluate(() => window.OSAP_ALLLAYERS.onNow()));
   const opts0 = await p.evaluate(() => [...document.querySelectorAll("#ml-panel .trkinds input:checked, #ml-panel .trsub input:checked")].length);
   await box.check(); await p.locator("#ml-sea input[type=checkbox]").first().check(); await p.waitForTimeout(400);
+  const cn = await p.evaluate(() => window.OSAP_MLFOLD.sections().filter((s) => s.on).map((s) => s.name.replace(/\s+On$/, "") + " " + s.on));
+  ok(cn.length === 2 && cn.every((t) => / 1$/.test(t)), "one layer on in each of two sections: each counts 1", cn);
   const n1 = await p.evaluate(() => window.OSAP_ALLLAYERS.onNow().length);
   ok(n1 >= 2 && await offBtn.isVisible() && new RegExp("\\(" + n1 + "\\)").test(await offBtn.textContent()), "Turn off all layers shows with how many are on", { n1, t: await offBtn.textContent() });
   await offBtn.click();

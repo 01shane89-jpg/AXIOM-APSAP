@@ -151,6 +151,7 @@
     if (W.OSAP_AI) add("ai", "On-device AI", "The model AI summaries use", function () { W.OSAP_AI.open(); });
     /* installing OSAP as an app on this device (assets/osap-install.js) */
     if (W.OSAP_INSTALL && !W.OSAP_INSTALL.installed()) add("install", "Install OSAP as an app", "Its own icon and window, works offline", function () { W.OSAP_INSTALL.open(); });
+    if (W.OSAP_GUIDE && W.OSAP_GUIDE.hunt) add("hunt", "Easter egg hunt", "Five real cases to solve with OSAP", function () { W.OSAP_GUIDE.hunt(); });
     if (W.OSAP_GUIDE) add("guide", "User guide", "How to use OSAP, offline and printable", function () { W.OSAP_GUIDE.open(); });
     if (W.OSAP_LOCK && W.OSAP_LOCK.list().length) add("lock", "Hidden areas", "Settings", function () { W.OSAP_LOCK.open(); });
     if (T && T.on && T.on()) add("plan", "Plan and sign-in", "Your plan, sign in or out", function () { T.open(); });

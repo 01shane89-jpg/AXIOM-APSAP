@@ -43,7 +43,7 @@ const gone = () => new Response("not found", { status: 404, headers: { "content-
 const down = () => new Response("/* osap: not available on the backup server */\n", { status: 503, headers: { "content-type": "text/plain; charset=utf-8", "cache-control": "no-store" } });
 async function send(to, subject, text) {
   const m = mailEnv((k) => ENV[k]); if (!m.ok) throw new Error("mail is not set up");
-  await nodemailer.createTransport(smtpOptions(m)).sendMail({ from: "AXIOM OSAP <" + m.user + ">", to, subject, text });
+  await nodemailer.createTransport(smtpOptions(m)).sendMail({ from: "AXIOM OSAP <" + m.from + ">", to, subject, text });
 }
 /** One address's own small storage: its code, or its count of asks, or the watch on the main site. */
 export class Counter extends DurableObject {

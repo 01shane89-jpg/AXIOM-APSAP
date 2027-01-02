@@ -231,7 +231,7 @@ export const QA_FEATURES = {
    "name": "Source documents (every document in one place)",
    "tier": "free",
    "where": "Reports > Source documents; My work > Source documents; or All source documents in Follow the trail",
-   "check": "Start from your own question opens the document search with no report, and Open this question brings it back; documents you read are listed with the passage, your note and a link; search narrows the list; Open its trail goes back to the report; official documents OSAP proposes for the country are marked as machine proposals; Full only for those."
+   "check": "Start from your own question opens the document search with no report, and Open this question brings it back; documents you read are listed with the passage, your note and a link; search narrows the list; Open its trail goes back to the report; official documents OSAP proposes for the country are marked as machine proposals; Full only for those. Newsletters on Substack lists links that open in a new tab; none of their posts appear in OSAP."
   },
   {
    "id": "news-source",
@@ -451,6 +451,14 @@ export const QA_FEATURES = {
    "check": "Dots appear where pictures exist (central Bangkok, Paris); tapping one shows the picture, date, direction and source; in a busy city (Shibuya) every street Mapillary covers has dots; a source that did not answer is named."
   },
   {
+   "id": "map-street360",
+   "area": "Map screen",
+   "name": "360° street pictures you can turn, with the direction on the map",
+   "tier": "free",
+   "where": "Overlays > Map display > Street pictures; tap a dot with a thick white ring, then Look around",
+   "check": "Dragging and the arrow keys turn the picture, and the yellow wedge on the map turns with it; + and - zoom; Larger fills the map; no other dot opens while turning; Esc closes it. Try Mapillary in Shibuya and KartaView in Singapore (Fort Canning)."
+  },
+  {
    "id": "map-basemap",
    "area": "Map screen",
    "name": "Base maps (gray, streets in English, topo, satellite, Esri)",
@@ -525,7 +533,7 @@ export const QA_FEATURES = {
   {
    "id": "map-longpress",
    "area": "Map screen",
-   "name": "Long-press ring (What's here, Drop a point, Plans, Find LZ, Copy)",
+   "name": "Long-press ring (What's here, Drop a point, Plans, Find LZ, Satellite, Copy)",
    "tier": "free",
    "where": "Long-press the map",
    "check": "Each ring button works; no text-select bubble on iPhone."
@@ -843,7 +851,7 @@ export const QA_FEATURES = {
    "area": "Map tools",
    "name": "Satellite before/after (side by side, swipe)",
    "tier": "full",
-   "where": "Area > Satellite before/after",
+   "where": "Area > Satellite before/after, or long-press the map > Satellite",
    "check": "Passes list with cloud %; swipe handle works; scene links open."
   },
   {

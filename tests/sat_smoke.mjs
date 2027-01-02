@@ -59,6 +59,7 @@ const shown = (p, s) => p.evaluate((s) => { const e = document.querySelector(s);
 let log = { stac: [], cog: [], ranged: 0, full: 0, gibs: [] };
 async function context(opts) {
   const ctx = await browser.newContext({ serviceWorkers: "block", timezoneId: "Asia/Bangkok", ...opts });
+  await ctx.addInitScript(() => { try { sessionStorage.setItem("osap-mlfold-open", '{"*":1}'); } catch (e) {} }); // Map overlays starts folded: this test works inside its sections
   await ctx.route(/^https?:\/\/(?!127\.0\.0\.1)/, (r) => {
     const q = r.request(), u = q.url();
     if (/^https:\/\/earth-search\.aws\.element84\.com\/v1\/search\?/.test(u)) { log.stac.push(u); return r.fulfill({ status: 200, contentType: "application/geo+json", headers: { "access-control-allow-origin": "*" }, body: JSON.stringify(STAC) }); }
@@ -173,6 +174,32 @@ const AREA = [[50.40, 30.45], [50.50, 30.45], [50.50, 30.60], [50.40, 30.60]];
   await p.click('#satba [data-sat="close"]'); await p.waitForTimeout(300);
   ok(await p.evaluate(() => !document.querySelector(".satswipe") && !document.querySelector(".satimg")), "closing clears the swipe from the map");
   await p.evaluate(() => window.OSAP_SAT.gibs(false));
+  // the long-press ring's Satellite button: the same window, for a box about 8 km across round the spot; a drawn area is left alone
+  await p.evaluate(() => { window.TSAP.areaApi.setArea([[50.40, 30.40], [50.42, 30.40], [50.42, 30.44], [50.40, 30.44]]); window.OSAP_SAT.mode("side"); window.__asapMap.setView([50.45, 30.525], 11, { animate: false }); });
+  await p.waitForTimeout(400);
+  if (await shown(p, "#atk-om")) { await p.click('#atk-om [data-om="x"]'); await p.waitForTimeout(300); }   // the Overlays list covers the middle of the map
+  const spot = await p.evaluate(() => { const m = window.__asapMap, r = m.getContainer().getBoundingClientRect(), x = Math.round(r.width / 2) + 40, y = Math.round(r.height / 2) - 30, g = m.containerPointToLatLng([x, y]); return { x: r.left + x, y: r.top + y, lat: g.lat, lon: g.lng }; });
+  await p.mouse.click(spot.x, spot.y, { button: "right" });
+  await p.locator('#atk-ring [data-rk="satba"]').waitFor({ timeout: 5000 });
+  ok(await p.evaluate(() => { const b = [...document.querySelectorAll("#atk-ring [data-rk]")].filter((x) => x.getAttribute("data-rk") !== "close").map((x) => x.getBoundingClientRect()); return b.every((a, i) => b.every((c, j) => i === j || Math.hypot(a.left - c.left, a.top - c.top) >= a.width)); }), "ring: no two buttons touch");
+  ok(await p.evaluate(() => { const s = document.querySelector('#atk-ring [data-rk="satba"] span'); return s.scrollWidth <= s.clientWidth; }), "ring: the Satellite label is not cut short");
+  if (OUT) await p.screenshot({ path: OUT + "/sat-ring.png" });
+  await p.click('#atk-ring [data-rk="satba"]');
+  await p.waitForFunction(() => document.querySelectorAll("#satba figure canvas").length === 2, null, { timeout: 20000 });
+  const rp = await p.evaluate(() => { const s = window.OSAP_SAT.state(), a = window.TSAP.areaApi.area(); return { src: s.src, box: s.area, rep: s.rep, b: s.before, a: s.after, drawn: a && a.length }; });
+  const cy = (rp.box[1] + rp.box[3]) / 2, cx = (rp.box[0] + rp.box[2]) / 2, kmH = (rp.box[3] - rp.box[1]) * 111.2;
+  ok(rp.src === "Picked point" && !rp.rep && Math.abs(cy - spot.lat) < 0.002 && Math.abs(cx - spot.lon) < 0.002 && kmH > 7.5 && kmH < 8.5, "ring > Satellite: an 8 km box round the spot pressed " + JSON.stringify(rp));
+  ok(rp.b && rp.a && rp.b !== rp.a && rp.drawn === 4, "ring > Satellite: both passes picked, the drawn area still there");
+  ok(!/From a report/.test(await p.textContent("#satba")), "ring > Satellite: not worded as a report's place");
+  ok(await p.evaluate(() => { const f = document.querySelector("#satba figure").getBoundingClientRect(); return f.top >= 0 && f.top < innerHeight; }), "ring > Satellite: the window opens at the pictures");
+  if (OUT) await p.screenshot({ path: OUT + "/sat-ring-open.png" });
+  // "Load only in a box" set somewhere else: the spot the person pressed still gets its pictures (PR 1585 keeps layers outside the box off the map)
+  await p.evaluate(() => { window.OSAP_LOADBOX.set([10, 10, 11, 11]); window.OSAP_SAT.mode("swipe"); });
+  await p.waitForFunction(() => document.querySelectorAll(".leaflet-satpane-pane img.satimg").length === 2, null, { timeout: 20000 }).catch(() => {});
+  ok(await p.evaluate(() => document.querySelectorAll(".leaflet-satpane-pane img.satimg").length === 2), "ring > Satellite: swipe shows both pictures with a load box drawn elsewhere");
+  await p.evaluate(() => { window.OSAP_LOADBOX.clear(); window.OSAP_SAT.mode("side"); });
+  await p.click('#satba [data-sat="close"]');
+  ok(await p.evaluate(() => window.OSAP_SAT.openPoint(88, 10) === false && !window.OSAP_SAT.isOpen()), "a spot near the pole is refused, the window stays shut");
   // too large
   const nStac = log.stac.length;
   await p.evaluate(() => { window.TSAP.areaApi.setArea([[10, 20], [20, 20], [20, 30], [10, 30]]); window.OSAP_SAT.open(); }); await p.waitForTimeout(500);

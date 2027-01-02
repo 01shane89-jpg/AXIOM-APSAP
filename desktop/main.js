@@ -59,7 +59,7 @@ function webPrefs() {
 
 // The View menu: reload and zoom act on the window's OSAP page, also while Sam's panel has the focus.
 function withPage(fn) {
-  return (_item, w) => { const p = w && w.webContents; if (p && !p.isDestroyed()) fn(p); };
+  return (_item, w) => { const p = w && (w.osapPage ? w.osapPage() : w.webContents); if (p && !p.isDestroyed()) fn(p); };
 }
 
 function createWindow() {
@@ -78,7 +78,7 @@ function createWindow() {
   const page = win.webContents;
   if (st.max && !SMOKE) { win.maximize(); win.show(); }
   ["resize", "move", "close"].forEach((ev) => win.on(ev, () => saveState(win, st)));
-  if (view) attachSam(win, view, { state: st, save: () => saveState(win, st) });
+  if (view) attachSam(win, view, { url: APP_URL, prefs: webPrefs(), state: st, save: () => saveState(win, st) });
 
   // First start with no internet: the site has not been saved yet, so show a local page that explains and retries.
   page.on("did-fail-load", (_e, code, desc, url, isMain) => {

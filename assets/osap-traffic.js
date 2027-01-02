@@ -350,7 +350,8 @@
     return esc(a.cs || a.reg || a.hex.toUpperCase()) + (a.t ? " · " + esc(a.t) : "") + " · " + (a.fl & 4 ? "ground" : a.alt != null ? esc(a.alt.toLocaleString()) + " ft" : "alt ?") + " · " + esc(ago(a.pos * 1000));
   }
   function cellsInView() {
-    var b = map.getBounds(), s = Math.max(-90, b.getSouth()), n = Math.min(90, b.getNorth()), w = b.getWest(), e = b.getEast(), out = [];
+    var b = map.dataBounds(), s = Math.max(-90, b.getSouth()), n = Math.min(90, b.getNorth()), w = b.getWest(), e = b.getEast(), out = [];
+    if (b.off) return out;   /* the person's loading box (assets/osap-loadbox.js) is off screen: nothing to ask for */
     if (e - w >= 360) { w = -180; e = 180; }
     for (var la = Math.floor(s / 10) * 10; la < n; la += 10)
       for (var lo = Math.floor(w / 10) * 10; lo < e; lo += 10) {
@@ -369,7 +370,7 @@
   }
   // the circle that covers the screen (centre to the farthest corner), or null when that is wider than the providers answer for
   function viewCircle() {
-    var c = map.getCenter(), b = map.getBounds(), r = 0;
+    var b = map.dataBounds(), c = b.boxed ? b.getCenter() : map.getCenter(), r = 0;   /* a loading box: the circle round the part of it in view */
     [b.getNorthEast(), b.getNorthWest(), b.getSouthEast(), b.getSouthWest()].forEach(function (p) { r = Math.max(r, map.distance(c, p) / 1852); });
     if (!(r > 0) || r > LIVE_NM || Math.abs(c.lat) > 85) return null;
     return { lat: +c.lat.toFixed(3), lon: +(((c.lng + 180) % 360 + 360) % 360 - 180).toFixed(3), nm: Math.ceil(r) };
@@ -377,6 +378,7 @@
   function liveFresh() { return A.live && Date.now() - Date.parse(A.live.built) < LIVE_OLD ? A.live : null; }
   function liveLoad() {
     if (!S.air || !map || A.loff || A.lbusy || !/^https?:$/.test(location.protocol)) return;
+    if (map.dataBounds().off) { A.lnote = ""; A.live = null; airDraw(); return; }
     var c = viewCircle();
     if (!c) { A.lnote = "zoom"; A.live = null; airDraw(); return; }
     A.lnote = ""; A.lbusy = true;
@@ -433,7 +435,7 @@
     keepAir = clearKeep(gAir); gAirT.clearLayers(); A.shown = 0;
     var lv = S.air && map ? liveFresh() : null, lhex = {}, q = [];
     if (lv) {
-      var lb = map.getBounds().pad(0.15), lc = L.latLng(lv.lat, lv.lon), lnow = Date.now();
+      var lb = map.dataBounds().pad(0.15), lc = L.latLng(lv.lat, lv.lon), lnow = Date.now();
       lv.ac.forEach(function (x) {
         var a = acObj(x, lv.f); a.S = lv.src; a.live = true;
         if (a.lat == null || a.lon == null || !a.hex) return;
@@ -443,7 +445,7 @@
       });
     }
     if (S.air && A.idx && A.note !== "zoom") {
-      var b = map.getBounds().pad(0.15), f = A.idx.f, now = Date.now();
+      var b = map.dataBounds().pad(0.15), f = A.idx.f, now = Date.now();
       cellsInView().forEach(function (k) {
         var c = A.cells[k]; if (!c || !A.idx.cells[k]) return;
         c.ac.forEach(function (x) {
@@ -518,7 +520,8 @@
   }
   /* the free tier answers one box of at most 100 square degrees, so the screen is cut into 10° boxes; too many means zoom in */
   function seaBoxes() {
-    var b = map.getBounds(), s = Math.max(-85, b.getSouth()), n = Math.min(85, b.getNorth()), w = b.getWest(), e = b.getEast(), out = [];
+    var b = map.dataBounds(), s = Math.max(-85, b.getSouth()), n = Math.min(85, b.getNorth()), w = b.getWest(), e = b.getEast(), out = [];
+    if (b.off) return out;
     if (e - w >= 360) return null;
     var nx = Math.ceil((e - w) / SEA_BOX), ny = Math.ceil((n - s) / SEA_BOX);
     if (nx * ny > MAX_BOXES) return null;
@@ -565,7 +568,7 @@
     if (!gSea) return;
     keepSea = clearKeep(gSea); gSeaT.clearLayers(); V.shown = 0;
     if (S.sea && V.note !== "zoom") {
-      var b = map.getBounds().pad(0.15), now = Date.now(), q = [];
+      var b = map.dataBounds().pad(0.15), now = Date.now(), q = [];
       trPrune("sea");
       Object.keys(V.list).forEach(function (id) {
         var v = V.list[id], p = v.p, k = kindOf(p.type), seen = Date.parse(p.seen);

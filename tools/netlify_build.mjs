@@ -2,6 +2,7 @@
 // every few minutes) stays on GitHub Pages and reaches users through the paywall gate, so the Netlify deploy is small and
 // only changes when the app does.
 import fs from "node:fs";
+import { execFileSync } from "node:child_process";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -69,6 +70,18 @@ if (OLD_TO) {
   fs.writeFileSync(f, t.replace(at, at + '<meta name="osap-carry-to" content="' + OLD_TO + '">'));
   console.log("netlify_build: old-address copy, hands saved work on to " + OLD_TO);
 }
+
+// the start-up scripts joined into a few files named after their contents, after the settings above are written into them and before
+// the stamp below is taken (tools/pack_scripts.mjs). OSAP_PACK=off leaves the single files, as before 2 Jan 2027
+if (String(process.env.OSAP_PACK || "").trim() !== "off") {
+  const { packSite } = await import("./pack_scripts.mjs"), p = packSite(OUT);
+  console.log("netlify_build: " + p.scripts + " scripts joined into " + p.packs + " files" + Object.entries(p.skipped).map(([f, w]) => "; " + f + " left alone (" + w + ")").join(""));
+}
+
+// the release's stamp comes from the files this build really serves (the settings written in above included). A phone opens OSAP
+// from its saved release until sw.js names another one, so a deploy made before main's own stamp was set, or one that only
+// changes a setting, would otherwise not reach it (sw.js, tests/open_once_smoke.mjs)
+console.log("netlify_build: " + execFileSync(process.execPath, [path.join(ROOT, "tools", "sw_version.mjs"), "--hash"], { cwd: OUT, encoding: "utf8" }).trim());
 
 // OSAP_SAT_TILES (with {z}, {x} and {y}), OSAP_OSRM_URL and OSAP_VALHALLA_URL (ending in /) and OSAP_ESRI_KEY from the site's environment
 function soldHosts(env) {

@@ -195,9 +195,9 @@ const pins = (p) => J({ pins: p, role: "analyst" });
   ok(s.cc === "ww" && s.last === "ww", "a device stuck on Thailand by the old fallback opens World (" + s.cc + ", last " + s.last + ")");
   await ctx.close();
 }
-// 13. a new release taking over during a fresh open: the phone first runs the start-up saved from its older release. Here the
-//     older release is one that still put people on Thailand. Once the new release takes over, the page loads once more and
-//     the new start-up chooses: My countries Japan, in the same open, not only after the app is closed and opened again.
+// 13. the first open after a new release, on a phone whose saved older release still put people on Thailand. The open is one whole
+//     release and is not interrupted (owner 2026-12-31, tests/open_once_smoke.mjs), so it is the older one's Thailand once; the
+//     next open is the new release and its start-up chooses: My countries Japan.
 {
   const OLD_START = (await readFile(join(root, "assets/osap-start.js"), "utf8")).replace(/return mine \|\| \(last [^\n]*/, 'return last || "th";');
   const OLD_SW = (await readFile(join(root, "sw.js"), "utf8")).replace(/const VERSION = "[^"]*"/, 'const VERSION = "older0release"');
@@ -216,15 +216,17 @@ const pins = (p) => J({ pins: p, role: "analyst" });
     return ctx;
   }
   // the new release is published; the phone opens the app at hash
-  async function newRelease(ctx, hash, until) {
+  async function newRelease(ctx, hash) {
     OVER = {};
-    const p = await ctx.newPage(); let loads = 0; p.on("load", () => loads++);
+    const first = await ctx.newPage(); let loads = 0; first.on("load", () => loads++);
+    await first.goto(base + hash); await settle(first);
+    const took = await first.waitForFunction(() => window.OSAP_RELEASED === true, null, { timeout: 40000 }).then(() => true, () => false);
+    await first.waitForTimeout(2000); const once = took && loads === 1; await first.close();
+    const p = await ctx.newPage();
     await p.goto(base + hash);
-    await p.waitForFunction(() => window.TSAP && window.TSAP.country, null, { timeout: 45000 }).catch(() => {});
-    for (let i = 0; i < 40 && loads < 2; i++) await p.waitForTimeout(500);
-    const s = await settle(p, until);
+    const s = await settle(p);
     await p.waitForTimeout(2000);
-    return { p, s, loads };
+    return { p, s, once };
   }
   {
     const ctx = await olderPhone();
@@ -234,21 +236,21 @@ const pins = (p) => J({ pins: p, role: "analyst" });
     const old = await settle(p);
     ok(old.cc === "th", "stand-in: the older release saved on the phone opens Thailand (" + old.cc + ")");
     await p.close();
-    const r = await newRelease(ctx, "", () => window.TSAP && window.TSAP.country === "jp" && window.OSAP_TODAY);
-    ok(r.s.cc === "jp" && r.s.hash === "#jp/timeline", "the first open after a new release ends on My countries Japan in the same open (" + r.s.cc + ", " + r.s.hash + ")");
-    ok(r.loads === 2, "it loads once more when the new release takes over, and only once (" + r.loads + " loads)");
-    ok(await r.p.evaluate(() => window.OSAP_TODAY.isOpen()), "Today is open on Japan after that load");
+    const r = await newRelease(ctx, "");
+    ok(r.s.cc === "jp" && r.s.hash === "#jp/timeline", "the next open after a new release is My countries Japan (" + r.s.cc + ", " + r.s.hash + ")");
+    ok(r.once, "the open during which the new release takes over is not interrupted");
+    ok(await r.p.evaluate(() => window.OSAP_TODAY.isOpen()), "Today is open on Japan");
     await r.p.close();
     p = await ctx.newPage(); await p.goto(base);
     const again = await settle(p);
-    ok(again.cc === "jp", "and the next open is Japan too (" + again.cc + ")");
+    ok(again.cc === "jp", "and the one after is Japan too (" + again.cc + ")");
     await ctx.close();
   }
   // a link that names a country is kept through that load
   {
     const ctx = await olderPhone();
     const r = await newRelease(ctx, "#kh/timeline");
-    ok(r.s.cc === "kh" && r.s.hash === "#kh/timeline" && r.loads === 2, "a link to Cambodia opened as a new release takes over stays on Cambodia (" + r.s.cc + ", " + r.loads + " loads)");
+    ok(r.s.cc === "kh" && r.s.hash === "#kh/timeline" && r.once, "a link to Cambodia opened as a new release takes over stays on Cambodia (" + r.s.cc + ")");
     await ctx.close();
   }
 }

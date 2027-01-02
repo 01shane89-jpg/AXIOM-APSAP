@@ -29,7 +29,7 @@ const good = png(render(town, 1, 400, 300, at[0], at[1], 1, rot, 20)), bad = png
   const q = rec && rec.proposals[0], off = q ? Math.hypot((q.lat - truth[0]) * 110650, (q.lon - truth[1]) * 111320 * cos) : 1e9;
   ok(st.grade === "strong" && off < 10, `strong match ${off.toFixed(1)} m from the true spot in ${st.secs} s ${st.err}`);
   ok(q && Math.abs(q.top_of_photo_points_deg - rot) < 3, "which way the photo's top points: " + (q && q.top_of_photo_points_deg));
-  ok(rec && /^[0-9a-f]{64}$/.test(rec.photo.sha256) && rec.status === "proposal, not verified" && rec.rules === "photoplace-v1", "the record carries the photo's hash, the rules and 'not verified'");
+  ok(rec && /^[0-9a-f]{64}$/.test(rec.photo.sha256) && rec.status === "proposal, not verified" && rec.rules === "photoplace-v2", "the record carries the photo's hash, the rules and 'not verified'");
   ok(!!(await p.$("#pplace .pair canvas")) && /does not show when/.test(await txt(p)) && st.onMap === 2, "side by side pictures, the limits in words, the outline on the map");
   await p.waitForTimeout(600); if (OUT) { await p.screenshot({ path: OUT + "/pp-strong.png" }); await p.locator("#pplace .pair").screenshot({ path: OUT + "/pp-pair.png" }); }
   // cover a label by dragging on the photo

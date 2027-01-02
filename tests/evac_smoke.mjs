@@ -24,6 +24,7 @@ const shown = (p, s) => p.evaluate((s) => { const e = document.querySelector(s);
 
 async function open(opts, hash = "#th/timeline") {
   const ctx = await browser.newContext({ serviceWorkers: "block", ...opts });
+  await ctx.addInitScript(() => { try { sessionStorage.setItem("osap-mlfold-open", '{"*":1}'); } catch (e) {} }); // Map overlays starts folded: this test works inside its sections
   const errors = [], outside = [];
   await ctx.route(/^https?:\/\/(?!127\.0\.0\.1)/, (r) => { if (!/tile|basemaps|arcgis|openstreetmap\.org\/\d|cartocdn/.test(r.request().url())) outside.push(r.request().url()); r.abort(); });
   await ctx.addInitScript(() => { try { localStorage.setItem("osap-home", "map"); } catch (e) {} });
