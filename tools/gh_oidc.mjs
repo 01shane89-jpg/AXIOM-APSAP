@@ -1,7 +1,7 @@
 // Checks a GitHub Actions OIDC token (the one a workflow job gets with "permissions: id-token: write"), so that a Netlify
 // function can trust a request from this repository's own refresh job with no shared secret: GitHub signs the token, and the
 // claims say which repository, branch and workflow asked. Used by netlify/functions/osap-push.mjs.
-// verifyActionsToken(jwt, { aud, repo, ref, fetchJwks }) -> claims, or throws with a short reason.
+// verifyActionsToken(jwt, { aud, repo (one name, or a list), ref, fetchJwks }) -> claims, or throws with a short reason.
 const ISS = "https://token.actions.githubusercontent.com";
 const JWKS = ISS + "/.well-known/jwks";
 let jwksCache = null, jwksAt = 0;
@@ -33,7 +33,8 @@ export async function verifyActionsToken(jwt, { aud, repo, ref, fetchJwks } = {}
   if (claims.iss !== ISS) throw new Error("wrong issuer");
   if (!(claims.exp > now) || (claims.nbf && claims.nbf > now + 60)) throw new Error("expired");
   if ([].concat(claims.aud || []).indexOf(aud) < 0) throw new Error("wrong audience");
-  if (String(claims.repository || "").toLowerCase() !== String(repo || "").toLowerCase()) throw new Error("wrong repository");
+  const from = String(claims.repository || "").toLowerCase();
+  if (!from || ![].concat(repo || []).some((r) => String(r).toLowerCase() === from)) throw new Error("wrong repository");
   if (ref && claims.ref !== ref) throw new Error("wrong branch");
   return claims;
 }

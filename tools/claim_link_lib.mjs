@@ -105,7 +105,7 @@ export function plan(issues, owner, ctx, index, recorded) {
       link_id: "cil-" + sha(c.claim + "|" + c.incident.id).slice(0, 20), reason: b.reason,
       measure: { rules: MATCH.RULES, within_rules: !!m, ...(m ? { hours: m.hours, km: m.km, place: m.place, unlocated: m.unlocated, type: m.type, score: m.score } : {}), hints: MATCH.hints(c.row, c.incident) },
       claim_copy: claimSnap(c.row), incident_copy: incSnap(c.incident),
-      actor: { login: i.user.login, authority: "repository owner (opened the decision issue)" },
+      actor: { login: i.user.login, authority: ctx.authority || "repository owner (opened the decision issue)" },
       source: { issue: i.number, url: i.html_url, created_at: i.created_at, body_sha: sha(String(i.body || "")) },
       decided_at: i.created_at, recorded };
     records.push(rec); all.push(rec); next[id] = 1;

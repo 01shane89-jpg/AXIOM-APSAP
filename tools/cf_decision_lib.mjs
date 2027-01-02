@@ -125,7 +125,7 @@ export function plan(issues, owner, known, index, recorded, ctx = {}) {
         coded: c.coded, reason: b.reason, link_id: "lnk-" + sha(c.conflict + "|" + c.reports.join(",") + "|ucdp|" + c.coded.id).slice(0, 20),
         measure: { rules: MATCH.RULES, closest: pairs[0] || null, within_rules: !!(pairs[0] && pairs[0].rules) },
         coded_copy: ucdpSnap(ev), report_copies: copies,
-        actor: { login: i.user.login, authority: "repository owner (opened the decision issue)" },
+        actor: { login: i.user.login, authority: ctx.authority || "repository owner (opened the decision issue)" },
         source: { issue: i.number, url: i.html_url, created_at: i.created_at, body_sha: sha(String(i.body || "")) },
         decided_at: i.created_at, recorded });
       next[id] = 1;
@@ -137,7 +137,7 @@ export function plan(issues, owner, known, index, recorded, ctx = {}) {
       ...(c.coding ? { record: c.coding, ai_suggestions: aiOnFile(ctx.suggest, c.conflict, c.reports) } : {}),
       incident_id: "inc-" + sha(c.conflict + "|" + c.reports.join(",")).slice(0, 20),
       report_copies: c.reports.map((fp) => snap(reps.get(fp))),
-      actor: { login: i.user.login, authority: "repository owner (opened the decision issue)" },
+      actor: { login: i.user.login, authority: ctx.authority || "repository owner (opened the decision issue)" },
       source: { issue: i.number, url: i.html_url, created_at: i.created_at, body_sha: sha(String(i.body || "")) },
       seen: b.data.seen && typeof b.data.seen === "object" ? { asof: String(b.data.seen.asof || "").slice(0, 20), status: String(b.data.seen.status || "").slice(0, 40) } : null,
       decided_at: i.created_at, recorded });

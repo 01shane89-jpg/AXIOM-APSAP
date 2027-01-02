@@ -13,10 +13,11 @@ import { planOf, earlyAccess } from "../../tools/owner.mjs";
 import { tierOfRoles, allows, FEATURES } from "../../tools/tiers.mjs";
 import { loadTierKey, openForTier, isSealed } from "../../tools/tier_open.mjs";
 import { ASK_MODEL, PROMPT_V, LABEL, ASK_PER_USER, ASK_DAILY_CAP, SYSTEM, SCHEMA, cleanQuestion, validCc, sourcesOf, userMessage, checkAnswer, takeQuota } from "../../tools/ask_lib.mjs";
+import { PAGES } from "../../tools/repo_home.mjs";
 
 const env = (k) => (typeof Netlify !== "undefined" ? Netlify.env.get(k) : process.env[k]);
 const json = (o, status = 200) => Response.json(o, { status, headers: { "cache-control": "no-store" } });
-const ORIGIN = () => (env("OSAP_DATA_ORIGIN") || "https://01shane89-jpg.github.io/AXIOM-APSAP").replace(/\/+$/, "");
+const ORIGIN = () => (env("OSAP_DATA_ORIGIN") || PAGES).replace(/\/+$/, "");
 
 // stand-ins for tests: the Blobs store, the model client, the data fetch and the sign-in check
 let deps = {

@@ -8,8 +8,9 @@ import { HELD, isOwner } from "../../tools/owner.mjs";
 import { ownerStep, stepKey } from "../../tools/stepup.mjs";
 import { lockedLive, lockedAsset, featureOf, grantsOf } from "../../tools/locked.mjs";
 import { loadTierKey, openForTier, isSealed } from "../../tools/tier_open.mjs";
+import { RAW as LIVE_RAW } from "../../tools/repo_home.mjs";
 
-const RAW = "https://raw.githubusercontent.com/01shane89-jpg/AXIOM-APSAP/";
+const RAW = LIVE_RAW + "/";
 let keyP = null;
 const ownerKey = () => (keyP = keyP || loadTierKey(Netlify.env.get("OSAP_OWNER_KEY")).catch(() => null));
 const seen = new Map();

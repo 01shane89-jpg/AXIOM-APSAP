@@ -10,8 +10,9 @@
 import { isOwner } from "../../tools/owner.mjs";
 import { ownerStep } from "../../tools/stepup.mjs";
 import { checkRequest, RequestError } from "../../tools/satpass_req.mjs";
+import { REPO } from "../../tools/repo_home.mjs";
 
-const REPO = "01shane89-jpg/AXIOM-APSAP", WF = "satpass-request.yml", GH = "https://api.github.com/repos/" + REPO + "/actions/workflows/" + WF;
+const WF = "satpass-request.yml", GH = "https://api.github.com/repos/" + REPO + "/actions/workflows/" + WF;
 const MAX_BODY = 8000;
 const json = (o, status = 200) => Response.json(o, { status, headers: { "cache-control": "no-store" } });
 const env = (k) => (typeof Netlify !== "undefined" ? Netlify.env.get(k) : process.env[k]);

@@ -4,8 +4,9 @@
 // Deny by default: only the files the page reads are listed. A job's working files (state.json) and every owner-only file
 // (tools/locked.mjs) are not, and an owner-only file is refused even if a pattern here ever came to match it.
 import { lockedLive } from "./locked.mjs";
+import { RAW } from "./repo_home.mjs";
 
-export const LIVE_ORIGIN = "https://raw.githubusercontent.com/01shane89-jpg/AXIOM-APSAP";
+export const LIVE_ORIGIN = RAW;
 const PRINTS = [/^index\.json$/, /^p\/\d{4}-\d\d\.bin$/, /^r\/\d{4}-\d\d\/\d{1,6}\.json$/, /^u\/[kg]\/[0-9a-f]{2}\.json$/];
 export const LIVE_FILES = {
   "live-air": [/^index\.json$/, /^a\/-?\d{1,3}_-?\d{1,3}\.json$/, /^t\/[0-9a-f]{2}\.json$/],   // refresh-air.yml
