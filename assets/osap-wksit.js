@@ -36,7 +36,7 @@
   function color(ws, side) { var i = ws.sides.indexOf(side); return i < 0 ? OTHER : COL[i % COL.length]; }
 
   /* ---------- the picker's reports: read again each time a draft is opened, never kept in the draft ---------- */
-  var P = { cf: "", key: "", state: "", err: "", data: null, pool: [], days: 0, want: 0, bad: 0, groups: [], counts: null, q: "", kind: "", side: "", src: "tab", sort: "out", shown: 25 }, seq = 0;
+  var P = { cf: "", key: "", state: "", err: "", data: null, pool: [], days: 0, want: 0, bad: 0, groups: [], counts: null, q: "", kind: "", side: "", src: "tab", sort: "out", shown: 25 }, seq = 0, nearSeq = 0;
   function readTab(ws) {
     var id = ws.cf, d = (W.OSAP_CF || {})[id];
     return (d ? Promise.resolve() : script("data/live/conflicts/" + id + ".js")).then(function () {
@@ -75,15 +75,31 @@
     }, function (e) { if (seq !== me) return; P.state = "bad"; P.err = String(e && e.message || e).slice(0, 140); pickDraw(p); });
   }
   function rows() {
+    /* already matched on the server, by its own rule */
+    if (P.src === "near") return (P.near || []).slice().sort(function (a, b) { return (P.sort === "out" ? b.outlets - a.outlets : 0) || b.lead.pub - a.lead.pub; });
     var g = P.src === "all" ? (P.all = P.all || C.wsGroups(P.allRows || [])) : P.tab || [], q = P.q.toLowerCase().trim().split(/\s+/).filter(Boolean);
     return g.filter(function (x) {
       return x.all.some(function (r) { if (P.kind && r.kind !== P.kind) return false; if (P.side && r.side !== P.side) return false; var t = (r.t + " " + r.o + " " + r.src + " " + r.place).toLowerCase(); return q.every(function (w) { return t.indexOf(w) >= 0; }); });
     }).sort(function (a, b) { return (P.sort === "out" ? b.outlets - a.outlets : 0) || b.lead.pub - a.lead.pub; });
   }
+  /* the newest articles worldwide (tools/newest_lib.mjs), asked for only when the analyst presses the button: only the words typed are sent */
+  function nearFind(p) {
+    var q = P.q.trim(), me = ++nearSeq; if (!q) { RB().toast("Type one or more words first."); return; }
+    P.near = null; P.nearQ = q; P.nearErr = ""; P.nearBusy = true; pickDraw(p);
+    source().then(function (S) { return S.newest(q); }).then(function (c) {
+      if (me !== nearSeq) return; P.nearBusy = false; P.nearNote = c.partial || ""; P.nearTotal = c.total;
+      var r = C.wsCandidates({ from: p.ws.from, to: Date.now() + DAY / 24, items: c.items.map(function (i) { return { title: i.title, date: new Date(i.at).toISOString().slice(0, 16), link: i.u, outlet: i.who, note: i.note }; }) }).rows;
+      r.forEach(function (x, n) { x.id = "N" + n; x.seen = c.items.filter(function (i) { return i.u === x.url && !i.own; }).length > 0; }); P.near = C.wsGroups(r); pickDraw(p);
+    }, function (e) { if (me !== nearSeq) return; P.nearBusy = false; P.nearErr = String(e && e.message || e).slice(0, 200); pickDraw(p); });
+  }
+  function nearHtml() {
+    return '<p class="rbcm">News articles from around the world read by GDELT in the last 3 hours. All of your words must be in the headline, in the article’s own language. <button type="button" data-rba="ds-near"' + (P.nearBusy ? " disabled" : "") + ">Search the newest articles</button></p>" +
+      (P.nearBusy ? '<p class="obs" role="status">Searching…</p>' : P.nearErr ? '<p class="cfbad" role="alert">Not searched: ' + esc(P.nearErr) + "</p>" : P.near ? '<p class="rbcm" role="status">' + pl(P.nearTotal, "article") + " for “" + esc(P.nearQ) + "”" + (P.nearTotal > 40 ? ", the newest 40 listed" : "") + ". " + esc(P.nearNote) + ".</p>" : "");
+  }
   function used(ws) { var m = {}; ws.items.concat(ws.tl).forEach(function (i) { i.srcs.forEach(function (s) { if (s.url) m[s.url] = (m[s.url] ? m[s.url] + ", " : "") + i.id; }); }); return m; }
   function candHtml(r, u, ws) {
     return '<div class="wsc1"><a href="' + esc(C.safeUrl(r.url)) + '" target="_blank" rel="noopener noreferrer">' + esc(r.t) + "</a>" + (r.mt ? ' <span class="wst">machine translated</span>' : "") + (r.o ? '<div class="dsro" dir="auto">' + esc(clip(r.o, 200)) + "</div>" : "") +
-      '<div class="rbcm">' + esc(r.src) + " · " + esc(C.dtg(r.pub)) + (r.st ? " · " + esc(r.st) : "") + (r.la != null ? " · " + esc(r.place || "has a position") : "") + (u[r.url] ? " · <b>in " + esc(u[r.url]) + "</b>" : "") + "</div></div>";
+      '<div class="rbcm">' + esc(r.src) + " · " + esc(C.dtg(r.pub)) + (r.seen ? " when GDELT read it" : "") + (r.st ? " · " + esc(r.st) : "") + (r.la != null ? " · " + esc(r.place || "has a position") : "") + (u[r.url] ? " · <b>in " + esc(u[r.url]) + "</b>" : "") + "</div></div>";
   }
   function pickHtml(p) {
     var ws = p.ws;
@@ -93,17 +109,17 @@
     (P.tab || []).forEach(function (g) { g.all.forEach(function (r) { if (r.kind) kinds[r.kind] = (kinds[r.kind] || 0) + 1; if (r.side) sides[r.side] = 1; }); });
     var opt = function (v, t, cur) { return '<option value="' + esc(v) + '"' + (v === cur ? " selected" : "") + ">" + esc(t) + "</option>"; };
     return '<div class="wsf"><label>Search<input type="search" data-wsp="q" value="' + esc(P.q) + '" placeholder="Kharkiv, airport, talks"></label>' +
-      '<label>Look in<select data-wsp="src">' + opt("tab", "This tab’s reports", P.src) + opt("all", "The tab and all news from its countries", P.src) + "</select></label>" +
+      '<label>Look in<select data-wsp="src">' + opt("tab", "This tab’s reports", P.src) + opt("all", "The tab and all news from its countries", P.src) + opt("near", "Newest articles worldwide", P.src) + "</select></label>" +
       '<label>Kind<select data-wsp="kind">' + opt("", "All kinds", P.kind) + Object.keys(kinds).sort(function (a, b) { return kinds[b] - kinds[a]; }).map(function (k) { return opt(k, kn(k) + " (" + kinds[k] + ")", P.kind); }).join("") + "</select></label>" +
       '<label>Order<select data-wsp="sort">' + opt("out", "Most outlets first", P.sort) + opt("new", "Newest first", P.sort) + "</select></label></div>" +
-      '<p class="rbcm">' + pl(R.length, "story").replace("storys", "stories") + " shown, from " + pl(P.counts.tab - P.counts.silent, "report") + " on the tab" + (P.src === "all" ? " and " + pl(P.news || 0, "more report") + " from the news days" + (P.cut ? ", without the oldest " + P.cut : "") : "") + ". " +
-      (P.counts.silent ? pl(P.counts.silent, "post") + " held only as a link " + (P.counts.silent === 1 ? "is" : "are") + " not offered. " : "") + "How many outlets carry a story shows press attention, not importance.</p>" +
+      (P.src === "near" ? nearHtml() : '<p class="rbcm">' + pl(R.length, "story").replace("storys", "stories") + " shown, from " + pl(P.counts.tab - P.counts.silent, "report") + " on the tab" + (P.src === "all" ? " and " + pl(P.news || 0, "more report") + " from the news days" + (P.cut ? ", without the oldest " + P.cut : "") : "") + ". " +
+      (P.counts.silent ? pl(P.counts.silent, "post") + " held only as a link " + (P.counts.silent === 1 ? "is" : "are") + " not offered. " : "") + "How many outlets carry a story shows press attention, not importance.</p>") +
       (R.length ? '<ul class="wsl">' + R.slice(0, P.shown).map(function (g) {
         var r = g.lead, more = g.all.slice(1);
         return '<li data-c="' + r.id + '"><div class="wsn" title="Outlets carrying it">' + g.outlets + "</div><div>" + candHtml(r, u, ws) +
           (more.length ? "<details><summary>" + more.length + " more with similar headlines</summary>" + more.slice(0, 20).map(function (x) { return '<div class="wsm" data-c="' + x.id + '">' + candHtml(x, u, ws) + addBtns(ws) + "</div>"; }).join("") + (more.length > 20 ? '<p class="rbcm">The first 20 are listed. Search to narrow them.</p>' : "") + "</details>" : "") +
           addBtns(ws) + "</div></li>";
-      }).join("") + "</ul>" + (R.length > P.shown ? '<button type="button" class="refresh" data-rba="ds-more">Show ' + Math.min(25, R.length - P.shown) + " more</button>" : "") : (W.OSAP_EMPTY ? W.OSAP_EMPTY.why({ what: "report matching these choices in this period", topic: "Reports for this sitrep", note: P.q && P.src === "tab" ? "To search more, set Look in to the tab and all news from its countries." : "", src: [{ name: "this tab’s reports", asof: P.data.asof, ok: !P.part }].concat(P.src === "all" ? [{ name: "news days", asof: P.data.asof, ok: !P.bad && P.days >= P.want }] : []) }) : ""));
+      }).join("") + "</ul>" + (R.length > P.shown ? '<button type="button" class="refresh" data-rba="ds-more">Show ' + Math.min(25, R.length - P.shown) + " more</button>" : "") : P.src === "near" ? "" : (W.OSAP_EMPTY ? W.OSAP_EMPTY.why({ what: "report matching these choices in this period", topic: "Reports for this sitrep", note: P.q && P.src === "tab" ? "To search more, set Look in to the tab and all news from its countries." : "", src: [{ name: "this tab’s reports", asof: P.data.asof, ok: !P.part }].concat(P.src === "all" ? [{ name: "news days", asof: P.data.asof, ok: !P.bad && P.days >= P.want }] : []) }) : ""));
   }
   function addBtns(ws) { return '<div class="rbrow"><button type="button" class="mini" data-rba="ds-add">Add to key events</button> <button type="button" class="mini" data-rba="ds-addtl">Add to timeline</button> ' + srcBtn(ws) + "</div>"; }
   /* an extra source for a line that is already in the draft */
@@ -113,7 +129,7 @@
   }
   function pickDraw(p) { var b = D.querySelector("#brief .wspick"); if (b) b.innerHTML = pickHtml(p); coverDraw(p); }
   function pickStatus() { var s = D.querySelector("#brief [data-ws-st]"); if (s) s.textContent = "Reading the tab and the news days… " + P.days + " of " + P.want + " days"; }
-  function find(id) { var out = null; [P.tab, P.all].forEach(function (G) { (P.src === "all" ? G === P.all : G === P.tab) && (G || []).forEach(function (g) { g.all.forEach(function (r) { if (r.id === id) out = { r: r, g: g }; }); }); }); return out; }
+  function find(id) { var out = null; [P.tab, P.all, P.near].forEach(function (G) { (P.src === "near" ? G === P.near : P.src === "all" ? G === P.all : G === P.tab) && (G || []).forEach(function (g) { g.all.forEach(function (r) { if (r.id === id) out = { r: r, g: g }; }); }); }); return out; }
   function coverTxt(ws) {
     var c = ws.cover; if (!c) return "";
     return "OSAP’s " + ws.name + " tab: " + pl(c.tab, "report") + " in the period" + (c.silent ? ", " + pl(c.silent, "of them a post") .replace("of them a posts", "of them posts") + " held only as a link" : "") + "; " +
@@ -269,6 +285,7 @@
   function click(act, b, p) {
     var ws = p.ws, root = D.getElementById("brief"), x = item(ws, li(b)), c, i; KEEP = root.scrollTop;
     if (act === "again") { P.state = "bad"; load(p); pickDraw(p); return false; }
+    if (act === "near") { nearFind(p); return false; }
     if (act === "more") { P.shown += 25; pickDraw(p); return false; }
     if (act === "add" || act === "addtl") {
       c = find(b.closest("[data-c]").getAttribute("data-c")); if (!c) return false;
