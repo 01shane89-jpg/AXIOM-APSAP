@@ -1,4 +1,5 @@
 name: Burst read test
+# Temporary. Reads open NASA/ESA radar data with the Earthdata token and keeps an encrypted copy for one day.
 on:
   push:
     branches: [claude/burst-read-test]
@@ -7,10 +8,29 @@ permissions:
 jobs:
   read:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        n: [a1, a2, a3, b1, b2, c1, c2]
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
-      - run: pip install --quiet requests
-      - env:
+      - run: pip install --quiet numpy requests
+      - name: Read
+        env:
           EARTHDATA_TOKEN: ${{ secrets.EARTHDATA_TOKEN }}
-        run: python3 -u probe.py
+        run: python3 -u fetch.py ${{ matrix.n }}
+      - name: Encrypt
+        run: |
+          openssl rand -hex 32 > /tmp/k
+          tar -cf - out | openssl enc -aes-256-cbc -pbkdf2 -pass file:/tmp/k -out ${{ matrix.n }}.enc
+          openssl pkeyutl -encrypt -pubin -inkey pub.pem -pkeyopt rsa_padding_mode:oaep -in /tmp/k -out ${{ matrix.n }}.key
+          ls -l *.enc
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: ${{ matrix.n }}
+          path: |
+            ${{ matrix.n }}.enc
+            ${{ matrix.n }}.key
+          retention-days: 1
+          compression-level: 0
