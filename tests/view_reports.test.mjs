@@ -65,4 +65,14 @@ only("aml", "mx", ["Five held in hawala-hundi crackdown"], ["Vinicius: no van a 
 only("aml", "th", ["AMLO freezes scam assets"], []);
 only("border", "in", ["Grenades seized near LoC"], []);
 only("border", "ro", [], ["O ceartă pentru un loc de parcare"]);
+// nightly run, 1 Jan 2027: the Cyber tab listed machete killings ("hacked to death"), and the Power grid and infrastructure tab listed
+// every cyber story, more than half of its reports over five days. A cyber story is there only when the headline names infrastructure.
+only("cyber", "ph", ["Hackers stole source code of two AI models", "Parliament website hacked", "Hackers bring hospital to a standstill, patient dead"],
+  ["Man hacked to death in Klang, two arrested", "Dad hacked dead over drug rehab plea", "2 dead in stabbing-hacking incident", "Cop stabbed thrice while responding to hacking incident"]);
+assert.ok(!viewsOf(C, "Dad hacked dead over drug rehab plea", ["ph"], ["cyber"]).includes("cyber"), "also when the data set already took it");
+const google = viewsOf(C, "Hacker stole code of two Gemini AI models", ["us"], ["cyber"]);
+assert.ok(google.includes("cyber") && !google.includes("infra"));
+const grid = viewsOf(C, "Cyber attack cuts power grid in two regions", ["ua"], ["cyber"]);
+assert.ok(grid.includes("cyber") && grid.includes("infra"));
+only("infra", "de", ["Iranian cyber attacks on energy networks feared", "Internet shutdown ordered ahead of vote"], ["University system hacked"]);
 console.log("view_reports: ok");
