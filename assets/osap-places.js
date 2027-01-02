@@ -767,11 +767,13 @@
     if (ui.menu) menuClose();
     ui.menu = id; menu.innerHTML = menuHtml(s, f); menu.setAttribute("aria-label", "Options for the folder " + f.name); menu.hidden = false;
     b.setAttribute("aria-expanded", "true");
-    /* beside the dots, below them when there is room, and always whole on the screen */
+    /* to the right of the dots, or to their left where there is no room (a phone): always whole on the screen, and never on top of
+       this folder's dots or another's, which a tap must still reach to close it or move it */
     var r = b.getBoundingClientRect(); menuAt = r.top;
-    var w = menu.offsetWidth, h = menu.offsetHeight, vw = D.documentElement.clientWidth, vh = W.innerHeight;
-    menu.style.left = Math.max(8, Math.min(r.right + w + 4 <= vw - 8 ? r.right + 4 : r.right - w, vw - w - 8)) + "px";
-    menu.style.top = Math.max(8, Math.min(r.right + w + 4 <= vw - 8 ? r.top : r.bottom + 4, vh - h - 8)) + "px";
+    var w = menu.offsetWidth, h = menu.offsetHeight, vw = D.documentElement.clientWidth, x = r.right + 4;
+    if (x + w > vw - 8) x = r.left - w - 4;
+    menu.style.left = Math.max(8, Math.min(x, vw - w - 8)) + "px";
+    menu.style.top = Math.max(8, Math.min(r.top, W.innerHeight - h - 8)) + "px";
     menu.querySelector("button").focus({ preventScroll: true });
   }
   function menuClose(back) {

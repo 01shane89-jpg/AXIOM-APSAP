@@ -50,8 +50,10 @@ await Promise.all([{ width: 1400, height: 900, tag: "desktop" }, { width: 390, h
   ok(!(await isOpen()), T + ": no options until the dots are clicked");
   for (const id of ["fsitx1", "firqx1", "fwatx1"]) {
     await dot(id);
-    const b = await p.evaluate(() => { const r = document.getElementById("plcmenu").getBoundingClientRect(); return { l: r.left, t: r.top, r: innerWidth - r.right, b: innerHeight - r.bottom, n: document.querySelector("#plcmenu .plmh").textContent }; });
+    const b = await p.evaluate(() => { const r = document.getElementById("plcmenu").getBoundingClientRect(); const clear = [...document.querySelectorAll("#plc .pldots")].every((x) => { const d = x.getBoundingClientRect(); return r.right <= d.left || r.left >= d.right || r.bottom <= d.top || r.top >= d.bottom; });
+      return { l: r.left, t: r.top, r: innerWidth - r.right, b: innerHeight - r.bottom, n: document.querySelector("#plcmenu .plmh").textContent, clear }; });
     ok(await isOpen() && b.l >= 0 && b.t >= 0 && b.r >= 0 && b.b >= 0, T + ": the options open whole on the screen " + JSON.stringify(b));
+    ok(b.clear, T + ": and never on top of any folder's dots");
     if (id === "firqx1") await shot("open");
     await p.keyboard.press("Escape"); ok(!(await isOpen()), T + ": Escape closes them");
   }

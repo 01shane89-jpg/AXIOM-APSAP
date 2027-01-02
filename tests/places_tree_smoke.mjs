@@ -112,7 +112,8 @@ ok(ann, "KML: well-formed XML");
 // JSON out: no geodata
 const js = await p.evaluate(() => window.OSAP_PLACES.treeJson());
 ok(js.schema === "osap-places-tree/1" && js.folders.some((f) => f.id === "fteama1" && f.col === "#d6336c") && Array.isArray(js.refs["pt:pa1"]), "JSON: folders, colours and references");
-ok(!/13\.75|100\.5|lat|lon/.test(JSON.stringify(js.refs) + JSON.stringify(js.items)), "JSON: no coordinates in it (references only)");
+// whole field names: a folder's id is random letters and can hold "lat" or "lon" (main went red on 2 Jan 2027)
+ok(!/13\.75|100\.5|"(lat|lon|lng|pts|wps)"/.test(JSON.stringify(js.refs) + JSON.stringify(js.items)), "JSON: no coordinates in it (references only)");
 
 // KML back in on the same device: files references, no copies
 const before = await p.evaluate(() => ({ p: JSON.parse(localStorage.getItem("osap-atak-pts")).length, s: JSON.parse(localStorage.getItem("osap-shapes")).length }));

@@ -80,7 +80,9 @@ for (const opts of [{ viewport: { width: 390, height: 844 }, isMobile: true, has
     ok(no && ((no.why && no.steps > 0) || no.card > 0) && !/No trail/i.test(no.all) && !no.go && no.src, `${w}px: a report in no grouped story still shows its own trail, never no trail, and offers the source document (${no ? (no.why || no.all).slice(0, 70) : "none"})`);
   }
   if (ids.named) {
-    const cc = { Cuba: "cu", Iran: "ir", China: "cn", Ukraine: "ua", Venezuela: "ve", Canada: "ca" }, at = inOther[ids.named.url].filter((x) => Object.keys(cc).some((n) => cc[n] === x[0] && new RegExp("\\b" + n + "\\b").test(ids.named.title)));
+    // OSAP may hold the story under more than one country the headline names, and may show any of them (2 Jan 2027: Israel and Iran)
+    const cc = { Cuba: "cu", Iran: "ir", China: "cn", Ukraine: "ua", Venezuela: "ve", Canada: "ca" }, all = inOther[ids.named.url];
+    const at = all.some((x) => Object.keys(cc).some((n) => cc[n] === x[0] && new RegExp("\\b" + n + "\\b").test(ids.named.title))) ? all : [];
     if (at.length) {
       await p.evaluate((u) => { const r = window.TSAP.records.find((x) => x.news && x.url === u); if (r) window.TSAP.select(r.id, true); }, ids.named.url);
       await p.waitForSelector("[data-pkgdeep] [data-flwcc]", { timeout: 20000 }).catch(() => {});
