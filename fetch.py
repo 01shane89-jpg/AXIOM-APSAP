@@ -1,6 +1,14 @@
 import json,os,sys,time,re,numpy as np,requests,rasterio,concurrent.futures as cf,gzip,xml.etree.ElementTree as ET,datetime as dt
 from rasterio.windows import Window
-n=sys.argv[1]; J=json.load(open('list.json'))[n]; os.makedirs('out',exist_ok=True); s=requests.Session(); H={'Authorization':'Bearer '+os.environ['EARTHDATA_TOKEN']}
+n=sys.argv[1]; J=json.load(open('list.json'))[n]; os.makedirs('out',exist_ok=True); 
+OK=('earthdata.nasa.gov','asf.alaska.edu')
+host=lambda u:(requests.utils.urlparse(u).hostname or '')
+trust=lambda u:u.startswith('https://') and any(host(u)==d or host(u).endswith('.'+d) for d in OK)
+class S(requests.Session):
+    # the token stays on the login redirects between NASA and ASF, and goes nowhere else
+    def rebuild_auth(self,p,r):
+        if 'Authorization' in p.headers and not trust(p.url): del p.headers['Authorization']
+s=S(); H={'Authorization':'Bearer '+os.environ['EARTHDATA_TOKEN'].strip()}
 def get(url,f):
     for k in range(40):
         try:
@@ -10,7 +18,7 @@ def get(url,f):
                     for c in r.iter_content(1<<20): o.write(c)
                 return
             st=r.status_code
-            if st in(401,403): raise SystemExit(f'status {st}')
+            if st in(401,403): print([(host(h.url),h.status_code) for h in r.history+[r]]); raise SystemExit(f'status {st}')
         except requests.RequestException as e: st=type(e).__name__
         time.sleep(6)
     raise RuntimeError(f'gave up, last {st}')
@@ -35,6 +43,7 @@ def one(a):
         with gzip.open(f'out/{b}_{t}.xml.gz','wb') as o: o.write(ET.tostring(pr))
         os.remove(f+'.tiff'); os.remove(f+'.xml'); return 'ok'
     except Exception as e: return f'{type(e).__name__} {str(e)[:120]}'
+get(J['l'][0][2].replace('.tiff','.xml'),'/tmp/first')
 with cf.ThreadPoolExecutor(4) as ex: R=list(ex.map(one,enumerate(J['l'])))
 import collections; print(collections.Counter(R))
 if R.count('ok')==0: sys.exit(1)
