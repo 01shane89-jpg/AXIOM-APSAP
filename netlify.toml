@@ -48,6 +48,13 @@
   [headers.values]
     Cache-Control = "no-store"
 
+# The joined start-up scripts (tools/pack_scripts.mjs) are named after their contents, so a saved one is never out of date and the
+# browser need not ask about it again. On a slow checking network that question alone cost a round trip per file, on every open
+[[headers]]
+  for = "/assets/pack-*"
+  [headers.values]
+    Cache-Control = "public, max-age=31536000, immutable"
+
 # Android app link (android/README.md): Android checks this file to open the Play Store app full screen, without a browser bar
 [[headers]]
   for = "/.well-known/assetlinks.json"

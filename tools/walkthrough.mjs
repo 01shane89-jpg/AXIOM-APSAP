@@ -244,7 +244,7 @@ const SCENES = [
   ["long-press", "Long-press the map", "A ring of actions at any point", {}, async ({ k }) => {
     await k.caption("Press and hold anywhere on the map (right-click with a mouse)", "A ring of actions opens at that point.");
     await k.ring(); await k.wait(4500);
-    await k.caption("Measure, Route, Point, NAI/TAI, Watch, Plans, Find LZ and Terrain", "Copy copies the grid of the point.");
+    await k.caption("Measure, Route, Point, NAI/TAI, Watch, Plans, Find LZ, Terrain and Satellite", "Copy copies the grid of the point.");
     await k.wait(5000);
     await k.caption("Plans: a medical plan or an evacuation plan from here");
     await k.ringPress("plans"); await k.wait(4000);

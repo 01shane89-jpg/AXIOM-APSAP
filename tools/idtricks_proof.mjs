@@ -1,4 +1,4 @@
-// Planted case for identity tricks (tools/idtricks_lib.mjs, rules idtrick-v1): a made-up aircraft and ship (stand-in ids) do each
+// Planted case for identity tricks (tools/idtricks_lib.mjs, rules idtrick-v3): a made-up aircraft and ship (stand-in ids) do each
 // trick once, and must each be flagged; the same traffic without the tricks must flag nothing. Run by the air and ship jobs; a
 // failure turns their last step red (a quiet day cannot be told from a broken rule otherwise).
 //   node tools/idtricks_proof.mjs   prints the result, exits 1 when the case did not fire
