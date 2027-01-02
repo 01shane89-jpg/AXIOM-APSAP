@@ -480,6 +480,8 @@ tests/daily_cites_smoke.mjs
 tests/empty_map_hint_smoke.mjs
 # daily summary: an AI line calling a report confirmed or verified when no cited headline says so is hidden; all-overclaim drafts show the rules top lines
 tests/daily_confirm_smoke.mjs
+# a rules-built daily summary names its AI parts, and a digest with an older death toll is left out
+tests/daily_mixed_smoke.mjs
 tests/daily_stale_smoke.mjs
 # daily summary: each AI line shows its source check (Traced, or what is not in its sources), the trace opens on a tap, and the check's counts show
 tests/daily_ground_smoke.mjs
@@ -592,5 +594,7 @@ tests/toolbar_panel_scroll_smoke.mjs
 tests/loadbox_smoke.mjs
 # the mouse pointer is the A from the Axiom logo; crosshair, resize, text and drag pointers stay (owner 1 Jan 2027)
 tests/cursor_smoke.mjs
+# the community chat board, on its own and inside another site's page (owner 2 Jan 2027)
+tests/board_smoke.mjs
 # a slow, restricted network: the joined site starts the same features, and Light mode (assets/osap-lite.js)
 tests/slow_network_smoke.mjs

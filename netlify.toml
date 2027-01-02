@@ -36,6 +36,13 @@
     X-Content-Type-Options = "nosniff"
     Content-Security-Policy = "object-src 'none'; base-uri 'self'; frame-ancestors 'self'"
 
+# The community chat board (community.html) is shown inside the company website's Community page, so that one site, and no other, may
+# frame it. Nothing else in OSAP can be framed from outside. X-Frame-Options cannot name a site; browsers that read frame-ancestors ignore it.
+[[headers]]
+  for = "/community.html"
+  [headers.values]
+    Content-Security-Policy = "default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline'; font-src 'self'; img-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'self' https://axiom-intelligence-systems.com"
+
 [[headers]]
   for = "/api/*"
   [headers.values]

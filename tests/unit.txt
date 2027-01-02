@@ -66,6 +66,8 @@ tests/report_home.test.mjs
 tests/trails.test.mjs
 # 360 degree street pictures: directions, camera tilt and the full-turn check
 tests/pano.test.mjs
+# the community chat board and the egg hunt leaderboard: opt in, first message waits, nothing signed out, deleted with the account (owner 2 Jan 2027)
+tests/board.test.mjs
 
 # start-up scripts joined at build time (tools/pack_scripts.mjs), for slow and restricted networks
 tests/pack_scripts.test.mjs
