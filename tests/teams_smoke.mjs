@@ -114,6 +114,21 @@ ok(/To pay: US\$109\.20/.test(await dlg(A.p)) && /Payment opens soon/.test(await
   ok(!/plans=/.test(await L.p.evaluate(() => location.search)), "signed in, the address drops ?plans=team");
   ok(L.errors.length === 0, "no page errors on ?plans=team " + L.errors.join(" | "));
   await L.ctx.close(); }
+// which link brought the team (as for Mid and Full): the tag goes from the address through the pay button to the payment at Stripe (a stand-in here)
+{ Object.assign(env, { STRIPE_SECRET_KEY: "sk_test_smoke", STRIPE_PRICE_FULL: "price_f" });
+  const sessions = [];
+  teamsFn.useFetch(async (u, o = {}) => { if (/\/checkout\/sessions$/.test(String(u))) sessions.push(new URLSearchParams(o.body)); return Response.json({ id: "x_1", url: base + "favicon.ico#paid" }); });
+  for (const [path, want] of [["?plan=team&src=CT05", "ct05"], ["?plans=team&src=site-team", "site-team"], ["?plans=team", null]]) {
+    const L = await open("tok-adm", undefined, path);
+    ok(await until(L.p, /Team and organization.*Bangkok desk/) && !/[?&](plans?|src)=/.test(await L.p.evaluate(() => location.search)), path + " opens the team screen and leaves the address");
+    sessions.length = 0;
+    await L.p.click('#tierdlg [data-tm="pay"]'); await L.p.waitForURL(/favicon\.ico/, { timeout: 15000 }).catch(() => {});
+    const s = sessions[0];
+    ok(sessions.length === 1 && s.get("subscription_data[metadata][osap_src]") === want && s.get("subscription_data[metadata][osap_team]"), path + ": the team's payment " + (want ? "carries " + want : "carries no source"));
+    ok(L.errors.length === 0, path + ": no page errors " + L.errors.join(" | "));
+    await L.ctx.close();
+  }
+  delete env.STRIPE_SECRET_KEY; delete env.STRIPE_PRICE_FULL; }
 ok(!/Paddle|sandbox/i.test(await dlg(A.p)), "the team page names no other payment service");
 ok(!(await A.p.evaluate(() => !!document.querySelector("script[src*='paddle']"))), "no outside payment script is loaded");
 const team = (await TS.list({ prefix: "t/" })).blobs.map((b) => b.key)[0].slice(2);

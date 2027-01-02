@@ -80,6 +80,11 @@ ok(subMonthlyCents(teamSub("a", { discounts: [{ coupon: { percent_off: 30 }, end
 const pilot = { plan: "pilot", billing: { transaction: "pi_a" }, pilot: { transaction: "pi_a", ends: new Date(now + 30 * DAY).toISOString() } }, pay = ch("a", 250000, { customer: null, receipt_email: "a@example.org", payment_intent: "pi_a", metadata: { osap_team: T1, osap_plan: "pilot" } });
 r = line({ charges: [pay], teams: [team("a", null, ["a"], pilot)], users: [user("a", null)] });
 ok(r.buyers === 1 && r.rows[0].plan === "pilot" && r.agree, "a paid pilot (one payment, no subscription) is a buyer");
+ok(r.rows[0].src === null && r.by_source.none === 1, "a pilot with no tag shows no source");
+r = line({ charges: [{ ...pay, metadata: { ...pay.metadata, osap_src: "ct05" } }], teams: [team("a", null, ["a"], pilot)], users: [user("a", null)] });
+ok(r.buyers === 1 && r.tagged === 1 && r.by_source.ct05 === 1, "a pilot's link is read from its payment");
+r = line({ subs: [teamSub("a", { metadata: { osap_src: "li-team" } })], charges: [ch("a", 11700)], teams: [team("a", "sub_a", ["a", "b"])], users: [user("a", null), user("b", null)] });
+ok(r.tagged === 1 && r.by_source["li-team"] === 1 && r.rows[0].plan === "team" && r.monthly_usd === 117 && r.agree, "a team that came by a link: one tagged buyer, with its source");
 r = line({ charges: [{ ...pay, metadata: { ...pay.metadata, osap_test: "1" } }], teams: [team("a", null, ["a"], pilot)], users: [user("a", null)] });
 ok(r.buyers === 0 && r.left_out.test === 1, "a test pilot, marked on its payment, is left out");
 

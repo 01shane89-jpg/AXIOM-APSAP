@@ -70,6 +70,11 @@ the pilot credit are one-use coupons made at checkout. The subscription's metada
 tells the webhook which team paid; seat changes from the team page update the subscription (prorated, invoiced at once).
 Customers manage cards, receipts and canceling at the customer portal link in Settings > Plan.
 
+Which link brought the team: a tag on `?plan=team&src=<tag>` or `?plans=team&src=<tag>` (or on a Mid or Full link, when the
+person buys a team instead) goes on the payment as `osap_src`, the same field Mid and Full use: on the session and the
+subscription, or on the one-off payment for a pilot. `tools/buyers.mjs` reads it for the buyers page. The page holds the tag
+only while it stays open, as for Mid and Full: someone who reloads and pays later shows no source.
+
 ## Claim Trail Reports (research for hire): Stripe Invoicing, not Managed Payments
 
 A Claim Trail Report is research a person writes for one client, so Stripe treats it as a professional service. Managed

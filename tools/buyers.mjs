@@ -107,6 +107,8 @@ export function buyersLine({ subs = [], charges = [], disputes = [], users = [],
     p.kept = true; p.cents = k.cents == null || p.cents == null ? null : p.cents + k.cents;
     const at = Number(c.created) || 0; if (!p.first || at < p.first) p.first = at;
     p.plan ||= (c.metadata || {}).osap_plan || null;
+    const tag = srcTag((c.metadata || {}).osap_src); // a paid pilot has no subscription: its link is on the payment
+    if (tag && (!p.paidSrc || at < p.paidSrc.at)) p.paidSrc = { tag, at };
   }
   const left_out = { test: 0, company: 0, refunded: 0, free: 0 }, rows = [];
   for (const p of people.values()) {
@@ -117,7 +119,7 @@ export function buyersLine({ subs = [], charges = [], disputes = [], users = [],
     // Stripe says an invoice was paid but shows no charge for it: say so, never file a possible buyer under free
     if (inv) { differ("payment_not_found", p.key, "a paid invoice with no payment behind it", "not counted until checked", (inv.metadata || {}).osap_uid); continue; }
     if (!p.kept) { left_out[p.paid ? "refunded" : "free"]++; continue; }
-    const costs = live.filter((s) => s.status !== "trialing").map((s) => subMonthlyCents(s, now)), src = [...p.subs].sort((a, b) => a.created - b.created).map((s) => srcTag((s.metadata || {}).osap_src)).find(Boolean) || null;
+    const costs = live.filter((s) => s.status !== "trialing").map((s) => subMonthlyCents(s, now)), src = [...p.subs].sort((a, b) => a.created - b.created).map((s) => srcTag((s.metadata || {}).osap_src)).find(Boolean) || (p.paidSrc && p.paidSrc.tag) || null;
     const s0 = live[0] || p.subs[0], own = s0 && planOfSub(s0, opts.prices || {});
     rows.push({ customer: p.customer, plan: (own && own.tier) || (s0 && (s0.metadata || {}).osap_plan) || p.plan || "one-time", paying_now: costs.length > 0,
       monthly_usd: costs.includes(null) ? null : r2(costs.reduce((a, b) => a + b, 0)), kept_usd: p.cents == null ? null : r2(p.cents), src, since: new Date(p.first * 1000).toISOString().slice(0, 10) });

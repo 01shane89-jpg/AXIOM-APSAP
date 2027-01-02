@@ -4,7 +4,8 @@
 //   GET ?team=<id>&log=1                  an admin: the team's decision records, newest first
 //   POST {cmd, op, team?, ...}            a command (create, rename, plan, invite, uninvite, accept, decline, remove, leave,
 //                                         admin, call, link, unlink)
-//   POST {cmd:"checkout", team}           an admin: a Stripe Checkout page for the team's plan ({ url }; the page goes there)
+//   POST {cmd:"checkout", team, src?}     an admin: a Stripe Checkout page for the team's plan ({ url }; the page goes there);
+//                                         src: the tag of the plan link that brought them, kept on the payment (stripe.mjs srcTag)
 //   POST {cmd:"seats", team, seats}       an admin: more or fewer seats on a paid Team or Organisation (Stripe prorates now)
 // Stripe sells Team, Organisation and the pilot (tools/stripe.mjs; test keys on deploy previews charge nobody). Prices, seats
 // and discounts are worked out here, never taken from the page. Without Stripe set up (or with STRIPE_TEAMS=off) GET reports
@@ -84,7 +85,7 @@ export default async (req) => {
       const coupon = cb ? (await stripeCall(pe, "POST", "/coupons", cb, fetchFn)).id : null;
       const origin = new URL(req.url).origin;
       const sess = await stripeCall(pe, "POST", "/checkout/sessions", teamSessionBody({ team: c.team, plan: c.plan, interval: c.interval, q: c.quote, email: c.email, origin,
-        tax: pe.tax, managed: pe.managed, tos: pe.tos, coupon, launch: c.launch, credit: c.credit }), fetchFn);
+        tax: pe.tax, managed: pe.managed, tos: pe.tos, coupon, launch: c.launch, credit: c.credit, src: b.src }), fetchFn);
       if (!sess.url) return json({ error: "Checkout could not be opened. Nothing was charged; try again in a minute." }, 502);
       console.log("osap team checkout", String(b.team).slice(5, 13), c.plan, pe.test ? "test" : "live", "ok");
       return json({ url: sess.url, test: pe.test, quote: c.quote });

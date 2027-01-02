@@ -34,8 +34,8 @@
      optional &src=<tag> naming the post, issue or page the link was in. The ask is kept on this device for 3 days, through
      making an account, the confirmation email (often opened in a new tab) and the Terms, and then the plans open with that
      plan's button ready. Nothing is bought on its own: the person still presses the button and finishes Stripe's checkout.
-     The tag goes with that checkout (netlify/functions/stripe-checkout.mjs, tools/stripe.mjs srcTag) so sales can be
-     counted by link. A tag is a short lowercase word, never a person.
+     The tag goes with that checkout (netlify/functions/stripe-checkout.mjs, or osap-teams.mjs for a team; tools/stripe.mjs
+     srcTag) so sales can be counted by link. A tag is a short lowercase word, never a person.
      Signed out, the sign-in screen says what the link was for: the plan, its price (tools/tiers.mjs), what it opens, and one
      finished sample trail anyone can read without an account (askedPlan below; owner 2026-12-22, CEO brief). */
   /* Store apps (Google Play, 2026-12-20; owner 2026-12-19 "yes to both": the store apps are sign-in only and plans are sold
@@ -576,7 +576,7 @@
     if (!CFG || !CFG.signedIn || needTerms() || UI.recover) return false;
     var r = planLink(); if (!r) return false;
     lSet(K_PLINK, null);
-    if (r.t === "team") { if (CFG.seat) return false; open("plans"); UI.mode = "team"; TM.data = null; TM.cases = null; render(); loadTeam(); return true; }
+    if (r.t === "team") { if (CFG.seat) return false; UI.src = r.src || null; open("plans"); UI.mode = "team"; TM.data = null; TM.cases = null; render(); loadTeam(); return true; }
     if (rank(r.t) <= rank(payTier())) return false;
     UI.src = r.src || null;
     open("plans", (r.was === "mid" ? "Your link was for the Mid plan, which is no longer sold. The trail behind a story and key dates are now free. Full has everything else Mid had. The price and button are" : "You followed a link to the " + name(r.t) + " plan. Its button is") + " below. Nothing is charged until you finish Stripe's checkout.", r.t, "the plan in your link");
@@ -1175,7 +1175,7 @@
   function teamPay(id) {
     if (STORE) { say(STORE_NOTE); return; }
     UI.busy = true; say("Opening checkout…");
-    teamsApi({ cmd: "checkout", team: id }).then(function (j) {
+    teamsApi({ cmd: "checkout", team: id, src: UI.src || undefined }).then(function (j) {
       if (!j.url) throw new Error("Checkout could not be opened. Nothing was charged.");
       location.assign(j.url);
     }).catch(fail);
@@ -1728,9 +1728,10 @@
         if (passStart()) return;
         if (needTerms()) { open("terms"); return; }
         /* ?plans=team, the company website's Team and Organization buttons: open straight on Team plans, where a team is set up
-           and paid for. The address keeps it until the account is signed in, so a sign-in that reloads the page comes back here. */
+           and paid for. The address keeps it until the account is signed in, so a sign-in that reloads the page comes back here.
+           An &src=<tag> beside it goes with the team's checkout, as on a plan link. */
         if (/[?&]plans=team(&|$)/.test(location.search) && !isWall()) {
-          if (CFG.signedIn) try { var q3 = new URLSearchParams(location.search); q3.delete("plans"); history.replaceState(null, "", location.pathname + (String(q3) ? "?" + q3 : "") + location.hash); } catch (e) { /* keep the address */ }
+          if (CFG.signedIn) try { var q3 = new URLSearchParams(location.search); UI.src = q3.get("src") || UI.src || null; q3.delete("plans"); q3.delete("src"); history.replaceState(null, "", location.pathname + (String(q3) ? "?" + q3 : "") + location.hash); } catch (e) { /* keep the address */ }
           open("plans"); UI.mode = "team"; TM.data = null; TM.cases = null; render(); if (CFG.signedIn) loadTeam();
           return;
         }
