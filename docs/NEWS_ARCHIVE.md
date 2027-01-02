@@ -93,6 +93,12 @@ the next runs rebuild it.
   (`replaces`: SHA-256, sealed time, release); that file stays locked where it is. The word index rebuilds each year
   as its days change.
 
+## From Search the news
+
+When Search the news on Today finds nothing in any country, it offers the Archive for the same words
+(`assets/osap-news.js`, `arcOffer` and `arcQuery`). A plan without the Archive sees that it comes with Full, and no
+archive search is sent for it. The server checks the plan on every search, as before.
+
 ## Dead original links (rules linkhealth-v1)
 
 Old pages rot. When a report is opened in the Archive (and for the earliest report OSAP holds), the page asks

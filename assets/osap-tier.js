@@ -1827,6 +1827,8 @@
     /* a planning tool the menus leave out for everyone but the owner (tools/tiers.mjs MENU_HIDDEN); false where there is no paywall */
     menuHidden: function (k) { return !!(CFG && !CFG.owner && (CFG.rules.menuHidden || []).indexOf(k) >= 0); },
     tool: function (k, quiet) { var n = needTool(k); if (!locked(n)) return true; if (!quiet) open("plans", "That needs the " + name(n) + " plan."); return false; },
+    /* the same door for a feature (tools/tiers.mjs FEATURES), such as "archive": what is its name in the message. The plans open with the plan it needs marked */
+    feature: function (f, what, quiet) { var n = CFG && CFG.rules.features && CFG.rules.features[f]; if (!n || !locked(n)) return true; if (!quiet) open("plans", what + " needs the " + name(n) + " plan.", n, "includes it"); return false; },
   };
   if (D.readyState === "loading") D.addEventListener("DOMContentLoaded", start); else start();
 })();
