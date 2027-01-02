@@ -4,7 +4,7 @@
 //   - The server starts the clock when the person opens the egg, gives out the hints, checks the answers and works out the score, so a
 //     score never comes from the page. One thing does: which of OSAP's tools were used, which only the page can see.
 //   - Cases and answers are packed (tools/hunt_cases.mjs) because this repository is public. That avoids spoilers; it is not security.
-//     There is no prize and no public ranking, so nothing of value hangs on it.
+//     There is no prize, and the leaderboard and shared scores (tools/board.mjs) are for fun, so nothing of value hangs on it.
 //   - The echo (a case with "echo": true, one a week) has no fixed answer: it is worked out from the story the person opened, by the rules of assets/osap-lineage.js.
 //   - Kept per account, in the Netlify Blobs store "osap-hunt", key a/<hash of the account id>: for each case when it was opened and
 //     solved, hints, wrong tries, tools used and points; and the badges with their day. Never what was typed. Deleted with the account.
