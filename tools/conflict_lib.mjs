@@ -268,3 +268,11 @@ export function staleSearchResult(text, date, days = 60, opts = {}) {
   if (!ds.length) return false;
   return Math.max(...ds) < t - days * 864e5;
 }
+
+/** The newest `cap` reports a person can read, and beside them, never in their place, the newest third as many posts OSAP holds only as
+    a link (notext). In the week to 2 Jan 2027, 1,181 such posts pushed two days of readable reports off the Ukraine tab.
+    items: newest first. Order is kept. */
+export function capReports(items, cap) {
+  let read = 0, silent = 0; const most = Math.floor(cap / 3);
+  return items.filter((i) => (i.notext ? silent++ < most : read++ < cap));
+}
