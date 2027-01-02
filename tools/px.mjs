@@ -30,6 +30,9 @@ export const PX_HOSTS = [
   // tree heights for Terrain analysis (assets/terrain/canopy.js): the Meta / WRI canopy height files, a bucket with no CORS,
   // so every page (not only protected mode) reads them through the relay
   "dataforgood-fb-data.s3.amazonaws.com",
+  // Landsat back to 1972 (assets/osap-sat.js): the USGS scene list answers only its own pages, so it is always read through the
+  // relay; the pictures only in protected mode
+  "landsatlook.usgs.gov",
 ];
 export const PX_PATHS = { "s3.amazonaws.com": "/elevation-tiles-prod/", "storage.googleapis.com": "/global-surface-water/", "maps.mail.ru": "/osm/tools/overpass/", "www.jma.go.jp": "/bosai/jmatile/",
   "planetarycomputer.microsoft.com": "/api/", "cmr.earthdata.nasa.gov": "/search/", "upload.wikimedia.org": "/wikipedia/commons/",

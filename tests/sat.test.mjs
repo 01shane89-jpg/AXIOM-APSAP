@@ -74,5 +74,34 @@ ok(T.stretch(0, 1000) === 0 && T.stretch(900, 1000) === 1 && T.stretch(3500, 100
 
 // pixel edges: a box widened to the tile's 10 m grid (tile corner 399960, 2790240)
 ok(JSON.stringify(T.snap([454203.2, 2879951.7, 454398.9, 2880100], [399960, 2790240, 509760, 2900040], 10)) === "[454200,2879950,454400,2880100]", "box snapped outward to whole pixels");
+// ---------- older pictures (Landsat) ----------
+const box = [100.7, 13.6, 100.8, 13.7], ring = (w, s, e, n) => ({ type: "Polygon", coordinates: [[[w, s], [e, s], [e, n], [w, n], [w, s]]] }), ALL = ring(99, 12, 102, 15);
+const ls = (id, sat, dt, cc, geo, extra) => ({ id, geometry: geo || ALL, properties: Object.assign({ datetime: dt, platform: "LANDSAT_" + sat, "eo:cloud_cover": cc, "view:sun_elevation": 45 }, extra || {}) });
+ok(T.lsUrl(true, box, Date.parse("1972-07-25"), Date.parse("1976-12-31"), 50) === "https://landsatlook.usgs.gov/stac-server/search?collections=landsat-c2l1&bbox=100.7,13.6,100.8,13.7&datetime=1972-07-25T00:00:00Z/1976-12-31T00:00:00Z&limit=50&sortby=%2Bproperties.datetime", "USGS query, oldest first");
+const M = T.lsPasses([
+  ls("LM01_L1GS_138051_19721009_20200909_02_T2", 1, "1972-10-09T03:06:00Z", 1),
+  ls("LM01_L1TP_138051_19721219_20200909_02_T2", 1, "1972-12-19T03:06:00Z", 2), ls("LM01_L1TP_138050_19721219_20200909_02_T2", 1, "1972-12-19T03:05:30Z", 4),
+  ls("LM01_L1TP_138051_19730106_20200909_02_T2", 1, "1973-01-06T03:06:00Z", 90),
+  ls("LM02_L1TP_138051_19750301_20200909_02_T2", 2, "1975-03-01T03:06:00Z", 0, ring(99, 12, 100.72, 15)),
+  ls("LM02_L1TP_138051_19750401_20200909_02_T2", 2, "1975-04-01T15:06:00Z", 0, ALL, { "view:sun_elevation": -20 }),
+  ls("../evil", 1, "1974-01-01T00:00:00Z", 0), ls("LT05_L2SP_129051_19900131_20200916_02_T1_SR", 5, "1990-01-31T03:00:00Z", 2), null, {}
+], true, box);
+ok(M.map((p) => p.key).join() === "LS1M_1973-01-06,LS1M_1972-12-19,LS1M_1972-10-09", "1970s scenes joined by day, newest first; night, mostly outside, foreign and broken ones left out: " + M.map((p) => p.key).join());
+ok(M[1].items.length === 2 && M[1].cloud === 3 && M[1].ls.res === 60 && M[1].ls.cover === 1 && !M[1].ls.rough && M[2].ls.rough, "60 m, cloud averaged, rough position marked");
+ok(T.pickOldest(M, 20).key === "LS1M_1972-12-19", "oldest: the first clear one in place, not the rough earlier one");
+ok(T.pickOldest([M[0]], 20).key === "LS1M_1973-01-06" && T.pickOldest([], 20) === null, "oldest: a cloudy one when it is all there is, none for none");
+const L7 = T.lsPasses([ls("LE07_L2SP_129051_20040115_20200916_02_T1_SR", 7, "2004-01-15T03:20:00Z", 0), ls("LT05_L2SP_129051_20040620_20200916_02_T1_SR", 5, "2004-06-20T03:20:00Z", 10), ls("LE07_L2SP_129051_20021226_20200916_02_T1_SR", 7, "2002-12-26T03:26:00Z", 10)], false, box);
+ok(L7.find((p) => p.date === "2004-01-15").ls.striped && !L7.find((p) => p.date === "2002-12-26").ls.striped && L7[0].ls.res === 30, "Landsat 7 marked striped after May 2003 only");
+const aft = Date.parse("2026-12-31T04:00:00Z");
+ok(T.pickYear(L7, 2004, aft, 20).sat === "Landsat 5", "year: a whole picture before a striped one");
+ok(T.pickYear(L7, 1999, aft, 20) === null && T.pickYear(L7, 2004, Date.parse("2004-01-10"), 20) === null, "year: none in that year, none after the After picture");
+const p10 = { key: "s", t: Date.parse("2016-07-01"), cloud: 5 }, p30 = { key: "l", t: Date.parse("2016-12-30"), cloud: 5, ls: { res: 30, cover: 1 } }, p10b = { key: "s2", t: Date.parse("2016-01-08"), cloud: 15 };
+ok(T.pickYear([p10, p30, p10b], 2016, aft, 20).key === "s2", "year: the sharper, then the same time of year (across New Year)");
+ok(T.lsBands(T.viewOf("natural"), false).q === "bands=red,green,blue&rescale=7273,18182&rescale=7273,18182&rescale=7273,18182", "natural color scale = Level-2 reflectance 0 to 0.3");
+ok(T.lsBands(T.viewOf("natural"), true).q === "bands=nir08,red,green", "1970s scanners: infrared, red, green");
+const tl = T.lsTiles(box, 512, 527);
+ok(tl.every((t) => t.z >= 7 && t.z <= 12 && t.y >= 0) && Math.min(...tl.map((t) => t.px)) <= 0 && Math.max(...tl.map((t) => t.px + t.w)) >= 512 && Math.min(...tl.map((t) => t.py)) <= 0 && Math.max(...tl.map((t) => t.py + t.h)) >= 526 && tl.length <= 25, "tiles cover the whole picture (" + tl.length + " at zoom " + tl[0].z + ")");
+ok(T.lsTiles([179.95, 10, 180.05, 10.1], 512, 512).every((t) => t.x >= 0 && t.x < 2 ** t.z), "tiles wrap at the date line");
+const gp = new Uint8ClampedArray(400); for (let i = 0; i < 100; i++) { gp[i * 4] = 50 + i; gp[i * 4 + 3] = 255; } ok(T.span98(gp, 0)[0] === 51 && T.span98(gp, 0)[1] === 147, "contrast stretch from the 2nd to the 98th percentile");
 console.log(fails ? fails + " failed" : "all passed");
 process.exit(fails ? 1 : 0);

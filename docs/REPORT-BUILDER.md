@@ -58,6 +58,25 @@ second template, `dataset` (`OSAP-DS-…`), with its own editor and one-page lay
 - Item numbers never change, so a citation cannot come to point at another item; citing an unticked one blocks export (S1).
 - One page: a new draft starts with as many stories as fit; more only warns (L3).
 
+## War SITREP ("Make sitrep" on a war tab)
+
+owner, 2027-01-02: "Yes please let's close the gap", on making the war SITREPs entirely inside OSAP. The button sits under Reports
+on a conflict tab (`assets/osap-wksit.js`); the draft is a third template, `weekly` (`OSAP-WS-…`, Full plan). Rules in
+`assets/osap-rb-core.js`, tested in `tests/rb_core.test.mjs` and `tests/war_sitrep_smoke.mjs`:
+
+- **The person decides.** The picker offers the tab's reports for the period and, on a search, the news filed under the
+  conflict's countries. It groups them by story and ranks by how many outlets carry them, which is press attention, not
+  importance. No AI; nothing is added, worded or ticked by OSAP.
+- **Every source is opened.** Each one carries a tick, "I opened it and it says this". An item with no ticked source blocks the
+  export (S7). "Read passages here" opens it in Source documents.
+- **Information only.** Likelihood words (J1), relative days (J2) and headline words (J3) are flagged.
+- **The map.** Positions are typed as lat/long or MGRS, or found by place name; a place known only to the province gets no
+  position. Letters follow the page. Callout boxes move by mouse or arrow keys. No front line is drawn. The Crimea land border
+  in the Natural Earth outlines is left out, so the peninsula is not drawn as part of Russia.
+- **Timeline at the bottom**, and the next SITREP on that conflict starts where the last one stopped and can bring it in.
+- **Nothing owner-only**, whoever is signed in: `ownerOnly()`, as for the data set SITREP. Posts held only as a link are
+  counted, not offered. The page states how far back the tab reaches and how many news days were read.
+
 ## Data statistics
 
 owner, 2026-11-18: "having data statistics is always good too". Section 5 of the SITREP counts what the product cites, each
