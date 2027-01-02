@@ -4368,7 +4368,7 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
   var FP = {}, FP_FIELDS = ["layer", "type", "kind", "cat", "title", "detail", "ts", "datePub", "place", "district", "prov", "lat", "lon", "prec",
     "killed", "injured", "arrested", "people", "amount_thb", "value", "value_unit", "storm_name", "cases", "deaths_reported", "magnitude",
     "mode", "route", "asset_type", "country", "agency", "target", "victims", "ongoing", "operator", "th", "derived", "cites", "url", "issued"];
-  /* "recorded", the time of the data refresh, is left out: with it every record's fingerprint changed at every refresh although the report had not (Shane, 1 Jan 2027) */
+  /* "recorded", the time of the data refresh, is left out: with it every record's fingerprint changed at every refresh although the report had not (owner, 1 Jan 2027) */
   function canon(r) { return JSON.stringify(FP_FIELDS.map(function (k) { return [k, r[k] == null ? null : r[k]]; }).concat([["source", r.src ? r.src.name : null]])); }
   function sha256(str) {
     if (!(window.crypto && crypto.subtle && window.TextEncoder)) return Promise.resolve("unavailable in this browser");

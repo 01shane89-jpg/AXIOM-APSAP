@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// A report's fingerprint changes when the report changes, and not when the data is only refreshed (Shane, 1 Jan 2027).
+// A report's fingerprint changes when the report changes, and not when the data is only refreshed (owner, 1 Jan 2027).
 // Runs the page's own canon() from index.html.
 // Usage: node tests/fingerprint.test.mjs
 import { readFileSync } from "node:fs";
