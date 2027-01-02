@@ -154,7 +154,7 @@ const ctx = sweepContext(state, allFeats, now, land);
 // AIS-covered radar area, for tools/refresh_s1ships.mjs; a failure here never stops the sweep (logged as a count, no data)
 let s1 = null;
 try { s1 = await s1Snap(state, allFeats, now, [...ctx.gcover], fetch, owHeaders()); } catch (e) { s1 = { error: String(e.message || e).slice(0, 80) }; }
-// identity tricks (tools/idtricks_lib.mjs, rules idtrick-v3, owner only, sealed as ids.json): every fix every source sent, before
+// identity tricks (tools/idtricks_lib.mjs, rules idtrick-v4, owner only, sealed as ids.json): every fix every source sent, before
 // merging (the same MMSI in two places), and the MMSI -> name/IMO memory kept in state.idt (renamed, one IMO on two MMSIs)
 const idFix = [], idSeen = new Set();
 for (const list of [...Object.values(areaFeats), ...toSweep.flatMap((x) => x[2])]) for (const f of list || []) {
