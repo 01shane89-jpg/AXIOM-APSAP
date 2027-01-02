@@ -66,3 +66,6 @@ tests/report_home.test.mjs
 tests/trails.test.mjs
 # 360 degree street pictures: directions, camera tilt and the full-turn check
 tests/pano.test.mjs
+
+# start-up scripts joined at build time (tools/pack_scripts.mjs), for slow and restricted networks
+tests/pack_scripts.test.mjs
