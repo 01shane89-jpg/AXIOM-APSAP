@@ -283,3 +283,6 @@ if (nmd) window.OSAP_ENTITIES.fill(nmd, r, CC);
 
 # Light mode for slow or restricted networks (assets/osap-lite.js), 2 Jan 2027
 <script src="assets/osap-lite.js"></script>
+
+# Background on a place: long-press > History (assets/osap-placehist.js), 2 Jan 2027
+<script src="assets/osap-placehist.js"></script>

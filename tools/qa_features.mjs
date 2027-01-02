@@ -6,7 +6,7 @@
 // Served only to staff (netlify/functions/osap-qa.mjs): in the QA note form, and server to server to the team site.
 export const QA_FEATURES = {
  "schema": "osap-qa-features/1",
- "updated": "2026-12-28",
+ "updated": "2027-01-03",
  "about": "Every OSAP feature a tester can check, by area, with the plan it needs. The owner-only locked features (docs/LOCKED_FEATURES.md) are left out on purpose. tier = the plan tools/tiers.mjs says opens it (a data file it does not name needs Full); a lower plan should see a lock that opens the plans sheet. Feature ids never change once published (a feature that left the app stays listed with retired set, so old ticks and notes keep their name): the team site keys ticks and notes on them. Shown to staff in the QA note form (netlify/functions/osap-qa.mjs) and on the team site's QA page.",
  "features": [
   {
@@ -537,6 +537,14 @@ export const QA_FEATURES = {
    "tier": "free",
    "where": "Long-press the map",
    "check": "Each ring button works; no text-select bubble on iPhone."
+  },
+  {
+   "id": "map-placehist",
+   "area": "Map screen",
+   "name": "History: background on a place (Wikipedia)",
+   "tier": "free",
+   "where": "Long-press the map > History",
+   "check": "Articles near the spot, nearest first, each with a short summary and a link; Sources it cites lists the article's own sources by section; the list says it is background, not evidence; open sea says what was searched."
   },
   {
    "id": "map-sides",

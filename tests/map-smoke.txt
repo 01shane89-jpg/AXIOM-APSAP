@@ -598,3 +598,5 @@ tests/cursor_smoke.mjs
 tests/board_smoke.mjs
 # a slow, restricted network: the joined site starts the same features, and Light mode (assets/osap-lite.js)
 tests/slow_network_smoke.mjs
+# background on a place: long-press > History, on a computer, a phone and a conflict tab (assets/osap-placehist.js, owner 2027-01-02)
+tests/placehist_smoke.mjs
