@@ -404,7 +404,7 @@ async function readFront(c, prev, items) {
 }
 
 /* ---------- translate, sort, place, fingerprint ---------- */
-let translateAll = null, saveCache = () => {}, gz = null, placeConflictReport = null, siteMatcher = null;
+let translateAll = null, saveCache = () => {}, gz = null, placeConflictReport = null, siteMatcher = null, dropMistranslatedPin = null;
 // named sites of a conflict (tools/conflict_extras/<id>-places.json entries with aliases), matched before any town
 const SITES = {};
 function sitesOf(c) {
@@ -415,7 +415,7 @@ function sitesOf(c) {
 }
 if (!PROBE) {
   try { ({ translateAll, saveCache } = await import("./translate.mjs")); } catch (e) { console.error("translation unavailable:", e.message); }
-  try { const g = await import("./gazetteer.mjs"); placeConflictReport = g.placeConflictReport; siteMatcher = g.siteMatcher; gz = await g.loadGazetteer();
+  try { const g = await import("./gazetteer.mjs"); placeConflictReport = g.placeConflictReport; dropMistranslatedPin = g.dropMistranslatedPin; siteMatcher = g.siteMatcher; gz = await g.loadGazetteer();
     // villages and small towns in the conflicts' countries (fighting is reported by village); without them, towns and regions only
     try { const n = await g.addSmallPlaces(gz, [...new Set(LIST.flatMap((c) => c.countries))]); console.log("small places added:", n); if (n) Object.defineProperty(gz, "__small", { value: true }); }
     catch (e) { console.error("small places unavailable:", errMsg(e)); }
@@ -449,7 +449,12 @@ for (const c of LIST) {
   // a feed declared English sometimes posts in Arabic (Sudan War Monitor): such a headline is marked Arabic so it is translated
   for (const i of items) i.lang = itemLang(i.lang, i.title);
   let mtDrop = 0;
-  for (const i of items) if (i.mt && i.title_en && dropSuspectMt(i)) { if (!i.title_en) i.mt_rejected = true; mtDrop++; }
+  for (const i of items) {
+    const was = i.title_en;
+    if (!(i.mt && was && dropSuspectMt(i))) continue;
+    if (!i.title_en) { i.mt_rejected = true; if (dropMistranslatedPin) dropMistranslatedPin(i, was); }   // its pin goes too (tools/gazetteer.mjs)
+    mtDrop++;
+  }
   // a headline whose translation failed is asked for once more when the glossary now gives the model one of its words in English
   // (tools/mt_glossary.mjs GLOSSARY_V): on 29 Dec 2026 ten Sudan headlines had lost Gallabat, and would have stayed untranslated
   const again = (i) => i.mt_rejected && i.mt_try !== GLOSSARY_V && protectTerms(i.title) !== i.title;
