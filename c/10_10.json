@@ -1,0 +1,1 @@
+{"schema":"osap-avwx/1","built":"2027-01-02T23:12:41.037Z","cell":"10_10","st":[{"id":"FTTJ","n":"N'Djamena Intl","c":"TD","la":12.134,"lo":15.034,"el":295,"m":{"raw":"METAR FTTJ 022200Z 01005KT 6000 NSC 22/00 Q1013 NOSIG","t":1798927200000,"cat":"MVFR","wd":10,"ws":5,"wg":null,"vis":3.73,"visp":null,"cig":null,"sky":null,"tc":22,"dc":0,"alt":29.91,"wx":null},"f":null}]}

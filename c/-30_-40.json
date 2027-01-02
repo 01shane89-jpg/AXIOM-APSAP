@@ -1,0 +1,1 @@
+{"schema":"osap-avwx/1","built":"2027-01-02T23:12:41.037Z","cell":"-30_-40","st":[{"id":"SBLB","n":"Platform P-25","c":"BR","la":-22.109,"lo":-39.917,"el":10,"m":{"raw":"METAR SBLB 022300Z AUTO 13012KT CAVOK 28/23 Q1015","t":1798930800000,"cat":"VFR","wd":130,"ws":12,"wg":null,"vis":6,"visp":true,"cig":null,"sky":null,"tc":28,"dc":23,"alt":29.97,"wx":null},"f":null}]}
