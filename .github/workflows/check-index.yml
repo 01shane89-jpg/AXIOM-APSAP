@@ -325,7 +325,7 @@ jobs:
       - run: node tests/thinning.test.mjs
       # Exercise warnings as cues: military warnings as watch cues and near gone-quiet flags (tools/exercues_lib.mjs, rules exercue-v1, owner only)
       - run: node tests/exercues.test.mjs
-      # Identity tricks: same ID in two places, impossible jumps, ID changes (tools/idtricks_lib.mjs, rules idtrick-v1, owner only)
+      # Identity tricks: same ID in two places, impossible jumps, ID changes (tools/idtricks_lib.mjs, rules idtrick-v3, owner only)
       - run: node tests/idtricks.test.mjs
       # GPS jammer locator: horizon circles of poor-GPS aircraft (tools/jamloc_lib.mjs, rules jamloc-v1, owner only)
       - run: node tests/jamloc.test.mjs

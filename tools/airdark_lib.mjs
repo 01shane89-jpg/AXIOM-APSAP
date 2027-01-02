@@ -81,7 +81,7 @@ export function coverage(rows, nowS, isSweepSrc, heard) {
   }
   return c;
 }
-function covered(cov, la, lo) {
+export function covered(cov, la, lo) {
   // the cell or one of its 8 neighbours: an aircraft near a cell edge is heard by the same receivers
   for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) if ((cov.get(cellKey(la + i, lo + j)) || 0) >= COV_MIN) return true;
   return false;
