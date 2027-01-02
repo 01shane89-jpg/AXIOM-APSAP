@@ -45,7 +45,7 @@
   }
   function inView(b) {
     if (!b || !map) return false;
-    var v = map.getBounds();
+    var v = map.dataBounds();
     return !(b[1][0] < v.getSouth() || b[0][0] > v.getNorth() || b[1][1] < v.getWest() || b[0][1] > v.getEast());
   }
   function wanted() {

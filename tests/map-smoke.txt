@@ -571,6 +571,8 @@ tests/renew_first_smoke.mjs
 tests/open_once_smoke.mjs
 # Breaking stories lead Today's Top stories, on World and on a country (owner 2026-12-28)
 tests/today_breaking_smoke.mjs
+# the most reported stories of a country are in Top stories on every plan
+tests/today_most_smoke.mjs
 # a Top story's headline, picture and reports are of one event, and breaking stories lead for Free and Mid accounts (owner 2026-12-28)
 tests/today_headline_smoke.mjs
 # a map item's info box stays open, a report never opens behind a folded panel, See on map leaves a marker that opens the story,
@@ -584,5 +586,7 @@ tests/cyber_smoke.mjs
 tests/bets_smoke.mjs
 # the toolbar's panels (Data sets, Weather, Overlays) scroll with a real mouse wheel, along onboarding Day 2 (QA note, 31 Dec 2026)
 tests/toolbar_panel_scroll_smoke.mjs
+# load map data only in a box the person draws (assets/osap-loadbox.js, owner 2027-01-01)
+tests/loadbox_smoke.mjs
 # the mouse pointer is the A from the Axiom logo; crosshair, resize, text and drag pointers stay (owner 1 Jan 2027)
 tests/cursor_smoke.mjs

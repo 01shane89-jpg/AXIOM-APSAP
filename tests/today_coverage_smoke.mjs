@@ -64,6 +64,20 @@ ok(f && /at most 4 separate voices/.test(f.cov), "separate voices are always an 
 ok(g.filter((x) => x.cov).length === 3, `stories with no match keep their plain line (${g.filter((x) => !x.cov).length} without a bar)`);
 const sx = await p.evaluate(() => { const t = document.getElementById("today"); return t.scrollWidth - t.clientWidth; });
 ok(sx <= 1, `nothing scrolls sideways on a phone (${sx} px)`);
+// four grouped stories for three places: the one Story coverage counts 34 outlets for is kept, though the page itself holds only two of its
+// reports and five to seven of each other story's (owner 2027-01-01, Indonesia: an earthquake left the list once the neighbours' news came in)
+await p.evaluate(() => {
+  const now = Date.now(), iso = (ms) => new Date(ms).toISOString().slice(0, 16), S = window.OSAP_STORIES;
+  const ev = (name, n, h) => { const reports = Array.from({ length: n }, (_, i) => ({ url: `https://group.test/${name}/${i}`, source: `${name} outlet ${i}`, title: `Group ${name} in the United States`, status: "Reported" }));
+    return { title: `Group ${name} in the United States`, url: reports[0].url, reports, all: reports.map((r) => r.url), to: now - h * 36e5, sev: 1 }; };
+  window.OSAP_EVENTS.lines = () => [ev("seven", 7, 1), ev("six", 6, 1), ev("five", 5, 1), ev("quake", 2, 30)];
+  window.OSAP_STORIES = { ...S, stories: [{ id: "q", t: "Group quake in the United States", u: "https://group.test/quake/0", s: "quake outlet 0", d0: iso(now - 40 * 36e5), d: iso(now - 30 * 36e5), n: 34, v: 20, vs: 0,
+    k: { state: 0, public: 0, other: 34 }, o: { dom: 34, out: 0, unk: 0 }, src: [] }] };
+  window.OSAP_TODAY.hide(); window.OSAP_TODAY.show();
+});
+await p.waitForFunction(() => /^Group/.test((document.querySelector(".tdnews .tdst .tdsth") || {}).textContent || ""), null, { timeout: 15000 }).catch(() => {});
+const q = await p.evaluate(() => [...document.querySelectorAll(".tdnews .tdst .tdsth")].map((x) => x.textContent).filter((t) => /^Group/.test(t)).map((t) => t.split(" ")[1]));
+ok(q.join(" ") === "quake seven six", `the three grouped stories kept are the most carried by Story coverage's count, not the page's own (${q.join(" ")})`);
 ok(errors.length === 0, "no page errors" + (errors.length ? ": " + errors.join(" | ") : ""));
 if (process.env.SHOTS) { await p.evaluate(() => { const t = document.getElementById("today"); t.scrollTop = t.querySelector(".tdnews").offsetTop - 8; }); await p.screenshot({ path: process.env.SHOTS + "/today-coverage-bar.png" }); }
 await browser.close(); server.close();
