@@ -38,6 +38,7 @@ import { build as buildIncidents } from "./incident_lib.mjs";
 import { plan as decisionPlan, TITLE as DECISION_TITLE } from "./decision_lib.mjs";
 import { publicSource, feedId } from "./feed_ids.mjs";
 import { robotsText } from "./news_fetch.mjs";
+import { decider } from "./repo_home.mjs";
 
 // Kept from refresh_news.mjs: a search engine's result list is read only where its robots.txt allows the path for every agent.
 const robotsCache = {};
@@ -352,14 +353,14 @@ try {
   // tell each issue goes to a file outside the repo for tools/decisions_close.mjs, which answers and closes them after the commit.
   const DEC_DIR = "data/decisions/deepsouth";
   try {
-    const token = process.env.GITHUB_TOKEN, repo = process.env.GITHUB_REPOSITORY, owner = process.env.GITHUB_REPOSITORY_OWNER;
+    const token = process.env.GITHUB_TOKEN, repo = process.env.GITHUB_REPOSITORY, who = decider(), owner = who.login;
     if (token && repo && owner) {
       const url = "https://api.github.com/repos/" + repo + "/issues?state=open&creator=" + encodeURIComponent(owner) + "&per_page=100&sort=created&direction=asc";
       const res = await fetch(url, { headers: { authorization: "Bearer " + token, accept: "application/vnd.github+json", "user-agent": "osap-refresh" }, signal: AbortSignal.timeout(20000) });
       if (!res.ok) throw new Error("issues HTTP " + res.status);
       const issues = (await res.json()).filter((i) => String(i.title || "").startsWith(DECISION_TITLE));
       const known = { captures: new Set(Object.keys(readIndex(EV_DIR))), claims: new Set(Object.keys(readIndex("data/claims/deepsouth"))) };
-      const d = decisionPlan(issues, owner, known, readIndex(DEC_DIR), ctx.collected);
+      const d = decisionPlan(issues, owner, { ...known, authority: who.authority }, readIndex(DEC_DIR), ctx.collected);
       captureWrite(DEC_DIR, d.records, d.index, { collected: ctx.collected });
       fs.writeFileSync(path.join(process.env.RUNNER_TEMP || os.tmpdir(), "osap-decision-replies.json"), JSON.stringify(d.replies));
       console.log(`Deep South analyst decisions: ${issues.length} decision issues open, ${d.records.length} recorded, ${d.replies.filter((r) => !r.recorded).length} refused`);

@@ -33,14 +33,15 @@ import { parseOpts, planDays, matches, shownTo, resultOf, openDay, assetName, MA
 import { parseQuery as wixQuery, openShard, needs, evaluate, not2, clip, monthCounts, hasPhrase, phrasesHold, RULES as WIX_RULES } from "../../tools/news_wix_lib.mjs";
 import { linkHealth, RULES as LINK_RULES } from "../../tools/link_health.mjs";
 import hiddenAreas from "../../tools/hidden-areas.json" with { type: "json" };
+import { PAGES, REPO } from "../../tools/repo_home.mjs";
 
 const env = (k) => (typeof Netlify !== "undefined" ? Netlify.env.get(k) : process.env[k]);
 const json = (o, status = 200) => Response.json(o, { status, headers: { "cache-control": "no-store" } });
 export const PAGE = 50, SHARD_CACHE = 24, WIX_CONC = 8, WIX_BUDGET_MS = 8000;
 export const MAX_DAYS = 10, MAX_RESULTS = 100, BUDGET_MS = 6000, MANIFEST_TTL_MS = 10 * 60e3, CACHE_DAYS = 6;
 // the manifests are site data (data/live/news-archive/, committed by the sealing jobs); the day files are release files
-const ORIGIN = () => (env("OSAP_DATA_ORIGIN") || "https://01shane89-jpg.github.io/AXIOM-APSAP").replace(/\/+$/, "");
-const BASE = () => (env("OSAP_ARCHIVE_BASE") || "https://github.com/" + (env("OSAP_ARCHIVE_REPO") || "01shane89-jpg/AXIOM-APSAP") + "/releases/download").replace(/\/+$/, "");
+const ORIGIN = () => (env("OSAP_DATA_ORIGIN") || PAGES).replace(/\/+$/, "");
+const BASE = () => (env("OSAP_ARCHIVE_BASE") || "https://github.com/" + (env("OSAP_ARCHIVE_REPO") || REPO) + "/releases/download").replace(/\/+$/, "");
 
 let deps = {
   fetchFile: (url) => fetch(url, { signal: AbortSignal.timeout(15000), redirect: "follow" }),

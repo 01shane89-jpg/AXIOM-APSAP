@@ -26,9 +26,10 @@ import * as Q from "./quiet_lib.mjs";
 import { isSealed, open as openSealed } from "./seal_lib.mjs";
 import { loadOwnerPriv, OWNER_PUB } from "./seal_owner.mjs";
 import { clientFor } from "./client_name.mjs";
+import { RAW as LIVE_RAW } from "./repo_home.mjs";
 
 const OUT = process.argv[2] || "/tmp/quiet";
-const RAW = process.env.QUIET_RAW || "https://raw.githubusercontent.com/01shane89-jpg/axiom-apsap";
+const RAW = process.env.QUIET_RAW || LIVE_RAW;
 const NOW = process.env.QUIET_NOW ? Date.parse(process.env.QUIET_NOW) : Date.now();
 const DAYS = Math.max(1, +(process.env.QUIET_DAYS || 4));
 const FX = process.env.QUIET_FIXTURES || "";

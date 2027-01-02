@@ -11,7 +11,9 @@
 //      site's own sign-in is never used up; when it runs out the preview goes round again by itself.
 // Nothing new opens: the preview's gate checks the token with Identity like any other, so locked and paid files open there
 // exactly as they do for that account on the live site.
-export const REPO = "01shane89-jpg/AXIOM-APSAP";
+import { REPO } from "./repo_home.mjs";
+
+export { REPO };
 export const LIVE = "https://osap.axiom-intelligence-systems.com";
 const HOST = /^deploy-preview-([1-9][0-9]{0,5})--axiom-osap\.netlify\.app$/;
 
