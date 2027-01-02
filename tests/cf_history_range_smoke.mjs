@@ -190,5 +190,28 @@ await p.evaluate(() => { window.__asapMap.closePopup(); });
 await p.screenshot({ path: process.env.SHOT || "/tmp/cfh-pc.png" });
 
 ok(!errors.length, "no page errors " + JSON.stringify(errors.slice(0, 3)));
+// New Year: on 1 January the source has no event of the new year yet, so no year file covers "24 h". That reads as 0 events, not as
+// loading for ever (main went red on 1 Jan 2027). A year file that fails to load still says so, and shows no count.
+const NY = Math.max(...IDX.chunks.map((c) => +c.to)) + 1;
+for (const broken of [false, true]) {
+  const c2 = await browser.newContext({ serviceWorkers: "block", viewport: { width: 1400, height: 900 } });
+  await c2.route(/^https?:\/\/(?!127\.0\.0\.1)/, (r) => r.abort());
+  if (broken) for (const c of IDX.chunks) await c2.route("**/" + c.f, (r) => r.abort());
+  await c2.addInitScript((per) => { try { localStorage.setItem("osap-home", "map"); localStorage.setItem("osap-cf-hist", "1"); localStorage.setItem("asap-period", JSON.stringify(per)); } catch (e) {} },
+    broken ? { p: "custom", from: "2026-04-16", to: "2026-10-16" } : { p: "24h" });
+  const q = await c2.newPage();
+  await q.clock.setFixedTime(new Date(NY + "-01-01T12:00:00Z"));
+  await q.goto(base + "#th/timeline", { waitUntil: "domcontentloaded" });
+  await q.waitForFunction((id) => window.TSAP && document.querySelector('#view-seg [data-view="cf-' + id + '"]'), ID, { timeout: 60000 });
+  await q.waitForTimeout(1500);
+  await q.evaluate((id) => { if (window.OSAP_TODAY && window.OSAP_TODAY.isOpen()) document.querySelector(".tdmap").click(); document.querySelector('#view-seg [data-view="cf-' + id + '"]').click(); }, ID);
+  const want = broken ? () => /could not be loaded/.test((document.querySelector("#cfh") || {}).textContent || "") : () => { const b = document.querySelector("#cfh .cfk b"); return b && !/…/.test(b.textContent); };
+  const got = await q.waitForFunction(want, null, { timeout: 20000 }).then(() => true, () => false);
+  const r = await q.evaluate(() => ({ n: (document.querySelector("#cfh .cfk b") || {}).textContent, lab: (document.querySelector("#cfh .cfk span") || {}).textContent, t: (document.querySelector("#cfh") || {}).textContent }));
+  if (broken) ok(got && r.n === "…", "A year file that fails to load is reported, not shown as 0 events (" + r.n + ")" + (got ? "" : " " + String(r.t).slice(0, 900)));
+  else ok(got && r.n === "0" && r.lab.includes(String(NY)), "1 January " + NY + ", no year file yet: " + r.n + " " + r.lab);
+  await c2.close();
+}
+
 await browser.close(); server.close();
 console.log(fails ? fails + " failed" : "all passed"); process.exit(fails ? 1 : 0);

@@ -3,7 +3,7 @@
      its buttons press the page's own controls (Layers, Measure, Draw area, Watch, My work with What's new, Layout (not on a phone),
      Full screen), which stay in the page but out of sight, so nothing about how they work changes;
    - long-press anywhere on the map (right-click with a mouse) for a radial menu at that point: Measure from here, Route from
-     here, Drop a point, Save as NAI/TAI, Watch this area, Plans (Medical plan, Evacuate from here, DZSO sheet here, Site survey here or Dive plan here), Find LZ, Copy the grid;
+     here, Drop a point, Save as NAI/TAI, Watch this area, Plans (Medical plan, Evacuate from here, DZSO sheet here, Site survey here or Dive plan here), Find LZ, Satellite (before/after pictures of the spot), Copy the grid;
    - a readout strip along the bottom of the map: the grid of the map centre (or the mouse), your own position when
      "Use my location" is on, a camera that saves a picture of the map with its grid, time and credits (assets/osap-mapshot.js,
      loaded on the first press), and a lock-on-me button that keeps the map on you until you pan it away;
@@ -64,6 +64,7 @@
     /* terrain: a ridge with a sight line over it */
     /* a square with an arrow leaving it: opens outside OSAP */
     out: ic('<path d="M10 5H5v14h14v-5"/><path d="M13 4h7v7"/><path d="M20 4l-9 9"/>'),
+    ba: ic('<rect x="3" y="5" width="18" height="14" rx="1.5"/><path d="M12 2.5v19"/><path d="M3 16l4-4.5 5 5"/><path d="M15 9h3M15 12h3M15 15h3"/>'),
     mtn: ic('<path d="M2 19l6-9 4 5 3-4 7 8z"/><path d="M3 7h18" stroke-dasharray="2.5 2"/>')
   };
 
@@ -714,7 +715,8 @@
   /* ---------- the radial menu ---------- */
   var RAD = [
     ["measure", "Measure", I.ruler], ["route", "Route", I.route], ["pin", "Point", I.pin],
-    ["nai", "NAI/TAI", I.nai], ["watch", "Watch", I.eye], ["plans", "Plans", I.plans], ["lz", "Find LZ", I.heli], ["terrain", "Terrain", I.mtn], ["outmap", "Open in", I.out], ["copy", "Copy", I.copy]
+    ["nai", "NAI/TAI", I.nai], ["watch", "Watch", I.eye], ["plans", "Plans", I.plans], ["lz", "Find LZ", I.heli], ["terrain", "Terrain", I.mtn],
+    ["satba", "Satellite", I.ba, "Satellite before/after"], ["outmap", "Open in", I.out], ["copy", "Copy", I.copy]
   ];
   /* "Open in": the same spot and zoom in Google, Yandex, Bing and other map services (assets/osap-mapkeys.js, which loads after this file) */
   function outItems() { return W.OSAP_MAPKEYS ? [[null, "Open this spot in"]].concat(W.OSAP_MAPKEYS.items, [null, [null, "New tab. That site sees the spot."]]) : []; }
@@ -723,8 +725,8 @@
     popFill(outItems()); popAt(r, "outmap", ll);
   }
   /* "Plans" opens a short list: Med plan from here and Hospital assessment here (once assets/osap-medplan.js has loaded; it
-     loads after this file) and Evacuate from here (layout owner 2026-10-04: one ring entry for both, so the ring stays at 9 buttons) */
-  /* a tenth button, Clear, only while a map tool has something on the map */
+     loads after this file) and Evacuate from here (layout owner 2026-10-04: one ring entry for both, to keep the ring short) */
+  /* one more button, Clear, only while a map tool has something on the map */
   function radNow() { return clrDrawn().length ? RAD.concat([["clear", "Clear", I.x]]) : RAD; }
   function plansOpen(r, ll) {
     var items = (W.OSAP_MEDPLAN ? [["medplan", "Med plan from here"]] : []).concat(W.OSAP_MEDPLAN && W.OSAP_MEDPLAN.hospital ? [["hosp", "Hospital assessment here"]] : [], [["evac", "Evacuate from here"], ["dzso", "DZSO sheet here"], ["survey", "Site survey here"], ["dive", "Dive plan here"], ["dwbox", "Callout box here"], ["dwrings", "Range rings here"]].filter(function (x) { return !menuHid(x[0]); }), W.OSAP_WX && W.OSAP_WX.briefAt ? [["wxbrief", "Weather brief here"]] : []);
@@ -757,7 +759,7 @@
     var RN = radNow(), n = RN.length, r = Math.max(sz.width < 380 ? 70 : 76, Math.round(n * 9.4));  /* wider as actions are added, so the buttons do not touch */
     ring.innerHTML = RN.map(function (a, i) {
       var t = -Math.PI / 2 + i * 2 * Math.PI / n, bx = Math.round(Math.cos(t) * r), by = Math.round(Math.sin(t) * r);
-      return '<button type="button" role="menuitem" data-rk="' + a[0] + '" style="transform:translate(' + bx + "px," + by + 'px)">' + a[2] + "<span>" + esc(a[1]) + "</span></button>";
+      return '<button type="button" role="menuitem" data-rk="' + a[0] + '"' + (a[3] ? ' title="' + esc(a[3]) + '" aria-label="' + esc(a[3]) + '"' : "") + ' style="transform:translate(' + bx + "px," + by + 'px)">' + a[2] + "<span>" + esc(a[1]) + "</span></button>";
     }).join("") +
       '<div class="atk-rc" title="Grid of this point"><span>' + esc(fmtPt(ll.lat, ll.lng, "mgrs")) + "</span></div>" +
       '<div class="atk-rr" role="group" aria-label="Area radius for NAI/TAI and Watch"><span>Radius</span>' + RADII.map(function (k) {
@@ -773,7 +775,7 @@
   }
   function ringClose() { ring.hidden = true; ringLL = null; if (ringMark) map.removeLayer(ringMark); }
   /* the ring's actions that are paid tools: each asks the plan first (OSAP_TIER.tool), as their toolbar buttons do */
-  var RING_NEED = { route: "route", pin: "point", nai: "area", watch: "watch", medplan: "medplan", evac: "evac", lz: "lz" };
+  var RING_NEED = { route: "route", pin: "point", nai: "area", watch: "watch", medplan: "medplan", evac: "evac", lz: "lz", satba: "area" };
   function act(k, ll) {
     if (RING_NEED[k] && W.OSAP_TIER && W.OSAP_TIER.tool && !W.OSAP_TIER.tool(RING_NEED[k])) return;
     var P = [ll.lat, L.Util.wrapNum(ll.lng, [-180, 180], true)];
@@ -787,6 +789,8 @@
     else if (k === "lz") lzLoad(function (Z) { Z.at(P); });
     /* Terrain analysis (assets/osap-terrain.js): a short list at the point, Viewshed from here, Elevation here, and tools other modules add */
     else if (k === "terrain") { if (W.OSAP_TERRAIN_ANALYSIS) W.OSAP_TERRAIN_ANALYSIS.menu(P); else toast("Terrain analysis is still loading. Try again in a moment."); }
+    /* Satellite before/after (assets/osap-sat.js, which loads after this file) for a box about 8 km across round this point */
+    else if (k === "satba") { if (!W.OSAP_SAT) toast("Satellite pictures are still loading. Try again in a moment."); else if (!W.OSAP_SAT.openPoint(P[0], P[1])) toast("No Sentinel-2 pictures this close to the pole."); }
     else if (k === "copy") copy(fmtPt(P[0], P[1]));
     else if (k === "clear") clrAll();
     /* the medical plan from this point as the point of injury; no drawn area needed */
