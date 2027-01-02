@@ -1,4 +1,4 @@
-// Identity tricks, rules idtrick-v3 (tools/idtricks_lib.mjs, the air and ship sweeps, assets/osap-idtricks.js): each trick fires,
+// Identity tricks, rules idtrick-v4 (tools/idtricks_lib.mjs, the air and ship sweeps, assets/osap-idtricks.js): each trick fires,
 // the innocent look-alikes do not, the identity memory, keeping events, the planted case and its control, the ship sweep writes
 // ids.json, the lock, and the page escapes what sources send. Run: node tests/idtricks.test.mjs
 import fs from "node:fs";
@@ -58,6 +58,17 @@ const M = (...rs) => new Map(rs.map((x) => [x[0], x]));
   ok(!one(p, x("00000000")) && !one(p, x("@@@@@@@@")) && !one(p, x("abc 12")), "closer look: an emptied call sign field or other spacing is not a change");
   const jp = I.airSweep([], M(p), M(full("a00030", "XYZ9", "D-ABCD", "A320", 58, T + 300)), T + 320);
   ok(jp.length === 1 && jp[0].k === "jump" && jp[0].from === "ABC12" && jp[0].to === "XYZ9", "a jump with a new call sign keeps both");
+
+  // receiver mix-ups (idtrick-v4): the call sign of an aircraft whose address is one or two bits away
+  const nb = (h, cs, lo = 51, o) => full(h, cs, null, "B738", lo, T + 300, o);
+  const mx = one(p, x("XYZ34"), [nb("a00031", "XYZ34")]);
+  ok(I.bitsApart("a00030", "a00031") === 1 && I.bitsApart("71ba12", "71ba11") === 2 && I.bitsApart("a00030", "a00030") === 0, "mix-up: address bits are compared");
+  ok(mx && mx.odd === 0 && mx.mix.id === "a00031" && mx.mix.bits === 1 && mx.mix.cs === "XYZ34" && /differs by one bit/.test(why(mx, "id")[2]) && why(mx, "fit")[1] === "none", "mix-up: kept, labelled, and the borrowed call sign does not stand out");
+  const bk = I.airSweep([], M(full("a00030", "XYZ34", "D-ABCD", "A320", 50, T), full("a00031", "XYZ34", null, "B738", 51, T)), M(x("ABC12")), T + 320).find((e) => e.k === "cs_change");
+  ok(bk && bk.mix && bk.odd === 0, "mix-up: getting its own call sign back is one too, when the other aircraft was heard only in the last sweep");
+  ok(odd(one(p, x("XYZ34", { trk: 200 }), [nb("a00031", "XYZ34")])) === "turn", "mix-up: a sharp turn still stands out");
+  ok(odd(one(p, x("XYZ34"), [nb("a00031", "XYZ34"), nb("b00f0f", "XYZ34")])) === "id", "mix-up: a third aircraft with the same call sign still stands out");
+  ok(odd(one(p, x("XYZ34"), [nb("a00037", "XYZ34")])) === "id+fit" && odd(one(p, x("XYZ34"), [nb("a00031", "XYZ34", 80)])) === "id+fit", "mix-up: three bits apart, or too far for one receiver, is not one");
 
   // lost and heard again: lostStep counts only sweeps that asked there and heard others
   const near = (t) => [0, 1, 2, 3].map((i) => full("c0000" + i, "OTH" + i, null, "B738", 50.1 + i / 5, t));
@@ -143,7 +154,7 @@ const M = (...rs) => new Map(rs.map((x) => [x[0], x]));
   const st = JSON.parse(fs.readFileSync(path.join(out, "state.json"), "utf8"));
   ok(r.status === 0 && j && j.schema === I.SCHEMA && j.proof.ok && j.events.length === 1 && j.events[0].id === "230000009", "ship sweep: ids.json written with the planted-case result, earlier events kept");
   ok(st.idt && typeof st.idt === "object", "ship sweep: the identity memory is kept in the job's state");
-  ok(/identity tricks \(idtrick-v3\): 0 new, 1 kept; planted case fired/.test(r.stdout) && !/230000009/.test(r.stdout), "ship sweep log: counts only");
+  ok(/identity tricks \(idtrick-v4\): 0 new, 1 kept; planted case fired/.test(r.stdout) && !/230000009/.test(r.stdout), "ship sweep log: counts only");
   fs.rmSync(tmp, { recursive: true, force: true });
 }
 {

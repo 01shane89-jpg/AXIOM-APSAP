@@ -16,9 +16,10 @@
 // the ops lead sees these records. They must never name an owner-only locked feature (tools/locked.mjs): makeFix and makeReply
 // refuse text that does, and the QA checklist never lists one, so a tester's note is never about one.
 import { LOCKED } from "./locked.mjs";
+import { REPO } from "./repo_home.mjs";
 
 export const FIX = "osap-qa-fix/1";
-export const REPO = "01shane89-jpg/AXIOM-APSAP";
+export { REPO };
 export const SUMMARY_MIN = 8, SUMMARY_MAX = 240, VERDICT_TEXT_MAX = 500;
 export const REPLY_STATUSES = ["not-a-bug", "answered", "duplicate", "cant-reproduce", "needs-owner", "later"];
 export const VERDICTS = ["held", "broken"];

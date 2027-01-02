@@ -7,7 +7,7 @@
      reduced to two 64-bit perceptual hashes (a DCT hash "p" and a difference hash "d") for four views: whole, centre 90%, centre
      square and centre 4:5 (the crops social apps make). The picture itself is never kept. The prints and each story's line
      (date, country page, outlet, link, headline, English headline, state media, the outlet's picture link) are published on the
-     live-prints branch, read here from raw.githubusercontent.com. Both sides use THIS file's pure core, so the browser and the
+     live-prints branch, read here from live/ on OSAP's own address. Both sides use THIS file's pure core, so the browser and the
      job print a picture the same way (checked on 200 real news pictures: same match for all 200).
    - The check runs in this browser: the photo is read on the device (never uploaded), even white or black borders trimmed
      (screenshots), and printed as given, trimmed, at centre 90% and 80%, and mirrored. Each print is compared with every news
@@ -281,7 +281,7 @@
   var D = document;
   /* the archive: the live-prints branch (live-prints-test with ?prints=test, for a branch's test runs) */
   var BRANCH = /[?&]prints=test\b/.test(location.search) ? "live-prints-test" : "live-prints";
-  var SRC = W.OSAP_PRINTS_URL || "https://raw.githubusercontent.com/01shane89-jpg/AXIOM-APSAP/" + BRANCH + "/";
+  var SRC = W.OSAP_PRINTS_URL || "live/" + BRANCH + "/";
   var MAX_FILE = 40 * 1024 * 1024;
   var SEARCH = [
     ["Google Lens", "https://lens.google.com/", "Finds look-alike pictures and the pages that carry them."],

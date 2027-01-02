@@ -307,6 +307,7 @@ jobs:
         timeout-minutes: 9
         env:
           GITHUB_TOKEN: ${{ github.token }}
+          OSAP_DECISION_LOGIN: ${{ vars.OSAP_DECISION_LOGIN }}
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
         run: node tools/refresh_deepsouth.mjs
         continue-on-error: true

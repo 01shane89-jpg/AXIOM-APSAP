@@ -82,7 +82,7 @@ export function plan(issues, owner, known, index, recorded) {
     if (c.why) { replies.push({ number: i.number, recorded: false, text: "Not recorded: " + c.why + ". Nothing changed. Open a new decision from the app to try again." }); continue; }
     const { action, ...target } = c;
     records.push({ schema: SCHEMA, type: "decision", decision_id: id, action, ...target, reason: b.reason,
-      actor: { login: i.user.login, authority: "repository owner (opened the decision issue)" },
+      actor: { login: i.user.login, authority: known.authority || "repository owner (opened the decision issue)" },
       source: { issue: i.number, url: i.html_url, created_at: i.created_at, body_sha: sha(String(i.body || "")) },
       seen: b.data.seen && typeof b.data.seen === "object" ? { asof: String(b.data.seen.asof || "").slice(0, 20), status: String(b.data.seen.status || "").slice(0, 80) } : null,
       decided_at: i.created_at, recorded });

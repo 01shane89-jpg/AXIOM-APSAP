@@ -1,7 +1,7 @@
 /* AXIOM OSAP · Live drones: drones and other military aircraft broadcasting ADS-B, as a Layers-menu overlay on every tab.
    Data: drones.json on the repository's live-drones branch, written every two minutes by tools/refresh_drones.mjs
    (.github/workflows/refresh-drones.yml) from the free, keyless community aggregators adsb.lol (primary, ODbL) and adsb.fi
-   (fallback). The aggregators send no CORS headers, so the page cannot read them directly; raw.githubusercontent.com can be.
+   (fallback). The aggregators send no CORS headers, so the page cannot read them directly; OSAP's own address can be (live/, netlify/edge-functions/osap-live.js).
    Every item is a position the aircraft itself broadcast, passed on as reported: not verified, not an identification, and not
    every drone in the air (most military drones fly with ADS-B off; small drones on Remote ID are in no public feed).
    A drone is flagged only on a stated reason (type code, emitter category, type description or call sign), shown in its pop-up.
@@ -9,7 +9,7 @@
 (function () {
   "use strict";
   var W = window, D = document;
-  var URL_ = "https://raw.githubusercontent.com/01shane89-jpg/AXIOM-APSAP/live-drones/drones.json", ORBITS_URL = "locked/live-drones/orbits.json", PROOF_URL = "locked/live-drones/orbits-proof.json", PROOF = null;
+  var URL_ = "live/live-drones/drones.json", ORBITS_URL = "locked/live-drones/orbits.json", PROOF_URL = "locked/live-drones/orbits-proof.json", PROOF = null;
   var EVERY = 60e3, STALE = 20 * 60e3, LSK = "osap-air";
   var ON = lsGet() || { uav: false, mil: false }, DATA = null, ERR = "", FP = {}, map = null, grp = null, timer = null, busy = false, M = {};
 
@@ -31,7 +31,7 @@
 
   function load(force) {
     if (busy) return; busy = true;
-    // raw.githubusercontent.com keeps each file for up to five minutes whatever the query, so a new file shows within about 5 min
+    // the store behind live/ keeps each file for up to five minutes whatever the query, so a new file shows within about 5 min
     var u = URL_;
     var ctl = W.AbortController ? new AbortController() : null, t = setTimeout(function () { if (ctl) ctl.abort(); }, 20000);
     fetch(u, ctl ? { signal: ctl.signal, cache: force ? "no-store" : "default" } : {}).then(function (r) {

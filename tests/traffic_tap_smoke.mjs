@@ -41,14 +41,14 @@ for (const P of PLACES) {
     geometry: { type: "Point", coordinates: [P.ship[1], P.ship[0]] }, properties: { mmsi: 563000009, name: "TAP CARGO", type: 70, kind: "vessel", sog: 11, cog: 90, heading: 90,
       flag: "SG", seen: new Date(Date.now() - 120e3).toISOString(), source: "aishub", station: "aishub", length: 180, beam: 30 } }] };
   const ctx = await browser.newContext({ serviceWorkers: "block", viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 1 });
-  await ctx.route(/raw\.githubusercontent\.com\/.*\/live-air\//, (r) => {
+  await ctx.route(/\/live\/live-air\//, (r) => {
     const u = r.request().url();
     if (/index\.json$/.test(u)) return r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(INDEX) });
     if (u.endsWith("a/" + P.cell + ".json")) return r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ schema: "osap-air-cell/1", built, cell: P.cell, ac: AC }) });
     return r.fulfill({ status: 404, body: "" });
   });
   await ctx.route(/ais\.openwaters\.io/, (r) => r.fulfill({ status: 200, contentType: "application/geo+json", headers: { "access-control-allow-origin": "*" }, body: JSON.stringify(SHIPS) }));
-  await ctx.route(/^https?:\/\/(?!127\.0\.0\.1)(?!raw\.githubusercontent\.com\/.*\/live-air\/)(?!ais\.openwaters\.io)/, (r) => r.abort());
+  await ctx.route(/^https?:\/\/(?!127\.0\.0\.1)(?!ais\.openwaters\.io)/, (r) => r.abort());
   await ctx.addInitScript(() => { try { localStorage.setItem("osap-home", "map"); localStorage.setItem("osap-traffic", JSON.stringify({ air: true, sea: true })); } catch (e) {} });
   const p = await ctx.newPage(); const errors = []; p.on("pageerror", (e) => errors.push(e.message));
   await p.goto(base + P.q, { waitUntil: "domcontentloaded" });

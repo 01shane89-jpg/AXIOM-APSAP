@@ -12,7 +12,7 @@
    - Live feeds (ThaiWater, GISTDA) are never cached here; the page handles their failure itself.
    - Map tiles from other hosts: cached as they are viewed, capped at MAX_TILES entries. Tiles a person saved for offline use
      (assets/osap-offline.js) live in their own cache, OFFLINE, which is read first and never trimmed. */
-const VERSION = "0a40cf1f5fac";
+const VERSION = "76791b621c7e";
 const SHELL = "asap-shell-" + VERSION, TILES = "asap-tiles", MAX_TILES = 1500, OFFLINE = "osap-offline";
 // A phone on a slow connection opens from its saved copies rather than waiting: feed files wait at most DATA_WAIT ms and the
 // page itself PAGE_WAIT ms for the network; the network copy keeps downloading and is used on the next open.
@@ -959,6 +959,8 @@ self.addEventListener("fetch", (e) => {
   if (NEVER.some((r) => r.test(url.href))) return;
   // the paywall's sign-in and plan (Netlify site only, assets/osap-tier.js): always the network, never saved
   if (url.origin === location.origin && /^\/(api|\.netlify)\//.test(url.pathname)) return;
+  // the live layers (netlify/edge-functions/osap-live.js): always the network, never saved, so an old position is never shown as now
+  if (url.origin === location.origin && /\/live\/live-/.test(url.pathname)) return;
   // owner-only features (tools/locked.mjs): always the network, never saved, so nothing locked stays on a device after
   // signing out (tests/locked.test.mjs keeps this list equal to LOCKED)
   if (url.origin === location.origin && OWNER_ONLY.some((r) => r.test(url.pathname))) return;
