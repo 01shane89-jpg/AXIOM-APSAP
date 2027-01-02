@@ -42,6 +42,8 @@ await ctx.route(/^https?:\/\/(?!127\.0\.0\.1)/, (r) => r.abort());
 await ctx.route(/data\/live\/ds-incidents\.json/, (r) => r.fulfill({ contentType: "application/json", body: JSON.stringify(FIX) }));
 await ctx.addInitScript(() => {
   try { localStorage.setItem("osap-home", "map"); localStorage.setItem("asap-period", JSON.stringify({ p: "all" })); } catch (e) {}
+  // the decision controls are the owner's alone: this page is opened as the owner
+  let T; Object.defineProperty(window, "OSAP_TIER", { configurable: true, get: () => T, set: (v) => { T = v; if (v) { const was = v.owner; v.owner = () => (window.__notOwner ? was.call(v) : true); } } });
   window.__opened = []; window.open = function (u) { window.__opened.push(String(u)); return null; };
 });
 const p = await ctx.newPage(); const errors = []; p.on("pageerror", (e) => errors.push(e.message));
@@ -85,5 +87,10 @@ ok(c.action === "same_event" && c.reports.join() === [cap(1), cap(2), cap(5)].jo
 ok(await p.evaluate(() => window.__opened.length) === 4, "one issue per decision, nothing else opened");
 if (OUT) await p.screenshot({ path: OUT + "/ds-review.png" });
 ok(!errors.length, "no page errors" + (errors.length ? ": " + errors.join(" | ") : ""));
+// everyone else: the suggestions, no buttons and no internal wording (1 Jan 2027: customers read "each button opens a GitHub issue")
+await p.evaluate(() => { window.__notOwner = true; document.querySelector('#view-seg [data-view="cf-thailand-deep-south"]').click(); window.OSAP_DS_REVIEW.mount(document.querySelector("#ds-review")); document.querySelector("#ds-review details").open = true; });
+await p.waitForSelector("#ds-review .dsr-c", { timeout: 10000 }).catch(() => {});
+const plain = await p.evaluate(() => { const e = document.querySelector("#ds-review"); return { t: e.textContent, cards: e.querySelectorAll(".dsr-c").length, ctl: e.querySelectorAll("[data-same],[data-notsame],[data-join],select").length }; });
+ok(plain.cards > 0 && !plain.ctl && !/GitHub|owner|issue/i.test(plain.t), "a customer sees the suggestions with no decision controls or internal wording (" + plain.cards + " cards, " + plain.ctl + " controls)");
 await browser.close(); server.close();
 process.exit(fails ? 1 : 0);

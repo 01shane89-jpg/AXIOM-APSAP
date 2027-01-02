@@ -10,11 +10,12 @@ import { parseAsk, rowOf, findRow, cardOf, RULES } from "../../tools/shared_stor
 import { parseIndexDay, openDay, assetName, MANIFEST_DIR, COLLECTIONS } from "../../tools/news_archive_lib.mjs";
 import { embargoed, embargoResponse } from "../../tools/embargo.mjs";
 import hiddenAreas from "../../tools/hidden-areas.json" with { type: "json" };
+import { PAGES, REPO } from "../../tools/repo_home.mjs";
 
 const env = (k) => (typeof Netlify !== "undefined" ? Netlify.env.get(k) : process.env[k]);
 const json = (o, status = 200) => Response.json(o, { status, headers: { "cache-control": "no-store" } });
-const ORIGIN = () => (env("OSAP_DATA_ORIGIN") || "https://01shane89-jpg.github.io/AXIOM-APSAP").replace(/\/+$/, "");
-const BASE = () => (env("OSAP_ARCHIVE_BASE") || "https://github.com/" + (env("OSAP_ARCHIVE_REPO") || "01shane89-jpg/AXIOM-APSAP") + "/releases/download").replace(/\/+$/, "");
+const ORIGIN = () => (env("OSAP_DATA_ORIGIN") || PAGES).replace(/\/+$/, "");
+const BASE = () => (env("OSAP_ARCHIVE_BASE") || "https://github.com/" + (env("OSAP_ARCHIVE_REPO") || REPO) + "/releases/download").replace(/\/+$/, "");
 export const KEEP = 200, KEEP_MS = 10 * 60e3, BUDGET_MS = 8000;
 
 let deps = { fetchFile: (url) => fetch(url, { signal: AbortSignal.timeout(8000), redirect: "follow" }), now: () => Date.now() };

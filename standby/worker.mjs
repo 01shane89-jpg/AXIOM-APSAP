@@ -8,13 +8,15 @@ import nodemailer from "nodemailer";
 import { embargoed, embargoResponse } from "../tools/embargo.mjs";
 import { lockedAsset, lockedData } from "../tools/locked.mjs";
 import { tierOfPath } from "../tools/tiers.mjs";
+import { liveFile } from "../tools/live_files.mjs";
+import { PAGES } from "../tools/repo_home.mjs";
 import { mailEnv, smtpOptions } from "../tools/mail.mjs";
 import { COOKIE, HOURS, cookieOf, current, look, mac, mayAsk, mint, newCode, readList, session, useCode, watch } from "./lib.mjs";
 import { PAGE } from "./page.mjs";
 
 // all the shared code may read here. Early access is said to be over whatever is set: unset would mean Full for every account.
-const ALLOWED = ["OSAP_TIER_KEY", "OSAP_DATA_ORIGIN"], FIXED = { OSAP_EARLY_ACCESS: "off" };
-let ENV = {}, list = null, plans = new Map(), gate = null, account = null;
+const ALLOWED = ["OSAP_TIER_KEY", "OSAP_DATA_ORIGIN", "OSAP_LIVE_ORIGIN"], FIXED = { OSAP_EARLY_ACCESS: "off" };
+let ENV = {}, list = null, plans = new Map(), gate = null, live = null, account = null;
 globalThis.Netlify = { env: { get: (k) => (k in FIXED ? FIXED[k] : ALLOWED.includes(k) ? ENV[k] : undefined) } };
 const realFetch = globalThis.fetch.bind(globalThis);
 globalThis.fetch = async (input, init) => {
@@ -92,11 +94,17 @@ async function answer(req, ctx) {
   }
   if (/^\/(api|\.netlify|standby)(\/|$)/.test(path)) return json(503, { error: OFF, msg: OFF });
   if (path === "/px" || (req.method !== "GET" && req.method !== "HEAD")) return down(); // Protected mode's relay: fails, never goes direct
+  // the live layers (aircraft, drones, radiation...): the main site's own handler, which lists the public files and answers 404 to the rest
+  if (path.startsWith("/live/")) {
+    if (!user && liveFile(path)) return down();
+    live ||= (await import("../netlify/edge-functions/osap-live.js")).default;
+    return live(as, { geo });
+  }
   if (data) {
     if (!user) return down();
     gate ||= (await import("../netlify/edge-functions/osap-data.js")).default;
     const r = await gate(as, { geo }); if (r) return r;
-    const up = await realFetch(String(ENV.OSAP_DATA_ORIGIN || "https://01shane89-jpg.github.io/AXIOM-APSAP").replace(/\/+$/, "") + url.pathname + url.search).catch(() => null);
+    const up = await realFetch(String(ENV.OSAP_DATA_ORIGIN || PAGES).replace(/\/+$/, "") + url.pathname + url.search).catch(() => null);
     return up ? new Response(up.body, { status: up.status, headers: { "content-type": up.headers.get("content-type") || "application/octet-stream", "cache-control": "private, no-cache" } }) : down();
   }
   if (page && !user && cookieOf(req, "osap_standby_skip") !== "1") {

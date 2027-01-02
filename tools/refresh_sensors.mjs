@@ -22,6 +22,7 @@ import * as pic from "./picture_lib.mjs";
 import { usable } from "./nc_strip.mjs";
 import { readPaid, unreadable, paidPath } from "./tier_read.mjs";
 import { clientFor } from "./client_name.mjs";
+import { RAW as LIVE_RAW } from "./repo_home.mjs";
 
 const DIR = "data/live/conflicts", OUT = DIR + "/sensors.js", STATE = DIR + "/sensors-state.json", SCHEMA = "osap-cf-sensors/1";
 const BASE = "https://firms.modaps.eosdis.nasa.gov/data/active_fire/";
@@ -117,7 +118,7 @@ for (const [id, list] of Object.entries(items)) {
 // nuclear site and internet outage signals beside the same reports, plus outage reports. GNSS days and IODA come from this
 // repository; dark ships and radiation from their live branches (raw.githubusercontent.com). A source that cannot be read is
 // named in pic_src and the pairings an earlier run made are kept.
-const LIVE = "https://raw.githubusercontent.com/01shane89-jpg/AXIOM-APSAP/";
+const LIVE = LIVE_RAW + "/";
 // The GPS interference map and ships gone quiet are owner-only (tools/locked.mjs, owner 2026-12-01), so this public picture no
 // longer pairs them with reports: psrc.gnss stays empty and "ais" is not read.
 const picSrc = [], psrc = { gnss: {} };

@@ -1,7 +1,7 @@
 /* AXIOM OSAP · Earthquakes: how hard the ground shook, fault lines, plate boundaries and trenches (owner 2026-12-22: "dont we have
    better map overlays/images for an earthquake report?"). Map overlays, own section "Earthquakes" (#ml-quake).
    - How hard the ground shook: shake.json on the repository's live-shake branch (tools/refresh_shake.mjs, rules shake-v1 in
-     tools/shake_lib.mjs, .github/workflows/refresh-shake.yml), read from raw.githubusercontent.com. USGS ShakeMap (public domain)
+     tools/shake_lib.mjs, .github/workflows/refresh-shake.yml), read from live/ on OSAP's own address. USGS ShakeMap (public domain)
      for every earthquake of magnitude 5 and up in the last 30 days: areas by intensity (Modified Mercalli) in USGS's own
      colors, a dot at the epicenter ringed in the color of USGS's PAGER impact alert. A model estimate that is revised for days, not a
      damage report.
@@ -17,7 +17,7 @@
   "use strict";
   if (/[?&](watchscan|wopen)=/.test(location.search)) return;
   var W = window, D = document, LSK = "osap-quake", EVERY = 10 * 60e3, STALE = 6 * 36e5;
-  var SHAKE = "https://raw.githubusercontent.com/01shane89-jpg/AXIOM-APSAP/live-shake/shake.json";
+  var SHAKE = "live/live-shake/shake.json";
   var FAULT_Z = 4, TAP_Z = 7;
   /* USGS's ShakeMap colors and words */
   var MMI = { 4: ["IV", "Light", "#80ffff", "felt indoors by many; dishes and windows rattle"], 5: ["V", "Moderate", "#7aff93", "felt by nearly everyone; small things fall over"],
