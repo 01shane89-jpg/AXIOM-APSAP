@@ -45,7 +45,7 @@ def lines(url,zi,l0,l1,wh):
                     c=head; e='<' if head[:2]==b'II' else '>'; i=struct.unpack(e+'I',head[4:8])[0]; W,Hh=wh
                     d=i-W*Hh*4
                     if not 8<=d<4000000: raise RuntimeError(f'layout {head[:16].hex()} {d} {zi.file_size-W*Hh*4}')
-                    D.append((head[:4].hex(),d,zi.file_size-i,head[8:400].count(0))); A,B=8+l0*W*4,8+l1*W*4
+                    D.append((head[:4].hex(),d,zi.file_size-i,head[8:400].count(0))); S0=8*Hh+315; assert d-S0 in(0,1),(d,Hh); A,B=S0+l0*W*4,S0+l1*W*4
                 q0,q1=max(A-pos,0),min(B-pos,len(c))
                 if q1>q0: out.append(c[q0:q1])
                 pos+=len(c)
@@ -54,18 +54,29 @@ def lines(url,zi,l0,l1,wh):
         except (requests.RequestException,zlib.error,ValueError) as x: err=x; time.sleep(5)
     raise err
 T=lambda x:dt.datetime.fromisoformat(x).timestamp()
-
-def look(k):
-    b,t,url=J['l'][k]; p=url.split('/'); g=p[3]; sw=b.split('_')[1]; u=f'https://sentinel1.asf.alaska.edu/SLC/S{g[2]}/{g}.zip'
-    ti=[i for i in zipfile.ZipFile(Tail(u)).infolist() if i.filename.endswith('.tiff') and f'-{sw.lower()}-slc-vv-' in i.filename][0]
-    h=rng(u,ti.header_offset,ti.header_offset+29).content; off=ti.header_offset+30+sum(struct.unpack('<HH',h[26:30]))
-    r=rng(u,off,off+ti.compress_size-1,True); z=zlib.decompressobj(-15); head=b''; tail=b''; n_=0
-    for c in r.iter_content(1<<20):
-        c=z.decompress(c); n_+=len(c); tail=(tail+c)[-400000:]
-        if len(head)<4096: head+=c
-    i=struct.unpack('<I',head[4:8])[0]; base=n_-len(tail); G=lambda o,l:(tail[o-base:o-base+l] if o>=base else head[o:o+l])
-    m=struct.unpack('<H',G(i,2))[0]
-    print(n,n_,i,head[8:80].hex())
-    for q in range(m):
-        x=struct.unpack('<HHII',G(i+2+12*q,12)); print('  ',x, struct.unpack('<4I',G(x[3],16)) if x[0] in(273,279) else '')
-for k in (0,-1): look(k)
+def one(a):
+    k,(b,t,url)=a
+    try:
+        p=url.split('/'); g=p[3]; ix=int(p[-1].split('.')[0]); sw=b.split('_')[1]; u=f'https://sentinel1.asf.alaska.edu/SLC/S{g[2]}/{g}.zip'
+        zf=zipfile.ZipFile(Tail(u)); nm=zf.infolist(); pat=f'-{sw.lower()}-slc-vv-'
+        xm=[i for i in nm if re.search(r'/annotation/[^/]+\.xml$',i.filename) and pat in i.filename][0]; ti=[i for i in nm if i.filename.endswith('.tiff') and pat in i.filename][0]
+        raw=zf.read(xm); pr=ET.fromstring(raw); L=int(pr.findtext('.//linesPerBurst'))
+        bu=pr.findall('.//swathTiming/burstList/burst')[ix]; dta=float(pr.findtext('.//azimuthTimeInterval')); t0=T(bu.findtext('azimuthTime'))
+        gt=dt.datetime.strptime(t,'%Y%m%dT%H%M%S').timestamp()
+        if abs(t0-gt)>2.9: return f'time off {t0-gt:.1f}'
+        G=np.array([[float(q.findtext('longitude')),float(q.findtext('latitude')),T(q.findtext('azimuthTime')),float(q.findtext('pixel'))] for q in pr.findall('.//geolocationGridPoint')])
+        mx,my=G[:,0].mean(),G[:,1].mean(); F=lambda X,Y:np.stack([(X-mx)**i*(Y-my)**j for i in range(4) for j in range(4-i)],-1)
+        C=np.linalg.lstsq(F(G[:,0],G[:,1]),np.c_[(G[:,2]-t0)/dta,G[:,3]],rcond=None)[0]
+        lo,la=J['c']; ex,ey=J['e']; dx,dy=ex/111.32/np.cos(np.radians(la)),ey/111.0
+        Q=F(np.array([lo-dx,lo+dx,lo-dx,lo+dx]),np.array([la-dy,la-dy,la+dy,la+dy]))@C
+        W=int(pr.findtext('.//samplesPerBurst')); r0,r1=max(0,int(Q[:,0].min())-30),min(L,int(Q[:,0].max())+30); c0,c1=max(0,int(Q[:,1].min())-150),min(W,int(Q[:,1].max())+150)
+        if r1-r0<60 or c1-c0<300: return 'skip'
+        z=lines(u,ti,ix*L+r0,ix*L+r1,(W,int(pr.findtext('.//numberOfLines'))))[:,c0:c1]
+        rm=float(np.sqrt((z.astype('f4')**2).mean())); assert 2<rm<3000,f'brightness {rm:.0f}'
+        np.savez_compressed(f'out/{b}_{t}.npz',re=z[...,0].astype('i2'),im=z[...,1].astype('i2'),w=np.array([r0,c0,L,W,ix]))
+        with gzip.open(f'out/{b}_{t}.xml.gz','wb') as o: o.write(raw)
+        return 'ok'
+    except Exception as e: return f'{type(e).__name__} {str(e)[:120]}'
+with cf.ThreadPoolExecutor(4) as ex: R=list(ex.map(one,enumerate(J['l'])))
+import collections; print(collections.Counter(R),set(D))
+if R.count('ok')==0: sys.exit(1)
