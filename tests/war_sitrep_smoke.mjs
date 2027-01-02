@@ -66,7 +66,8 @@ const add = (p, url, act) => p.evaluate(([u, a]) => { const c = [...document.que
 const qc = (p) => p.evaluate(() => window.OSAP_RB.qc().filter((x) => x.sev === "block").map((x) => x.id));
 
 async function desktop() {
-  const { ctx, p } = await open();
+  const { ctx, p } = await open(); let placeAsked = "";
+  await ctx.route(/^https:\/\/photon\.komoot\.io\//, (r) => { placeAsked = decodeURIComponent(r.request().url()); return r.fulfill({ contentType: "application/json", headers: { "access-control-allow-origin": "*" }, body: JSON.stringify({ type: "FeatureCollection", features: [{ type: "Feature", geometry: { type: "Point", coordinates: [31.5, 49.5] }, properties: { name: "Testholm", country: "Ukraine", type: "city", osm_value: "town" } }] }) }); });
   const before = await p.evaluate(() => JSON.stringify(window.OSAP_CF["russia-ukraine"].items.map((i) => [i.title, i.link])));
   await make(p);
   let t = await p.evaluate(() => document.querySelector(".wspick").innerText);
@@ -88,6 +89,12 @@ async function desktop() {
   await p.fill(`[data-rb="ds.t.${k2}"]`, "Ministers met on a prisoner exchange, Outlet A reported."); await p.fill(`[data-rb="ds.sec.${k2}"]`, "Talks");
   await p.fill(`[data-rb="ds.t.${t1}"]`, "Three workers were killed in Quillmoor, Outlet A reported.");
   await p.selectOption(`[data-rb="ds.side.${k1}"]`, "Ukraine"); await p.fill(`[data-rb="ds.box.${k1}"]`, "Depot hit; three killed");
+  await p.evaluate((i) => document.querySelector(`[data-rb="ds.t.${i}"]`).closest(".wsi").querySelector('[data-rba="ds-read"]').click(), k1); await p.waitForSelector("#srcv", { timeout: 10000 });
+  ok(await p.evaluate(() => { const b = document.querySelector("#srcv"), r = b.getBoundingClientRect(), e = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return b.contains(e) && [...b.querySelectorAll("input")].some((x) => x.value === "https://a.example/1"); }), "Read passages here opens the source reader on top, with the source's address in it");
+  await p.evaluate(() => window.OSAP_SOURCE.close());
+  await p.fill(`[data-rb="ds.place.${k2}"]`, "Testholm"); await p.evaluate((i) => document.querySelector(`[data-rb="ds.t.${i}"]`).closest(".wsi").querySelector('[data-rba="ds-find"]').click(), k2);
+  await p.waitForSelector('[data-rba="ds-at"]', { timeout: 10000 }); await p.click('[data-rba="ds-at"]');
+  ok(await p.evaluate((i) => { const x = window.OSAP_RB.current().ws.items.find((y) => y.id === i); return x.la === 49.5 && x.lo === 31.5 && x.map === true; }, k2) && !/Quillmoor|a\.example/.test(placeAsked), "Find its position places the one picked, and only the place name is sent");
   for (const id of [k1, k2, t1]) for (const c of await p.$$(`[data-rb^="ds.ok.${id}."]`)) await c.check();
   await p.fill('[data-rb="b.bluf"]', `Outlet A reported three workers killed in Quillmoor [${k1}].`); await p.fill('[data-rb="b.gaps"]', "No official count was found.");
   await p.fill(`[data-rb="ds.pos.${k2}"]`, "36U UA 24200 92100"); await p.fill(`[data-rb="ds.place.${k2}"]`, "Kyiv"); await p.waitForTimeout(600);

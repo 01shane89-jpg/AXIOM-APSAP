@@ -20,6 +20,13 @@
   function pl(n, w) { return n.toLocaleString("en-US") + " " + w + (n === 1 ? "" : "s"); }
   function iso(ms) { return isFinite(ms) ? new Date(ms).toISOString().slice(0, 16) : ""; }
   function RB() { return W.OSAP_RB; }
+  /* the source reader (assets/osap-source-docs.js) is fetched when it is first needed, by the same loader the claim ledger uses */
+  function source() {
+    return new Promise(function (ok, bad) {
+      var no = function () { bad(new Error("The source reader could not be loaded. Open the source with its link.")); };
+      if (W.OSAP_SOURCE) ok(W.OSAP_SOURCE); else if (!W.OSAP_LEDGERQ) no(); else W.OSAP_LEDGERQ.source(function (y) { if (y) ok(W.OSAP_SOURCE); else no(); });
+    });
+  }
   function script(src) { return new Promise(function (ok, bad) { var s = D.createElement("script"); s.src = src; s.async = true; s.onload = function () { s.remove(); ok(); }; s.onerror = function () { s.remove(); bad(new Error("could not load " + src)); }; D.head.appendChild(s); }); }
   function mgrs(la, lo) { try { return W.OSAP_GEO.mgrs(la, lo, 3) || ""; } catch (e) { return ""; } }
   function ccName(c) { var w = (W.ASAP_WORLD || []).filter(function (x) { return x.id === c; })[0]; return w ? w.name : ""; }
@@ -286,9 +293,8 @@
     i = b.closest("[data-s]"); i = i ? +i.getAttribute("data-s") : -1; var s = x.srcs[i]; if (!s) return false;
     if (act === "delsrc") { x.srcs.splice(i, 1); return true; }
     if (act === "read") {
-      if (!W.OSAP_SOURCE) { RB().toast("The source reader is still loading."); return false; }
       var d = s.pub ? iso(s.pub).slice(0, 10) : iso(Date.now()).slice(0, 10), rows = [s.t0, x.t].filter(function (t, k, a) { return t && a.indexOf(t) === k; }).map(function (t) { return [0, 0, 0, 0, 0, t]; });
-      W.OSAP_SOURCE.open({ key: "ws:" + s.url, title: s.t0 || x.t, rows: rows, u: s.url, d0: d, d: d }); return false;
+      source().then(function (S) { S.open({ key: "ws:" + s.url, title: s.t0 || x.t, rows: rows, u: s.url, d0: d, d: d }); }, function (e) { RB().toast(e.message); }); return false;
     }
     return false;
   }
@@ -297,7 +303,7 @@
     var box = D.querySelector('#brief [data-ws-found="' + x.id + '"]'), q = String(x.place || "").trim(); if (!box) return;
     if (q.length < 2) { box.innerHTML = '<p class="rbcm">Type the place name first.</p>'; return; }
     box.innerHTML = '<p class="rbcm" role="status">Looking…</p>';
-    (W.OSAP_SEARCH && W.OSAP_SEARCH.find ? W.OSAP_SEARCH.find(q) : Promise.reject(new Error("no search"))).then(function (l) {
+    (W.OSAP_SEARCH ? Promise.resolve() : script("assets/osap-search.js")).then(function () { return W.OSAP_SEARCH.find(q); }).then(function (l) {
       var names = ws.ccs.map(function (c) { return String(ccName(c)).toLowerCase(); });
       l = l.map(function (r) { return { r: r, k: names.some(function (n) { return n && String(r.sub).toLowerCase().indexOf(n) >= 0; }) ? 0 : 1 }; }).sort(function (a, b) { return a.k - b.k; }).slice(0, 6);
       box.innerHTML = l.length ? '<p class="rbcm">Pick the one the source means. A town’s point is its center.</p>' + l.map(function (o) { var r = o.r; return '<button type="button" class="mini" data-rba="ds-at" data-la="' + (+r.lat).toFixed(4) + '" data-lo="' + (+r.lon).toFixed(4) + '">' + esc([r.name, r.sub].filter(Boolean).join(", ")) + "</button> "; }).join("") : '<p class="rbcm">The place index does not know that name. Try another spelling, or type the position.</p>';
