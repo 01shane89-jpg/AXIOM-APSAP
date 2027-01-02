@@ -1,4 +1,4 @@
-// Identity tricks (rules "idtrick-v3", owner 16 Dec 2026, idea 2 of 7: "Flag a ship ID heard in two places at once, positions
+// Identity tricks (rules "idtrick-v4", owner 16 Dec 2026, idea 2 of 7: "Flag a ship ID heard in two places at once, positions
 // that jump impossibly, and aircraft or ships that change callsign or ID mid-trip. Spoofing is the more common way to hide now.")
 // Pure rules, no network: tools/refresh_air.mjs and tools/refresh_darkships.mjs call them once a sweep with what they already
 // heard, and write the events to ids.json on their own live branch, sealed (tools/locked.mjs "idtricks", owner only, not
@@ -39,20 +39,28 @@
 //          airliner), or none of them military when this one is (and the reverse). The comparison is with what is flying now, not
 //          with a fleet list.
 //
+// Receiver mix-ups (idtrick-v4, 2 Jan 2027). Replaying 100 live sweeps showed 45 call sign changes, and 37 of them were not changes
+// at all: a second aircraft whose address differs by one or two bits was flying within 300 nm with the "new" call sign, and the
+// first one usually had its own back in the next sweep. One damaged bit in a message is enough for a receiver to file it under the
+// neighbour's address. So when an aircraft at most MIX_BITS bits away and MIX_NM off sends either call sign in this sweep or sent
+// it in the last one, the event is kept and carries mix { id, cs, bits, nm }, and that borrowed call sign does not make "id" or
+// "fit" stand out. Position, gap and turn are still judged, and so is any other aircraft with the same call sign.
+//
 // Planted case (PLANTED): a made-up aircraft and ship (stand-in ids) that do each trick once; proof() must flag every one and
 // must flag nothing on the same traffic with the tricks taken out. tools/idtricks_proof.mjs runs it in both jobs and turns the
 // run red when it fails.
 import { nm as gcNm, dest, coverage, covered, R_NM } from "./airdark_lib.mjs";
-export const RULES = "idtrick-v3", SCHEMA = "osap-idtricks/1";
+export const RULES = "idtrick-v4", SCHEMA = "osap-idtricks/1";
 export const TWO_AIR_NM = 60, TWO_AIR_S = 90, TWO_SEA_KM = 20, TWO_SEA_S = 600, TWO_SEA_KN = 60;
 export const JUMP_AIR_KT = 1300, JUMP_AIR_NM = 40, JUMP_AIR_S = 60, CS_ALT = 10000, CS_GAP_S = 1200;
 export const LOST_S = 1800, LOST_MAX = 3000, TRACK_KT = 150, GAP_MISS = 2, TURN_DEG = 60, FIT_N = 8, HEX_NM = 10, HEX_PCT = 0.1, HEX_ALT = 3000;
+export const MIX_BITS = 2, MIX_NM = 500; // two aircraft one receiver can hear at cruise height: about 250 nm each way
 export const ID_KEEP_D = 7, KEEP_H = 72, MAX_EVENTS = 400, MAX_MEM = 60000;
 const HEX = /^[0-9a-f]{6}$/, MMSI = /^[2-7]\d{8}$/;
 export const REASONS = {
   two_places: "a cloned or shared ID, a spoofed position, or a receiver or aggregator error",
   jump: "a spoofed or false position, a cloned ID, or a receiver or aggregator error",
-  cs_change: "a renumbered or continuing flight, a ferry or positioning leg, a crew entry error, or an aircraft hiding its flight",
+  cs_change: "a receiver mixing up two nearly identical addresses, a renumbered or continuing flight, a ferry or positioning leg, a crew entry error, or an aircraft hiding its flight",
   hex_change: "a replaced or re-set transponder, a second aircraft using the same call sign, a receiver or aggregator error, or an aircraft taking another ID",
   id_change: "a renamed or resold ship, a transponder moved from another ship, or an entry error in the set's static data",
   imo_two_mmsi: "a reflagged ship with a new MMSI, one ship using another's IMO, or an entry error",
@@ -114,12 +122,26 @@ function fitCheck(p, x, others) {
   if (b && n >= FIT_N) return ["fit", "ok", "fits the " + n + " others using " + b + " now"];
   return ["fit", "none", "no operator code or registration to compare"];
 }
+/** how many of the 24 address bits differ */
+export function bitsApart(a, b) { let v = parseInt(a, 16) ^ parseInt(b, 16), n = 0; for (; v; v >>>= 1) n += v & 1; return n; }
+/** the aircraft whose message was probably filed under x's address: nearly the same address, near enough for one receiver, and it
+    sends (or sent in the last sweep) the call sign x had or has. The nearest address wins. null = none */
+function mixUp(x, calls, cx) {
+  let best = null;
+  for (const c of calls) for (const m of [cx && cx.byCs, cx && cx.wasCs]) for (const y of (m && m.get(c)) || []) {
+    const bits = bitsApart(y[0], x[0]), d = nm(y[5], y[6], x[5], x[6]);
+    if (bits && bits <= MIX_BITS && d <= MIX_NM && (!best || bits < best.bits)) best = { id: y[0], cs: c, bits, nm: Math.round(d) };
+  }
+  return best;
+}
 /** The closer look at one call sign change. p, x: the rows before and after; miss: sweeps that should have heard it in between and
-    did not; cx: { byCs: Map call sign -> [rows], byOp: Map operator code -> [rows] } of this sweep. -> [[check, answer, why], ...] */
-export function closerLook(p, x, miss, cx) {
+    did not; cx: { byCs: Map call sign -> [rows], byOp: Map operator code -> [rows] } of this sweep; mix: mixUp's answer.
+    -> [[check, answer, why], ...] */
+export function closerLook(p, x, miss, cx, mix = null) {
   const L = [], from = csOf(p), to = csOf(x), dt = x[10] - p[10], d = nm(p[5], p[6], x[5], x[6]), min = Math.round(dt / 60);
-  const oth = [from, to].map((c) => [c, ((cx && cx.byCs.get(c)) || []).filter((y) => y[0] !== x[0])]).filter((q) => q[0] && q[1].length);
+  const oth = [from, to].map((c) => [c, ((cx && cx.byCs.get(c)) || []).filter((y) => y[0] !== x[0] && !(mix && y[0] === mix.id))]).filter((q) => q[0] && q[1].length);
   L.push(oth.length ? ["id", "odd", oth.map((q) => q[0] + " is also sent by " + q[1].slice(0, 3).map((y) => y[0].toUpperCase()).join(", ")).join("; ")]
+    : mix ? ["id", "ok", mix.cs + " belongs to " + mix.id.toUpperCase() + ", " + mix.nm + " nm away, whose address differs by " + (mix.bits === 1 ? "one bit" : mix.bits + " bits") + ": most likely a receiver mixed the two up"]
     : ["id", "ok", "same address throughout, and no other aircraft heard with either call sign"]);
   const gs = Math.max(fin(p[8]) ? p[8] : 0, fin(x[8]) ? x[8] : 0), kt = d / (dt / 3600);
   L.push(!gs || dt < JUMP_AIR_S ? ["track", "none", gs ? "reports too close together to tell" : "no speed reported"]
@@ -128,7 +150,7 @@ export function closerLook(p, x, miss, cx) {
     : miss ? ["gap", "ok", "missed by one sweep, " + min + " min between reports"] : ["gap", "ok", min + " min between reports, no sweep asked there and missed it"]);
   const tn = turnOf(p[9], x[9]);
   L.push(tn == null ? ["turn", "none", "no course reported"] : ["turn", tn >= TURN_DEG ? "odd" : "ok", "course changed by " + Math.round(tn) + "\u00b0 (" + p[9] + "\u00b0 to " + x[9] + "\u00b0)"]);
-  L.push(fitCheck(p, x, ((cx && cx.byOp.get(opOf(to))) || []).filter((y) => y[0] !== x[0])));
+  L.push(mix ? ["fit", "none", "not compared, because " + mix.cs + " is most likely the other aircraft's"] : fitCheck(p, x, ((cx && cx.byOp.get(opOf(to))) || []).filter((y) => y[0] !== x[0])));
   return L;
 }
 /** Aircraft lost in flight, remembered for LOST_S: { hex: [row, missed sweeps] }. An aircraft counts as missed by a sweep only when
@@ -164,8 +186,9 @@ export function airSweep(raw, prev, now, nowS, names = [], lost = {}) {
       nm: Math.round(best.d), dt_s: Math.round(best.dt) });
   }
   // who sends which call sign and operator code now (the closer look), and aircraft last heard under each call sign but not now
-  const cx = { byCs: new Map(), byOp: new Map() }, gone = new Map(), add = (m, k, x) => { if (k) (m.get(k) || m.set(k, []).get(k)).push(x); };
+  const cx = { byCs: new Map(), byOp: new Map(), wasCs: new Map() }, gone = new Map(), add = (m, k, x) => { if (k) (m.get(k) || m.set(k, []).get(k)).push(x); };
   for (const x of (now || new Map()).values()) if (!((x[14] | 0) & 4)) { add(cx.byCs, csOf(x), x); add(cx.byOp, opOf(csOf(x)), x); }
+  for (const x of (prev || new Map()).values()) if (!((x[14] | 0) & 4)) add(cx.wasCs, csOf(x), x);
   for (const [h, x] of prev || []) if (!now.has(h) && broadcast(x) && x[7] >= CS_ALT) add(gone, csOf(x), x);
   for (const [h, v] of Object.entries(lost || {})) if (!now.has(h) && !(prev && prev.has(h))) add(gone, csOf(v[0]), v[0]);
   for (const [h, x] of now || []) {
@@ -188,8 +211,8 @@ export function airSweep(raw, prev, now, nowS, names = [], lost = {}) {
     // a jump can carry a new call sign too: v2 reported only the jump, v3 says both
     if (dt >= JUMP_AIR_S && d >= JUMP_AIR_NM && kt >= JUMP_AIR_KT) { out.push({ k: "jump", ...base, nm: Math.round(d), kt: Math.round(kt), dt_s: Math.round(dt), ...(chg ? { from: c0, to: c1 } : {}) }); continue; }
     if (chg && dt <= (was ? LOST_S : CS_GAP_S) && p[7] >= CS_ALT && x[7] >= CS_ALT) {
-      const look = closerLook(p, x, was ? was[1] : 0, cx);
-      out.push({ k: "cs_change", ...base, from: c0, to: c1, alt: x[7], dt_s: Math.round(dt), look, odd: look.filter((l) => l[1] === "odd").length });
+      const mix = mixUp(x, [c0, c1], cx), look = closerLook(p, x, was ? was[1] : 0, cx, mix);
+      out.push({ k: "cs_change", ...base, from: c0, to: c1, alt: x[7], dt_s: Math.round(dt), look, odd: look.filter((l) => l[1] === "odd").length, ...(mix ? { mix } : {}) });
     }
   }
   return out;
@@ -258,10 +281,11 @@ export function plantedAir(t0 = 1797230000) {
   const q = (h, reg, trk) => (x) => { x[0] = h; x[2] = reg; x[9] = trk; return x; }, at = (h, cs0, cs1, reg, la, lo0, lo1, trk1 = 90, dt = 300) => {
     prev.set(h, q(h, reg, 90)(row(h, cs0, la, lo0, 35000, t0, 0))); raw.push(q(h, reg, trk1)(row(h, cs1, la, lo1, 35000, t0 + dt, 0))); };
   at("a00020", "PLN20", "PLN21", "PT-AAA", 10, 20, 20.6); // nothing odd: same code, steady flight
-  at("a00021", "PLN22", "PLN23", "PT-AAB", 12, 20, 20.6); raw.push(row("a00022", "PLN22", 14, 20, 35000, t0 + 300, 0)); // id: another aircraft now sends the old call sign
+  at("a00021", "PLN22", "PLN23", "PT-AAB", 12, 20, 20.6); raw.push(row("a000c6", "PLN22", 14, 20, 35000, t0 + 300, 0)); // id: another aircraft now sends the old call sign
   at("a00023", "PLN24", "PLN25", "PT-AAC", 16, 20, 21); // track: 58 nm in 5 min, over 690 kt, at a reported 450 kt
   at("a00025", "PLN28", "PLN29", "PT-AAE", 18, 20, 20.4, 200); // turn
   at("a00026", "PLN30", "QQQ31", "PT-AAF", 22, 20, 20.6); // fit: another operator's code
+  at("a00029", "PLN34", "RRR35", "PT-AAI", 26, 20, 20.6); raw.push(row("a0002d", "RRR35", 27, 21, 35000, t0 + 300, 0)); // mix-up: the call sign of an address one bit away
   // gap: lost at cruise, missed by two sweeps that asked there, back with a new call sign
   const lost = { a00024: [q("a00024", "PT-AAD", 90)(row("a00024", "PLN26", 20, 20, 35000, t0 - 900, 0)), 2], a00027: [q("a00027", "PT-AAG", 90)(row("a00027", "PLN32", 24, 20, 35000, t0 - 300, 0)), 1] };
   raw.push(q("a00024", "PT-AAD", 90)(row("a00024", "PLN27", 20, 22.6, 35000, t0 + 300, 0)));
@@ -279,7 +303,7 @@ export function plantedSea(t0 = 1797230000e3) {
     f("299999005", 23.0, 53.0, t0, "PLANTED FIVE", "9999995", "a"), f("299999005", 23.0, 53.01, t0 + 60e3, "PLANTED FIVE", "9999995", "b")];
   return { fixes, mem, nowMs: t0 + 120e3 };
 }
-const N_AIR = 10, N_SEA = 3; // events the planted traffic must give, no more and no fewer
+const N_AIR = 11, N_SEA = 3; // events the planted traffic must give, no more and no fewer
 /** Every trick must be flagged on the planted traffic, and nothing on the same traffic with the tricks taken out. */
 export function proof(nowIso) {
   const A = plantedAir(), S = plantedSea();
@@ -292,6 +316,8 @@ export function proof(nowIso) {
   const odd = (id) => { const e = ea.find((x) => x.k === "cs_change" && x.id === id); return e ? e.look.filter((l) => l[1] === "odd").map((l) => l[0]).join("+") || "nothing" : "not flagged"; };
   const look = { a00020: "nothing", a00021: "id", a00023: "track", a00024: "gap", a00025: "turn", a00026: "fit" };
   for (const [id, w] of Object.entries(look)) fired["look_" + (w === "nothing" ? "ordinary" : w)] = odd(id) === w;
+  const mx = ea.find((x) => x.k === "cs_change" && x.id === "a00029");
+  fired.look_mix = !!(mx && mx.mix && mx.mix.id === "a0002d" && odd("a00029") === "nothing") && ea.filter((x) => x.mix).length === 1;
   // control: the same aircraft and ships without the tricks
   const cleanRaw = A.raw.filter((x) => !(x[0] === "a00010" && x[11] === 1)).map((x) => (x[0] === "a00012" ? [...x.slice(0, 5), 31, 52.6, ...x.slice(7)] : x[0] === "a00013" ? [x[0], "PLNT13", ...x.slice(2)] : x))
     .filter((x) => x[0] !== "a00028").map((x) => { const p = A.prev.get(x[0]) || (A.lost[x[0]] || [])[0]; return p && x[0] >= "a00020" ? [x[0], p[1], ...x.slice(2)] : x; });

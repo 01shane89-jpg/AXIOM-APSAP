@@ -10,8 +10,9 @@
 import { getStore } from "@netlify/blobs";
 import { verifyActionsToken } from "../../tools/gh_oidc.mjs";
 import { goneKey, sendPush, subOk, vapidFrom } from "../../tools/webpush.mjs";
+import { jobRepos } from "../../tools/repo_home.mjs";
 
-const REPO = "01shane89-jpg/AXIOM-APSAP", AUD = "osap-push", MAX = 60, MAX_BYTES = 200000;
+const AUD = "osap-push", MAX = 60, MAX_BYTES = 200000;
 let storeFor = () => getStore({ name: "osap-webpush", consistency: "strong" });
 let jwksFor = undefined, fetchFor = undefined;
 /** tests only: swap the store, GitHub's keys and the push services */
@@ -24,7 +25,7 @@ export default async (req) => {
   if (req.method !== "POST") return out({ error: "method" }, 405);
   const tok = /^Bearer\s+(\S+)$/.exec(req.headers.get("authorization") || "");
   if (!tok || req.headers.get("x-osap-caller") !== "actions") return out({ error: "only OSAP's push check sends" }, 401);
-  try { await verifyActionsToken(tok[1], { aud: AUD, repo: REPO, ref: "refs/heads/main", fetchJwks: jwksFor }); }
+  try { await verifyActionsToken(tok[1], { aud: AUD, repo: jobRepos(Netlify.env.get("OSAP_ALSO_REPO")), ref: "refs/heads/main", fetchJwks: jwksFor }); }
   catch (e) { return out({ error: "not this repository's job" }, 403); }
   const text = await req.text();
   if (text.length > MAX_BYTES) return out({ error: "too large" }, 413);

@@ -9,6 +9,7 @@ import os from "node:os";
 import path from "node:path";
 import { plan, inForce, linksInForce, TITLE } from "./cf_decision_lib.mjs";
 import { readIndex, write } from "./capture_lib.mjs";
+import { decider } from "./repo_home.mjs";
 
 const CF_DIR = "data/live/conflicts", DEC_DIR = "data/decisions/conflicts", OUT = path.join(CF_DIR, "verified.js");
 export const REPLIES = path.join(process.env.RUNNER_TEMP || os.tmpdir(), "osap-cf-decision-replies.json");
@@ -53,14 +54,14 @@ export function projection(decisions, asof) {
 
 async function main() {
   const now = new Date().toISOString(), recorded = now.slice(0, 16);
-  const token = process.env.GITHUB_TOKEN, repo = process.env.GITHUB_REPOSITORY, owner = process.env.GITHUB_REPOSITORY_OWNER;
+  const token = process.env.GITHUB_TOKEN, repo = process.env.GITHUB_REPOSITORY, who = decider(), owner = who.login;
   if (token && repo && owner) {
     const url = "https://api.github.com/repos/" + repo + "/issues?state=open&creator=" + encodeURIComponent(owner) + "&per_page=100&sort=created&direction=asc";
     const res = await fetch(url, { headers: { authorization: "Bearer " + token, accept: "application/vnd.github+json", "user-agent": "osap-refresh" }, signal: AbortSignal.timeout(20000) });
     if (!res.ok) throw new Error("issues HTTP " + res.status);
     const issues = (await res.json()).filter((i) => String(i.title || "").startsWith(TITLE));
     const parties = {}, ucdp = {}, known = knownReports(CF_DIR, parties, ucdp);
-    const d = plan(issues, owner, known, readIndex(DEC_DIR), recorded, { parties, ucdp, suggest: readSuggest() });
+    const d = plan(issues, owner, known, readIndex(DEC_DIR), recorded, { parties, ucdp, suggest: readSuggest(), authority: who.authority });
     write(DEC_DIR, d.records, d.index, { collected: recorded });
     fs.writeFileSync(REPLIES, JSON.stringify(d.replies));
     console.log(`incident decisions: ${issues.length} decision issues open, ${d.records.length} recorded, ${d.replies.filter((r) => !r.recorded).length} refused`);

@@ -11,8 +11,9 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
+import { REPO } from "./repo_home.mjs";
 
-const REPO = "01shane89-jpg/AXIOM-APSAP", SITE = "axiom-osap";
+const SITE = "axiom-osap";
 const { subtle } = globalThis.crypto;
 const b64u = (b) => Buffer.from(b).toString("base64url");
 const kp = await subtle.generateKey({ name: "ECDH", namedCurve: "P-256" }, true, ["deriveBits"]);

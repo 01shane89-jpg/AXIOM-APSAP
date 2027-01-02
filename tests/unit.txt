@@ -75,3 +75,7 @@ tests/pack_scripts.test.mjs
 tests/mariana_islands.test.mjs
 # the newest articles worldwide (tools/newest_lib.mjs): found by headline, whose time it is, files that failed said
 tests/newest.test.mjs
+# live map layers served at /live/: only listed public files, every locked live file refused (tools/live_files.mjs)
+tests/live_files.test.mjs
+# the repository is named in one place (tools/repo_home.mjs), and which jobs and which login the server and the decision jobs trust
+tests/repo_home.test.mjs

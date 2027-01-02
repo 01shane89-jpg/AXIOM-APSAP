@@ -29,6 +29,13 @@
   status = 200
   force = true
 
+# The live layers too (tools/live_files.mjs), straight from their branches: this copy has no sign-in to ask for
+[[redirects]]
+  from = "/live/*"
+  to = "https://raw.githubusercontent.com/01shane89-jpg/AXIOM-APSAP/:splat"
+  status = 200
+  force = true
+
 [[redirects]]
   from = "/source/*"
   to = "https://01shane89-jpg.github.io/AXIOM-APSAP/source/:splat"
