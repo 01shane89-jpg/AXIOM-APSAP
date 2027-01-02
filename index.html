@@ -2532,7 +2532,7 @@ if (window.OSAP_SYM) Array.prototype.forEach.call(document.querySelectorAll("[da
     fire: { name: "Fires now", short: "Satellite heat detections, yesterday", note: "NASA VIIRS satellite heat detections (375 m), yesterday, worldwide. Zoomed out, detections are grouped into squares, darker where there are more; zoom in for each one. Includes field and forest burning; a detection does not say what caused it.",
       layer: function () { return new FireTiles("https://gibs.earthdata.nasa.gov/wms/epsg3857/best/wms.cgi", { layers: "VIIRS_NOAA20_Thermal_Anomalies_375m_All", format: "image/png", transparent: true,
         version: "1.3.0", TIME: new Date(Date.now() - 864e5).toISOString().slice(0, 10), pane: "fldpane", maxZoom: 13, opacity: ML.op, attribution: "NASA FIRMS / GIBS" }); } },
-    heat: { name: "Heat detections by date", short: "Any day since Nov 2000, with exact time and satellite", note: "Every heat detection NASA FIRMS published, for any day since 1 November 2000. Pick the day; tap a dot for its exact time, satellite, confidence and heat output. A detection does not say what caused it.",
+    heat: { name: "Heat detections by date", short: "Any day since Nov 2000, with exact time and satellite", note: "Every heat detection NASA FIRMS published, for any day since 1 November 2000. Pick the day; tap a dot for its exact time, satellite, confidence, heat output and the known volcanoes and oil and gas fields within 10 km. A detection does not say what caused it.",
       layer: function () { return new HeatDates(); } }
   };
   var fldOn = {}, fldWhy = {};
@@ -6652,7 +6652,8 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
       ['Disaster alerts: <a href="https://www.gdacs.org/">GDACS</a> (European Commission JRC and UN OCHA). Natural events: NASA EONET.'],
       ['Warnings: Hong Kong Observatory (DATA.GOV.HK); Taiwan NCDR and township boundaries, Ministry of the Interior (Open Government Data License, Taiwan 1.0); MET Malaysia via data.gov.my (CC BY 4.0); China National Meteorological Centre; India NDMA SACHET; Australian Bureau of Meteorology.'],
       ['metservice'],
-      ['Thai river gauges and rain: ThaiWater, Hydro-Informatics Institute. Flood and boundary services: GISTDA. Volcanic activity: Smithsonian Global Volcanism Program weekly report.']]],
+      ['Thai river gauges and rain: ThaiWater, Hydro-Informatics Institute. Flood and boundary services: GISTDA. Volcanic activity: Smithsonian Global Volcanism Program weekly report.'],
+      ['Known volcanoes and oil and gas fields near a heat detection: <a href="https://www.wikidata.org/">Wikidata</a> (CC0 1.0).']]],
     ["Security, health and travel", [
       ['Conflict events: UCDP Candidate Events Dataset (CC BY 4.0). Hegre, H., Croicu, M., Eck, K. and H&ouml;gbladh, S. (2020) &ldquo;Introducing the UCDP Candidate Events Dataset&rdquo;, <i>Research &amp; Politics</i>. UCDP is part of and funded by DEMSCORE, national research infrastructure grant 2021-00162 from the Swedish Research Council.'],
       ['Refugee and displacement figures: <a href="https://www.unhcr.org/refugee-statistics/">UNHCR Refugee Data Finder</a> (CC BY 4.0).'],
