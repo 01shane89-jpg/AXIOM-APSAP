@@ -24,18 +24,36 @@
 
 # Basic browser protections on every response (16 Nov 2026 quality check: the site sent only HSTS). SAMEORIGIN keeps other
 # sites from framing a signed-in OSAP to trick taps (its own scan frames are same-origin; the desktop app and Android app load
-# it top-level); the referrer policy sends outside hosts only the origin, never the path. Not here yet: nosniff (the data gate
-# answers locked <script> files as text/plain, which nosniff would turn into console errors) and a Content-Security-Policy.
+# it top-level); the referrer policy sends outside hosts only the origin, never the path. nosniff: a file is only ever used as the
+# type we say it is. The policy blocks plug-ins, blocks a planted <base> tag from redirecting our links and repeats the framing
+# rule. It does not limit where scripts load from yet: that needs every inline script in index.html moved or hashed first.
+# tests/tier_smoke.mjs reads these lines and sends them with every page, so a rule that breaks the app fails there.
 [[headers]]
   for = "/*"
   [headers.values]
     X-Frame-Options = "SAMEORIGIN"
     Referrer-Policy = "strict-origin-when-cross-origin"
+    X-Content-Type-Options = "nosniff"
+    Content-Security-Policy = "object-src 'none'; base-uri 'self'; frame-ancestors 'self'"
+
+# The community chat board (community.html) is shown inside the company website's Community page, so that one site, and no other, may
+# frame it. Nothing else in OSAP can be framed from outside. X-Frame-Options cannot name a site; browsers that read frame-ancestors ignore it.
+[[headers]]
+  for = "/community.html"
+  [headers.values]
+    Content-Security-Policy = "default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline'; font-src 'self'; img-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'self' https://axiom-intelligence-systems.com"
 
 [[headers]]
   for = "/api/*"
   [headers.values]
     Cache-Control = "no-store"
+
+# The joined start-up scripts (tools/pack_scripts.mjs) are named after their contents, so a saved one is never out of date and the
+# browser need not ask about it again. On a slow checking network that question alone cost a round trip per file, on every open
+[[headers]]
+  for = "/assets/pack-*"
+  [headers.values]
+    Cache-Control = "public, max-age=31536000, immutable"
 
 # Android app link (android/README.md): Android checks this file to open the Play Store app full screen, without a browser bar
 [[headers]]

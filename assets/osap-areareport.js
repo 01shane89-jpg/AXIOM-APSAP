@@ -52,11 +52,19 @@
      tells of an accident, a disaster or a disease ("Bus crash kills four people") */
   var KILLS = /\b(kill(s|ed)?|wound(s|ed)?|injur(es|ed)|massacred?) (at least |more than |over |nearly |about |up to )?([\p{L}\d,-]+ ){0,2}(people|persons|civilians?|soldiers?|troops|police(men|man)?|officers?|residents?|villagers?|children|women|men)\b/iu;
   var NOT_ATTACK = /\b(accidents?|crash(es|ed)?|collisions?|collid(es|ed)|derail\w*|capsiz\w*|sinks?|sank|drown\w*|floods?|flooding|landslides?|mudslides?|(earth)?quakes?|storms?|cyclones?|typhoons?|hurricanes?|tornado\w*|lightning|avalanches?|heat ?waves?|cold|fires?|blazes?|collaps\w*|outbreaks?|disease|cholera|virus|dengue|poison\w*|stampede|crush|gas leak)\b/i;
+  /* animals: "Council shoots 115 peacocks" is a pest cull and "Man killed in elephant attack" is wildlife, neither is a shooting, clash
+     or attack between people (found 2027-01-01). Three readings of the title: people shoot or cull animals, an animal attacks, someone
+     is attacked by an animal. Names that only sound like animals (Tamil Tigers, Snake Island, cattle herders, a dog owner) do not count. */
+  var BEAST = "(?:peacocks?|peafowl|bears?|boars?|wolf|wolves|elephants?|dogs?|deer|kangaroos?|wallab(?:y|ies)|pigs?|geese|seagulls?|pigeons?|birds?|sharks?|tigers?|leopards?|lions?|hyenas?|monkeys?|baboons?|crocodiles?|alligators?|snakes?|hippos?|foxes|badgers?|moose|bison|coyotes?|dingo(?:e?s)?|animals?)(?!['\u2019-]|\\s+(?:owners?|handlers?|walkers?|units?|island|brigade|battalion|regiment|squad|farms?|markets?)\\b)";
+  var ANIMAL = new RegExp("\\b(?:shoot(?:s|ing)?|shot|cull(?:s|ed|ing)?)\\s+(?:(?!(?:in|at|near|on|by|after|and|with|over|during|for|from|as|while|who|man|men|woman|women|people|officers?|soldiers?|police)\\b)[\\w,'\u2019-]+\\s+){0,4}" + BEAST +
+    "|(?<!\\b(?:tamil|gr[ae]y|white|black|sea|air)\\s)\\b" + BEAST + "\\s+(?:(?!(?:and|as|after|near|in|at)\\b)[\\w-]+\\s+){0,2}(?:attack(?:s|ed)?|clash(?:es)?|raid(?:s|ed)?|maul(?:s|ed)?|kill(?:s|ed)?|shot|cull\\w*)\\b" +
+    "|\\b(?:attack(?:ed)?|killed|mauled|bitten)\\s+by\\s+(?:(?!(?:tamil|gr[ae]y|white|black|sea|air)\\b)[\\w-]+\\s+){0,3}" + BEAST, "i");
   var INC_KEYS = { landmine: 1, strike: 1, clash: 1, maritime: 1, civilian: 1 };
   function incKind(it) {
-    var t = (it.title || "") + " " + clip(it.detail, 300) + " " + (it.layer || "");
+    var t = (it.title || "") + " " + clip(it.detail, 300) + " " + (it.layer || ""), beast = ANIMAL.test(it.title || "");
     for (var i = 0; i < INC.length; i++) {
-      if (INC[i][0] === "maritime" && KILLS.test(it.title || "") && !NOT_ATTACK.test(t)) return "clash";
+      if (beast && INC[i][0] === "clash") continue;
+      if (INC[i][0] === "maritime" && !beast && KILLS.test(it.title || "") && !NOT_ATTACK.test(t)) return "clash";
       if (INC[i][1].test(t)) return INC[i][0];
     }
     return "";
@@ -108,9 +116,8 @@
       it.ik = incKind(it); if (it.conflict && !INC_KEYS[it.ik]) it.ik = "clash";
       (INC_KEYS[it.ik] || (it.sev >= 3 && it.kind !== "open") ? inc : rep).push(it);
     });
-    /* the summary's gather tests open-data positions but does not keep them; read them back from the open-data list */
-    var od = {}; a.openData().forEach(function (i) { od["o:" + (i.u || i.t)] = i; });
-    g.items.forEach(function (it) { if (it.kind === "open" && od[it.id]) { it.lat = +od[it.id].la; it.lon = +od[it.id].lo; } });
+    /* an open-data item carries its own position: looking it up by link put every port of a list with one link where the last one is */
+    g.items.forEach(function (it) { if (it.kind === "open" && it.at) { it.lat = it.at[0]; it.lon = it.at[1]; } });
     function newest(x, y) { return (y.t || 0) - (x.t || 0); }
     inc.sort(newest); rep.sort(newest);
     var obj = objects(P).sort(function (x, y) { return x.group.localeCompare(y.group) || x.title.localeCompare(y.title); });

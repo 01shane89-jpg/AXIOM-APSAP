@@ -70,6 +70,8 @@ tests/area_report_smoke.mjs
 tests/report_builder_smoke.mjs
 # Make sitrep on a data set tab: one page from its reports and map, researched records apart from headlines, nothing owner-only (assets/osap-dssit.js)
 tests/dataset_sitrep_smoke.mjs
+# Make sitrep on a war tab: a person picks, checks, writes, maps and exports the whole SITREP in OSAP; nothing owner-only is offered (assets/osap-wksit.js)
+tests/war_sitrep_smoke.mjs
 # sold version: no tile.openstreetmap.org or Esri request once assets/osap-sold.js says true
 tests/sold_mode_smoke.mjs
 tests/sold_hides_smoke.mjs
@@ -95,6 +97,8 @@ tests/points_declutter_smoke.mjs
 tests/photo_map_smoke.mjs
 tests/places_smoke.mjs
 tests/places_all_smoke.mjs
+# the three dots on every folder open its options (assets/osap-places.js)
+tests/places_dots_smoke.mjs
 # My places layer tree: one item in several folders, 20 deep, folder colours, KML/JSON tree out and in (assets/osap-places.js)
 tests/places_tree_smoke.mjs
 tests/places_storage_full_smoke.mjs
@@ -256,7 +260,7 @@ tests/railfeat_smoke.mjs
 # the phone's drag-up sheet follows the last tool used (the Area card), and the data sets note is never over the map (owner 2026-12-18)
 tests/sheet_last_tool_smoke.mjs
 tests/guide_smoke.mjs
-# the Easter egg hunt on a computer and a phone: hidden before 15 January 2027, never opens by itself, each clue's tool opens and solves it (owner 2027-01-01)
+# the Easter egg hunt on a computer and a phone: hidden before 8 January 2027, never opens by itself, each clue's tool opens and solves it (owner 2027-01-01)
 tests/hunt_smoke.mjs
 # tips, the tour and Show me in the app: Settings switch, follow-ups, never over a window, fits a phone (assets/osap-tips.js)
 tests/tips_smoke.mjs
@@ -270,6 +274,7 @@ tests/search_all_smoke.mjs
 tests/bills_smoke.mjs
 # news search on Today skips misdated days after tomorrow and still covers today and the two days before (2026-11-18)
 tests/news_search_smoke.mjs
+tests/news_clear_smoke.mjs
 tests/news_wide_smoke.mjs
 tests/news_near_smoke.mjs
 tests/news_own_smoke.mjs
@@ -475,6 +480,8 @@ tests/daily_cites_smoke.mjs
 tests/empty_map_hint_smoke.mjs
 # daily summary: an AI line calling a report confirmed or verified when no cited headline says so is hidden; all-overclaim drafts show the rules top lines
 tests/daily_confirm_smoke.mjs
+# a rules-built daily summary names its AI parts, and a digest with an older death toll is left out
+tests/daily_mixed_smoke.mjs
 tests/daily_stale_smoke.mjs
 # daily summary: each AI line shows its source check (Traced, or what is not in its sources), the trace opens on a tap, and the check's counts show
 tests/daily_ground_smoke.mjs
@@ -500,7 +507,7 @@ tests/quiet_smoke.mjs
 # possible explosions on seismometers (assets/osap-seis.js, rules seis-v1, owner only): row in MASINT, own switch, escaped pop-up, file missing, not the owner
 tests/seis_smoke.mjs
 tests/trackday_smoke.mjs
-# identity tricks (assets/osap-idtricks.js, rules idtrick-v1, owner only): row in MASINT, own switch, planted case gate per file, escaped list and pop-up, files missing, not the owner
+# identity tricks (assets/osap-idtricks.js, rules idtrick-v4, owner only): row in MASINT, own switch, planted case gate per file, escaped list and pop-up, files missing, not the owner
 tests/idtricks_smoke.mjs
 # traffic thinning (assets/osap-thinning.js, rules thinning-v1, owner only): MASINT row, off until switched on, areas table, spells, Show moves the map, pop-up line, planted case gate, not the owner
 tests/thinning_smoke.mjs
@@ -568,6 +575,8 @@ tests/renew_first_smoke.mjs
 tests/open_once_smoke.mjs
 # Breaking stories lead Today's Top stories, on World and on a country (owner 2026-12-28)
 tests/today_breaking_smoke.mjs
+# the most reported stories of a country are in Top stories on every plan
+tests/today_most_smoke.mjs
 # a Top story's headline, picture and reports are of one event, and breaking stories lead for Free and Mid accounts (owner 2026-12-28)
 tests/today_headline_smoke.mjs
 # a map item's info box stays open, a report never opens behind a folded panel, See on map leaves a marker that opens the story,
@@ -581,5 +590,11 @@ tests/cyber_smoke.mjs
 tests/bets_smoke.mjs
 # the toolbar's panels (Data sets, Weather, Overlays) scroll with a real mouse wheel, along onboarding Day 2 (QA note, 31 Dec 2026)
 tests/toolbar_panel_scroll_smoke.mjs
+# load map data only in a box the person draws (assets/osap-loadbox.js, owner 2027-01-01)
+tests/loadbox_smoke.mjs
 # the mouse pointer is the A from the Axiom logo; crosshair, resize, text and drag pointers stay (owner 1 Jan 2027)
 tests/cursor_smoke.mjs
+# the community chat board, on its own and inside another site's page (owner 2 Jan 2027)
+tests/board_smoke.mjs
+# a slow, restricted network: the joined site starts the same features, and Light mode (assets/osap-lite.js)
+tests/slow_network_smoke.mjs

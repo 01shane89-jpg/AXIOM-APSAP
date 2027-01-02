@@ -55,7 +55,7 @@
   var S = {
     obsH: Math.min(1000, Math.max(0, num(S0.obsH, 1.7))), tgtH: Math.min(1000, Math.max(0, num(S0.tgtH, 1.7))),
     obsP: S0.obsP || "stand", tgtP: S0.tgtP || "stand", km: RANGES.indexOf(S0.km) >= 0 ? S0.km : 10, res: RES[S0.res] ? S0.res : "std",
-    curv: !!S0.curv, refr: !!S0.refr, trees: S0.trees !== false, hz: S0.hz !== false, prof: !!S0.prof, mode: /^(vs|rev|los|slope)$/.test(S0.mode) ? S0.mode : "vs",
+    curv: !!S0.curv, refr: !!S0.refr, trees: S0.trees !== false, hz: S0.hz !== false, azMag: !!S0.azMag, prof: !!S0.prof, mode: /^(vs|rev|los|slope)$/.test(S0.mode) ? S0.mode : "vs",
     ckm: [1, 2, 3, 5, 10].indexOf(S0.ckm) >= 0 ? S0.ckm : 3, crH: Math.min(1000, Math.max(0, num(S0.crH, 1.7))), cwH: Math.min(1000, Math.max(0, num(S0.cwH, 1.7)))
   };
   var MODES = [["vs", "Viewshed"], ["rev", "Reverse viewshed"], ["los", "Line of sight"], ["slope", "Slope"]];
@@ -224,6 +224,16 @@
   /* ---------- map layers ---------- */
   if (!map.getPane("vspane")) { map.createPane("vspane"); map.getPane("vspane").style.zIndex = 420; map.getPane("vspane").style.pointerEvents = "none"; }
   if (!map.getPane("vslines")) { map.createPane("vslines"); map.getPane("vslines").style.zIndex = 640; }
+  /* the points (observer, A, B, blocking terrain) have a pane of their own above the lines: inside one pane Leaflet puts the
+     lines' drawing (canvas or svg, z-index 100 and 200) over the markers, so the horizon and the line of sight used to run across the observer */
+  if (!map.getPane("vspoint")) { map.createPane("vspoint"); map.getPane("vspoint").style.zIndex = 645; map.getPane("vspoint").style.pointerEvents = "none"; }
+  /* an exact point: a small dot on the spot inside an open crosshair, so the ground round it stays in view. size is the full
+     width in pixels (even, so the dot sits on the point); tag is a short letter beside it */
+  function pointMark(ll, col, size, tag) {
+    var arms = "M0-16V-6M0 16V6M-16 0H-6M16 0H6", ring = '<circle r="10"/>';
+    return L.marker(ll, { pane: "vspoint", interactive: false, keyboard: false, zIndexOffset: 1000, icon: L.divIcon({ className: "vspt", iconSize: [size, size], iconAnchor: [size / 2, size / 2],
+      html: '<svg viewBox="-17 -17 34 34" width="' + size + '" height="' + size + '" aria-hidden="true"><g fill="none" stroke="#fff" stroke-width="4.5" stroke-linecap="round">' + ring + '<path d="' + arms + '"/></g><g fill="none" stroke="' + col + '" stroke-width="2" stroke-linecap="round">' + ring + '<path d="' + arms + '"/></g><circle r="3.4" fill="#fff"/><circle r="2.1" fill="' + col + '"/></svg>' + (tag ? "<span>" + tag + "</span>" : "") }) });
+  }
   var lay = L.layerGroup().addTo(map), losLay = L.layerGroup().addTo(map), img = null, imgUrl = null;
   var C_VIS = [46, 160, 67, 120], C_MASK = [198, 40, 40, 105], C_UNK = [120, 120, 120], C_TREE = [161, 98, 7, 140];
   function paint(r, n, f, g) {
@@ -245,6 +255,7 @@
       var u = URL.createObjectURL(bl);
       if (img) img.setUrl(u).setBounds(b); else { img = L.imageOverlay(u, b, { pane: "vspane", interactive: false, className: "vsimg" }); lay.addLayer(img); }
       if (imgUrl) URL.revokeObjectURL(imgUrl); imgUrl = u;
+      if (W.OSAP_3D && W.OSAP_3D.sync) W.OSAP_3D.sync();   /* a changed picture adds no layer, so the 3D view is told */
     });
   }
   /* the slope picture: five bands of steepness inside the area, hatched grey where there is no elevation */
@@ -258,6 +269,7 @@
       var u = URL.createObjectURL(bl);
       if (img) img.setUrl(u).setBounds(b); else { img = L.imageOverlay(u, b, { pane: "vspane", interactive: false, className: "vsimg" }); lay.addLayer(img); }
       if (imgUrl) URL.revokeObjectURL(imgUrl); imgUrl = u;
+      if (W.OSAP_3D && W.OSAP_3D.sync) W.OSAP_3D.sync();   /* a changed picture adds no layer, so the 3D view is told */
     });
   }
   function boundsOf(s, w, h) { var SRC = W.OSAP_TERRAIN_SRC; return L.latLngBounds([SRC.latOf(s.y0 + h * s.cellPx, s.z), SRC.lonOf(s.x0, s.z)], [SRC.latOf(s.y0, s.z), SRC.lonOf(s.x0 + w * s.cellPx, s.z)]); }
@@ -290,24 +302,73 @@
     }
   }
   function drawObserver() {
+    drawAz();
     if (!ST.obs) { if (obsMark) { lay.removeLayer(obsMark); obsMark = null; } if (ring) { lay.removeLayer(ring); ring = null; } return; }
     var ll = [ST.obs[0], ST.obs[1]];
-    if (!obsMark) { obsMark = (window.OSAP_SYM && window.OSAP_SYM.mark ? window.OSAP_SYM.mark(ll, S.mode === "slope" ? "g_poi" : "g_op", { pane: "vslines", scale: 0.75, interactive: false }) : L.circleMarker(ll, { pane: "vslines", radius: 7, color: "#fff", weight: 2.5, fillColor: "#0b7285", fillOpacity: 1, interactive: false })).bindTooltip(S.mode === "slope" ? "Center" : "Observer", { permanent: false, direction: "top" }); lay.addLayer(obsMark); }
+    if (!obsMark) { obsMark = pointMark(ll, "#0b4f5c", 34); lay.addLayer(obsMark); }
     obsMark.setLatLng(ll);
     if (!ring) { ring = L.circle(ll, { pane: "vslines", radius: S.km * 1000, fill: false, color: "#37474f", weight: 1.2, dashArray: "2 6", interactive: false }); lay.addLayer(ring); }
     ring.setLatLng(ll).setRadius(S.km * 1000);
   }
+  /* azimuths: lines from the observer on a bearing, out to the maximum range, each labeled true and magnetic (the World Magnetic
+     Model, assets/osap-geo.js, as in Measure). Each keeps the bearing as it was given, { v, mag }, so a moved observer gets the
+     same bearing from the new spot. They need no viewshed, and show in the 3D view like every other line */
+  var azLay = L.layerGroup().addTo(map), AZ_C = "#1550c0", MAX_AZ = 12;
+  function azDecl() { return W.OSAP_GEO.decl(ST.obs[0], ST.obs[1]); }
+  function n360(d) { return ((d % 360) + 360) % 360; }
+  function azTrue(a) { return n360(a.mag ? a.v + azDecl() : a.v); }
+  function azTxt(d) { var t = (Math.round(n360(d) * 10) % 3600 / 10).toFixed(1); while (t.length < 5) t = "0" + t; return t + "°"; }
+  function azLabel(a) { var t = azTrue(a); return azTxt(t) + " T / " + azTxt(t - azDecl()) + " M"; }
+  /* the point m metres out. dest works on a sphere, which can be a fifth of a degree off the WGS 84 bearing: one correction takes that out */
+  function azEnd(t, m) {
+    var G = W.OSAP_GEO, q = G.dest(ST.obs, t, m), i = G.inverse(ST.obs, q);
+    return G.dest(ST.obs, t + (n360(t - i.b1 + 180) - 180), m * m / i.m);
+  }
+  function azOn() { return !!W.OSAP_GEO && (S.mode === "vs" || S.mode === "rev"); }
+  function drawAz() {
+    azLay.clearLayers();
+    if (!ST.obs || !azOn()) return;
+    ST.az.forEach(function (a) {
+      var t = azTrue(a), m = S.km * 1000, line = W.OSAP_GEO.path(ST.obs, azEnd(t, m), Math.max(0.5, S.km / 50));
+      azLay.addLayer(L.polyline(line, { pane: "vslines", color: "#fff", weight: 5, opacity: 0.9, interactive: false }));
+      azLay.addLayer(L.polyline(line, { pane: "vslines", color: AZ_C, weight: 2.5, interactive: false }));
+      /* a third of the way out, where it is in view more often than at the far end */
+      azLay.addLayer(L.marker(azEnd(t, m / 3), { pane: "vspoint", interactive: false, keyboard: false, icon: L.divIcon({ className: "vsaz", html: "<span>" + azLabel(a) + "</span>", iconSize: [0, 0] }) }));
+    });
+  }
+  function azAdd(v, mag) {
+    if (!ST.obs || !azOn() || !isFinite(v) || v < 0 || v > 360) return false;
+    if (ST.az.length >= MAX_AZ) { ST.azErr = "That is " + MAX_AZ + " azimuths, the most at once. Remove one first."; return false; }
+    ST.azErr = "";
+    if (!ST.az.some(function (a) { return a.v === v && a.mag === !!mag; })) ST.az.push({ v: v, mag: !!mag });
+    drawAz(); return true;
+  }
+  /* the panel's row: type a bearing, or aim by tapping the map (flat or 3D) */
+  function azRow() {
+    if (!azOn()) return "";
+    var off = ST.obs ? "" : " disabled";
+    return '<span title="A line from the ' + (rev() ? "point" : "observer") + ' on a bearing, out to the maximum range">Azimuth</span><div class="tsr"><input type="number" id="ts-az" min="0" max="360" step="0.1" inputmode="decimal" placeholder="0–360" value="' + esc(ST.azIn) + '" aria-label="Azimuth in degrees"> ° <select id="ts-azr" aria-label="True or magnetic"><option value="t">True</option><option value="m"' + (S.azMag ? " selected" : "") + ">Magnetic</option></select>" +
+      '<button type="button" data-ts="azadd"' + off + '>Draw</button><button type="button" data-ts="pickAz" aria-pressed="' + (ST.arm === "pickAz") + '"' + off + ">Aim on map</button></div>" +
+      (ST.azErr ? '<span></span><div class="msg err" role="status">' + esc(ST.azErr) + "</div>" : "") +
+      (ST.obs && ST.az.length ? '<span></span><div class="tsr azl">' + ST.az.map(function (a, i) { var l = azLabel(a); return "<span>" + l + '<button type="button" data-azx="' + i + '" aria-label="Remove azimuth ' + l + '">&#x2715;</button></span>'; }).join("") + "</div>" : "");
+  }
+  function azGo() {
+    var i = el.querySelector("#ts-az"), v = i && i.value.trim() !== "" ? parseFloat(i.value) : NaN;
+    if (!(v >= 0 && v <= 360)) { ST.azErr = "Type an azimuth from 0 to 360 degrees."; render(); return; }
+    if (azAdd(v, S.azMag)) ST.azIn = "";
+    render(); i = el.querySelector("#ts-az"); if (i) i.focus();
+  }
   /* the panel's Clear, and the map's Clear tool results (assets/osap-atak.js): every unsaved result off the map; saved viewsheds
      stay. From the map, a closed panel stays closed (render() would bring it back); open() paints it afresh next time */
-  function clearAll(ext) { RUN++; if (ac) ac.abort(); engineCancel(); if (ext) pickEnd(); ST.res = null; ST.grid = null; ST.obs = null; ST.busy = ""; ST.err = ""; ST.los = null; ST.slope = null; ST.slopeAt = null; ST.line = { pts: [], x: null, len: 0 }; clearMap(); if (ext ? isOpen() : el) render(); if (typeof chip === "function") chip(); }
+  function clearAll(ext) { RUN++; if (ac) ac.abort(); engineCancel(); if (ext) pickEnd(); ST.res = null; ST.grid = null; ST.obs = null; ST.busy = ""; ST.err = ""; ST.los = null; ST.slope = null; ST.slopeAt = null; ST.az = []; ST.azErr = ""; ST.line = { pts: [], x: null, len: 0 }; clearMap(); if (ext ? isOpen() : el) render(); if (typeof chip === "function") chip(); }
   function clearMap() {
-    lay.clearLayers(); losLay.clearLayers(); if (typeof lnMarks !== "undefined") lnMarks.clearLayers(); if (typeof corLay !== "undefined") corClear(); img = null; hzLine = null; obsMark = null; ring = null;
+    lay.clearLayers(); losLay.clearLayers(); azLay.clearLayers(); if (typeof lnMarks !== "undefined") lnMarks.clearLayers(); if (typeof corLay !== "undefined") corClear(); img = null; hzLine = null; obsMark = null; ring = null;
     if (imgUrl) { URL.revokeObjectURL(imgUrl); imgUrl = null; }
     map.closePopup();
   }
 
   /* ---------- the panel ---------- */
-  var ST = { obs: null, busy: "", err: "", res: null, grid: null, pass: "", arm: "", at: 0, los: null, losTo: null, warn: "", line: { pts: [], x: null, len: 0 } };
+  var ST = { az: [], azIn: "", azErr: "", obs: null, busy: "", err: "", res: null, grid: null, pass: "", arm: "", at: 0, los: null, losTo: null, warn: "", line: { pts: [], x: null, len: 0 } };
   var RUN = 0, ac = null, el = null;
   var CSS = "#terrain{position:fixed;inset:0;z-index:100000;overflow:auto;background:rgba(0,0,0,.45);padding:16px}" +
     "#terrain .cbox{max-width:560px;margin:0 auto;background:var(--surface,#fff);color:var(--ink,#111);border-radius:8px;padding:10px 16px 16px;font-size:13px;line-height:1.45;box-shadow:0 6px 24px rgba(0,0,0,.3)}" +
@@ -329,10 +390,12 @@
     ".vslos p{margin:2px 0}.vslos .v{font-weight:700}.vslos .v.BLOCKED{color:#b71c1c}.vslos .v.CLEAR{color:#2e7d32}.vslos .v.UNKNOWN{color:#616161}.vslos .h{font-weight:700;letter-spacing:.04em;margin-bottom:3px}" +
     ".vslos button{font:inherit;font-size:12px;margin-top:5px;border:1px solid var(--line,#bbb);border-radius:5px;background:var(--surface,#fff);color:var(--ink,#111);padding:3px 8px;cursor:pointer}.vsimg{image-rendering:pixelated}" +
     "#terrain .tsm{display:flex;margin:2px 0 8px}#terrain .tsm button{flex:1;font-weight:600}#terrain .tsx{border-top:1px solid var(--line,#ddd);margin-top:8px;padding-top:6px}" +
-    ".vsab{background:none;border:0}.vsab span{display:block;min-width:20px;height:20px;padding:0 3px;border-radius:10px;background:#0b7285;border:2px solid #fff;box-shadow:0 1px 3px rgba(0,0,0,.4);color:#fff;font:700 11px/20px system-ui,sans-serif;text-align:center;margin:0}" +
+    ".vspt{background:none;border:0}.vspt svg{display:block;overflow:visible}.vspt span{position:absolute;left:calc(50% + 11px);bottom:calc(50% + 9px);min-width:20px;height:20px;padding:0 3px;border-radius:10px;background:#0b7285;border:2px solid #fff;box-shadow:0 1px 3px rgba(0,0,0,.4);color:#fff;font:700 11px/20px system-ui,sans-serif;text-align:center;margin:0}" +
     "#terrain .tsave{margin:8px 0}#terrain .tsave input{font:inherit;font-size:13px;flex:1;min-width:8em;padding:4px 6px}#terrain .vssaved{border-top:1px solid var(--line,#ddd);margin-top:10px;padding-top:6px}" +
     "#terrain .vsrow{border:1px solid var(--line,#ddd);border-radius:6px;padding:5px 8px;margin:5px 0}#terrain .vsrow label{display:flex;gap:6px;align-items:center}#terrain .vsrow .sub{font-size:11.5px;color:var(--muted,#555);margin:2px 0 4px}#terrain .vsrow input[type=text]{font:inherit;flex:1}" +
-    ".vsname{background:none;border:0}.vsname span{display:inline-block;transform:translate(8px,-50%);white-space:nowrap;font:600 11px/1.2 system-ui,sans-serif;background:rgba(255,255,255,.9);color:#1b5e20;border:1px solid #1b5e20;border-radius:3px;padding:1px 4px}" +
+    ".vsname{background:none;border:0}.vsname span{display:inline-block;transform:translate(17px,-50%);white-space:nowrap;font:600 11px/1.2 system-ui,sans-serif;background:rgba(255,255,255,.9);color:#1b5e20;border:1px solid #1b5e20;border-radius:3px;padding:1px 4px}" +
+    ".vsaz{background:none;border:0}.vsaz span{position:absolute;transform:translate(-50%,-50%);white-space:nowrap;font:700 11px/1.3 system-ui,sans-serif;font-variant-numeric:tabular-nums;background:" + AZ_C + ";color:#fff;border:1.5px solid #fff;border-radius:4px;padding:1px 5px;box-shadow:0 1px 3px rgba(0,0,0,.4)}" +
+    "#terrain .azl span{display:inline-flex;align-items:center;gap:4px;font-variant-numeric:tabular-nums;font-weight:600}#terrain .azl button{min-width:28px;min-height:28px;padding:0}" +
     ".vsmenu button{display:block;width:100%;text-align:left;font:inherit;font-size:13px;margin:3px 0;border:1px solid var(--line,#bbb);border-radius:5px;background:var(--surface,#fff);color:var(--ink,#111);padding:6px 9px;cursor:pointer}.vsmenu .h{font-weight:700;margin-bottom:4px}.vsmenu .el{margin-top:6px}" +
     /* phone: labels above their fields, so the fields get the full width */
     "@media (max-width:700px){#terrain{padding:6px}#terrain .chk{grid-template-columns:1fr}#terrain .tsg{grid-template-columns:1fr;gap:2px 0}#terrain .tsg>span{margin-top:6px;font-size:12px}#terrain .tsh{flex-wrap:nowrap}#terrain .tsh select{flex:1;min-width:0}}";
@@ -343,6 +406,7 @@
     el.innerHTML = '<div class="cbox"></div>';
     D.body.appendChild(el);
     el.addEventListener("click", onClick); el.addEventListener("change", onChange); el.addEventListener("input", onInput);
+    el.addEventListener("keydown", function (e) { if (e.key === "Enter" && e.target.id === "ts-az" && ST.obs) { e.preventDefault(); azGo(); } });
     /* a tap on the dark backdrop (full window) closes it, as the other windows do */
     el.addEventListener("click", function (e) { if (e.target === el) close(); });
     if (W.OSAP_SPLIT) W.OSAP_SPLIT.add(el, ".chead");
@@ -382,7 +446,7 @@
     var hO = hRow("Observer height", "ts-oh", S.obsH, S.obsP, R0 ? "Eye or antenna height of anyone who might be looking, above the ground everywhere" : "Eye or antenna height above the ground at the observer");
     var hT = hRow(R0 ? "Point height" : "Target height", "ts-th", S.tgtH, S.tgtP, R0 ? "Height above the ground of the person or thing to be seen" : "Height above the ground of what is to be seen, everywhere");
     h += '<div class="tsg">' + ptRow(R0 ? "Point" : "Observer", o, "pick", "centre") + (R0 ? hT + hO : hO + hT) +
-      '<span>Maximum range</span><div class="tsr"><select id="ts-km" aria-label="Maximum range">' + RANGES.map(function (k) { return '<option value="' + k + '"' + (k === S.km ? " selected" : "") + ">" + k + " km</option>"; }).join("") + "</select></div>" +
+      '<span>Maximum range</span><div class="tsr"><select id="ts-km" aria-label="Maximum range">' + RANGES.map(function (k) { return '<option value="' + k + '"' + (k === S.km ? " selected" : "") + ">" + k + " km</option>"; }).join("") + "</select></div>" + azRow() +
       resRow() + "</div>" +
       '<div class="chk">' + curvBoxes() +
       '<label title="Tree heights from the Meta / WRI global canopy height map (satellite pictures 2009 to 2020). An estimate: foliage changes with the season, trees grow and are cut."><input type="checkbox" id="ts-trees"' + (S.trees ? " checked" : "") + '> Include trees <span class="tag">estimate</span></label>' +
@@ -612,14 +676,17 @@
     var b = e.target.closest("[data-ts]"), rb = e.target.closest("[data-res]"), mb = e.target.closest("[data-mode]");
     if (mb) { setMode(mb.getAttribute("data-mode")); return; }
     if (rb) { S.res = rb.getAttribute("data-res"); keep(); render(); auto(true); return; }
+    var xb = e.target.closest("[data-azx]");
+    if (xb) { ST.az.splice(+xb.getAttribute("data-azx"), 1); ST.azErr = ""; drawAz(); render(); return; }
     if (!b) return;
     var a = b.getAttribute("data-ts");
     if (a === "close") close();
-    else if (a === "pick" || a === "pickA" || a === "pickB") { if (ST.arm === a) { pickEnd(); render(); } else pickStart(a); }
+    else if (a === "pick" || a === "pickA" || a === "pickB" || a === "pickAz") { if (ST.arm === a) { pickEnd(); render(); } else pickStart(a); }
     else if (a === "centre") { var c = map.getCenter(); pickEnd(); setObs(c.lat, c.lng); render(); calc(); }
     else if (a === "centreA") { var c2 = map.getCenter(); pickEnd(); setLinePt(0, [c2.lat, c2.lng]); if (lineN() < 2) pickStart("pickB"); else { render(); calc(); } }
     else if (a === "lnclear") { lineReset([]); render(); pickStart("pickA"); }
     else if (a === "calc") calc();
+    else if (a === "azadd") azGo();
     else if (a === "cor") calcCor();
     else if (a === "corclear") { RUN++; if (ac) ac.abort(); engineCancel(); ST.busy = ""; corClear(); render(); }
     else if (a === "save") { var nmI = el.querySelector("#ts-name"); saveVs("", nmI && nmI.value); }
@@ -638,6 +705,7 @@
       return;
     }
     if (id === "ts-km") { S.km = +t.value; keep(); drawObserver(); render(); auto(true); return; }
+    if (id === "ts-azr") { S.azMag = t.value === "m"; keep(); return; }
     if (id === "ts-ckm") { S.ckm = +t.value; keep(); if (ST.cor) calcCor(); else render(); return; }
     if (id === "ts-crh" || id === "ts-cwh") { var cv = parseFloat(t.value); if (cv >= 0 && cv <= 1000) { if (id === "ts-crh") S.crH = cv; else S.cwH = cv; keep(); if (ST.cor) calcCor(); } return; }
     if (id === "ts-curv") { S.curv = t.checked; if (!t.checked) S.refr = false; }
@@ -659,7 +727,7 @@
     var sel = el.querySelector(o ? "#ts-op" : "#ts-tp"); if (sel) sel.value = o ? S.obsP : S.tgtP;
     clearTimeout(tH); tH = setTimeout(auto, 450);
   }
-  function onInput(e) { if (e.target.id === "ts-oh" || e.target.id === "ts-th") heightIn(e.target); }
+  function onInput(e) { if (e.target.id === "ts-az") { ST.azIn = e.target.value; return; } if (e.target.id === "ts-oh" || e.target.id === "ts-th") heightIn(e.target); }
   /* once there is a result, every change recalculates straight away (heights reuse the loaded elevation, so it is quick) */
   function auto() { if (S.mode === "los" ? ST.line.x && lineN() >= 2 : S.mode === "slope" ? ST.slope && ST.obs : ST.res && ST.obs) calc(); }
 
@@ -670,7 +738,7 @@
     if (measuring() && W.OSAP_MEASURE) W.OSAP_MEASURE.on(false);
     /* full window covers the map: step out of the way until the point is picked */
     if (!split() && el) el.hidden = true;
-    hint(ST.arm === "pickA" ? "Tap the map at point A (the observer)." : ST.arm === "pickB" ? "Tap the map at point B (the target)." : S.mode === "slope" ? "Tap the map at the center of the area." : rev() ? "Tap the map at the point to be seen." : "Tap the map where the observer stands.");
+    hint(ST.arm === "pickAz" ? "Tap the map in the direction of the azimuth." : ST.arm === "pickA" ? "Tap the map at point A (the observer)." : ST.arm === "pickB" ? "Tap the map at point B (the target)." : S.mode === "slope" ? "Tap the map at the center of the area." : rev() ? "Tap the map at the point to be seen." : "Tap the map where the observer stands.");
     setTimeout(function () { map.once("click", onPick); }, 0);
     if (el && !el.hidden) render();
   }
@@ -682,8 +750,11 @@
       if (lineN() < 2) { pickStart("pickB"); return; }
       render(); calc(); return;
     }
+    if (a === "pickAz") { var iv = ST.obs && W.OSAP_GEO.inverse(ST.obs, ll); if (iv && iv.m > 1) azAdd(Math.round(iv.b1 * 10) % 3600 / 10, false); render(); return; }
     setObs(ll[0], ll[1]); render(); calc();
   }
+  /* a tap on the ground in the 3D view (assets/osap-3d.js) while a point is being picked; false: not picking, the tap is 3D's own */
+  W.OSAP_TERRAIN_PICK = function (lat, lng) { if (!ST.arm) return false; onPick({ latlng: L.latLng(lat, lng) }); return true; };
   /* Line of sight mode's points: A, B (or a measured path) */
   function lineReset(pts) {
     RUN++; if (ac) ac.abort(); engineCancel();
@@ -705,7 +776,7 @@
     if (P.length > 2) lnMarks.addLayer(L.polyline(P, { pane: "vslines", color: "#5d4037", weight: 2, opacity: 0.8, dashArray: "2 5", interactive: false }));
     [[P[0], "A"], [P.length > 1 ? P[P.length - 1] : null, P.length > 2 ? "End" : "B"]].forEach(function (q) {
       if (!q[0]) return;
-      lnMarks.addLayer(L.marker(q[0], { pane: "vslines", interactive: false, keyboard: false, icon: L.divIcon({ className: "vsab", html: "<span>" + q[1] + "</span>", iconSize: [24, 24], iconAnchor: [12, 12] }) }));
+      lnMarks.addLayer(pointMark(q[0], "#0b4f5c", 34, q[1]));
     });
   }
   function setMode(m) {
@@ -713,7 +784,7 @@
     var was = S.mode; S.mode = m; keep();
     pickEnd(); RUN++; if (ac) ac.abort(); engineCancel();
     ST.res = null; ST.grid = null; ST.los = null; ST.busy = ""; ST.err = ""; ST.slope = null; ST.slopeAt = null; corClear();
-    lay.clearLayers(); losLay.clearLayers(); img = null; hzLine = null; obsMark = null; ring = null; if (imgUrl) { URL.revokeObjectURL(imgUrl); imgUrl = null; }
+    lay.clearLayers(); losLay.clearLayers(); azLay.clearLayers(); ST.azErr = ""; img = null; hzLine = null; obsMark = null; ring = null; if (imgUrl) { URL.revokeObjectURL(imgUrl); imgUrl = null; }
     map.closePopup();
     /* carry the point over: the observer becomes A, A becomes the observer */
     if (m === "los" && ST.obs && !lineN()) lineReset([ST.obs]);
@@ -736,13 +807,13 @@
       hintEl.addEventListener("click", function (e) { if (e.target.closest("[data-vshint]")) pickCancel(); });
       map.getContainer().appendChild(hintEl);
     }
-    hintEl.firstChild.textContent = t; hintEl.hidden = false; chip();
+    hintEl.firstChild.textContent = t; hintEl.hidden = false; hintEl.style.left = W.OSAP_3D && W.OSAP_3D.isOpen() ? "104px" : "10px"; /* clear of the 3D view's buttons */ chip();
   }
   /* stop picking a point: back to the panel, nothing changed */
   function pickCancel() { pickEnd(); if (el && el.hidden) { el.hidden = false; render(); } chip(); }
   /* a result left on the map with the panel closed: a small bar to open the panel again or clear it off the map */
   var chipEl = null;
-  function onMap() { return lay.getLayers().length + losLay.getLayers().length + lnMarks.getLayers().length + corLay.getLayers().length > 0; }
+  function onMap() { return lay.getLayers().length + losLay.getLayers().length + azLay.getLayers().length + lnMarks.getLayers().length + corLay.getLayers().length > 0; }
   function chip() {
     var show = !!el && el.hidden && !ST.arm && onMap();
     if (!show) { if (chipEl) chipEl.hidden = true; return; }
@@ -986,7 +1057,7 @@
       corLay.addLayer(io);
     });
     corLay.addLayer(L.polyline(c.route, { pane: "vslines", color: "#e65100", weight: 3, opacity: 0.9, interactive: false }));
-    c.stations.forEach(function (q) { var qc = q.visible_pct == null ? "#616161" : "#e65100"; corLay.addLayer(window.OSAP_SYM && window.OSAP_SYM.mark ? window.OSAP_SYM.mark([q.lat, q.lon], "g_op", { pane: "vslines", badge: qc, scale: 0.4, interactive: false }) : L.circleMarker([q.lat, q.lon], { pane: "vslines", radius: 3, color: "#fff", weight: 1, fillColor: qc, fillOpacity: 1, interactive: false })); });
+    c.stations.forEach(function (q) { var qc = q.visible_pct == null ? "#616161" : "#e65100"; corLay.addLayer(window.OSAP_SYM && window.OSAP_SYM.mark ? window.OSAP_SYM.mark([q.lat, q.lon], "g_op", { pane: "vspoint", badge: qc, scale: 0.4, interactive: false }) : L.circleMarker([q.lat, q.lon], { pane: "vspoint", radius: 3, color: "#fff", weight: 1, fillColor: qc, fillOpacity: 1, interactive: false })); });
   }
   /* other modules: open the panel on a route and show where it can be seen from */
   function routeExposure(pts, o) {
@@ -1047,7 +1118,7 @@
       var t = x.blockD / x.dist, bp = [x.from[0] + (x.to[0] - x.from[0]) * t, x.from[1] + (x.to[1] - x.from[1]) * t];
       /* a sampled line knows where each sample is */
       var hit = x.samples.filter(function (q) { return q.lat != null && q.d >= x.blockD; })[0]; if (hit) bp = [hit.lat, hit.lon];
-      losLay.addLayer((window.OSAP_SYM && window.OSAP_SYM.mark ? window.OSAP_SYM.mark(bp, "keyterrain", { pane: "vslines", badge: "#c62828", scale: 0.6, interactive: false }) : L.circleMarker(bp, { pane: "vslines", radius: 5, color: "#fff", weight: 2, fillColor: "#c62828", fillOpacity: 1, interactive: false })).bindTooltip("Blocking terrain " + km(x.blockD) + " from " + x.fA, { direction: "top" }));
+      losLay.addLayer((window.OSAP_SYM && window.OSAP_SYM.mark ? window.OSAP_SYM.mark(bp, "keyterrain", { pane: "vspoint", badge: "#c62828", scale: 0.6, interactive: false }) : L.circleMarker(bp, { pane: "vspoint", radius: 5, color: "#fff", weight: 2, fillColor: "#c62828", fillOpacity: 1, interactive: false })).bindTooltip("Blocking terrain " + km(x.blockD) + " from " + x.fA, { direction: "top" }));
     }
     if (popup) {
       var pad = split() && W.OSAP_SPLIT ? W.OSAP_SPLIT.clear() : { tl: [0, 0], br: [0, 0] };
@@ -1226,8 +1297,8 @@
       if (v.on === false || (W.OSAP_PLACES && !W.OSAP_PLACES.shown("vs:" + v.id))) return;
       (v.visible || []).forEach(function (q) { savedLay.addLayer(L.polygon([q.o].concat(q.h || []), { pane: "vspane", stroke: true, color: "#1b5e20", weight: 1, opacity: 0.7, fillColor: "#43a047", fillOpacity: 0.28, interactive: false })); });
       if (v.horizon && v.horizon.length > 2) savedLay.addLayer(L.polyline(v.horizon.concat([v.horizon[0]]), { pane: "vslines", color: "#ffd600", weight: 1.6, dashArray: "4 4", opacity: 0.9, interactive: false }));
-      savedLay.addLayer(L.marker([v.observer.lat, v.observer.lon], { pane: "vslines", interactive: false, keyboard: false, icon: L.divIcon({ className: "vsname", html: "<span>" + esc(v.name) + "</span>", iconSize: null, iconAnchor: [0, 0] }) }));
-      savedLay.addLayer(window.OSAP_SYM && window.OSAP_SYM.mark ? window.OSAP_SYM.mark([v.observer.lat, v.observer.lon], "g_op", { pane: "vslines", badge: "#1b5e20", scale: 0.6, interactive: false }) : L.circleMarker([v.observer.lat, v.observer.lon], { pane: "vslines", radius: 5, color: "#fff", weight: 2, fillColor: "#1b5e20", fillOpacity: 1, interactive: false }));
+      savedLay.addLayer(L.marker([v.observer.lat, v.observer.lon], { pane: "vspoint", interactive: false, keyboard: false, icon: L.divIcon({ className: "vsname", html: "<span>" + esc(v.name) + "</span>", iconSize: null, iconAnchor: [0, 0] }) }));
+      savedLay.addLayer(pointMark([v.observer.lat, v.observer.lon], "#1b5e20", 26));
     });
   }
   function vsSet(id, fn) { var a = vsAll(); a.forEach(function (v) { if (v.id === id) fn(v); }); vsPut(a); }
@@ -1360,6 +1431,6 @@
     setOn: function (id, on) { if (id) vsSet(id, function (x) { x.on = !!on; }); drawSaved(); paintList(); if (isOpen()) render(); }, save: function (name) { return saveVs("", name); }, showSaved: function (id) { var v = vsGet(id); if (!v) return; if (v.on === false) { vsSet(id, function (x) { x.on = true; }); drawSaved(); paintList(); } map.fitBounds(vsBounds(v), { padding: [30, 30], maxZoom: 14 }); },
     elevationAt: elevationAt, profile: profile, viewshed: viewshed, corridor: function (pts, o) { return corridor(pts, o, APIE); }, routeExposure: routeExposure,
     slopeAt: function (p) { return slopeHere([+p[0], +p[1]]); }, losTo: function (p) { return ST.res ? losTo(p) : Promise.reject(new Error("no viewshed")); },
-    state: function () { return { mode: S.mode, arm: ST.arm, line: { pts: ST.line.pts.slice(), result: ST.line.x ? pub(ST.line.x) : null }, obs: ST.obs, busy: ST.busy, err: ST.err, pass: ST.pass, stats: ST.res && ST.res.res.stats, grid: ST.grid && { n: ST.grid.n, res: ST.grid.res, z: ST.grid.z, coverage_pct: ST.grid.coverage_pct, sources: ST.grid.sources }, los: ST.los, marks: lay.getLayers().length + losLay.getLayers().length + lnMarks.getLayers().length, savedMarks: savedLay.getLayers().length, slope: ST.slope && { k: ST.slope.k, pct: ST.slope.pct.slice(), unk_pct: ST.slope.unk_pct, n: ST.slope.g.n }, slopeAt: ST.slopeAt, cor: ST.cor && { stats: ST.cor.stats, stations: ST.cor.stations.length, skipped: ST.cor.skipped, n: ST.cor.n }, corMarks: corLay.getLayers().length, settings: Object.assign({}, S) }; }
+    state: function () { return { az: ST.obs ? ST.az.map(function (a) { return { true: azTrue(a), label: azLabel(a) }; }) : [], mode: S.mode, arm: ST.arm, line: { pts: ST.line.pts.slice(), result: ST.line.x ? pub(ST.line.x) : null }, obs: ST.obs, busy: ST.busy, err: ST.err, pass: ST.pass, stats: ST.res && ST.res.res.stats, grid: ST.grid && { n: ST.grid.n, res: ST.grid.res, z: ST.grid.z, coverage_pct: ST.grid.coverage_pct, sources: ST.grid.sources }, los: ST.los, marks: lay.getLayers().length + losLay.getLayers().length + azLay.getLayers().length + lnMarks.getLayers().length, savedMarks: savedLay.getLayers().length, slope: ST.slope && { k: ST.slope.k, pct: ST.slope.pct.slice(), unk_pct: ST.slope.unk_pct, n: ST.slope.g.n }, slopeAt: ST.slopeAt, cor: ST.cor && { stats: ST.cor.stats, stations: ST.cor.stations.length, skipped: ST.cor.skipped, n: ST.cor.n }, corMarks: corLay.getLayers().length, settings: Object.assign({}, S) }; }
   };
 })();

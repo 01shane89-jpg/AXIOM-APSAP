@@ -183,22 +183,29 @@ async function names(ids) {
   }
 }
 
+// A US territory: Wikidata records its bases and their units against the United States, so they are found by where they stand
+// (the box round the islands; the nearest other land is Ogasawara's Iwo islands, 400 km north, and Yap, 700 km south-west).
+const BOX = { gu: [[144.5, 13.1], [146.2, 20.7]] };
+// every item standing in the box, by id; the class lists are then matched here, because Wikidata times out joining both
+const inside = async (b) => [...new Set((await sparql(`SELECT DISTINCT ?s WHERE { SERVICE wikibase:box { ?s wdt:P625 ?at. bd:serviceParam wikibase:cornerSouthWest "Point(${b[0].join(" ")})"^^geo:wktLiteral. bd:serviceParam wikibase:cornerNorthEast "Point(${b[1].join(" ")})"^^geo:wktLiteral. } }`)).map((x) => qid(x, "s")))];
 async function country(cc) {
   const Q = QIDS[cc === "oki" ? "jp" : cc]; if (!Q) throw new Error("no Wikidata item");
+  const here = BOX[cc] ? await inside(BOX[cc]) : null;
   // units: the class tree is listed, and the query planner is switched off so Wikidata walks the classes first (as the
   // military sites job: walking the tree inside the query, or starting from the country, times out)
-  const uRows = await sparql(`SELECT ?u ?en ?mul ?cls ?parent ?hq ?hqen ?coord ?sl WHERE {
+  let uRows = await sparql(`SELECT ?u ?en ?mul ?cls ?parent ?hq ?hqen ?coord ?sl WHERE {
   hint:Query hint:optimizer "None".
-  VALUES ?cls { ${V(unitCls)} }
-  ?u wdt:P31 ?cls. ?u wdt:P17 wd:${Q}.
+  ${here ? `VALUES ?base { ${V(here)} } ?u wdt:P159 ?base. ?u wdt:P31 ?cls.` : `VALUES ?cls { ${V(unitCls)} }
+  ?u wdt:P31 ?cls. ?u wdt:P17 wd:${Q}.`}
   FILTER NOT EXISTS { ?u wdt:P576 [] } FILTER NOT EXISTS { ?u wdt:P582 [] }
   ?u wikibase:sitelinks ?sl.
   ${LAB("?u")}
   OPTIONAL { ?u wdt:P749|wdt:P361 ?parent }
   OPTIONAL { ?u wdt:P159 ?hq. OPTIONAL { ?hq rdfs:label ?hqen. FILTER(LANG(?hqen) = "en") } OPTIONAL { ?hq wdt:P625 ?coord } }
 }`);
+  if (here) uRows = uRows.filter((b) => unitCls.includes(qid(b, "cls")));
   await names(uRows.map((b) => qid(b, "cls")));
-  const units0 = unitsFrom(uRows, clsName);
+  const units0 = unitsFrom(uRows, clsName, CAPS.units, cc);
   const opName = {}; units0.forEach((u) => (opName[u.q] = u.n));
   // operators: every live unit found (not only the capped list) and the country item itself (small states such as Tuvalu
   // record their patrol boats against the country)
@@ -227,15 +234,16 @@ async function country(cc) {
     } catch (e) { log(cc, "first-flight years:", e.message); }
   }
   const { equip, inst: viaOp } = equipFrom(eRows, clsName, opName);
-  const sRows = await sparql(`SELECT ?s ?en ?mul ?cls ?coord ?sl WHERE {
+  let sRows = await sparql(`SELECT ?s ?en ?mul ?cls ?coord ?sl WHERE {
   hint:Query hint:optimizer "None".
-  VALUES ?cls { ${V(instCls)} }
-  ?s wdt:P31 ?cls. ?s wdt:P17 wd:${Q}.
+  ${here ? `VALUES ?s { ${V(here)} } ?s wdt:P31 ?cls.` : `VALUES ?cls { ${V(instCls)} }
+  ?s wdt:P31 ?cls. ?s wdt:P17 wd:${Q}.`}
   FILTER NOT EXISTS { ?s wdt:P576 [] } FILTER NOT EXISTS { ?s wdt:P3999 [] } FILTER NOT EXISTS { ?s wdt:P582 [] }
   ?s wikibase:sitelinks ?sl.
   ${LAB("?s")}
   OPTIONAL { ?s wdt:P625 ?coord }
 }`);
+  if (here) sRows = sRows.filter((b) => instCls.includes(qid(b, "cls")));
   await names(sRows.map((b) => qid(b, "cls")));
   const inst0 = instFrom(sRows, clsName, viaOp);
   // garrisons: installations that list a unit as an occupant (P466); the unit's own headquarters (P159) and the operator

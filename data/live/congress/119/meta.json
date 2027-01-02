@@ -1,45 +1,45 @@
 {
- "asof": "2027-01-01 13:15Z",
+ "asof": "2027-01-02 15:50Z",
  "types": {
   "hr": {
-   "n": 11619,
-   "asof": "2027-01-01 13:15Z"
+   "n": 11646,
+   "asof": "2027-01-02 15:50Z"
   },
   "s": {
    "n": 6089,
-   "asof": "2027-01-01 13:15Z"
+   "asof": "2027-01-02 15:50Z"
   },
   "hjres": {
    "n": 232,
-   "asof": "2027-01-01 13:15Z"
+   "asof": "2027-01-02 15:50Z"
   },
   "sjres": {
    "n": 223,
-   "asof": "2027-01-01 13:15Z"
+   "asof": "2027-01-02 15:50Z"
   },
   "hconres": {
    "n": 131,
-   "asof": "2027-01-01 13:15Z"
+   "asof": "2027-01-02 15:50Z"
   },
   "sconres": {
    "n": 42,
-   "asof": "2027-01-01 13:15Z"
+   "asof": "2027-01-02 15:50Z"
   },
   "hres": {
-   "n": 1712,
-   "asof": "2027-01-01 13:15Z"
+   "n": 1714,
+   "asof": "2027-01-02 15:50Z"
   },
   "sres": {
    "n": 1014,
-   "asof": "2027-01-01 13:15Z"
+   "asof": "2027-01-02 15:50Z"
   }
  },
  "congress": 119,
- "n": 21054,
+ "n": 21083,
  "stages": {
   "law": 273,
   "intro": 5543,
-  "committee": 12724,
+  "committee": 12753,
   "passed-h": 594,
   "reported": 856,
   "vetoed": 5,
@@ -49,5 +49,5 @@
   "passed-s": 219,
   "agreed": 713
  },
- "note": "hr: 88 changed; s: 10 changed; hjres: 0 changed; sjres: 0 changed; hconres: 1 changed; sconres: 0 changed; hres: 0 changed; sres: 0 changed"
+ "note": "hr: 103 changed; s: 65 changed; hjres: 2 changed; sjres: 0 changed; hconres: 0 changed; sconres: 0 changed; hres: 0 changed; sres: 0 changed"
 }

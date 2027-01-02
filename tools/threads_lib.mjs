@@ -28,6 +28,32 @@ export const STOCK = new Set(["dead", "death", "die", "found", "kill", "least", 
 export const PROC = new Set(("bill bills law laws act acts legislation legislature lawmaker lawmakers senate senator senators house congress parliament " +
   "measure measures reform reforms overhaul package amendment pass passes passed passing passage approve approves approved approval vote votes voted voting " +
   "send sends sending sent sign signs signed clear clears cleared advance advances advanced adopt adopts adopted final landmark sweeping unanimous unanimously desk").split(" ").map(stem));
+// words every accident, search and disaster carries, and counts of people: a headline that shares only these (or the stock words
+// above) with a story is not about it (1 Jan 2027: Sulawesi's flash floods took in "Three dead, six missing after Riau river raft
+// capsizes" and "SAR team finds missing Jambi police officer dead in river", on "dead" and "missing", so the trail opened with them)
+export const CASUALTY = new Set(("missing injured injures injury injuries wounded hurt victim victims casualty casualties survivor survivors rescue rescued rescues rescuers rescuer " +
+  "search searches searching toll bodies body four five six seven eight nine ten dozen dozens hundred hundreds several more many").split(" ").map(stem));
+/** a word that can say what one event is about: not stock, not a casualty word, not a word of making a law */
+const aboutWord = (x) => !STOCK.has(x) && !CASUALTY.has(x) && !PROC.has(x);
+
+// An earthquake is known by its size. Agencies differ on one quake by a few tenths, at most about one (Java, 31 Dec 2026: 6.0 to
+// 6.8), so a headline giving a size more than QUAKE_GAP from a story's is another quake. The same day magnitude 4.0 and 4.5
+// quakes in Java, one of them two days older, were in the magnitude 6 story and gave it its "earliest report".
+export const QUAKE_GAP = 1;
+/** the magnitude an earthquake headline gives, or null. "M6.8", "magnitude 6", "6.1-magnitude", "mag. 4.0", "6.4 quake" */
+export function quakeSize(title) {
+  const t = String(title || "");
+  if (!/quake|seism|tremor|aftershock|temblor|\bgempa\b/i.test(t)) return null;
+  const m = t.match(/\bmag(?:nitude|nitudo)?\.?(?: of)? ?(\d(?:[.,]\d)?)(?![\d.,]*\d)/i) || t.match(/\bM[wLlbs]? ?(\d(?:[.,]\d)?)(?!\d)/) ||
+    t.match(/(?<![\d.,])(\d(?:[.,]\d)?)[ -](?:mag(?:nitude)?\b|richter|(?:[a-z]+ )?(?:earth)?quake)/i);
+  const v = m ? Number(m[1].replace(",", ".")) : NaN;
+  return v >= 1 && v < 10 ? v : null;
+}
+/** the middle size of several headlines, or null when none gives one */
+export function quakeMid(titles) { const l = titles.map(quakeSize).filter((v) => v != null).sort((a, b) => a - b); return l.length ? l[l.length >> 1] : null; }
+/** two sizes too far apart to be one earthquake */
+export const otherQuake = (a, b) => a != null && b != null && Math.abs(a - b) > QUAKE_GAP;
+
 /** a word that can tie a headline to one event: neither a stock word nor a word of making a law */
 export const eventWord = (x) => !STOCK.has(x) && !PROC.has(x);
 /** do two threads' distinctive-word counts (Map word -> n) share a word that is more than a stock word or a word of making a law? */
@@ -158,7 +184,8 @@ export function nameBook(titles) {
 export function buildThreads(R, groups, names, opt = {}) {
   const N = R.length;
   if (!N) return [];
-  const S = R.map((r) => stems(r.title));
+  const S = R.map((r) => stems(r.title)), Q = R.map((r) => quakeSize(r.title));
+  const mid = (ix) => quakeMid(ix.map((i) => R[i].title));
   const idOf = new Map(R.map((r, i) => [r, i]));
   const df = new Map();
   S.forEach((s) => s.forEach((x) => df.set(x, (df.get(x) || 0) + 1)));
@@ -191,14 +218,16 @@ export function buildThreads(R, groups, names, opt = {}) {
     const inT = new Map(); t.ix.forEach((i) => S[i].forEach((x) => inT.set(x, (inT.get(x) || 0) + 1)));
     const sharp = new Set([...A].filter((x) => (df.get(x) || 0) <= sharpCut || (inT.get(x) || 0) >= (df.get(x) || 0) * 0.3));
     if (W.size < 2) return;
+    const size = mid(t.ix);
     const lo = Math.min(...t.ix.map((i) => R[i].ms)) - 12 * 36e5, hi = Math.max(...t.ix.map((i) => R[i].ms)) + 48 * 36e5;
     for (let i = 0; i < N; i++) {
       if (owner[i] !== -1 || R[i].ms < lo || R[i].ms > hi) continue;
       // the seed story's own sharp words, two of them, or one with two more of the event's words: stock words of the news
       // ("arrested", "drug", "court") join any crime or court story, and the thread must not drift from where it started
       let n = 0, sh = 0; for (const x of S[i]) if (W.has(x)) { n++; if (A.has(x) && sharp.has(x)) sh++; }
+      if (otherQuake(size, Q[i])) continue;
       // and one word must say what the seed story is about, not only that a bill was passed and sent (PROC)
-      if ((sh >= 2 || (n >= 3 && sh >= 1)) && [...S[i]].some((x) => subj.has(x))) { owner[i] = t.n; t.ix.push(i); }
+      if ((sh >= 2 || (n >= 3 && sh >= 1)) && [...S[i]].some((x) => subj.has(x) && aboutWord(x))) { owner[i] = t.n; t.ix.push(i); }
     }
   }
   for (const sd of seeds) {
@@ -225,12 +254,12 @@ export function buildThreads(R, groups, names, opt = {}) {
   // each thread is compared as it was built, never as it grows by joining; two that are close join, and so do two that are each
   // close to a third (the ground stop's foreign "aircraft grounded" reports and its US "ground stop" reports, joined by "take-offs
   // blocked"), the biggest keeping the lead
-  const VR = threads.map((t) => vecR(t.ix)), VW = threads.map((t) => vecW(t.ix)), SP = threads.map(span);
+  const VR = threads.map((t) => vecR(t.ix)), VW = threads.map((t) => vecW(t.ix)), SP = threads.map(span), SZ = threads.map((t) => mid(t.ix));
   const up = threads.map((_, i) => i), root = (i) => { while (up[i] !== i) i = up[i] = up[up[i]]; return i; };
   const pairs = [];
   for (let a = 0; a < threads.length; a++) for (let b = a + 1; b < threads.length; b++) {
     const [a0, a1] = SP[a], [b0, b1] = SP[b];
-    if (b0 > a1 + 24 * 36e5 || a0 > b1 + 24 * 36e5) continue;
+    if (b0 > a1 + 24 * 36e5 || a0 > b1 + 24 * 36e5 || otherQuake(SZ[a], SZ[b])) continue;
     const okW = cos(VW[a], VW[b]) >= MERGE_W;
     if (!okW && cos(VR[a], VR[b]) < MERGE) continue;
     // on the distinctive words alone, at least one shared word must be more than a stock word (STOCK above)
@@ -258,7 +287,7 @@ export function buildThreads(R, groups, names, opt = {}) {
     A.words = [...new Set([...A.words, ...B.words])].slice(0, 12);
     B.gone = true;
   });
-  const out = [];
+  const out = [], repsOf = new Map();
   for (const t of threads.filter((x) => !x.gone)) {
     const ix = t.ix.sort((a, b) => R[a].ms - R[b].ms);
     const nOut = outletsIn(ix);
@@ -297,6 +326,7 @@ export function buildThreads(R, groups, names, opt = {}) {
     for (const r of reps) for (const x of names.find(r.title)) if (!(opt.skipName && opt.skipName(x))) nm.set(x, (nm.get(x) || 0) + 1);
     const nameList = [...nm].sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1)).slice(0, MAX_NAMES);
     const links = reps.map((r) => r.link).sort();
+    repsOf.set(sha(links.join("\n")).slice(0, 12), reps);
     out.push({
       id: sha(links.join("\n")).slice(0, 12), t: lead.title, u: lead.link, s: lead.outlet,
       d0: reps[0].date, d: reps[reps.length - 1].date, n: nOut, r: reps.length, k, o, w: t.words.slice(0, 6),
@@ -308,7 +338,10 @@ export function buildThreads(R, groups, names, opt = {}) {
       lin: lineage(reps.map((r) => ({ outlet: r.outlet, link: r.link, title: r.title, ms: r.ms, mt: /m/.test(r.flags), approx: /s/.test(r.flags) })), (j) => rowAt.get(ix[j])),
     });
   }
-  return out.sort((a, b) => b.n - a.n || b.r - a.r || (b.d > a.d ? 1 : -1)).slice(0, opt.max || MAX_THREADS);
+  // opt.members: every report of each thread, for the trails (tools/trails_lib.mjs); rows alone stop at MAX_ROWS
+  const list = out.sort((a, b) => b.n - a.n || b.r - a.r || (b.d > a.d ? 1 : -1)), max = opt.max || MAX_THREADS;
+  if (opt.members) list.forEach((t, i) => opt.members.push({ id: t.id, n: t.n, t: t.t, u: t.u, rows: t.rows, reps: repsOf.get(t.id), listed: i < max }));
+  return list.slice(0, max);
 }
 
 /** Connections: for each name a thread mentions, the other headlines in the pool (any country) that name it.

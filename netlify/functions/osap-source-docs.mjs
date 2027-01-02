@@ -61,7 +61,7 @@ const DAY = /^\d{4}-\d{2}-\d{2}$/;
 export default async (req) => {
   if (req.method !== "GET") return json({ error: "method not allowed" }, 405);
   const p = new URL(req.url).searchParams, need = FEATURES.sources;
-  if (!p.has("q") && !p.has("open") && !p.has("company")) return json({ rules: RULES, need, collections: Object.entries(COLLECTIONS).map(([id, c]) => ({ id, name: c.name, covers: c.covers })) });
+  if (!p.has("q") && !p.has("open") && !p.has("company")) return json({ rules: RULES, need, collections: Object.entries(COLLECTIONS).map(([id, c]) => ({ id, name: c.name, covers: c.covers, ...(c.asked ? { asked: true } : {}) })) });
   const me = await deps.who(req);
   if (!me) return json({ error: "Sign in to search source documents.", need }, 401);
   if (!allows(planOf(me, env("OSAP_OWNERS"), tierOfRoles, earlyAccess(env)), need)) return json({ error: "Following a claim to its source needs the Full plan.", need }, 402);
@@ -98,7 +98,7 @@ export default async (req) => {
     console.log(`source-docs site: ${c.state} ${c.total}, ${deps.now() - t0} ms`);
     return json({ rules: RULES, words, from: o.from, to: o.to, collections: [c] });
   }
-  const collections = await Promise.all((pick.length ? pick : Object.keys(COLLECTIONS)).map((id) => searchOne(id, o, deps)));
+  const collections = await Promise.all((pick.length ? pick : Object.keys(COLLECTIONS).filter((id) => !COLLECTIONS[id].asked)).map((id) => searchOne(id, o, deps)));
   console.log(`source-docs search: ${collections.map((c) => c.id + " " + c.state + " " + c.total).join(", ")}, ${deps.now() - t0} ms`);
   return json({ rules: RULES, words, from: o.from, to: o.to, collections });
 };

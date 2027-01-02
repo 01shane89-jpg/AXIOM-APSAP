@@ -231,7 +231,7 @@ export const QA_FEATURES = {
    "name": "Source documents (every document in one place)",
    "tier": "free",
    "where": "Reports > Source documents; My work > Source documents; or All source documents in Follow the trail",
-   "check": "Start from your own question opens the document search with no report, and Open this question brings it back; documents you read are listed with the passage, your note and a link; search narrows the list; Open its trail goes back to the report; official documents OSAP proposes for the country are marked as machine proposals; Full only for those."
+   "check": "Start from your own question opens the document search with no report, and Open this question brings it back; documents you read are listed with the passage, your note and a link; search narrows the list; Open its trail goes back to the report; official documents OSAP proposes for the country are marked as machine proposals; Full only for those. Newsletters on Substack lists links that open in a new tab; none of their posts appear in OSAP."
   },
   {
    "id": "news-source",
@@ -533,7 +533,7 @@ export const QA_FEATURES = {
   {
    "id": "map-longpress",
    "area": "Map screen",
-   "name": "Long-press ring (What's here, Drop a point, Plans, Find LZ, Copy)",
+   "name": "Long-press ring (What's here, Drop a point, Plans, Find LZ, Satellite, Copy)",
    "tier": "free",
    "where": "Long-press the map",
    "check": "Each ring button works; no text-select bubble on iPhone."
@@ -851,8 +851,8 @@ export const QA_FEATURES = {
    "area": "Map tools",
    "name": "Satellite before/after (side by side, swipe)",
    "tier": "full",
-   "where": "Area > Satellite before/after",
-   "check": "Passes list with cloud %; swipe handle works; scene links open."
+   "where": "Area > Satellite before/after, or long-press the map > Satellite",
+   "check": "Passes list with cloud %; swipe handle works; scene links open. How far back: a year and Oldest clear picture each bring a dated older picture with its meters per pixel."
   },
   {
    "id": "tool-draw",

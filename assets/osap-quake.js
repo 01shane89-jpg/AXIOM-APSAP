@@ -122,7 +122,7 @@
   /* what follows the view: a wide unseen line over each plate boundary or fault on screen, so a finger can hit it, and the teeth */
   function drawTaps() {
     G.taps.clearLayers();
-    var z = map.getZoom(), vb = map.getBounds().pad(0.15), teeth = [], carry = 14;
+    var z = map.getZoom(), vb = map.dataBounds().pad(0.15), teeth = [], carry = 14;
     function near(f) {
       for (var c = f.geometry.coordinates, i = 0, s = 90, n = -90, w = 1e9, e = -1e9; i < c.length; i++) { if (c[i][1] < s) s = c[i][1]; if (c[i][1] > n) n = c[i][1]; if (c[i][0] < w) w = c[i][0]; if (c[i][0] > e) e = c[i][0]; }
       if (n < vb.getSouth() || s > vb.getNorth()) return false;

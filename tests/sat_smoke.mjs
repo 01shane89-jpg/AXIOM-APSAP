@@ -38,7 +38,7 @@ function band(v) {
   return Buffer.from(G.writeArrayBuffer(a, { width: w, height: h, BitsPerSample: [16], SamplesPerPixel: 1, SampleFormat: [1],
     ModelPixelScale: [100, 100, 0], ModelTiepoint: [0, 0, 0, 300000, 5610000, 0], ProjectedCSTypeGeoKey: 32636, GTModelTypeGeoKey: 1, GTRasterTypeGeoKey: 1 }));
 }
-const BANDS = { "B04.tif": band(3500), "B03.tif": band(2250), "B02.tif": band(1500) };   // -> 128, 64, 26
+const BANDS = { "B04.tif": band(3500), "B03.tif": band(2250), "B02.tif": band(1500), "B08.tif": band(4000) };   // -> 128, 64, 26
 const S3 = "https://sentinel-cogs.s3.us-west-2.amazonaws.com/sentinel-s2-l2a-cogs/36/U/UA/";
 const feat = (id, dt, cc, col) => ({ type: "Feature", id, properties: { datetime: dt, "eo:cloud_cover": cc, platform: id.startsWith("S2B") ? "sentinel-2b" : "sentinel-2a", "grid:code": "MGRS-36UUA" },
   assets: { visual: { href: S3 + id.replace(/[^\w]/g, "") + "/" + col + "/TCI.tif" } }, links: [{ rel: "self", href: "https://earth-search.aws.element84.com/v1/collections/sentinel-2-l2a/items/" + encodeURIComponent(id) }] });
@@ -52,19 +52,27 @@ const FEATS = [
 ];
 let STAC = { type: "FeatureCollection", features: FEATS, links: [] };
 
+// Landsat scenes over Kyiv and one picture tile (512 px, flat orange)
+const KY = { type: "Polygon", coordinates: [[[29, 49], [32, 49], [32, 52], [29, 52], [29, 49]]] };
+const lsf = (id, n, dt, cc) => ({ id, geometry: KY, properties: { datetime: dt, platform: "LANDSAT_" + n, "eo:cloud_cover": cc, "view:sun_elevation": 40 } });
+const LSF = [lsf("LM03_L1GS_195025_19780604_20200906_02_T2", 3, "1978-06-04T08:00:00Z", 0), lsf("LM03_L1TP_195025_19790710_20200906_02_T2", 3, "1979-07-10T08:00:00Z", 4), lsf("LT05_L2SP_181025_19880615_20200917_02_T1_SR", 5, "1988-06-15T08:20:00Z", 1)];
+let LSFAIL = false, LPNG = null;
+
 const browser = await chromium.launch(process.env.CHROME ? { executablePath: process.env.CHROME } : {});
 let fails = 0;
+{ const pg = await browser.newPage(); LPNG = Buffer.from(await pg.evaluate(() => { const c = document.createElement("canvas"); c.width = c.height = 512; const g = c.getContext("2d"); g.fillStyle = "rgb(210,120,40)"; g.fillRect(0, 0, 512, 512); return c.toDataURL().split(",")[1]; }), "base64"); await pg.close(); }
 function ok(c, m) { console.log((c ? "PASS " : "FAIL ") + m); if (!c) fails++; }
 const shown = (p, s) => p.evaluate((s) => { const e = document.querySelector(s); return !!e && !e.hidden && getComputedStyle(e).display !== "none" && e.getClientRects().length > 0; }, s);
-let log = { stac: [], cog: [], ranged: 0, full: 0, gibs: [] };
+let log = { stac: [], cog: [], ranged: 0, full: 0, gibs: [], ls: [], lst: [] };
 async function context(opts) {
   const ctx = await browser.newContext({ serviceWorkers: "block", timezoneId: "Asia/Bangkok", ...opts });
   await ctx.addInitScript(() => { try { sessionStorage.setItem("osap-mlfold-open", '{"*":1}'); } catch (e) {} }); // Map overlays starts folded: this test works inside its sections
   await ctx.route(/^https?:\/\/(?!127\.0\.0\.1)/, (r) => {
     const q = r.request(), u = q.url();
     if (/^https:\/\/earth-search\.aws\.element84\.com\/v1\/search\?/.test(u)) { log.stac.push(u); return r.fulfill({ status: 200, contentType: "application/geo+json", headers: { "access-control-allow-origin": "*" }, body: JSON.stringify(STAC) }); }
+    if (u.startsWith("https://landsatlook.usgs.gov/dynamic-tiler/")) { log.lst.push(u); return r.fulfill({ status: 200, contentType: "image/png", headers: { "access-control-allow-origin": "*" }, body: LPNG }); }
     if (u.startsWith(S3)) {
-      const file = u.split("/").pop(), col = u.split("/").slice(-2)[0], buf = file === "TCI.tif" ? COGS[col] : col === "WHITE" ? BANDS[file] : null; log.cog.push(col + "/" + file);
+      const file = u.split("/").pop(), col = u.split("/").slice(-2)[0], buf = file === "TCI.tif" ? COGS[col] : col === "WHITE" || log.ls.length ? BANDS[file] : null; log.cog.push(col + "/" + file);
       if (!buf) return r.fulfill({ status: 404 });
       const m = /bytes=(\d+)-(\d*)/.exec(q.headers()["range"] || "");
       if (!m) { log.full++; return r.fulfill({ status: 200, headers: { "access-control-allow-origin": "*", "content-type": "image/tiff" }, body: buf }); }
@@ -74,6 +82,12 @@ async function context(opts) {
     }
     if (/gibs\.earthdata\.nasa\.gov\/wmts\/epsg3857\/best\/(VIIRS|MODIS)_/.test(u)) { log.gibs.push(u); return r.fulfill({ status: 404 }); }
     return r.abort();
+  });
+  await ctx.route(/\/px\?u=/, (r) => {   // the USGS list through OSAP's relay
+    const u = new URL(r.request().url()).searchParams.get("u"); log.ls.push(u);
+    if (LSFAIL) return r.fulfill({ status: 503 });
+    const d = /datetime=([^/]+)\/([^&]+)/.exec(u), set = /landsat-c2l1/.test(u) ? "LM" : "LT";
+    return r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ features: LSF.filter((f) => f.id.startsWith(set) && f.properties.datetime >= d[1] && f.properties.datetime <= d[2]) }) });
   });
   await ctx.addInitScript(() => { try { localStorage.setItem("osap-home", "map"); } catch (e) {} });
   return ctx;
@@ -174,6 +188,32 @@ const AREA = [[50.40, 30.45], [50.50, 30.45], [50.50, 30.60], [50.40, 30.60]];
   await p.click('#satba [data-sat="close"]'); await p.waitForTimeout(300);
   ok(await p.evaluate(() => !document.querySelector(".satswipe") && !document.querySelector(".satimg")), "closing clears the swipe from the map");
   await p.evaluate(() => window.OSAP_SAT.gibs(false));
+  // the long-press ring's Satellite button: the same window, for a box about 8 km across round the spot; a drawn area is left alone
+  await p.evaluate(() => { window.TSAP.areaApi.setArea([[50.40, 30.40], [50.42, 30.40], [50.42, 30.44], [50.40, 30.44]]); window.OSAP_SAT.mode("side"); window.__asapMap.setView([50.45, 30.525], 11, { animate: false }); });
+  await p.waitForTimeout(400);
+  if (await shown(p, "#atk-om")) { await p.click('#atk-om [data-om="x"]'); await p.waitForTimeout(300); }   // the Overlays list covers the middle of the map
+  const spot = await p.evaluate(() => { const m = window.__asapMap, r = m.getContainer().getBoundingClientRect(), x = Math.round(r.width / 2) + 40, y = Math.round(r.height / 2) - 30, g = m.containerPointToLatLng([x, y]); return { x: r.left + x, y: r.top + y, lat: g.lat, lon: g.lng }; });
+  await p.mouse.click(spot.x, spot.y, { button: "right" });
+  await p.locator('#atk-ring [data-rk="satba"]').waitFor({ timeout: 5000 });
+  ok(await p.evaluate(() => { const b = [...document.querySelectorAll("#atk-ring [data-rk]")].filter((x) => x.getAttribute("data-rk") !== "close").map((x) => x.getBoundingClientRect()); return b.every((a, i) => b.every((c, j) => i === j || Math.hypot(a.left - c.left, a.top - c.top) >= a.width)); }), "ring: no two buttons touch");
+  ok(await p.evaluate(() => { const s = document.querySelector('#atk-ring [data-rk="satba"] span'); return s.scrollWidth <= s.clientWidth; }), "ring: the Satellite label is not cut short");
+  if (OUT) await p.screenshot({ path: OUT + "/sat-ring.png" });
+  await p.click('#atk-ring [data-rk="satba"]');
+  await p.waitForFunction(() => document.querySelectorAll("#satba figure canvas").length === 2, null, { timeout: 20000 });
+  const rp = await p.evaluate(() => { const s = window.OSAP_SAT.state(), a = window.TSAP.areaApi.area(); return { src: s.src, box: s.area, rep: s.rep, b: s.before, a: s.after, drawn: a && a.length }; });
+  const cy = (rp.box[1] + rp.box[3]) / 2, cx = (rp.box[0] + rp.box[2]) / 2, kmH = (rp.box[3] - rp.box[1]) * 111.2;
+  ok(rp.src === "Picked point" && !rp.rep && Math.abs(cy - spot.lat) < 0.002 && Math.abs(cx - spot.lon) < 0.002 && kmH > 7.5 && kmH < 8.5, "ring > Satellite: an 8 km box round the spot pressed " + JSON.stringify(rp));
+  ok(rp.b && rp.a && rp.b !== rp.a && rp.drawn === 4, "ring > Satellite: both passes picked, the drawn area still there");
+  ok(!/From a report/.test(await p.textContent("#satba")), "ring > Satellite: not worded as a report's place");
+  ok(await p.evaluate(() => { const f = document.querySelector("#satba figure").getBoundingClientRect(); return f.top >= 0 && f.top < innerHeight; }), "ring > Satellite: the window opens at the pictures");
+  if (OUT) await p.screenshot({ path: OUT + "/sat-ring-open.png" });
+  // "Load only in a box" set somewhere else: the spot the person pressed still gets its pictures (PR 1585 keeps layers outside the box off the map)
+  await p.evaluate(() => { window.OSAP_LOADBOX.set([10, 10, 11, 11]); window.OSAP_SAT.mode("swipe"); });
+  await p.waitForFunction(() => document.querySelectorAll(".leaflet-satpane-pane img.satimg").length === 2, null, { timeout: 20000 }).catch(() => {});
+  ok(await p.evaluate(() => document.querySelectorAll(".leaflet-satpane-pane img.satimg").length === 2), "ring > Satellite: swipe shows both pictures with a load box drawn elsewhere");
+  await p.evaluate(() => { window.OSAP_LOADBOX.clear(); window.OSAP_SAT.mode("side"); });
+  await p.click('#satba [data-sat="close"]');
+  ok(await p.evaluate(() => window.OSAP_SAT.openPoint(88, 10) === false && !window.OSAP_SAT.isOpen()), "a spot near the pole is refused, the window stays shut");
   // too large
   const nStac = log.stac.length;
   await p.evaluate(() => { window.TSAP.areaApi.setArea([[10, 20], [20, 20], [20, 30], [10, 30]]); window.OSAP_SAT.open(); }); await p.waitForTimeout(500);
@@ -183,7 +223,7 @@ const AREA = [[50.40, 30.45], [50.50, 30.45], [50.50, 30.60], [50.40, 30.60]];
 }
 // ---------- phone ----------
 {
-  log = { stac: [], cog: [], ranged: 0, full: 0, gibs: [] };
+  log = { stac: [], cog: [], ranged: 0, full: 0, gibs: [], ls: [], lst: [] };
   const ctx = await context({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 3 });
   const { p, errors } = await open(ctx);
   await p.evaluate(() => window.__asapMap.setView([50.45, 30.525], 12, { animate: false })); await p.waitForTimeout(300);
@@ -219,9 +259,41 @@ const AREA = [[50.40, 30.45], [50.50, 30.45], [50.50, 30.60], [50.40, 30.60]];
   ok(errors.length === 0, "phone: no page errors " + errors.join(" | "));
   await ctx.close();
 }
+// ---------- older pictures ----------
+for (const [name, vp] of [["desktop", { viewport: { width: 1360, height: 860 } }], ["phone", { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 }]]) {
+  log = { stac: [], cog: [], ranged: 0, full: 0, gibs: [], ls: [], lst: [] }; LSFAIL = false;
+  STAC = { type: "FeatureCollection", features: FEATS, links: [] };
+  const ctx = await context(vp), { p, errors } = await open(ctx);
+  const st = () => p.evaluate(() => window.OSAP_SAT.state()), txt = () => p.textContent("#satba"), idle = () => p.waitForFunction(() => !window.OSAP_SAT.state().obusy, null, { timeout: 20000 });
+  await p.evaluate(() => { window.__asapMap.setView([50.45, 30.525], 11, { animate: false }); window.OSAP_SAT.mode("side"); window.OSAP_SAT.openPoint(50.45, 30.525); });
+  await p.waitForFunction(() => document.querySelectorAll("#satba figure canvas").length === 2, null, { timeout: 20000 });
+  const s0 = await st();
+  ok(log.ls.length === 0 && log.lst.length === 0, name + " older: USGS is not asked until a year is picked");
+  ok(await p.evaluate(() => { const o = [...document.querySelectorAll('[data-sat="year"] option')].map((x) => x.value); return o[1] === String(new Date().getUTCFullYear()) && o[o.length - 1] === "1972"; }), name + " older: years from now back to 1972");
+  await p.selectOption('#satba [data-sat="year"]', "1988"); await idle();
+  await p.waitForFunction(() => { const c = document.querySelector('#satba [data-pic="before"] canvas'); if (!c || !document.querySelector('#satba [data-pic="after"] canvas')) return false; const d = c.getContext("2d").getImageData(c.width >> 1, c.height >> 1, 1, 1).data; return d[0] === 210 && d[1] === 120; }, null, { timeout: 20000 }).catch(() => {});   // both: the After picture is drawn again too, and can come second
+  let s = await st(), px = await pics(p);
+  ok(s.before === "LS5_1988-06-15" && s.after === s0.after && s.shown === "natural" && near(px[0], [210, 120, 40, 255]) && near(px[1], [30, 180, 40, 255]), name + " older: 1988 is the Before picture, After stays " + JSON.stringify([s.before, s.after, px]));
+  ok(/Landsat 5/.test(await txt()) && /about 30 m per pixel/.test(await txt()) && /about 10 m per pixel/.test(await txt()) && /U\.S\. Geological Survey/.test(await txt()) && /Copernicus Sentinel data/.test(await txt()), name + " older: satellite, sharpness of each and both credits shown");
+  await p.selectOption('#satba [data-sat="year"]', "1994"); await idle(); s = await st();
+  ok(s.before === "LS5_1988-06-15" && /No satellite picture of this spot in 1994, so the pictures below are unchanged/.test(s.omsg), name + " older: an empty year says so");
+  await p.click('#satba [data-sat="oldest"]'); await idle(); s = await st();
+  ok(s.before === "LS3M_1979-07-10" && s.year === 1979 && s.shown === "cir" && /1978-06-04, is only roughly in place/.test(s.omsg), name + " older: oldest clear picture, the rougher first one named " + JSON.stringify([s.before, s.shown, s.omsg]));
+  ok(/Shown in color infrared/.test(await txt()) && /about 60 m per pixel/.test(await txt()) && !/What the eye would see/.test(await txt()), name + " older: says why the colors are not natural");
+  await p.evaluate(() => window.OSAP_SAT.mode("swipe")); await p.waitForFunction(() => document.querySelector(".satswipe"), null, { timeout: 20000 }).catch(() => {});
+  ok(await p.evaluate(() => !!document.querySelector(".satswipe")), name + " older: swipe works with an old picture");
+  await p.evaluate(() => window.OSAP_SAT.mode("side"));
+  LSFAIL = true; await p.selectOption('#satba [data-sat="year"]', "1985"); await idle(); s = await st();
+  ok(/Could not look further back: the USGS list answered 503/.test(s.omsg) && s.before === "LS3M_1979-07-10", name + " older: a failed list is reported, the pictures stay " + s.omsg);
+  await p.selectOption('#satba [data-sat="year"]', ""); await p.waitForTimeout(300); s = await st();
+  ok(s.before === s0.before && s.after === s0.after && s.shown === "natural", name + " older: Recent goes back to the first pair");
+  ok(await p.evaluate(() => { const c = document.querySelector("#satba .cbox") || document.querySelector("#satba").firstElementChild; return c.scrollWidth <= c.clientWidth + 1; }), name + " older: nothing runs off the side");
+  ok(errors.length === 0, name + " older: no page errors " + errors.join(" | "));
+  await ctx.close();
+}
 // ---------- bright ground ----------
 {
-  log = { stac: [], cog: [], ranged: 0, full: 0, gibs: [] };
+  log = { stac: [], cog: [], ranged: 0, full: 0, gibs: [], ls: [], lst: [] };
   STAC = { type: "FeatureCollection", links: [], features: [feat("S2B_36UUA_W1_0_L2A", iso(3), 1, "WHITE"), feat("S2B_36UUA_W2_0_L2A", iso(33), 1, "WHITE")] };
   const ctx = await context({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 });
   const { p, errors } = await open(ctx);

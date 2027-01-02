@@ -1,6 +1,7 @@
 // The area each official weather warning covers, so a watch on a city or a drawn area can match it. The US National Weather Service is
 // read here; Japan and Taiwan, which name areas by code, in warn_coded.mjs, and writeCoded() below writes their files.
 // Used by tools/refresh_warnings.mjs. For the US (the "nws" feed) it writes two files:
+// (and the same pair named gu for the Mariana Islands, whose alerts the same service issues)
 //   data/live/warn-areas/us.js     window.ASAP_WARNAREA.us = { asof, items, zones }: every severe or extreme alert in force, each with
 //                                  its own shape (g) or the ids of the forecast zones and counties it names (z), shapes once in zones
 //   data/live/warn-areas/us-zones.json   the zone shapes already fetched, so each is asked for once, not every 15 minutes
@@ -11,7 +12,7 @@
 import fs from "node:fs";
 
 export const TOL = 0.02, MAX_RINGS = 60, ZONE_DAYS = 90;
-const DIR = "data/live/warn-areas", ZONES = DIR + "/us-zones.json", OUT = DIR + "/us.js";
+const DIR = "data/live/warn-areas";
 const r2 = (n) => Math.round(n * 100) / 100;
 
 /** outer rings of a GeoJSON geometry, as GeoJSON [lon, lat] lists */
@@ -74,7 +75,8 @@ export function build(items, zones, asof) {
   return { body: { asof, items: out, zones: used }, none };
 }
 /** fetches the zone shapes not held yet (at most `ms` of work a run; the rest come next run) and writes both files */
-export async function writeAreas(items, asof, getText, { ms = 120000, side = 8 } = {}) {
+export async function writeAreas(items, asof, getText, { ms = 120000, side = 8, cc = "us" } = {}) {
+  const ZONES = `${DIR}/${cc}-zones.json`, OUT = `${DIR}/${cc}.js`;
   let zones = {}; try { zones = JSON.parse(fs.readFileSync(ZONES, "utf8")); } catch (e) {}
   const day = new Date().toISOString().slice(0, 10), need = [...new Set(items.filter((i) => !i.geom).flatMap((i) => i.zones))];
   const todo = need.filter((z) => !zones[z]), stop = Date.now() + ms; let failed = 0, got = 0;
@@ -90,10 +92,10 @@ export async function writeAreas(items, asof, getText, { ms = 120000, side = 8 }
   const { body, none } = build(items, zones, asof);
   fs.mkdirSync(DIR, { recursive: true });
   fs.writeFileSync(ZONES, JSON.stringify(zones, Object.keys(zones).sort().concat("r", "at")).replace(/\},"/g, '},\n"') + "\n");
-  fs.writeFileSync(OUT, "(window.ASAP_WARNAREA=window.ASAP_WARNAREA||{}).us=" + JSON.stringify(body).replace(/<\//g, "<\\/") + ";\n");
-  console.log(`warn-areas: us ${items.length} alerts, ${items.length - none} with an area, ${got} zone shapes fetched, ${failed} failed, ${todo.length} left for the next run`);
+  fs.writeFileSync(OUT, `(window.ASAP_WARNAREA=window.ASAP_WARNAREA||{}).${cc}=` + JSON.stringify(body).replace(/<\//g, "<\\/") + ";\n");
+  console.log(`warn-areas: ${cc} ${items.length} alerts, ${items.length - none} with an area, ${got} zone shapes fetched, ${failed} failed, ${todo.length} left for the next run`);
   // every alert names an area, so none at all with one means the format changed
-  if (items.length && none === items.length) console.log("::warning::warn-areas: no US alert has an area, so area watches get no weather warnings");
+  if (items.length && none === items.length) console.log(`::warning::warn-areas: no ${cc.toUpperCase()} alert has an area, so area watches get no weather warnings`);
 }
 /** Japan and Taiwan (warn_coded.mjs): items already translated, each naming its areas by the codes in `shapes` ({ code: { r: rings } })
  *  or carrying its own rings. Same file as the US one, plus the original words: o title, os summary, l language, m translator. */

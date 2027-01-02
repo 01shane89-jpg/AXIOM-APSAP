@@ -138,6 +138,12 @@ for (const [cc, v] of Object.entries(reg.focus || {})) assert.ok(v.per_run > 0 &
   assert.deepEqual(ccsInText("Maurice Kamto speaks", true), []);              // a person's name is not Mauritius
   assert.deepEqual(ccsInText("US pushes American Samoa deep sea mining plans", true), []);   // a US territory is not Samoa
   assert.deepEqual(ccsInText("Samoa and American Samoa sign a fisheries deal", true), ["ws"]);
+  // the English reading too: New Mexico is a US state, not Mexico (1 Jan 2027)
+  assert.deepEqual(ccsInText("New Mexico commission releases its report"), ["us"]);
+  assert.deepEqual(ccsInText("Mexico and New Mexico sign a water deal").sort(), ["mx", "us"]);
+  assert.deepEqual(ccsInText("Informe de Nuevo México", true), ["us"]);
+  assert.deepEqual(ccsInText("American Samoa votes"), []);
+  assert.deepEqual(ccsInText("Flooding in Mexico City"), ["mx"]);
 }
 console.log("feeds tests passed");
 

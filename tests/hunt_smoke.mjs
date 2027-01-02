@@ -24,7 +24,7 @@ const DAY = new Date().toISOString().slice(0, 10), U = (i) => "https://news.exam
 const THREADS = { schema: "osap-threads/1", asof: DAY + " 10:00Z", method: "fixture", cc: "us", hours: 72, threads: [{ id: TID, t: "Fixture story", u: U(0), s: "Outlet 0", d0: DAY + "T01:18", d: DAY + "T03:13", n: 3, r: 3, k: { state: 0, public: 0, other: 3 }, o: { dom: 3, out: 0, unk: 0 }, w: ["fixture"], fp: "0".repeat(64),
   rows: [0, 1, 2].map((i) => ["Outlet " + i, "other", "dom", "us", DAY + "T01:18", U(i), "Fixture story " + i, 0, 0]), parts: [], dev: [], names: [], links: [], lin: { rules: "lineage-v1", o: 3, k: [2, 0], a: [[1, "n", "Outlet 0", 0, "", ""], [2, "n", "Outlet 0", 0, "", ""]] } }] };
 globalThis.Netlify = { env: { get: (k) => (k === "OSAP_HUNT_TESTERS" ? "id:tester" : "") } };
-const DB = new Map(); let now = Date.UTC(2027, 0, 15, 0, 0, 30);
+const DB = new Map(); let now = Date.UTC(2027, 0, 8, 0, 0, 30);
 FN.useStore(() => ({ get: async (k) => DB.get(k) || null, getWithMetadata: async (k) => (DB.has(k) ? { data: structuredClone(DB.get(k)), etag: "x" } : null), setJSON: async (k, v) => { DB.set(k, structuredClone(v)); return { modified: true }; } }));
 FN.useWho(async (r) => ({ id: (r.headers.get("authorization") || "").slice(7) })); FN.useNow(() => now); FN.useStory(async (r, s) => (s && s.cc === "us" && s.id === TID ? THREADS.threads[0] : null));
 const H = "#hunt ", K = answers(), ONE = "w1-isle", TWO = "w1-ship", HOT = "w1-fire", SKY = "w1-sun", ECHO = "w1-echo";
@@ -43,9 +43,9 @@ async function start(opts, when, query, tester) {
 const shot = async (p, n) => { if (SHOTS) await p.screenshot({ path: join(SHOTS, n + ".png") }); };
 const text = (p, s) => p.evaluate((q) => (document.querySelector(q) || {}).textContent || "", s);
 async function before() {
-  const { ctx, p } = await start({ viewport: { width: 1300, height: 900 } }, "2027-01-14T23:59:00Z", "?hunt=1");
+  const { ctx, p } = await start({ viewport: { width: 1300, height: 900 } }, "2027-01-07T23:59:00Z", "?hunt=1");
   await p.evaluate(() => window.OSAP_GUIDE.open());
-  ok(await p.evaluate(() => window.OSAP_GUIDE.hunt === null && !document.querySelector("[data-ghunt]") && !document.querySelector("#hunt") && !window.OSAP_HUNT), "before 15 January, 9 AM in Tokyo, it is nowhere, even with the link");
+  ok(await p.evaluate(() => window.OSAP_GUIDE.hunt === null && !document.querySelector("[data-ghunt]") && !document.querySelector("#hunt") && !window.OSAP_HUNT) && !(await p.evaluate(() => { window.OSAP_GUIDE.close(); document.querySelector('[data-tidy="set"]').click(); return !!document.querySelector('[data-tp="@hunt"]') || !document.querySelector('[data-tp="@guide"]'); })), "before 8 January, 9 AM in Tokyo, it is nowhere, even with the link");
   await ctx.close();
 }
 /* the owner and the testers, before the day: in the User guide and in Search with no special link, and the server agrees */
@@ -55,12 +55,15 @@ async function team(name, opts) {
   await p.waitForFunction(() => window.OSAP_GUIDE.hunt); await p.waitForTimeout(800);
   ok(!(await p.$("#hunt")), name + ", tester before the day: it does not open by itself");
   await p.evaluate(() => window.OSAP_GUIDE.open()); await p.click("[data-ghunt]"); await p.waitForSelector(H + ".hunteggs");
-  ok((await p.$$(H + ".hunteggs button")).length === 5 && !errors.length, name + ", tester before the day: the User guide has it, with this week's five eggs");
-  await ctx.close(); now = Date.UTC(2027, 0, 15, 0, 0, 30);
+  const lists = await p.$$eval(H + ".hunteggs", (u) => u.map((x) => x.querySelectorAll("button").length));
+  ok(lists.length && lists.every((x) => x === 5) && !errors.length, name + ", tester before the day: the User guide has it, five eggs for each week that is ready");
+  await p.click(H + '[data-hunt="close"]'); await p.evaluate(() => { const b = [...document.querySelectorAll('[data-tidy="set"]')]; (b.find((x) => x.getBoundingClientRect().width) || b[0]).click(); });
+  await p.click('[data-tp="@hunt"]'); await p.waitForSelector(H + ".hunteggs"); ok(!errors.length, name + ", tester before the day: Settings has its own row for it, and it opens");
+  await ctx.close(); now = Date.UTC(2027, 0, 8, 0, 0, 30);
 }
 async function play(name, opts) {
   const say = (c, m) => ok(c, name + ": " + m), phone = name === "phone";
-  const { ctx, p, errors } = await start(opts, "2027-01-15T00:00:30Z");
+  const { ctx, p, errors } = await start(opts, "2027-01-08T00:00:30Z");
   const press = (k) => p.click(H + `[data-hunt="${k}"]`), big = async () => { if (await p.$("#hunt.small")) await press("small"); };
   const fill = async (o) => { await big(); for (const k in o) await p.fill(H + `input[name="${k}"]`, String(o[k])); };
   const idle = () => p.waitForFunction(() => { const h = document.querySelector("#hunt"); return h && !h.hasAttribute("aria-busy"); });

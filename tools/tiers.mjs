@@ -48,6 +48,8 @@ export const DATA = [
   // trail on the map, the fact-checks beside it and Share this trail (threads), and who owns each outlet (outlet-facts). The claim
   // ledgers (data/live/ledger) and Story coverage (data/live/stories) stay Full
   [/^data\/live\/threads\/[a-z]{2,3}\.js$/, "free"],
+  // and the trail of every other report (tools/trails_lib.mjs, owner 2027-01-01 "Fix that for all reports"): the same public headlines
+  [/^data\/live\/trails(?:-past)?\/[a-z]{2,3}\.js$/, "free"],
   [/^data\/outlet-facts\.js$/, "free"],
   // key dates: holidays, elections, anniversaries (owner 2026-12-30)
   [/^data\/live\/keydates\/[a-z]{2,3}\.json$/, "free"],
@@ -83,6 +85,10 @@ export const TIER_SEALED = [
 // The trails (threads) are on every plan since 2026-12-30 and stay here: sealed, they still need a signed-in account.
 export const PAID_BRANCHES = [
   { branch: "live-paid-trails", dirs: ["data/live/threads", "data/live/ledger"] },
+  // where every other report's trail is: each on a branch of its own, so a job that builds one never holds back the other. hours: the
+  // oldest a build may be for the 6-hourly check (default 3); trails-past is built every 6 hours
+  { branch: "live-trails", dirs: ["data/live/trails"] },
+  { branch: "live-trails-past", dirs: ["data/live/trails-past"], hours: 14 },
 ];
 /** the branch that holds a path, or null */
 export const paidBranchOf = (rel) => (PAID_BRANCHES.find((b) => b.dirs.some((d) => rel.startsWith(d + "/") && /^[a-z]{2,3}\.js$/.test(rel.slice(d.length + 1)))) || {}).branch || null;

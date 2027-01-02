@@ -1,4 +1,4 @@
-// Headless check of "Identity tricks (spoofing)" (assets/osap-idtricks.js, rules idtrick-v1, owner only, MASINT section).
+// Headless check of "Identity tricks (spoofing)" (assets/osap-idtricks.js, rules idtrick-v4, owner only, MASINT section).
 // The two sealed files (locked/live-air/ids.json, locked/live-ais/ids.json) are replaced by made-up files built here with
 // stand-in IDs; every other outside host is blocked.
 //   - The row sits in Map overlays > MASINT with its own switch, off by default, and nothing is fetched until it is switched on.
@@ -30,13 +30,17 @@ let fails = 0;
 function ok(c, m) { console.log((c ? "PASS " : "FAIL ") + m); if (!c) fails++; }
 const now = Math.floor(Date.now() / 1000);
 const REASONS = { two_places: "two aircraft sharing one ID, or a spoofed position", jump: "a bad position fix or a spoofed position", cs_change: "a renumbered flight or a crew entry error", id_change: "a sale or renaming", imo_two_mmsi: "a new radio or a copied IMO" };
-const AIR = JSON.stringify({ schema: "osap-idtricks/1", kind: "air", rules: "idtrick-v1", built: new Date().toISOString(), reasons: REASONS, proof: { ok: true },
-  counts: { two_places: 1, cs_change: 1 },
+const AIR = JSON.stringify({ schema: "osap-idtricks/1", kind: "air", rules: "idtrick-v4", built: new Date().toISOString(), reasons: REASONS, proof: { ok: true },
+  counts: { two_places: 1, cs_change: 3, hex_change: 1 },
   events: [
     { k: "two_places", kind: "air", id: "a00010", t: now - 600, cs: "TEST10", type: "A320", a: [25.1, 51.2, now - 650, "adsb.fi"], b: [27.0, 49.0, now - 600, "adsb.lol"], nm: 160, dt_s: 50 },
-    { k: "cs_change", kind: "air", id: "a00013", t: now - 300, cs: "<img src=x onerror=alert(1)>", type: "B738", a: [30.0, 40.0, now - 420, "adsb.fi"], b: [30.2, 40.3, now - 300, "adsb.fi"], from: "TEST13", to: "<img src=x onerror=alert(1)>", alt: 33000, dt_s: 120 },
+    { k: "cs_change", kind: "air", id: "a00013", t: now - 300, cs: "<img src=x onerror=alert(1)>", type: "B738", a: [30.0, 40.0, now - 420, "adsb.fi"], b: [30.2, 40.3, now - 300, "adsb.fi"], from: "TEST13", to: "<img src=x onerror=alert(1)>", alt: 33000, dt_s: 120, odd: 1,
+      look: [["id", "ok", "same address throughout"], ["track", "ok", "18 nm in 2 min needs 540 kt, it reported 520 kt"], ["gap", "none", "<img src=x onerror=alert(1)>"], ["turn", "odd", "course changed by 75\u00b0"], ["fit", "ok", "fits the 9 others"]] },
+    { k: "cs_change", kind: "air", id: "a00014", t: now - 400, cs: "TEST15", type: "B738", a: [31.0, 41.0, now - 700, "adsb.fi"], b: [31.2, 41.6, now - 400, "adsb.fi"], from: "TEST14", to: "TEST15", alt: 35000, dt_s: 300, odd: 0, look: [["id", "ok", "same address throughout"]] },
+    { k: "cs_change", kind: "air", id: "a00017", t: now - 450, cs: "TEST18", type: "B738", a: [33.0, 41.0, now - 750, "adsb.fi"], b: [33.2, 41.6, now - 450, "adsb.fi"], from: "TEST17", to: "TEST18", alt: 35000, dt_s: 300, odd: 0, mix: { id: "a0001f", cs: "TEST18", bits: 1, nm: 90 }, look: [["id", "ok", "TEST18 belongs to A0001F, 90 nm away, whose address differs by one bit: most likely a receiver mixed the two up"], ["fit", "none", "not compared"]] },
+    { k: "hex_change", kind: "air", id: "a00016", t: now - 500, cs: "TEST16", type: "B738", was: "a00015", was_type: "A320", off_nm: 3, alt: 35000, dt_s: 600, a: [32.0, 42.0, now - 1100, "adsb.fi"], b: [32.0, 43.4, now - 500, "adsb.fi"] },
   ] });
-const SEA = JSON.stringify({ schema: "osap-idtricks/1", kind: "sea", rules: "idtrick-v1", built: new Date().toISOString(), reasons: REASONS, proof: { ok: false },
+const SEA = JSON.stringify({ schema: "osap-idtricks/1", kind: "sea", rules: "idtrick-v4", built: new Date().toISOString(), reasons: REASONS, proof: { ok: false },
   counts: { id_change: 1 }, events: [{ k: "id_change", kind: "sea", id: "299999001", t: now - 900, name: "STAND IN", b: [60.0, 25.0, now - 900, "digitraffic"], changes: [["name", "OLD", "NEW"]], since: now - 9000 }] });
 const browser = await chromium.launch(process.env.CHROME ? { executablePath: process.env.CHROME } : {});
 useStore(() => memoryStore(), "");
@@ -80,15 +84,20 @@ for (const [name, opts] of [["desktop", { viewport: { width: 1360, height: 860 }
   await p.evaluate(() => document.querySelector("#ml-idtricks input[data-idton]").scrollIntoView({ block: "center" }));
   await p.click("#ml-idtricks input[data-idton]"); await p.waitForTimeout(1500);
   ok(asked.length >= 2 && await p.evaluate(() => window.OSAP_IDTRICKS.on() && !!window.OSAP_IDTRICKS.data().air), name + ": switched on, both files load");
-  ok(await p.evaluate(() => window.OSAP_IDTRICKS.list().length === 2 && window.OSAP_IDTRICKS.list().every((e) => e.kind === "air")), name + ": only the aircraft events are listed (ship planted case failed)");
-  ok(await p.evaluate(() => /Ships: the planted case did not fire/.test(document.getElementById("idt-st").textContent) && /Aircraft: 2 in 72 h/.test(document.getElementById("idt-st").textContent)), name + ": the row says what was shown and why ships are hidden");
-  ok(await p.evaluate(() => document.querySelectorAll("#idt-list [data-idtgo]").length === 2 && !document.querySelector("#idt-list img")), name + ": two list rows, markup in a call sign is text");
+  ok(await p.evaluate(() => window.OSAP_IDTRICKS.list().length === 5 && window.OSAP_IDTRICKS.list().every((e) => e.kind === "air")), name + ": only the aircraft events are listed (ship planted case failed)");
+  ok(await p.evaluate(() => /Ships: the planted case did not fire/.test(document.getElementById("idt-st").textContent) && /Aircraft: 5 in 72 h/.test(document.getElementById("idt-st").textContent)), name + ": the row says what was shown and why ships are hidden");
+  ok(await p.evaluate(() => document.querySelectorAll("#idt-list [data-idtgo]").length === 5 && !document.querySelector("#idt-list img")), name + ": five list rows, markup in a call sign is text");
+  ok(await p.evaluate(() => { const t = document.getElementById("idt-list").textContent; return /stands out: turn/.test(t) && /nothing stands out/.test(t) && /Same call sign, new address/.test(t) && /Call sign mixed up by a receiver \(likely\)/.test(t) && /most likely A0001F's call sign/.test(t); }), name + ": each call sign change says whether anything stands out");
   if (OUT) await p.screenshot({ path: `${OUT}/idtricks-${name}-row.png` });
-  await p.evaluate(() => { const b = [...document.querySelectorAll("#idt-list [data-idtgo]")].find((x) => /in the air/.test(x.textContent)); b.scrollIntoView({ block: "center" }); b.click(); }); await p.waitForTimeout(900);
+  await p.click("#ml-idtricks [data-idtodd]"); await p.waitForTimeout(200);
+  ok(await p.evaluate(() => window.OSAP_IDTRICKS.list().length === 3 && !/nothing stands out/.test(document.getElementById("idt-list").textContent) && document.querySelector("[data-idtodd]").getAttribute("aria-pressed") === "true" && JSON.parse(localStorage.getItem("osap-idtricks")).odd === true), name + ": 'only those that stand out' hides the ordinary one and is remembered");
+  await p.click("#ml-idtricks [data-idtodd]"); await p.waitForTimeout(200);
+  await p.evaluate(() => { const b = [...document.querySelectorAll("#idt-list [data-idtgo]")].find((x) => /stands out: turn/.test(x.textContent)); b.scrollIntoView({ block: "center" }); b.click(); }); await p.waitForTimeout(900);
   // the app shows the box in the map pop-up, the bottom dock or the Reports panel (index.html popDock / popPkg): find it wherever it went
   const pop = await p.evaluate(() => { const c = [...document.querySelectorAll(".idpop")].pop(); return c ? c.innerHTML : ""; });
   ok(/Call sign changed in the air/.test(pop) && /&lt;img/.test(pop) && !/<img/.test(pop), name + ": the list opens the pop-up, markup shown as text");
-  ok(/Possible reasons, not ranked/.test(pop) && /A pointer, not a finding/.test(pop) && /idtrick-v1/.test(pop), name + ": pop-up gives reasons, caveat and rules");
+  ok(/Possible reasons, not ranked/.test(pop) && /A pointer, not a finding/.test(pop) && /idtrick-v4/.test(pop), name + ": pop-up gives reasons, caveat and rules");
+  ok(/Closer look: 1 of 5 checks stand out/.test(pop) && /Turn<\/span><span><b>Stands out\.<\/b> course changed by 75/.test(pop) && /Signal gap<\/span><span><b>Not checked\.<\/b>/.test(pop), name + ": pop-up lists the five checks with their numbers");
   if (OUT) await p.screenshot({ path: `${OUT}/idtricks-${name}-pop.png` });
   await p.evaluate(() => window.OSAP_IDTRICKS.set(false)); await p.waitForTimeout(300);
   ok(await p.evaluate(() => !window.__asapMap.hasLayer(window.OSAP_IDTRICKS.layer())), name + ": switched off, the markers leave the map");
@@ -101,15 +110,15 @@ for (const [name, opts] of [["desktop", { viewport: { width: 1360, height: 860 }
   await p.waitForFunction(() => window.OSAP_IDTRICKS && window.OSAP_DARKFLEET && window.OSAP_DARKFLEET.ready(), null, { timeout: 60000 }).catch(() => {});
   ok(await p.evaluate(() => window.OSAP_DARKFLEET.ready()), "dark fleet: the register answers for the owner");
   await p.evaluate(() => window.OSAP_IDTRICKS.set(true)); await p.waitForTimeout(1500);
-  await p.evaluate(() => { let h; window.OSAP_IDTRICKS.layer().eachLayer((l) => { if (l.idt === "cs_change") h = l; }); h.openPopup(); }); await p.waitForTimeout(700);
+  await p.evaluate(() => { let h; window.OSAP_IDTRICKS.layer().eachLayer((l) => { if (l.idt === "cs_change" && !h) h = l; }); h.openPopup(); }); await p.waitForTimeout(700);
   const box = '.idpop [data-dfform="add"]';
   ok(await p.evaluate((b) => !!document.querySelector(b), box), "dark fleet: the pop-up offers Add to Dark fleet");
   await p.evaluate((b) => document.querySelector(b + " [data-dfdo]").click(), box); await p.waitForTimeout(500);
   ok(await p.evaluate(() => window.OSAP_DARKFLEET.entries().length === 0), "dark fleet: nothing is added without a reason");
   await p.evaluate((b) => { document.querySelector(b + " [data-dfreason]").value = "Call sign swap over the Gulf, watch it"; document.querySelector(b + " [data-dfdo]").click(); }, box); await p.waitForTimeout(1500);
   const en = await p.evaluate(() => window.OSAP_DARKFLEET.entries()[0] || null);
-  ok(!!en && en.kind === "air" && en.id === "a00013" && en.events.length === 1 && /^Identity trick: Call sign changed/.test(en.events[0].desc) && en.events[0].source.file === "live-air/ids.json" && en.events[0].source.rules === "idtrick-v1",
-    "dark fleet: the entry keeps the flag with ids.json and idtrick-v1 as its source " + JSON.stringify(en && en.events[0] && { desc: en.events[0].desc, src: en.events[0].source }));
+  ok(!!en && en.kind === "air" && en.id === "a00013" && en.events.length === 1 && /^Identity trick: Call sign changed/.test(en.events[0].desc) && en.events[0].source.file === "live-air/ids.json" && en.events[0].source.rules === "idtrick-v4",
+    "dark fleet: the entry keeps the flag with ids.json and idtrick-v4 as its source " + JSON.stringify(en && en.events[0] && { desc: en.events[0].desc, src: en.events[0].source }));
   ok(errs.length === 0, "dark fleet: no page errors " + errs.join(" | "));
   await ctx.close();
 }

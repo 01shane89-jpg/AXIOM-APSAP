@@ -1,7 +1,8 @@
-/* AXIOM OSAP · Satellite before/after: two Sentinel-2 true-colour passes of any place in the world, side by side or with a swipe
+/* AXIOM OSAP · Satellite before/after: two Sentinel-2 (or older Landsat) passes of any place in the world, side by side or with a swipe
    slider on the map, plus a quick switch for NASA's daily true-colour picture (MODIS / VIIRS) of a chosen day.
    - Where it lives: the Area menu ("Satellite before/after", uses the drawn shape or asks for one) and Map overlays, section
      "Satellite imagery" (opens the same window for the drawn area or, with none, the map view; and the NASA daily switch).
+     The long-press ring's Satellite button opens it for a box round that spot (openPoint, 1 Jan 2027).
      The window is a split-view window (W.OSAP_SPLIT) so the map stays usable beside it. No toolbar button.
    - Passes: Element 84 Earth Search STAC (https://earth-search.aws.element84.com/v1, collection sentinel-2-l2a, keyless, CORS "*";
      checked from a GitHub runner on 2026-10-19; the app read real COGs there for Kyiv, Bangkok, Sydney, Reykjavik and a UTM zone edge). Items over the area are grouped into passes (one
@@ -27,9 +28,11 @@
    - Band views (4 Dec 2026): a "Bands" choice redraws both passes from the 16-bit L2A band COGs (same bucket, same licence):
      color infrared, short-wave infrared, urban false color, and the NDVI / NDWI / NBR indices on fixed color ramps with a legend.
      See VIEWS. Standard multispectral views at 10-20 m for situational awareness (checked against the locked-features rule).
+   - Older pictures (1 Jan 2027): "How far back" sets the Before picture from any year since 1972, or finds the oldest clear one.
+     Landsat, USGS, public domain: see "older pictures" in the pure helpers for the sources and their limits.
    - From a report: index.html's report panel has "See this place from space" (OSAP_SAT.openAt): an 8 km box round the report's
      point, passes picked round the report's day (pickAround) and the view its words suggest (suggestView, keyword rules, not AI).
-   API: window.OSAP_SAT { open(), openAt(lat, lon, { when, title, text, view }), view(id), suggest(text), close(), isOpen(), render(pass, bb, w, h, signal) (also used by assets/osap-newimg.js), state(), gibs(bool), setGibsDate(iso), setGibsLayer(id), pick(which, key),
+   API: window.OSAP_SAT { open(), openAt(lat, lon, { when, title, text, view }), openPoint(lat, lon), view(id), suggest(text), close(), isOpen(), render(pass, bb, w, h, signal) (also used by assets/osap-newimg.js), state(), gibs(bool), setGibsDate(iso), setGibsLayer(id), pick(which, key),
         mode("side"|"swipe"), _t: pure helpers for tests, _io: { tif, utm, snap, dual, redraw } for assets/osap-satplanes.js }  */
 (function () {
   "use strict";
@@ -225,7 +228,98 @@
     var mid = (bb[1] + bb[3]) / 2, kx = 111.32 * Math.cos(mid * Math.PI / 180);
     return [(bb[2] - bb[0]) * kx, (bb[3] - bb[1]) * 110.57];
   }
-  var T = { snap: snap, bandsOf: bandsOf, bandUrls: bandUrls, VIEWS: VIEWS, viewOf: viewOf, viewUrls: viewUrls, viewPixel: viewPixel, rampAt: rampAt, suggestView: suggestView, pickAround: pickAround, boaOffset: boaOffset, stretch: stretch, bboxOf: bboxOf, searchUrl: searchUrl, groupPasses: groupPasses, pickDefault: pickDefault, utm: utm, utmOf: utmOf, mercY: mercY, latOfY: latOfY, gridLL: gridLL, cloudTxt: cloudTxt, sizeKm: sizeKm, isoDay: isoDay };
+  /* ---------- older pictures: Landsat, 1972 to now (owner 1 Jan 2027, "go back as far as we can") ----------
+     USGS Landsat Collection 2 (public domain). Scenes come from the USGS STAC server, pictures from the USGS dynamic tiler
+     (landsatlook.usgs.gov, no key; checked 2027-01-01). Two sets:
+     - Landsat 1 to 5 MSS, 25 Jul 1972 to the early 1990s, about 60 m, Level-1 (landsat-c2l1): green, red and near infrared only, so
+       there is no natural color; drawn as color infrared and stretched to the contrast of the box. "L1GS" scenes were placed from
+       the satellite's position only and can sit hundreds of metres off: they are marked and picked last.
+     - Landsat 4 to 9, Aug 1982 on, 30 m, Level-2 surface reflectance (landsat-c2l2-sr), drawn on the same fixed scales as the
+       Sentinel-2 views. Landsat 7 pictures after 31 May 2003 have empty stripes (its scan-line corrector failed): marked, picked last. */
+  var LSTAC = "https://landsatlook.usgs.gov/stac-server", LTILE = "https://landsatlook.usgs.gov/dynamic-tiler/scenes/";
+  var LFIRST = Date.parse("1972-07-25T00:00:00Z"), LSR0 = 1982, LMSS1 = 1995, S2Y0 = 2015;
+  var LBAND = { B02: "blue", B03: "green", B04: "red", B08: "nir08", B8A: "nir08", B11: "swir16", B12: "swir22" };
+  function lsUrl(mss, bb, fromMs, toMs, limit) {
+    var r = function (v) { return Math.round(v * 1e5) / 1e5; };
+    return LSTAC + "/search?collections=" + (mss ? "landsat-c2l1" : "landsat-c2l2-sr") + "&bbox=" + bb.map(r).join(",") +
+      "&datetime=" + new Date(fromMs).toISOString().slice(0, 19) + "Z/" + new Date(toMs).toISOString().slice(0, 19) + "Z" +
+      "&limit=" + (limit || 250) + "&sortby=%2Bproperties.datetime";
+  }
+  function inRing(x, y, g) { var c = false; for (var i = 0, j = g.length - 1; i < g.length; j = i++) if ((g[i][1] > y) !== (g[j][1] > y) && x < (g[j][0] - g[i][0]) * (y - g[i][1]) / (g[j][1] - g[i][1]) + g[i][0]) c = !c; return c; }
+  /* STAC features -> passes like groupPasses gives (one satellite, one UTC day), newest first, with ls: { mss, res, rough, striped,
+     cover (share of the box inside the scenes, 0..1) }. Night scenes and passes over less than half of the box are left out. */
+  function lsPasses(features, mss, bb) {
+    var P = {};
+    (features || []).forEach(function (f) {
+      if (!f || !f.properties) return;
+      var p = f.properties, t = Date.parse(p.datetime), id = String(f.id || ""), n = +((/^LANDSAT_(\d)$/.exec(String(p.platform || "")) || [])[1]);
+      if (!isFinite(t) || !n || !(mss ? /^LM0[1-5]_L1/ : /^L[TEC]0[4-9]_L2S[PR]_\w+_SR$/).test(id) || !/^\w+$/.test(id)) return;
+      if (isFinite(p["view:sun_elevation"]) && p["view:sun_elevation"] < 5) return;
+      var ring = f.geometry && f.geometry.type === "Polygon" && f.geometry.coordinates && f.geometry.coordinates[0];
+      var key = "LS" + n + (mss ? "M" : "") + "_" + isoDay(t), g = P[key] || (P[key] = { key: key, t: t, date: isoDay(t), sat: "Landsat " + n, items: [] });
+      var c = p["eo:cloud_cover"]; c = c != null && isFinite(+c) && +c >= 0 ? +c : null;
+      g.items.push({ id: id, tile: String(p["landsat:wrs_path"] || "") + String(p["landsat:wrs_row"] || ""), stac: LSTAC + "/collections/" + (mss ? "landsat-c2l1" : "landsat-c2l2-sr") + "/items/" + encodeURIComponent(id),
+        t: t, cloud: c, ring: ring || null, rough: /_L1GS_/.test(id) });
+      if (t < g.t) g.t = t;
+    });
+    return Object.keys(P).map(function (k) {
+      var g = P[k], hit = 0, N = 7;
+      for (var i = 0; i < N; i++) for (var j = 0; j < N; j++) { var x = bb[0] + (bb[2] - bb[0]) * (i + 0.5) / N, y = bb[1] + (bb[3] - bb[1]) * (j + 0.5) / N; if (g.items.some(function (it) { return it.ring && inRing(x, y, it.ring); })) hit++; }
+      var cs = g.items.map(function (x) { return x.cloud; }).filter(function (c) { return c != null; });
+      g.cloud = cs.length ? cs.reduce(function (a, b) { return a + b; }, 0) / cs.length : null;
+      g.items.sort(function (a, b) { return (a.rough - b.rough) || (a.cloud == null ? 101 : a.cloud) - (b.cloud == null ? 101 : b.cloud); });
+      g.ls = { mss: !!mss, res: mss ? 60 : 30, rough: g.items.some(function (x) { return x.rough; }), striped: g.sat === "Landsat 7" && g.t > Date.parse("2003-05-31T00:00:00Z"), cover: hit / (N * N) };
+      return g;
+    }).filter(function (g) { return g.ls.cover >= 0.5; }).sort(function (a, b) { return b.t - a.t; });
+  }
+  /* how poor a pass is as a picture, 0 = clear, whole, in place */
+  function flaws(p, mc) {
+    return (p.cloud == null || p.cloud > mc ? 4 : 0) + (p.ls && p.ls.rough ? 2 : 0) + (p.ls && p.ls.striped ? 2 : 0) + (p.ls && p.ls.cover < 0.97 ? 1 : 0);
+  }
+  /* the picture to show for a year: the fewest flaws, then the sharpest, then the nearest to the After picture's time of year (so
+     crops, snow and water levels compare); only passes before `beforeMs` */
+  function pickYear(passes, year, afterMs, maxCloud) {
+    var mc = maxCloud == null ? 20 : maxCloud, doy = function (ms) { var d = new Date(ms); return (ms - Date.UTC(d.getUTCFullYear(), 0, 1)) / DAY; }, d0 = doy(afterMs);
+    var off = function (p) { var d = Math.abs(doy(p.t) - d0); return Math.min(d, 365 - d); }, res = function (p) { return p.ls ? p.ls.res : 10; };
+    return (passes || []).filter(function (p) { return new Date(p.t).getUTCFullYear() === year && p.t < afterMs - 0.5 * DAY; })
+      .sort(function (a, b) { return flaws(a, mc) - flaws(b, mc) || res(a) - res(b) || off(a) - off(b); })[0] || null;
+  }
+  /* the oldest picture worth showing: clear, in place and whole; else the oldest with the fewest flaws */
+  function pickOldest(passes, maxCloud) {
+    var mc = maxCloud == null ? 20 : maxCloud;
+    return (passes || []).slice().sort(function (a, b) { return flaws(a, mc) - flaws(b, mc) || a.t - b.t; })[0] || null;
+  }
+  /* the tiler's bands and scale for a view: [query, max reflectance per band or null (raw numbers, stretched here)] */
+  function lsBands(v, mss) {
+    if (mss) return { q: "bands=nir08,red,green", max: null };
+    var b = v.bands || v.idx || ["B04", "B03", "B02"], mx = v.bands ? v.max : v.idx ? [0.6, 0.6] : [0.3, 0.3, 0.3];
+    b = b.slice(); mx = mx.slice(); while (b.length < 3) { b.push(b[b.length - 1]); mx.push(mx[mx.length - 1]); }
+    /* Collection 2 Level-2: reflectance = number x 0.0000275 - 0.2 */
+    return { q: "bands=" + b.map(function (k) { return LBAND[k]; }).join(",") + mx.map(function (m) { return "&rescale=" + Math.round(0.2 / 0.0000275) + "," + Math.round((m + 0.2) / 0.0000275); }).join(""), max: mx };
+  }
+  /* 2nd and 98th percentile of one channel of RGBA pixels (drawn pixels only) */
+  function span98(px, ch) {
+    var h = new Uint32Array(256), n = 0, i; for (i = 0; i < px.length; i += 4) if (px[i + 3] > 127) { h[px[i + ch]]++; n++; }
+    var lo = 0, hi = 255, acc = 0, a = false; for (i = 0; i < 256; i++) { acc += h[i]; if (!a && acc >= n * 0.02) { lo = i; a = true; } if (acc >= n * 0.98) { hi = i; break; } }
+    return [lo, Math.max(lo + 8, hi)];
+  }
+  /* each channel stretched to its own 2nd to 98th percentile, for a pair where one picture has no fixed scale (MSS) */
+  function ownScale(px) {
+    var s = [0, 1, 2].map(function (c) { return span98(px, c); });
+    for (var i = 0; i < px.length; i += 4) if (px[i + 3]) for (var c = 0; c < 3; c++) px[i + c] = Math.max(0, Math.min(255, (px[i + c] - s[c][0]) * 255 / (s[c][1] - s[c][0])));
+  }
+  /* the view with twice the range, so bright desert is not cut off before ownScale() */
+  function wide(v) { return v.bands ? Object.assign({}, v, { max: v.max.map(function (m) { return Math.min(1, m * 2); }) }) : v; }
+  /* web-map tiles (512 px) over a box drawn Wd wide: the zoom and each tile's place on the canvas */
+  function lsTiles(bb, Wd, Ht) {
+    var z = Math.max(7, Math.min(12, Math.ceil(Math.log(Wd * 360 / 512 / (bb[2] - bb[0])) / Math.LN2 - 0.25))), n = Math.pow(2, z);
+    var X = function (lo) { return (lo + 180) / 360 * n; }, Y = function (la) { return (1 - mercY(la) / Math.PI) / 2 * n; };
+    var x0 = X(bb[0]), x1 = X(bb[2]), y0 = Y(bb[3]), y1 = Y(bb[1]), sx = Wd / (x1 - x0), sy = Ht / (y1 - y0), out = [];
+    for (var y = Math.max(0, Math.floor(y0)); y < Math.min(n, y1); y++) for (var x = Math.floor(x0); x < x1; x++) out.push({ z: z, x: ((x % n) + n) % n, y: y, px: (x - x0) * sx, py: (y - y0) * sy, w: sx, h: sy });
+    return out;
+  }
+  function resOf(p) { return p && p.ls ? p.ls.res : 10; }
+  var T = { lsUrl: lsUrl, lsPasses: lsPasses, pickYear: pickYear, pickOldest: pickOldest, lsBands: lsBands, span98: span98, lsTiles: lsTiles, flaws: flaws, snap: snap, bandsOf: bandsOf, bandUrls: bandUrls, VIEWS: VIEWS, viewOf: viewOf, viewUrls: viewUrls, viewPixel: viewPixel, rampAt: rampAt, suggestView: suggestView, pickAround: pickAround, boaOffset: boaOffset, stretch: stretch, bboxOf: bboxOf, searchUrl: searchUrl, groupPasses: groupPasses, pickDefault: pickDefault, utm: utm, utmOf: utmOf, mercY: mercY, latOfY: latOfY, gridLL: gridLL, cloudTxt: cloudTxt, sizeKm: sizeKm, isoDay: isoDay };
   if (typeof module === "object" && module.exports) module.exports = T;
   if (typeof window === "undefined") return;
 
@@ -286,9 +380,10 @@
      opts.bands: draw from the red, green and blue bands with one fixed stretch (bright ground, see stretch())
      opts.view: a band view id (VIEWS); anything but "natural" draws that view from its 16-bit bands (bands: true in the result) */
   function render(pass, bb, Wd, Ht, signal, opts) {
+    if (pass.ls) return lsRender(pass, bb, Wd, Ht, signal, opts);
     var cv = D.createElement("canvas"); cv.width = Wd; cv.height = Ht;
     var g = cv.getContext("2d"), img = g.createImageData(Wd, Ht), px = img.data, grid = gridLL(bb, Wd, Ht, 16), filled = 0, clip = 0, errs = [];
-    var vw = viewOf(opts && opts.view), band = !!vw.bands || !!vw.idx;
+    var own = !!(opts && opts.own), vw = own ? wide(viewOf(opts.view)) : viewOf(opts && opts.view), band = !!vw.bands || !!vw.idx;
     var bright = !band && !!(opts && opts.bands);
     var items = pass.items.slice(0, MAX_TILES);
     return items.reduce(function (chain, it) {
@@ -338,6 +433,7 @@
         }).catch(function (e) { if (signal && signal.aborted) throw e; errs.push(it.id + ": " + (e && e.message || e)); });
       });
     }, Promise.resolve()).then(function () {
+      if (own && band) ownScale(px);
       g.putImageData(img, 0, 0);
       if (!filled && errs.length) throw new Error(errs.join("; "));
       return { canvas: cv, filled: filled / (Wd * Ht), clip: filled ? clip / filled : 0, bands: bright || band, view: vw.id, errs: errs };
@@ -345,7 +441,7 @@
   }
 
   /* ---------- state ---------- */
-  var S = { area: null, src: "", rep: null, bright: false, passes: [], from: 0, busy: "", err: "", before: null, after: null, more: true, run: 0, ac: null, pics: {}, picErr: {} };
+  var S = { area: null, src: "", rep: null, bright: false, passes: [], from: 0, busy: "", err: "", before: null, after: null, more: true, run: 0, ac: null, pics: {}, picErr: {}, year: 0, orun: 0, obusy: false, omsg: "" };
   function areaPoly() { var a = W.TSAP && W.TSAP.areaApi && W.TSAP.areaApi.area(); return a && a.length >= 3 ? a : null; }
   function viewBox() { var b = map.getBounds(); return [b.getWest(), b.getSouth(), b.getEast(), b.getNorth()]; }
   function chooseArea() {
@@ -378,9 +474,105 @@
     }).catch(function (e) { if (run !== S.run) return; S.busy = ""; S.err = "Could not list passes: " + (e && e.message || e) + ". Check the connection and try again."; draw(); });
   }
 
+  /* ---------- older pictures ---------- */
+  /* the USGS list answers only its own site's pages, so it is read through OSAP's relay (/px, signed-in pages); the pictures are not */
+  function lsGet(u) {
+    var q = W.OSAP_PROTECT && W.OSAP_PROTECT.on() ? u : location.origin + "/px?u=" + encodeURIComponent(u);
+    return fetch(q).then(function (r) { if (!r.ok) throw new Error(r.status === 401 ? "sign in to OSAP first" : "the USGS list answered " + r.status); return r.json(); }).then(function (j) { return (j && j.features) || []; });
+  }
+  function s2Get(bb, from, to) { return fetch(searchUrl(bb, from, to, 250)).then(function (r) { if (!r.ok) throw new Error("Earth Search answered " + r.status); return r.json(); }).then(function (j) { return groupPasses(j.features); }); }
+  function addPasses(L) { var have = {}; S.passes.forEach(function (p) { have[p.key] = 1; }); S.passes = S.passes.concat(L.filter(function (p) { return !have[p.key]; })).sort(function (a, b) { return b.t - a.t; }); }
+  function mcOld() { return P.maxc < 100 ? P.maxc : 20; }
+  function old(fn) {
+    var run = ++S.orun; S.obusy = true; S.omsg = ""; draw();
+    return fn(function () { return run !== S.orun || !isOpen(); }).catch(function (e) { if (run === S.orun) S.omsg = "Could not look further back: " + (e && e.message || e) + "."; })
+      .then(function () { if (run !== S.orun) return; S.obusy = false; draw(); paint(); });
+  }
+  function setBefore(p) { S.before = p.key; S.picErr = {}; if (!find(S.after)) S.after = (S.passes.filter(function (x) { return x.t > p.t; })[0] || {}).key || null; }
+  function afterMs() { var a = find(S.after); return a ? a.t : Date.now(); }
+  /* one year of pictures: Sentinel-2 from 2015, Landsat 30 m from 1982, the 60 m scanners before the mid 1990s */
+  function loadYear(y) {
+    var bb = S.area; if (!bb || tooBig(bb) || !(y >= 1972)) return Promise.resolve();
+    S.year = y;
+    return old(function (gone) {
+      var a = Date.UTC(y, 0, 1), b = Math.min(Date.now(), Date.UTC(y + 1, 0, 1) - 1000), bad = [];
+      var miss = function (e) { bad.push(e && e.message || String(e)); return []; }, jobs = [];
+      if (y >= S2Y0) jobs.push(s2Get(bb, a, b).catch(miss));
+      if (y >= LSR0) jobs.push(lsGet(lsUrl(false, bb, a, b)).then(function (f) { return lsPasses(f, false, bb); }).catch(miss));
+      if (y <= LMSS1) jobs.push(lsGet(lsUrl(true, bb, a, b)).then(function (f) { return lsPasses(f, true, bb); }).catch(miss));
+      return Promise.all(jobs).then(function (L) {
+        if (gone()) return;
+        if (bad.length === jobs.length) throw new Error(bad[0]);
+        L.forEach(addPasses);
+        var p = pickYear(S.passes, y, afterMs(), mcOld());
+        if (p) { setBefore(p); if (flaws(p, mcOld()) >= 4) S.omsg = "No clear picture in " + y + ": this is the best there is. Try a year either side."; }
+        else S.omsg = "No satellite picture of this spot in " + y + ", so the pictures below are unchanged. Try a year either side.";
+        if (bad.length) S.omsg += " One source did not answer (" + bad[0] + "), so there may be more.";
+      });
+    });
+  }
+  /* the oldest clear picture of the spot, looking forward from July 1972 a few years at a time */
+  function loadOldest() {
+    var bb = S.area; if (!bb || tooBig(bb)) return Promise.resolve();
+    return old(function (gone) {
+      var best = null, steps = [[true, 1972, 1977], [true, 1977, 1982], [true, 1982, 1988], [false, 1982, 1990], [false, 1990, 1996], [false, 1996, 2003], [false, 2003, 2014]], all = [];
+      return steps.reduce(function (ch, s) {
+        return ch.then(function () {
+          if (gone() || (best && flaws(best, mcOld()) === 0)) return;
+          return lsGet(lsUrl(s[0], bb, Math.max(LFIRST, Date.UTC(s[1], 0, 1)), Date.UTC(s[2], 0, 1) - 1000)).then(function (f) { all = all.concat(lsPasses(f, s[0], bb)); best = pickOldest(all, mcOld()); });
+        });
+      }, Promise.resolve()).then(function () {
+        if (gone()) return;
+        if (!best) { S.omsg = "No picture older than Sentinel-2 was found for this spot."; return; }
+        /* the list keeps that year's passes, not every one looked at */
+        var y = new Date(best.t).getUTCFullYear(); addPasses(all.filter(function (p) { return new Date(p.t).getUTCFullYear() === y; })); S.year = y; setBefore(best);
+        var first = all.slice().sort(function (a, b) { return a.t - b.t; })[0];
+        S.omsg = first.key === best.key ? "This is the oldest Landsat picture that covers this box." : "The oldest clear picture. The first of all, " + first.date + ", is " + (first.cloud == null || first.cloud > mcOld() ? "cloudy" : first.ls.rough ? "only roughly in place" : "partly outside the box") + ".";
+      });
+    });
+  }
+  function yearsHtml() {
+    var now = new Date().getUTCFullYear(), o = '<option value="">Recent</option>';
+    for (var y = now; y >= 1972; y--) o += '<option value="' + y + '"' + (S.year === y ? " selected" : "") + ">" + y + "</option>";
+    return '<div class="row old"><b>How far back</b> <label class="mut">Before picture from <select data-sat="year"' + (S.obusy ? " disabled" : "") + ">" + o + '</select></label> <button type="button" data-sat="oldest"' + (S.obusy ? " disabled" : "") + ">Oldest clear picture</button></div>" +
+      '<p class="mut" style="font-size:12px;margin:0 0 4px" role="status">' + (S.obusy ? "Looking through the archive…" : S.omsg ? esc(S.omsg) : "Pictures go back to July 1972: about 60 m per pixel in the 1970s, 30 m from the 1980s, 10 m from 2015. Not every place has every year.") + "</p>";
+  }
+  /* a picture from the 1970s scanners has no blue band: both dates are then drawn in color infrared, so they compare */
+  function mssPair() { return [find(S.before), find(S.after)].some(function (p) { return p && p.ls && p.ls.mss; }); }
+  function effView() { return mssPair() ? "cir" : P.view; }
+  /* one Landsat pass onto a canvas, the same answer as render() */
+  function lsRender(pass, bb, Wd, Ht, signal, opts) {
+    var own = !!(opts && opts.own), vw = own ? wide(viewOf(opts.view)) : viewOf(opts && opts.view), mss = pass.ls.mss, B = lsBands(vw, mss), T0 = lsTiles(bb, Wd, Ht), errs = [];
+    var cv = D.createElement("canvas"); cv.width = Wd; cv.height = Ht; var g = cv.getContext("2d", { willReadFrequently: true });
+    function one(it, t, again) {
+      return fetch(LTILE + it.id + "/tiles/" + t.z + "/" + t.x + "/" + t.y + "@2x.png?" + B.q, signal ? { signal: signal } : {}).then(function (r) {
+        if (r.status === 404) return null;   /* outside the scene */
+        if (!r.ok) throw new Error("the USGS picture service answered " + r.status);
+        return r.blob().then(function (b) { return createImageBitmap(b); });
+      }).catch(function (e) { if (signal && signal.aborted) throw e; if (!again) return one(it, t, true); errs.push(e && e.message || String(e)); return null; });
+    }
+    /* clearest scene first; the rest only fill what it leaves empty */
+    return pass.items.slice(0, 4).reduce(function (ch, it) {
+      return ch.then(function () { return Promise.all(T0.map(function (t) { return one(it, t); })); }).then(function (im) {
+        g.globalCompositeOperation = "destination-over";
+        im.forEach(function (b, k) { if (b) { var t = T0[k], x = Math.round(t.px), y = Math.round(t.py); g.drawImage(b, x, y, Math.round(t.px + t.w) - x, Math.round(t.py + t.h) - y); if (b.close) b.close(); } });
+      });
+    }, Promise.resolve()).then(function () {
+      var img = g.getImageData(0, 0, Wd, Ht), px = img.data, n = 0, i;
+      if (mss || (own && vw.bands)) ownScale(px);
+      else if (vw.idx) {
+        for (i = 0; i < px.length; i += 4) if (px[i + 3]) { var q = viewPixel(vw, [Math.max(1, px[i] / 255 * B.max[0] * 10000), Math.max(1, px[i + 1] / 255 * B.max[1] * 10000)], 0); if (q) { px[i] = q[0]; px[i + 1] = q[1]; px[i + 2] = q[2]; } }
+      }
+      for (i = 3; i < px.length; i += 4) { if (px[i] < 128) px[i] = 0; else { px[i] = 255; n++; } }
+      g.putImageData(img, 0, 0);
+      if (!n && errs.length) throw new Error(errs[0]);
+      return { canvas: cv, filled: n / (Wd * Ht), clip: 0, bands: true, view: vw.id, errs: errs };
+    });
+  }
+
   /* ---------- the window ---------- */
   var el = null;
-  var CSS = "#satba{position:fixed;inset:0;z-index:100000;overflow:auto;background:rgba(0,0,0,.45);padding:16px}" +
+  var CSS = "#satba select{max-width:100%}#satba{position:fixed;inset:0;z-index:100000;overflow:auto;background:rgba(0,0,0,.45);padding:16px}" +
     "#satba .cbox{max-width:900px;margin:0 auto;background:var(--surface,#fff);color:var(--ink,#111);border-radius:8px;padding:10px 16px 16px;font-size:13px;line-height:1.45;box-shadow:0 6px 24px rgba(0,0,0,.3)}" +
     "#satba .chead{display:flex;align-items:center;gap:8px;position:sticky;top:-16px;background:var(--surface,#fff);padding:6px 0;z-index:1}#satba .chead h2{margin:0;font-size:16px;flex:1}" +
     "#satba button,#satba select,#satba input{font:inherit;font-size:13px;min-height:40px;border:1px solid var(--line,#bbb);background:var(--surface,#fff);color:inherit;border-radius:6px;padding:4px 10px}" +
@@ -415,12 +607,12 @@
     return el;
   }
   function isOpen() { return !!(el && !el.hidden); }
-  function open(rep) {
+  function open(rep, pt) {
     ensure();
     S.rep = rep && isFinite(rep.lat) && isFinite(rep.lon) ? rep : null;
-    if (S.rep) { S.area = repBox(S.rep.lat, S.rep.lon); S.src = "Report place"; } else chooseArea();
-    S.passes = []; S.before = S.after = null; S.pics = {}; S.picErr = {}; S.err = ""; S.from = Date.now(); S.bright = false;
-    el.hidden = false; draw();
+    if (S.rep) { S.area = repBox(S.rep.lat, S.rep.lon); S.src = "Report place"; } else if (pt) { S.area = repBox(pt[0], pt[1]); S.src = "Picked point"; } else chooseArea();
+    S.passes = []; S.before = S.after = null; S.pics = {}; S.picErr = {}; S.err = ""; S.from = Date.now(); S.bright = false; S.orun++; S.obusy = false; S.omsg = ""; S.year = 0;
+    el.hidden = false; draw(); el.scrollTop = el.firstElementChild.scrollTop = 0; /* a new place starts at the pictures, not where the last one was scrolled to */
     if (tooBig(S.area)) { S.err = (S.src === "Map view" ? "The map view" : "The drawn area") + " is too large for Sentinel-2 pictures here (up to about " + Math.round(MAX_DEG * 100) + " km across). " + (S.src === "Map view" ? "Zoom in or draw a smaller area." : "Draw a smaller area."); draw(); return true; }
     /* a report: passes from 60 days before to 30 days after its day (or now, when sooner) */
     load(false, S.rep && isFinite(S.rep.when) ? Math.min(Date.now(), S.rep.when + 30 * DAY) : 0);
@@ -438,20 +630,34 @@
     if (S.area) map.fitBounds([[S.area[1], S.area[0]], [S.area[3], S.area[2]]], { padding: [20, 20] });
     return true;
   }
+  /* from the map's long-press ring (assets/osap-atak.js): a box about 8 km across round the spot, the newest clear pass and the one
+     about 30 days before it, in the band view last used. A drawn area stays as it is. */
+  function openPoint(lat, lon) {
+    lat = +lat; lon = +lon; if (!isFinite(lat) || !isFinite(lon) || Math.abs(lat) > 85 || Math.abs(lon) > 180) return false;
+    open(null, [lat, lon]);
+    map.fitBounds([[S.area[1], S.area[0]], [S.area[3], S.area[2]]], { padding: [20, 20] });
+    return true;
+  }
   function setView(id) { var v = viewOf(id); if (v.id !== id) return; P.view = v.id; save(); S.picErr = {}; draw(); paint(); }
-  function close() { if (!el) return; S.run++; if (S.ac) S.ac.abort(); el.hidden = true; swipeOff(); if (W.OSAP_SATRADAR) W.OSAP_SATRADAR.clear(); }
+  function close() { if (!el) return; S.run++; S.orun++; S.obusy = false; if (S.ac) S.ac.abort(); el.hidden = true; swipeOff(); if (W.OSAP_SATRADAR) W.OSAP_SATRADAR.clear(); }
   function scLine(p, which) {
     if (!p) return "<i>none picked</i>";
-    return "<b>" + which + "</b> " + esc(dual(p.t)) + " · " + esc(p.sat) + " · " + esc(cloudTxt(p.cloud)) + " <span class=\"mut\">(whole tile)</span><br>" +
+    return "<b>" + which + "</b> " + esc(dual(p.t)) + " · " + esc(p.sat) + " · " + esc(cloudTxt(p.cloud)) + " <span class=\"mut\">(whole " + (p.ls ? "scene" : "tile") + ")</span> · about " + resOf(p) + " m per pixel" +
+      (p.ls && p.ls.rough ? " · <b>position only rough</b> (can be off by hundreds of meters)" : "") + (p.ls && p.ls.striped ? " · empty stripes (the satellite's scanner failed in 2003)" : "") + (p.ls && p.ls.cover < 0.97 ? " · does not cover the whole box" : "") + "<br>" +
       p.items.slice(0, MAX_TILES).map(function (it) { return '<a class="sid" href="' + esc(it.stac) + '" target="_blank" rel="noopener noreferrer" title="STAC item: ' + esc(it.id) + '">' + esc(it.id) + "</a>"; }).join(" ") +
       (p.items.length > MAX_TILES ? ' <span class="mut">(' + (p.items.length - MAX_TILES) + " more tiles not drawn)</span>" : "");
   }
   function years() {
-    var y = {}; [find(S.before), find(S.after)].forEach(function (p) { if (p) y[new Date(p.t).getUTCFullYear()] = 1; });
+    var y = {}; [find(S.before), find(S.after)].forEach(function (p) { if (p && !p.ls) y[new Date(p.t).getUTCFullYear()] = 1; });
     var k = Object.keys(y); return k.length ? k.join(", ") : String(new Date().getUTCFullYear());
   }
+  function hasLs() { return [find(S.before), find(S.after)].some(function (p) { return p && p.ls; }); }
+  function credit() {
+    var b = find(S.before), a = find(S.after), s2 = (b && !b.ls) || (a && !a.ls) || (!a && !b);
+    return (s2 ? "Contains modified Copernicus Sentinel data " + esc(years()) : "") + (hasLs() ? (s2 ? ". " : "") + "Landsat imagery courtesy of the U.S. Geological Survey" : "");
+  }
   function attrHtml() {
-    return "Contains modified Copernicus Sentinel data " + esc(years()) + '. Passes from <a href="https://earth-search.aws.element84.com/v1" target="_blank" rel="noopener noreferrer">Element 84 Earth Search</a> (STAC), pictures from the Sentinel-2 L2A ' + (P.view === "natural" ? "true-color" : "band") + ' COGs on <a href="https://registry.opendata.aws/sentinel-2-l2a-cogs/" target="_blank" rel="noopener noreferrer">AWS Open Data</a>, read in this browser.' +
+    return (hasLs() ? 'Landsat imagery courtesy of the <a href="https://www.usgs.gov/landsat-missions" target="_blank" rel="noopener noreferrer">U.S. Geological Survey</a> (Collection 2, public domain), list and pictures from <a href="https://landsatlook.usgs.gov/" target="_blank" rel="noopener noreferrer">LandsatLook</a>. ' : "") + "Contains modified Copernicus Sentinel data " + esc(years()) + '. Passes from <a href="https://earth-search.aws.element84.com/v1" target="_blank" rel="noopener noreferrer">Element 84 Earth Search</a> (STAC), pictures from the Sentinel-2 L2A ' + (P.view === "natural" ? "true-color" : "band") + ' COGs on <a href="https://registry.opendata.aws/sentinel-2-l2a-cogs/" target="_blank" rel="noopener noreferrer">AWS Open Data</a>, read in this browser.' +
       (P.gon ? ' Daily picture: NASA <a href="https://www.earthdata.nasa.gov/engage/open-data-services-software/earthdata-developer-portal/gibs-api" target="_blank" rel="noopener noreferrer">GIBS</a> / LANCE, public domain.' : "");
   }
   /* index views: the color ramp with its two ends named and the values under it */
@@ -466,17 +672,18 @@
   function draw() {
     if (!el || el.hidden) return;
     var c = el.firstElementChild, bb = S.area, km = bb ? sizeKm(bb) : [0, 0];
-    var h = '<div class="chead"><h2 id="satba-h">Satellite before/after <span class="tag" title="Sentinel-2 pictures as taken, not interpreted. Not AI.">Sentinel-2</span></h2>' +
+    var h = '<div class="chead"><h2 id="satba-h">Satellite before/after <span class="tag" title="Satellite pictures as taken, not interpreted. Not AI.">Sentinel-2 and Landsat</span></h2>' +
       (W.OSAP_SPLIT ? W.OSAP_SPLIT.btn() : "") + '<button type="button" class="x" data-sat="close" aria-label="Close Satellite before/after">Close</button></div>';
     h += '<div class="row"><span class="sz"><b>' + esc(S.src) + "</b> " + (bb ? esc(km[0].toFixed(km[0] < 10 ? 1 : 0) + " × " + km[1].toFixed(km[1] < 10 ? 1 : 0) + " km") : "") + "</span>" +
       '<button type="button" data-sat="area" title="Use the drawn area if there is one, otherwise what the map shows now">' + (areaPoly() ? "Use drawn area" : "Use map view") + "</button>" +
       '<button type="button" data-sat="zoom">Zoom to area</button></div>';
     h += '<div class="row"><span class="mut">Show</span><span class="seg" role="group" aria-label="How to show the two pictures">' +
       '<button type="button" data-sat-mode="side" aria-pressed="' + (P.mode === "side") + '">Side by side</button><button type="button" data-sat-mode="swipe" aria-pressed="' + (P.mode === "swipe") + '">Swipe on map</button></span></div>';
+    if (bb && !tooBig(bb)) h += yearsHtml();
     var vw = viewOf(P.view);
     h += '<div class="row"><label class="mut" for="satba-view">Bands</label><select id="satba-view" data-sat="view">' + VIEWS.map(function (v) { return '<option value="' + v.id + '"' + (v.id === vw.id ? " selected" : "") + ">" + esc(v.name) + "</option>"; }).join("") + "</select>" +
       (vw.bands || vw.idx ? '<span class="tag" title="Drawn in this browser from the Sentinel-2 bands ' + esc(viewBands(vw).join(", ")) + ' on one fixed scale, so the two dates compare. Not AI.">' + esc(viewBands(vw).join(" · ")) + "</span>" : "") + "</div>" +
-      '<p class="mut vgood" style="font-size:12px;margin:0 0 4px">' + esc(vw.good) + (vw.bands || vw.idx ? " Measured light, not labels: check against natural color." : "") + "</p>" + legendHtml(vw);
+      (mssPair() ? "" : '<p class="mut vgood" style="font-size:12px;margin:0 0 4px">' + esc(vw.good) + (vw.bands || vw.idx ? " Measured light, not labels: check against natural color." : "") + "</p>") + (mssPair() ? '<p class="mut mssn" style="font-size:12px;margin:0 0 4px"><b>Shown in color infrared:</b> satellites of the 1970s carried no blue band, so both dates are drawn with plants in red, towns and bare ground blue-grey, water dark. Each picture is stretched to its own contrast, so compare shapes, not shades.</p>' : legendHtml(vw));
     if (S.rep) h += '<p class="rep" style="font-size:12px;margin:4px 0;padding:6px 8px;border-left:3px solid var(--accent,#0b7285);background:var(--surface2,#f4f4f4)"><b>From a report</b>' + (S.rep.title ? ": " + esc(S.rep.title) : "") +
       "<br>" + (isFinite(S.rep.when) ? "Report day " + esc(isoDay(S.rep.when)) + ": After is the first clear pass from that day, Before the last clear pass ahead of it. " : "No usable report date, so the newest passes are picked. ") +
       (S.rep.auto && S.rep.view !== "natural" ? esc(viewOf(S.rep.view).name) + " picked from the report's words. " : "") +
@@ -493,22 +700,22 @@
           "<figcaption>" + scLine(x[2], x[1]) + "</figcaption></figure>";
       }).join("") + "</div>";
     } else {
-      h += '<p class="mut">Drag the round handle on the map: before on the left, after on the right. The Sentinel-2 pictures fill the dashed box only; outside it is the base map. ' +
-        (S.src === "Map view" ? "The box follows the map as you pan and zoom." : "The box is the drawn area.") + " Sentinel-2 is 10 m per pixel, so zoomed in close it shows as squares.</p>" +
+      h += '<p class="mut">Drag the round handle on the map: before on the left, after on the right. The pictures fill the dashed box only; outside it is the base map. ' +
+        (S.src === "Map view" ? "The box follows the map as you pan and zoom." : S.src === "Drawn area" ? "The box is the drawn area." : S.src === "Picked point" ? "The box is about 8 km across, round the point you picked." : "The box is about 8 km across, round the report's point.") + " Zoomed in close, the pictures show as squares: each says how many meters one pixel is.</p>" +
         '<p style="font-size:12px">' + scLine(b, "Before") + "</p><p style=\"font-size:12px\">" + scLine(a, "After") + "</p>" + (S.picErr.swipe ? '<p class="err">' + esc(S.picErr.swipe) + "</p>" : "");
     }
     /* planes in the air in the after pass (assets/osap-satplanes.js fills #satpl) */
     if (W.OSAP_SATPLANES) h += '<div class="row" data-osap-locked style="border-top:1px solid var(--line,#ddd);padding-top:8px;margin-top:8px"><b>Planes in the air</b>' +
-      (a ? '<button type="button" data-sat="planes" title="Look for aircraft in flight in the After pass: Sentinel-2 takes its color bands a split second apart, so a moving plane shows up as a little rainbow">Find planes in the After pass</button>' : '<span class="mut">Pick an After pass first.</span>') +
+      (a && a.ls ? '<span class="mut">Needs a Sentinel-2 picture as the After pass.</span>' : a ? '<button type="button" data-sat="planes" title="Look for aircraft in flight in the After pass: Sentinel-2 takes its color bands a split second apart, so a moving plane shows up as a little rainbow">Find planes in the After pass</button>' : '<span class="mut">Pick an After pass first.</span>') +
       '</div><div id="satpl"></div>';
     /* radar and land-change alerts for the same box and report day (assets/osap-satradar.js fills #satrad) */
     if (W.OSAP_SATRADAR && bb && !tooBig(bb)) h += '<div id="satrad"></div>';
     /* the passes */
     var L = S.passes.filter(function (p) { return P.maxc >= 100 || (p.cloud != null && p.cloud <= P.maxc) || p.key === S.before || p.key === S.after; });
     h += '<div class="row"><b>Passes over the area</b><label class="mut">Cloud <select data-sat="maxc" aria-label="Show passes with cloud">' + CLOUDS.map(function (o) { return '<option value="' + o[0] + '"' + (o[0] === P.maxc ? " selected" : "") + ">" + o[1] + "</option>"; }).join("") + "</select></label>" +
-      '<span class="mut">' + S.passes.length + " since " + esc(S.from ? isoDay(S.from) : "") + "</span></div>";
+      '<span class="mut">' + (S.passes.length + (S.passes.some(function (p) { return p.t < S.from; }) ? " listed" : " since " + esc(S.from ? isoDay(S.from) : ""))) + "</span></div>";
     if (L.length) h += '<div class="lst"><table><thead><tr><th>Pass (Zulu / local)</th><th>Cloud</th><th>Tiles</th><th></th></tr></thead><tbody>' + L.map(function (p) {
-      return "<tr><td>" + esc(dual(p.t)) + ' <span class="mut">' + esc(p.sat) + '</span></td><td><span class="cl">' + esc(p.cloud == null ? "?" : Math.round(p.cloud) + "%") + "</span></td><td>" + p.items.length + "</td>" +
+      return "<tr><td>" + esc(dual(p.t)) + ' <span class="mut">' + esc(p.sat) + (p.ls ? ", " + p.ls.res + " m" : "") + '</span></td><td><span class="cl">' + esc(p.cloud == null ? "?" : Math.round(p.cloud) + "%") + "</span></td><td>" + p.items.length + "</td>" +
         '<td style="white-space:nowrap"><button type="button" data-pick="before" data-key="' + esc(p.key) + '" aria-pressed="' + (p.key === S.before) + '">Before</button> <button type="button" data-pick="after" data-key="' + esc(p.key) + '" aria-pressed="' + (p.key === S.after) + '">After</button></td></tr>';
     }).join("") + "</tbody></table></div>";
     else if (!S.busy && !S.err) h += '<p class="mut">No passes' + (P.maxc < 100 ? " at this cloud level" : "") + " in this period.</p>";
@@ -552,11 +759,11 @@
         var fig = el.querySelector('[data-pic="' + x[0] + '"] .ph'); if (!fig || !x[1]) return;
         var pw = Math.max(200, Math.min(900, Math.round((fig.clientWidth || 400) * Math.min(2, W.devicePixelRatio || 1))));
         var ar = aspect().split("/")[0], ph = Math.max(80, Math.min(1400, Math.round(pw / ar)));
-        render(x[1], S.area, pw, ph, sig, { bands: S.bright, view: P.view }).then(function (r) {
+        render(x[1], S.area, pw, ph, sig, { bands: S.bright, view: effView(), own: mssPair() }).then(function (r) {
           if (sig && sig.aborted) return;
           if (brighten([r])) return;
           var f2 = el.querySelector('[data-pic="' + x[0] + '"] .ph'); if (!f2) return;
-          f2.innerHTML = ""; r.canvas.setAttribute("role", "img"); r.canvas.setAttribute("aria-label", "Sentinel-2 " + viewOf(r.view).name.toLowerCase() + ", " + x[0] + ", " + isoDay(x[1].t));
+          f2.innerHTML = ""; r.canvas.setAttribute("role", "img"); r.canvas.setAttribute("aria-label", (x[1].ls ? x[1].sat : "Sentinel-2") + " " + viewOf(r.view).name.toLowerCase() + ", " + x[0] + ", " + isoDay(x[1].t));
           f2.appendChild(r.canvas);
           if (r.filled < 0.02) { var s = D.createElement("span"); s.className = "err"; s.style.cssText = "position:absolute;padding:8px"; s.textContent = "This pass does not cover the area (outside the swath)."; f2.appendChild(s); }
         }).catch(function (e) {
@@ -588,9 +795,9 @@
     if (bb[2] <= bb[0] || bb[3] <= bb[1]) { swipeOff(); return; }
     var z = map.getZoom(), p0 = map.project([bb[3], bb[0]], z), p1 = map.project([bb[1], bb[2]], z), dpr = Math.min(2, W.devicePixelRatio || 1);
     var Wd = Math.max(16, Math.min(2048, Math.round((p1.x - p0.x) * dpr))), Ht = Math.max(16, Math.min(2048, Math.round((p1.y - p0.y) * dpr)));
-    var bounds = Lf.latLngBounds([bb[1], bb[0]], [bb[3], bb[2]]), att = "Contains modified Copernicus Sentinel data " + esc(years());
+    var bounds = Lf.latLngBounds([bb[1], bb[0]], [bb[3], bb[2]]), att = credit();
     S.picErr.swipe = "";
-    var o = { bands: S.bright, view: P.view };
+    var o = { bands: S.bright, view: effView(), own: mssPair() };
     Promise.all([b ? render(b, bb, Wd, Ht, sig, o) : null, a ? render(a, bb, Wd, Ht, sig, o) : null]).then(function (r) {
       if (sig && sig.aborted) return;
       if (brighten(r)) return;
@@ -598,12 +805,12 @@
         if (sig && sig.aborted) return;
         var old = SW.urls; SW.urls = [u[0], u[1]].filter(function (x) { return x && /^blob:/.test(x); });
         if (SW.lb) map.removeLayer(SW.lb); if (SW.la) map.removeLayer(SW.la);
-        SW.lb = u[0] ? Lf.imageOverlay(u[0], bounds, { pane: "satpane", className: "satimg satb", attribution: att }).addTo(map) : null;
-        SW.la = u[1] ? Lf.imageOverlay(u[1], bounds, { pane: "satpane", className: "satimg sata", attribution: att }).addTo(map) : null;
+        SW.lb = u[0] ? Lf.imageOverlay(u[0], bounds, { boxskip: true, pane: "satpane", className: "satimg satb", attribution: att }).addTo(map) : null;
+        SW.la = u[1] ? Lf.imageOverlay(u[1], bounds, { boxskip: true, pane: "satpane", className: "satimg sata", attribution: att }).addTo(map) : null;
         old.forEach(function (x) { try { URL.revokeObjectURL(x); } catch (e) {} });
         /* the dashed box: where the Sentinel-2 pictures are (outside it both sides are the same base map) */
         var ab = Lf.latLngBounds([S.area[1], S.area[0]], [S.area[3], S.area[2]]);
-        if (SW.box) SW.box.setBounds(ab); else SW.box = Lf.rectangle(ab, { interactive: false, fill: false, color: "#fff", weight: 2, opacity: 0.9, dashArray: "6 5", className: "satbox" }).addTo(map);
+        if (SW.box) SW.box.setBounds(ab); else SW.box = Lf.rectangle(ab, { boxskip: true, interactive: false, fill: false, color: "#fff", weight: 2, opacity: 0.9, dashArray: "6 5", className: "satbox" }).addTo(map);
         bar(); center(); clip();
       });
     }).catch(function (e) { if (sig && sig.aborted) return; S.picErr.swipe = "Could not draw the pictures: " + (e && e.message || e); draw(); });
@@ -635,10 +842,11 @@
     var px10 = 10 / (156543.03392 * Math.cos(lat * Math.PI / 180) / Math.pow(2, z)), v = map.getBounds();
     var part = S.area[0] > v.getWest() || S.area[1] > v.getSouth() || S.area[2] < v.getEast() || S.area[3] < v.getNorth();
     var t = [];
-    if (part) t.push("Sentinel-2 inside the dashed box only");
-    var vw = viewOf(P.view), m20 = viewBands(vw).some(function (k) { return /^B(8A|11|12)$/.test(k); });
+    if (part) t.push((hasLs() ? "Satellite pictures" : "Sentinel-2") + " inside the dashed box only");
+    var vw = viewOf(effView()), m20 = viewBands(vw).some(function (k) { return /^B(8A|11|12)$/.test(k); });
     if (vw.id !== "natural") t.push(vw.name);
-    if (px10 * (m20 ? 2 : 1) >= 6) t.push("each square is one " + (m20 ? 20 : 10) + " m Sentinel-2 pixel");
+    if (hasLs()) { var nb = find(S.before), na = find(S.after); t.push("one pixel: " + (nb ? "before about " + resOf(nb) + " m" : "") + (nb && na ? ", " : "") + (na ? "after about " + resOf(na) + " m" : "")); }
+    else if (px10 * (m20 ? 2 : 1) >= 6) t.push("each square is one " + (m20 ? 20 : 10) + " m Sentinel-2 pixel");
     if (S.bright && vw.id === "natural") t.push("bright-ground scale");
     n.textContent = t.length ? t.join(" · ").replace(/^./, function (x) { return x.toUpperCase(); }) : "";
     n.hidden = !t.length;
@@ -701,8 +909,9 @@
     if (k === "area") { open(); return; }
     if (k === "zoom") { if (S.area) map.fitBounds([[S.area[1], S.area[0]], [S.area[3], S.area[2]]], { padding: [20, 20] }); return; }
     if (k === "older") { load(true); return; }
+    if (k === "oldest") { loadOldest(); return; }
     if (k === "radar") { var rd = el.querySelector("#satrad"); if (rd) { rd.scrollIntoView({ block: "start", behavior: "smooth" }); var f = rd.querySelector("select"); if (f) f.focus({ preventScroll: true }); } return; }
-    if (k === "planes") { var pa = find(S.after); if (pa && W.OSAP_SATPLANES) W.OSAP_SATPLANES.run(pa, S.area, S.src); return; }
+    if (k === "planes") { var pa = find(S.after); if (pa && !pa.ls && W.OSAP_SATPLANES) W.OSAP_SATPLANES.run(pa, S.area, S.src); return; }
     if (k === "gafter") { var a = find(S.after); if (a) { P.gon = true; setGibsDate(isoDay(a.t)); } return; }
     var m = t.getAttribute("data-sat-mode"); if (m) { mode(m); return; }
     var pk = t.getAttribute("data-pick"); if (pk) pick(pk, t.getAttribute("data-key"));
@@ -710,6 +919,10 @@
   function onChange(e) {
     var t = e.target, k = t.getAttribute("data-sat");
     if (k === "maxc") { P.maxc = +t.value || 100; save(); draw(); paint(); return; }
+    if (k === "year") {
+      if (+t.value) { loadYear(+t.value); return; }
+      S.orun++; S.year = 0; S.omsg = ""; S.picErr = {}; var d = pickDefault(S.passes.filter(function (p) { return !p.ls && p.t >= S.from; }), mcOld(), 30); if (d.after) { S.after = d.after.key; S.before = d.before && d.before.key; } draw(); paint(); return;
+    }
     if (k === "view") { setView(t.value); return; }
     gChange(e);
   }
@@ -732,7 +945,7 @@
     if (D.getElementById("ml-sat")) return true;
     var d = D.createElement("div"); d.id = "ml-sat";
     d.innerHTML = '<div class="mlh">Satellite imagery</div>' +
-      '<div class="mlrow" style="cursor:default"><span><b>Sentinel-2 before/after</b><i>Two 10 m passes of the drawn area (or the map view) side by side or with a swipe on the map, in natural color or band views: color infrared, short-wave infrared (fire, burn scars, through smoke), urban false color, vegetation, water and burn indices. Pick the dates from the passes with their cloud %. Copernicus Sentinel data via Element 84 Earth Search.</i>' +
+      '<div class="mlrow" style="cursor:default"><span><b>Satellite before/after</b><i>Two satellite pictures (Sentinel-2, 10 m; older ones from Landsat, back to 1972) of the drawn area (or the map view) side by side or with a swipe on the map, in natural color or band views: color infrared, short-wave infrared (fire, burn scars, through smoke), urban false color, vegetation, water and burn indices. Pick the dates from the passes with their cloud %. Copernicus Sentinel data via Element 84 Earth Search.</i>' +
       '<button type="button" data-sat-open="1" style="margin-top:4px;min-height:40px;font:inherit;font-size:13px;border:1px solid var(--line);border-radius:6px;background:var(--surface);color:inherit;padding:4px 10px;cursor:pointer">Open Satellite before/after</button></span></div>' +
       '<label class="mlrow"><input type="checkbox" data-satg="on"' + (P.gon ? " checked" : "") + '><span><b>NASA daily true color</b><i>Whole-world picture for one day from VIIRS or MODIS, about 250 m (NASA GIBS, public domain). Good for big smoke, floods, burn scars and cloud.</i></span></label>' +
       '<label class="mlop">Day <input type="date" data-satg="date" value="' + esc(gDate()) + '" max="' + isoDay(Date.now()) + '" min="2012-01-19" aria-label="Day of the NASA picture"></label>' +
@@ -748,8 +961,8 @@
 
   /* in the Area menu (assets/osap-atak.js asks for a shape first when none is drawn) */
   (W.OSAP_AREA_TOOLS = W.OSAP_AREA_TOOLS || []).push({ id: "satba", label: "Satellite before/after", run: function () { open(); } });
-  W.OSAP_SAT = { open: function () { return open(); }, openAt: openAt, view: setView, suggest: suggestView, close: close, isOpen: isOpen, render: render, gibs: gibs, setGibsDate: setGibsDate, setGibsLayer: setGibsLayer, pick: pick, mode: mode,
-    state: function () { return { area: S.area, src: S.src, passes: S.passes.length, before: S.before, after: S.after, mode: P.mode, view: P.view, rep: S.rep, gibs: P.gon, gdate: gDate(), glayer: P.gl, err: S.err, busy: S.busy, bright: S.bright,
+  W.OSAP_SAT = { open: function () { return open(); }, openAt: openAt, openPoint: openPoint, view: setView, suggest: suggestView, close: close, isOpen: isOpen, render: render, gibs: gibs, setGibsDate: setGibsDate, setGibsLayer: setGibsLayer, pick: pick, mode: mode, year: loadYear, oldest: loadOldest,
+    state: function () { return { area: S.area, src: S.src, passes: S.passes.length, before: S.before, after: S.after, mode: P.mode, view: P.view, rep: S.rep, gibs: P.gon, gdate: gDate(), glayer: P.gl, err: S.err, busy: S.busy, bright: S.bright, year: S.year, obusy: S.obusy, omsg: S.omsg, shown: effView(),
       swipe: SW.bar ? { x: SW.x, box: !!SW.box, note: SW.bar.querySelector(".n").hidden ? "" : SW.bar.querySelector(".n").textContent } : null }; }, _t: T,
     /* the band reader, for assets/osap-satplanes.js */
     _io: { tif: tif, utm: utm, snap: snap, dual: dual, redraw: function () { draw(); } } };

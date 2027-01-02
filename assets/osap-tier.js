@@ -516,7 +516,7 @@
     /* Google Play Misleading Claims policy (rejection 23 Dec 2026): an easy-to-see line that OSAP is not a government app */
     h += '<p class="trlegal trgov">AXIOM OSAP is an independent app from Axiom Intelligence Systems LLC. It is not a government app and does not represent any government entity. Government information in OSAP links to its official source. <a href="sources.html" target="_blank" rel="noopener noreferrer">See every government source</a>.</p>';
     h += '<p class="trlegal"><a href="terms.html" target="_blank" rel="noopener noreferrer">Terms</a> · <a href="privacy.html" target="_blank" rel="noopener noreferrer">Privacy</a> · <a href="refunds.html" target="_blank" rel="noopener noreferrer">Refunds</a></p>';
-    BOX.className = wall ? "trwall" : "";
+    BOX.className = wall ? "trwall" : UI.mode === "qa" ? "trqaform" : "";
     BOX.innerHTML = h + "</div>";
     if (wall && W.OSAP_SHARED) W.OSAP_SHARED.wall(BOX.querySelector("#tr-shared")); /* the story a shared link names */
     if (wall && W.OSAP_REVIEWS) W.OSAP_REVIEWS.wall(BOX.querySelector("#tr-reviews"));
@@ -1662,14 +1662,18 @@
       "#tierdlg select{font:inherit;font-size:16px;padding:8px;min-height:44px}#tierdlg label.trcheck{flex-direction:row;align-items:flex-start;gap:8px;font-weight:400}#tierdlg label.trcheck input{width:auto;min-height:0;margin-top:3px}" +
       "#tierdlg .trsoon{border-left:4px solid #1c7ed6;background:var(--chip,rgba(28,126,214,.1));border-radius:4px;padding:6px 10px;margin:8px 0}#tierdlg .trsoon a{word-break:break-all}" +
       "#tierdlg .trtest{background:#fff3bf;color:#5c3c00;border-radius:4px;padding:4px 8px;font-weight:600}#tierdlg p.trprice{font-weight:700}#tierdlg .cbox:has([data-tr-form=tminvite]){max-width:760px}" +
-      /* the QA button sits above Today (#today, z-index 5000) and the photo viewer (5000), below menus and sheets (5100+):
-         at 1200 Today covered it, so it never showed there (owner 2026-12-10) */
-      "#osap-qa-fab{position:fixed;left:10px;bottom:84px;z-index:5050;min-width:44px;min-height:44px;border-radius:22px;border:2px solid #fff;background:#5f3dc4;color:#fff;font:700 14px/1 system-ui,sans-serif;box-shadow:0 2px 6px rgba(0,0,0,.35);cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none}#osap-qa-fab.dragging{cursor:grabbing;opacity:.85}" +
-      /* an open report (#brief, z-index 100000) covered the button and the "Note saved" line; the note form itself is 100002 (owner 2026-12-30) */
-      "html.briefing #osap-qa-fab{z-index:100001}html.briefing #osap-qa-toast{z-index:100003}@media print{#osap-qa-fab,#osap-qa-toast{display:none!important}}" +
+      /* the QA button stays in front of every window a tester may want to report on: Today, an open report, Follow the trail and
+         the other pop-up windows (up to 100600). Each used to cover it in turn (owner 2026-12-10, 2026-12-30, 2027-01-01). Only the
+         start, lock, sign-out and wipe screens (300000 and up) stay above it. It steps aside while this dialog is open, and the
+         note form opens in front of the window it is about. */
+      "#osap-qa-fab{position:fixed;left:10px;bottom:84px;z-index:270000;min-width:44px;min-height:44px;border-radius:22px;border:2px solid #fff;background:#5f3dc4;color:#fff;font:700 14px/1 system-ui,sans-serif;box-shadow:0 2px 6px rgba(0,0,0,.35);cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none}#osap-qa-fab.dragging{cursor:grabbing;opacity:.85}" +
+      /* on Today it starts at the bottom right: on the left it sat on the buttons under each headline (owner 2027-01-01). Help's
+         open panel takes that corner, so it goes left then. A place the tester dragged it to always wins (fabPlace). */
+      "html.td-on:not(:has(#helpchat.open)) #osap-qa-fab{left:auto;right:16px;bottom:max(92px,calc(env(safe-area-inset-bottom,0px) + 84px))}" +
+      "body:has(>#tierdlg:not([hidden])) #osap-qa-fab{visibility:hidden}#tierdlg.trqaform{z-index:280000}@media print{#osap-qa-fab,#osap-qa-toast{display:none!important}}" +
       "#tierdlg .trshot{margin:8px 0}#tierdlg .trshot img{display:block;max-width:100%;max-height:240px;border:1px solid var(--line,#ccc);border-radius:4px}#tierdlg .trshot figcaption{font-size:12px;color:var(--muted)}" +
       "#tierdlg .trqaerr{background:#fff5f5;color:#a51111;border-left:3px solid #e03131;padding:6px 10px;margin:8px 0}" +
-      "#osap-qa-toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:5100;width:max-content;max-width:min(420px,calc(100vw - 32px));box-sizing:border-box;background:#2b8a3e;color:#fff;font:600 15px/1.35 system-ui,sans-serif;padding:12px 16px;border-radius:8px;box-shadow:0 2px 10px rgba(0,0,0,.35)}" +
+      "#osap-qa-toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:290000;width:max-content;max-width:min(420px,calc(100vw - 32px));box-sizing:border-box;background:#2b8a3e;color:#fff;font:600 15px/1.35 system-ui,sans-serif;padding:12px 16px;border-radius:8px;box-shadow:0 2px 10px rgba(0,0,0,.35)}" +
       "#tierdlg textarea{font:inherit;font-size:16px;padding:8px;width:100%;box-sizing:border-box}#tierdlg .trqa{font-size:13px;color:var(--muted)}" +
       "#tierdlg .trtrial{border:1px solid var(--line,rgba(127,127,127,.35));border-left:4px solid #2b8a3e;border-radius:6px;padding:10px 14px;margin:10px 0}#tierdlg .trtrial h3{margin:0;font-size:17px}#tierdlg .trtrial p{margin:4px 0 0}" +
       "#tierdlg .trtester{border-left:3px solid #5f3dc4;padding-left:8px}#tierdlg form.trcode{margin-top:12px}#tierdlg .trlegal{margin:12px 0 0;font-size:12px;color:var(--muted)}";

@@ -134,7 +134,7 @@
     if (!S.on) { L0 && L0.clearLayers(); key = ""; S.msg = ""; paint(); return; }
     var z = map.getZoom();
     if (z < CAMZ) { L0.clearLayers(); key = ""; S.msg = "Zoom in to a street or block to see surveillance cameras (they are mapped very densely)."; paint(); return; }
-    var b = map.getBounds().pad(0.1);
+    var b = map.dataBounds().pad(0.1);
     var k = [b.getSouth(), b.getWest(), b.getNorth(), b.getEast()].map(function (v) { return v.toFixed(3); }).join(",");
     if (k === key) return; key = k;
     if (busy) { busy.abort(); busy = null; }

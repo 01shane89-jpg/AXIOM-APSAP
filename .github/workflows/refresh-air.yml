@@ -66,7 +66,7 @@ jobs:
           mkdir -p /tmp/la/proof && cp data/locked/airdark-proof.json /tmp/la/proof/case.json && node tools/seal_owner.mjs --open /tmp/la/proof/case.json
           node tools/airdark_proof.mjs /tmp/la/proof/case.json /tmp/la/proof/dark-proof.json /tmp/la/prev/dark-proof.json || touch /tmp/la/proof-red
           rm -f /tmp/la/proof/case.json
-          # identity tricks planted case (tools/idtricks_proof.mjs, rules idtrick-v1): stand-in ids, plain in the repository
+          # identity tricks planted case (tools/idtricks_proof.mjs, rules idtrick-v4): stand-in ids, plain in the repository
           node tools/idtricks_proof.mjs || touch /tmp/la/ids-red
           # traffic baselines planted case (tools/thinning_proof.mjs, rules thinning-v1): stand-in areas, plain in the repository
           node tools/thinning_proof.mjs || touch /tmp/la/thinning-red

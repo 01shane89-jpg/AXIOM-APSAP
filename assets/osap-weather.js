@@ -2051,7 +2051,7 @@
     { k: "aq", name: "Air quality (US AQI)", grp: "Air", grid: true, note: "Open-Meteo / Copernicus CAMS model air quality at the chosen time. A model, not sensor readings.", op: 0.55,
       lic: "Open-Meteo, CC BY 4.0; contains modified Copernicus CAMS information", legend: function () { return cats(LEG.aq.cats); } },
     { k: "fnow", name: "Flooding now", grp: "Flooding", mirror: "now", note: "NASA VIIRS 3-day flood map (the same layer as under Flooding above).", lic: "NASA LANCE VIIRS via GIBS, public domain",
-      legend: function () { return cats([["#ff1744", "flood water"], ["rgba(255,166,0,.7)", "seasonal flood"], ["rgba(150,150,150,.35)", "cloud, not seen"]]); } },
+      legend: function () { return cats([["#ff1744", "flood water"], ["rgba(255,166,0,.7)", "seasonal flood"], ["rgba(150,150,150,.35)", "not enough data (often cloud)"]]); } },
     { k: "fhist", name: "Flood history", grp: "Flooding", mirror: "hist", note: "How often each spot was under water, 1984 to 2021 (JRC Global Surface Water).", lic: "EC JRC / Google, CC BY 4.0",
       legend: function () { return '<span class="wxramp" style="background:linear-gradient(90deg,rgba(149,109,235,.2),rgba(115,80,235,.6),rgba(80,50,235,.75))"></span><span class="wxrl"><span>rarely wet</span><span>often wet</span></span>'; } },
     { k: "tc", name: "Tropical cyclones", grp: "Storms", note: "Tracks and forecast cones: JMA and JTWC (from the app's 15-minute snapshot), NOAA NHC, CPHC and JTWC (nowCOAST), and GDACS storm alerts worldwide.", op: 0.85,
@@ -2109,7 +2109,7 @@
   var GRID = { key: "", data: null, aq: null, busy: false }, GRID_H = 96, HOUR = Math.min(GRID_H, LS.hour || 0);
   function gridOn() { return LAY.some(function (l) { return l.grid && ON[l.k]; }); }
   function gridPts() {
-    var b = map.getBounds(), n = map.getSize().x < 600 ? 7 : 11, m = Math.max(4, Math.round(n * map.getSize().y / Math.max(1, map.getSize().x)) + 1), out = [];
+    var b = map.dataBounds(), n = map.getSize().x < 600 ? 7 : 11, m = Math.max(4, Math.round(n * map.getSize().y / Math.max(1, map.getSize().x)) + 1), out = [];
     var s = Math.max(-85, b.getSouth()), nn = Math.min(85, b.getNorth()), w = b.getWest(), e = b.getEast();
     if (e - w > 360) { w = -180; e = 180; }
     for (var i = 0; i < m; i++) for (var j = 0; j < n; j++) {
@@ -2430,7 +2430,7 @@
       });
     });
     /* NWS polygons only when the map shows part of the United States */
-    var b = map.getBounds();
+    var b = map.dataBounds();
     if (b.intersects(L.latLngBounds([[17, -180], [72, -64]])) || b.intersects(L.latLngBounds([[13, 144], [22, 146]]))) {
       var draw = function (fc) {
         if (!ON.warn) return;

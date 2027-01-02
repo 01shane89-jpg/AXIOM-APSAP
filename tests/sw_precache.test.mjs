@@ -22,7 +22,7 @@ const gone = pre.filter((u) => u !== "./" && !existsSync(u.replace(/[?#].*$/, ""
 ok(gone.length === 0, "every precached address exists", gone.slice(0, 10));
 // the sold build (tools/netlify_build.mjs) leaves a script customers' pages never load out of the offline list too, and nothing else
 {
-  const dir = mkdtempSync(join(tmpdir(), "osap-build-")), env = { ...process.env, OSAP_COMMERCIAL: "true" };
+  const dir = mkdtempSync(join(tmpdir(), "osap-build-")), env = { ...process.env, OSAP_COMMERCIAL: "true", OSAP_PACK: "off" }; // the joined build has its own list check: tests/pack_scripts.test.mjs
   execFileSync(process.execPath, [resolve("tools/netlify_build.mjs")], { cwd: dir, env, stdio: "ignore" });
   const sold = JSON.parse(readFileSync(join(dir, "_site", "sw.js"), "utf8").match(/const PRECACHE = (\[[\s\S]*?\]);/)[1]);
   const out = pre.filter((u) => !sold.includes(u));
