@@ -282,6 +282,8 @@ tests/news_own_smoke.mjs
 tests/news_bool_smoke.mjs
 # the archive in news search: older reports past the index, further back, earliest report OSAP holds first, Full plan only
 tests/news_archive_smoke.mjs
+# nothing in today's news: Search offers the Archive, and a Free account sees what Full adds (owner 2027-01-02)
+tests/news_archive_offer_smoke.mjs
 tests/archive_section_smoke.mjs
 # Sort (newest, most relevant, oldest) and the Filter sheet in news search, identical headlines folded (2026-12-04)
 tests/news_filter_smoke.mjs

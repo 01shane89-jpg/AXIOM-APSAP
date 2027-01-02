@@ -27,6 +27,9 @@
      the countries found are listed with one-tap "Add" to My countries (assets/osap-mycountries.js). When nothing matches
      anywhere in the days searched, it says so with the number of days and offers older days, a watch on the words for this
      country (OSAP_WATCH.openWords, saved only when the analyst presses Save) and the web link. Never a bare empty list.
+   - Nothing in today's news (owner 2027-01-02): when no country holds a match in the days searched, the same box offers the Archive
+     (assets/osap-archive.js, reports back to April 2013) for the same words. A plan without it is told so and sees what Full
+     adds; nothing is asked of the archive for it, so no count or headline is shown. The server checks the plan on every search.
    - Sort and filter (owner 2026-12-04, "Need a way to filter the data. Ie relevance, date, type etc"): a Sort menu (newest,
      most relevant, oldest) and a Filter sheet (when, source type, state media, machine translation, country, data set).
      Identical headlines (same words, or the same link filed twice) are folded into one line that names the other outlets;
@@ -99,7 +102,7 @@
       var c = B.compile(a.q);
       v = { ok: c.ok, err: c.err || "", auto: a.auto, q: c.ok ? c.q.replace(/ AND NOT /g, " NOT ") : a.q, test: c.ok ? run(c.tree) : function () { return false; },
         /* typed Boolean: its words count for ranking one by one */
-        req: (a.auto ? a.req : c.terms.map(function (t) { return { t: t, alts: [t] }; })).map(anyOf), rank: a.rank.map(anyOf), not: a.not.map(function (t) { return leaf(t); }),
+        req: (a.auto ? a.req : c.terms.map(function (t) { return { t: t, alts: [t] }; })).map(anyOf), rank: a.rank.map(anyOf), not: a.not.map(function (t) { return leaf(t); }), notT: a.not,
         plain: a.auto ? a.req.map(function (g) { return /\s/.test(g.t) ? '"' + g.t + '"' : g.t; }).concat(a.not.map(function (t) { return "-" + (/\s/.test(t) ? '"' + t + '"' : t); })).join(" ") : S.q.trim() };
       if (!v.req.length) v.ok = false, v.err = v.err || "it needs a word to look for";
     }
@@ -370,6 +373,32 @@
     return '<p class="nqbool">Searched as <b class="nqbq">' + esc(Y.q) + '</b> <button type="button" class="nqedit" data-nq="edit">Edit</button>' +
       (Y.rank.length ? '<span class="nqrk">' + Y.rank.map(function (g) { return "“" + esc(g.t) + "”"; }).join(", ") + " only moves a headline up; it leaves none out.</span>" : "") + "</p>";
   }
+  /* the same search for the Archive, which matches whole words where this box matches the start of a word, and takes 12 words at
+     most (tools/news_wix_lib.mjs). The box's word tables hold stems ("Ukrain" for Ukraine, "Thai" for Thailand), so those are
+     written out, or the Archive would find nothing for them (a word* would, but takes too long over every year). Too many words:
+     the ones typed, without their variants. Typed Boolean goes as it is. */
+  var ARC_MAX = 12;
+  function arcQuery() {
+    var Y = query(); if (!Y || !Y.ok) return S.q.trim();
+    if (!Y.auto) return Y.q;
+    var qt = function (t) { return /[^\p{L}\p{N}.'’-]/u.test(t) || /^(AND|OR|NOT)$/i.test(t) ? '"' + t + '"' : t; };
+    var n = Y.notT.length, not = Y.notT.map(function (t) { return " NOT " + qt(t); }).join("");
+    var groups = Y.req.map(function (g) {
+      var seen = {}, out = [];
+      [].concat.apply([g.t], g.alts.map(window.OSAP_BOOLQ.whole)).forEach(function (w) { var k = w.toLowerCase(); if (!seen[k]) { seen[k] = 1; out.push(qt(w)); } });
+      n += out.length; return out;
+    });
+    if (n > ARC_MAX) groups = Y.req.map(function (g) { return [qt(g.t)]; });
+    return groups.map(function (a) { return a.length > 1 ? "(" + a.join(" OR ") + ")" : a[0]; }).join(" AND ") + not;
+  }
+  /* may this plan search the Archive? A sign only: the server decides. True where there is no paywall. */
+  function arcMay() { var T = window.OSAP_TIER; return !(T && T.feature) || T.feature("archive", "", true); }
+  /* the offer under "Nothing on this", when no headline anywhere matches the words */
+  function arcOffer() {
+    var may = arcMay();
+    return '<p class="nqarcp">For older news, the Archive goes back to April 2013.' + (may ? "" : " It comes with the Full plan. OSAP has not searched it for these words.") + "</p>" +
+      '<p><button type="button" class="tdmap" data-nq="arcopen">' + (may ? "Search the Archive" : "See what Full adds") + "</button></p>";
+  }
   function webUrl() {
     var q = (query() || {}).plain || S.q.trim();
     if (!q && S.topic && S.man) { var t = S.man.topics.filter(function (x) { return x.id === S.topic; })[0]; if (t) q = (t.words || []).slice(0, 3).map(function (w) { return '"' + w + '"'; }).join(" OR "); }
@@ -625,13 +654,14 @@
       wide.slice(0, left).forEach(function (x) { h += row(x, true); });
     }
     var shownAll = R.length + (wide ? wide.length : 0);
+    var offer = none && S.man && !rd && !!query() && !S.topic && !!window.OSAP_ARCHIVE;
     if (none && S.man && S.loaded && rd) {
       h += '<div class="nqnone" role="status"><p><b>Still searching.</b> ' + dn + " read so far, " + (counted(upto(S.want)) - done) + " more to read before OSAP can say what it holds.</p></div>";
     } else if (none && S.man && !rd) {
       h += '<div class="nqnone" role="status"><p><b>' + (C.length ? "No headline has all these words in the last " + dn + " searched" : allDone ? "No reporting on this in the last " + total + " days" : "Nothing on this in the last " + dn + " searched") +
         "</b> of the headlines OSAP holds, in " + (S.cc === "ww" ? "any country" : esc(S.name) + " or any other country") + "." +
-        (allDone ? "" : " Older days may have it.") + "</p>" +
-        (canWatch() ? '<p><button type="button" class="tdmap" data-nq="watch">Watch for this in ' + esc(S.name) + '</button></p><p class="nqnote">Tells you when new reports in ' + esc(S.name) + " match. You check the words before saving.</p>" : "") + "</div>";
+        (allDone ? "" : " Older days may have it.") + "</p>" + (offer ? arcOffer() : "") +
+        (canWatch() ? '<p><button type="button" class="' + (offer ? "tdlink" : "tdmap") + '" data-nq="watch">Watch for this in ' + esc(S.name) + '</button></p><p class="nqnote">Tells you when new reports in ' + esc(S.name) + " match. You check the words before saving.</p>" : "") + "</div>";
     }
     if (Cs.length) {
       h += '<section class="nqwide nqnear" aria-label="Close matches"><p class="nqwh"><b>Close matches' + soFar + ": " + C.length.toLocaleString() + (C.length === 1 ? " headline" : " headlines") +
@@ -650,7 +680,7 @@
     if (!none && Rd.length < THIN && canWatch()) more.push('<button type="button" class="tdlink" data-nq="watch">Watch for this in ' + esc(S.name) + "</button>");
     if (arc1 && A.q !== arcKey()) more.push('<button type="button" class="tdlink" data-nq="arc">Search older reports in the archive</button>');
     /* the Archive section (assets/osap-archive.js): the same words over every year, with Boolean search */
-    if (arcOn && window.OSAP_ARCHIVE) more.push('<button type="button" class="tdlink" data-nq="arcopen">Search every year in the Archive</button>');
+    if (arcOn && window.OSAP_ARCHIVE && !offer) more.push('<button type="button" class="tdlink" data-nq="arcopen">Search every year in the Archive</button>');
     more.push('<a class="tdlink nqweb" href="' + esc(webUrl()) + '" target="_blank" rel="noopener noreferrer">' + (Rd.length < 5 ? "Find more on the web ↗" : "More on the web ↗") + "</a>");
     h += '<div class="tdlinks">' + more.join("") + "</div>";
     box.innerHTML = h;
@@ -700,7 +730,12 @@
       if (a === "fold") { F.fold = !F.fold; S.shown = PAGE; draw(); return; }
       if (a === "more") { S.shown += PAGE; draw(); return; }
       if (a === "arc") { arcStart("newest"); return; }
-      if (a === "arcopen") { if (window.OSAP_ARCHIVE) window.OSAP_ARCHIVE.show((query() || {}).q || S.q.trim()); return; }
+      if (a === "arcopen") {
+        var TR = window.OSAP_TIER;
+        if (TR && TR.feature && !TR.feature("archive", "The Archive")) return;   /* the plans, with Full marked */
+        if (window.OSAP_ARCHIVE) window.OSAP_ARCHIVE.show(arcQuery());
+        return;
+      }
       if (a === "arcold") { arcStart(A.order === "oldest" ? "newest" : "oldest"); return; }
       if (a === "arcmore") { arcNext(); return; }
       if (a === "plans" && window.OSAP_TIER && window.OSAP_TIER.open) { window.OSAP_TIER.open(); return; }

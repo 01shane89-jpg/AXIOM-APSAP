@@ -294,6 +294,16 @@
     for (var i = 0; i < SAME.length; i++) if (SAME[i].on.indexOf(k) >= 0 || (/[a-z]{3}s$/.test(k) && SAME[i].on.indexOf(k.slice(0, -1)) >= 0)) return SAME[i].to;
     return null;
   }
+  /* whole("Ukrain") -> ["Ukraine", "Ukrainian"]: the full words a table entry stands for, for a search that matches whole words (the Archive) */
+  function whole(w) {
+    var k = w.toLowerCase(), out = [], known = false;
+    SAME.forEach(function (g) {
+      if (g.to.indexOf(w) < 0) return; known = true;
+      g.on.forEach(function (n) { if (n.indexOf(k) === 0) out.push(w + (w === k.toUpperCase() ? n.slice(k.length).toUpperCase() : n.slice(k.length))); });
+      if (!out.length) out = [w];
+    });
+    return known ? out : [w];
+  }
   function term(t) { return /[\s,|&()]/.test(t) || /^(AND|OR|NOT)$/.test(t) ? '"' + t + '"' : t; }
   /* auto(text, { names: [country names] }) -> { auto, q, req: [{ t: as typed, alts: [...] }], rank: [{ t, alts }], not: [...] }; q "" when there is nothing to search */
   function auto(text, o) {
@@ -331,7 +341,7 @@
     return { auto: true, q: q, req: req, rank: rank, not: not };
   }
 
-  var api = { compile: compile, auto: auto, isBool: isBool, draft: draft, presets: PRESETS, MAX_LEN: MAX_LEN };
+  var api = { compile: compile, auto: auto, isBool: isBool, whole: whole, draft: draft, presets: PRESETS, MAX_LEN: MAX_LEN };
   if (typeof module === "object" && module.exports) module.exports = api;
   else root.OSAP_BOOLQ = api;
 })(this);
