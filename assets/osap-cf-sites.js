@@ -57,7 +57,7 @@
     return true;
   }
   var drawn = null;
-  function moved() { if (!drawn || !lyr) return true; var z = map.getZoom(); return z !== drawn.z || !drawn.b.contains(map.getBounds()); }
+  function moved() { if (!drawn || !lyr) return true; var z = map.getZoom(); return z !== drawn.z || !drawn.b.contains(map.dataBounds()); }
   function clear() { if (lyr && map) map.removeLayer(lyr); lyr = null; drawn = null; if (W.OSAP_LEGEND) W.OSAP_LEGEND.set("cf-sites", ""); }
   function icon(key, cls, text) {
     var ic = W.osapSym ? W.osapSym(key, { cls: cls, text: text }) : null;
@@ -65,7 +65,7 @@
   }
   function draw() {
     if (!ensure() || !id) return; clear();
-    var L = W.L, g = [], z = map.getZoom(), b = map.getBounds().pad(0.25), shown = 0, hidden = 0;
+    var L = W.L, g = [], z = map.getZoom(), b = map.dataBounds().pad(0.25), shown = 0, hidden = 0;
     if (on && file()) {
       // zoomed out, only sites named in reports, air bases and naval bases; zoomed in (7+), every site in view
       sites().forEach(function (s, ix) {

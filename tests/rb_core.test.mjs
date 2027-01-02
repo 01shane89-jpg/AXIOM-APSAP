@@ -166,5 +166,53 @@ ok(C.safeUrl("javascript:alert(1)") === "" && C.safeUrl("https://a.b/c") === "ht
   ok(C.normStore({ schema: "osap-rb/1", clips: [], products: [{ id: "a", tpl: "dataset" }, { id: "b", tpl: "dataset", ds: { items: [] } }] }).products.length === 1, "a damaged data set draft is dropped from the store");
 }
 
+/* ---- war SITREP ("Make sitrep" on a war tab) ---- */
+{
+  const T = Date.parse("2027-01-02T01:00Z"), from = T - 7 * 864e5;
+  const it = (o) => ({ date: "2027-01-01T10:00", outlet: "Outlet A", lang: "en", fp: "a".repeat(64), ...o });
+  const items = [
+    it({ title: "Drone strike on Examplegrad kills three people", link: "https://a.example/1", geo: { n: "Examplegrad", la: 50.1, lo: 30.2, p: "city" } }),
+    it({ title: "Examplegrad drone strike kills three people", link: "https://b.example/1", outlet: "Outlet B" }),
+    it({ title: "Shelling reported in Sample region", link: "https://a.example/2", geo: { n: "Sample region", la: 49, lo: 31, p: "province" } }),
+    it({ title: "Telegram post by X", link: "https://t.me/x/1", notext: 1 }),
+    it({ title: "PLANTED radar emitter", link: "https://a.example/3", rfi: true }), it({ title: "PLANTED too", link: "https://a.example/locked/live-rfi/x", layer: "scam" }),
+    it({ title: "Too old", link: "https://a.example/4", date: "2026-12-20T10:00" }), it({ title: "Bad link", link: "javascript:alert(1)" }),
+  ];
+  const pool = [["ua", "2027-01-01T09:00", "Same link again", "", "Outlet A", "https://a.example/1", "", ""], ["th", "2027-01-01T09:00", "Other country", "", "Outlet Z", "https://z.example/1", "", ""], ["ua", "2027-01-01T09:00", "Talks set for next month", "Перемовини", "Outlet C", "https://c.example/1", "", "m"]];
+  const c = C.wsCandidates({ from, to: T, items, pool, ccs: ["ua", "ru"] }), R = c.rows, all = JSON.stringify(R);
+  ok(c.counts.locked === 2 && !/PLANTED/.test(all), "war SITREP: owner-only records are never offered");
+  ok(c.counts.silent === 1 && !/Telegram post/.test(all), "a post held only as a link is counted, not offered");
+  ok(!/Too old|Other country/.test(all), "reports outside the period or the war's countries are not offered");
+  ok(R.filter((x) => x.url === "https://a.example/1").length === 1, "one link is offered once");
+  ok(R.find((x) => x.t === "Bad link").url === "", "a link that is not http(s) is dropped from the picker");
+  const pr = R.find((x) => /Sample/.test(x.t)); ok(pr.place === "Sample region" && pr.la === null, "a place known only to the province keeps its name and gets no position");
+  ok(R.find((x) => /Talks/.test(x.t)).mt === true, "a machine-translated headline is marked");
+  const g = C.wsGroups(R).find((x) => x.all.length > 1); ok(g && g.outlets === 2, "two outlets on one story are one group");
+
+  const st = C.emptyStore(), p = C.newProduct(st, "weekly", { title: "Example war" }, T), ws = p.ws = C.newWs({ cf: "x", name: "Example war", ccs: ["ua"], sides: ["A", "B"], from, to: T }, T);
+  p.asOf = T; ok(/^OSAP-WS-20270102-01$/.test(p.no) && p.kjs.length === 0, "numbered OSAP-WS, no key judgments");
+  const k1 = C.wsAdd(ws, [R[0], R[1]]), k2 = C.wsAdd(ws, [R.find((x) => /Talks/.test(x.t))]), t1 = C.wsAdd(ws, [R[0]], "tl");
+  ok(k1.id === "K1" && k1.srcs.length === 2 && k1.srcs.every((s) => s.ok === null) && k1.map && !k2.map, "an added report starts with every source unread; only one with a position is on the map");
+  const q = (now = T) => C.qc(p, {}, now).map((x) => x.sev[0] + x.id), has = (x) => q().includes(x);
+  ok(has("bA1") && has("bS7"), "no BLUF and no source ticked both block the export: " + q().join(","));
+  ok(C.release(p, {}, { ackWarnings: true }, T).error === "blocked", "a blocked SITREP is not released");
+  k1.t = "Officials said a drone strike on Examplegrad killed three people on 1 Jan."; k2.t = "Talks are set for February, the ministry said."; t1.t = "Three people were killed in Examplegrad, officials said.";
+  [k1, k2, t1].forEach((x) => { x.srcs.forEach((s) => { s.ok = T; }); x.sec = "Strikes"; });
+  p.blocks.bluf.text = "Officials say three people were killed in Examplegrad [K1]."; p.blocks.gaps.text = "No independent count was found.";
+  ok(!q().some((x) => x[0] === "b"), "sources read and wording written: nothing blocks: " + q().join(","));
+  const flag = (txt, id, m) => { const b = p.blocks.bluf.text; p.blocks.bluf.text = txt; const h = q(); p.blocks.bluf.text = b; ok(h.includes(id), m + ": " + h.join(",")); };
+  flag("Officials say it ended [K9].", "bS1", "citing an item that is not there blocks");
+  flag("A new strike is likely, officials said [K1].", "wJ1", "a likelihood word is flagged");
+  flag("Officials said yesterday three people died [K1].", "wJ2", "a relative day is flagged");
+  k1.la = 95; ok(q().some((x) => x === "bM1"), "an impossible position blocks"); k1.la = 50.1;
+  ok(C.wsLetters(ws).map((l) => l.L).join("") === "A" && C.wsLetters(ws)[0].la === 50.1, "map letters follow the page");
+  const d1 = C.releaseInput(p, {}); ws.pages = 3; ok(C.releaseInput(p, {}) === d1, "the page count is not part of the content hash"); ws.pages = 1;
+  k1.srcs[0].ok = null; ok(C.releaseInput(p, {}) !== d1, "unticking a source changes the hash"); k1.srcs[0].ok = T;
+  const nx = C.newWs({ cf: "x", name: "Example war", ccs: ["ua"], sides: [], from, to: T }, T);
+  ok(C.wsCarry(nx, ws) === 1 && C.wsCarry(nx, ws) === 0 && nx.tl[0].srcs[0].ok === T, "an earlier timeline carries over once, with its ticks");
+  for (let i = 0; i < 60; i++) C.wsAdd(ws, [R[0]]); ok(ws.items.length === C.WS_LIM.items && C.wsAdd(ws, [R[0]]) === null, "the item limit holds");
+  ok(C.normStore({ schema: "osap-rb/1", clips: [], products: [{ id: "a", tpl: "weekly" }, { id: "b", tpl: "weekly", ws: { items: [] } }, { id: "c", tpl: "weekly", ws: { items: [], tl: [], stats: [] } }] }).products.length === 1, "a damaged war SITREP draft is dropped from the store");
+}
+
 console.log(fails ? fails + " FAILED" : "all passed");
 process.exit(fails ? 1 : 0);

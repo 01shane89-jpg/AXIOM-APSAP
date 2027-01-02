@@ -161,7 +161,7 @@
       return;
     }
     if (!W.OSAP_OSM) { setMsg("Points of interest need the OpenStreetMap reader, which did not load."); return; }
-    var b = map.getBounds().pad(0.15), w = want(), ks = Object.keys(w).sort().join("");
+    var b = map.dataBounds().pad(0.15), w = want(), ks = Object.keys(w).sort().join("");
     if (!ks) { layer.clearLayers(); lastKey = ""; setMsg("Tick at least one kind of place."); return; }
     var k = [b.getSouth(), b.getWest(), b.getNorth(), b.getEast()].map(function (v) { return v.toFixed(3); }).join(",") + "|" + ks;
     if (k === lastKey) return; lastKey = k;

@@ -245,14 +245,15 @@ async function main() {
   const TDn = trackday.step(TD, [...seen.values()], nowS, ORB);
   fs.writeFileSync(path.join(OUT, "trackday.json"), JSON.stringify(TDn));
   console.log("trackday: " + Object.keys(TDn.ac).length + " aircraft, orbit finder " + (TDn.orbits.used ? TDn.orbits.flagged + " flagged now (" + TDn.orbits.rules + ")" : "not used: " + TDn.orbits.why));
-  // identity tricks (tools/idtricks_lib.mjs, rules idtrick-v1, owner only, sealed as ids.json): the same address in two places in
+  // identity tricks (tools/idtricks_lib.mjs, rules idtrick-v3, owner only, sealed as ids.json): the same address in two places in
   // this sweep, a jump no aircraft could fly since the last sweep, a call sign changed in the air; with the planted case's result
   let IDS = null;
   try { IDS = JSON.parse(fs.readFileSync(path.join(PREV, "ids.json"), "utf8")); } catch (e) { IDS = null; }
-  const idNew = idtricks.airSweep(RAW, prevRows, seen, nowS, ALL.map((s) => s.name)), idProof = idtricks.proof();
+  const idLost = (IDS && IDS.lost) || {}, idNew = idtricks.airSweep(RAW, prevRows, seen, nowS, ALL.map((s) => s.name), idLost), idProof = idtricks.proof();
+  const idLostNow = idtricks.lostStep(idLost, prevRows, seen, asked.map((i) => C[i]), heardNow, nowS); // for a call sign changed across a gap
   const idKept = idtricks.keep(IDS && IDS.schema === idtricks.SCHEMA ? IDS.events : [], idNew, nowS);
-  fs.writeFileSync(path.join(OUT, "ids.json"), JSON.stringify(idtricks.publish(idKept, built, idProof, ALL.map((s) => ({ id: s.id, name: s.name, site: s.site, licence: s.licence, nc: s.nc })))));
-  console.log("identity tricks (" + idtricks.RULES + "): " + idNew.length + " new, " + idKept.length + " kept; planted case " + (idProof.ok ? "fired" : "DID NOT FIRE"));
+  fs.writeFileSync(path.join(OUT, "ids.json"), JSON.stringify({ ...idtricks.publish(idKept, built, idProof, ALL.map((s) => ({ id: s.id, name: s.name, site: s.site, licence: s.licence, nc: s.nc }))), lost: idLostNow }));
+  console.log("identity tricks (" + idtricks.RULES + "): " + idNew.length + " new, " + idKept.length + " kept, " + idNew.filter((e) => e.k === "cs_change").length + " call sign changes (" + idNew.filter((e) => e.odd > 0).length + " stand out), " + Object.keys(idLostNow).length + " lost remembered; planted case " + (idProof.ok ? "fired" : "DID NOT FIRE"));
   // traffic baselines (tools/thinning_lib.mjs, rules thinning-v1, owner only, sealed as thinning.json): aircraft heard in each hot
   // spot this sweep, counted only when every circle centred in it was asked; the baseline is kept per mix of answering sources
   let TF = null;

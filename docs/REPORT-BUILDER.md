@@ -12,7 +12,7 @@ Build the report builder on what OSAP already has, as one more consumer of the s
 | --- | --- | --- |
 | Map snip | A clip of the map: the drawn area, the base map and every item inside it, each with title, link, publisher, publish time, capture time, claim status and SHA-256. Stored as data; the picture is drawn from it. | `assets/osap-areareport.js` collect, map and key code (now exposed as `_snipMap`, `_mark`) |
 | Sandbox | The open workspace's snips and sources (`localStorage "osap-rb"`), carried with workspaces, teams and cases | `assets/osap-ws.js`, `assets/osap-sync.js` key lists |
-| Sources | Snip items (cited `[F1.I3]`) and standalone sources (`[S1]`), including saved items from My work with their fingerprints and grades | `assets/osap-work.js` |
+| Sources | Snip items (cited `[F1.I3]`; the builder lists each number with its title under the figure) and standalone sources (`[S1]`), including saved items from My work with their fingerprints and grades | `assets/osap-work.js` |
 | Product | SITREP template: handling line, number, as-of DTG, BLUF, situation, key judgments, figures, gaps, outlook, sources, annexes | `assets/osap-rb-core.js` |
 | QC check | Fixed rules, no AI. Blocks stop export unless the analyst states an override reason; warnings must be acknowledged; unapproved AI text can never be overridden | `assets/osap-rb-core.js` `qc`, `release` |
 | Export | One PDF path | `assets/osap-pdf.js` |
@@ -57,6 +57,25 @@ second template, `dataset` (`OSAP-DS-…`), with its own editor and one-page lay
   from live lists are not copied, and the button is not shown on those tabs. A new owner-only record type must be added there.
 - Item numbers never change, so a citation cannot come to point at another item; citing an unticked one blocks export (S1).
 - One page: a new draft starts with as many stories as fit; more only warns (L3).
+
+## War SITREP ("Make sitrep" on a war tab)
+
+owner, 2027-01-02: "Yes please let's close the gap", on making the war SITREPs entirely inside OSAP. The button sits under Reports
+on a conflict tab (`assets/osap-wksit.js`); the draft is a third template, `weekly` (`OSAP-WS-…`, Full plan). Rules in
+`assets/osap-rb-core.js`, tested in `tests/rb_core.test.mjs` and `tests/war_sitrep_smoke.mjs`:
+
+- **The person decides.** The picker offers the tab's reports for the period and, on a search, the news filed under the
+  conflict's countries. It groups them by story and ranks by how many outlets carry them, which is press attention, not
+  importance. No AI; nothing is added, worded or ticked by OSAP.
+- **Every source is opened.** Each one carries a tick, "I opened it and it says this". An item with no ticked source blocks the
+  export (S7). "Read passages here" opens it in Source documents.
+- **Information only.** Likelihood words (J1), relative days (J2) and headline words (J3) are flagged.
+- **The map.** Positions are typed as lat/long or MGRS, or found by place name; a place known only to the province gets no
+  position. Letters follow the page. Callout boxes move by mouse or arrow keys. No front line is drawn. The Crimea land border
+  in the Natural Earth outlines is left out, so the peninsula is not drawn as part of Russia.
+- **Timeline at the bottom**, and the next SITREP on that conflict starts where the last one stopped and can bring it in.
+- **Nothing owner-only**, whoever is signed in: `ownerOnly()`, as for the data set SITREP. Posts held only as a link are
+  counted, not offered. The page states how far back the tab reaches and how many news days were read.
 
 ## Data statistics
 

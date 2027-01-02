@@ -106,7 +106,7 @@
     a.openData().forEach(function (i) {
       if (!inside(i.la, i.lo) || !a.inPeriodDate(i.d)) return;
       items.push({ id: "o:" + (i.u || i.t), title: i.t, detail: i.x || "", when: i.d ? (i.d.length > 10 ? T().asofT(i.d) : i.d.slice(0, 10)) : "", t: ms(i.d), src: i.src, url: i.u || "",
-        kind: "open", layer: i.cat || "Open data", place: "", sev: 0 });
+        kind: "open", layer: i.cat || "Open data", place: "", sev: 0, at: [+i.la, +i.lo] });
     });
     items.forEach(function (it) { copyOf[it.id] = it; });
     var evs = groupsOf(a, a.events().filter(function (v) { return v.loc && inside(v.loc.lat, v.loc.lon); }), copyOf);

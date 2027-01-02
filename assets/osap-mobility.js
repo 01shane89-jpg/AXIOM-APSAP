@@ -203,7 +203,7 @@
     rxT = 0;
     var map = window.__asapMap; if (!map || !S.rx) return;
     if (map.getZoom() < RXZ) { if (rxLayer) rxLayer.clearLayers(); rxKey = ""; rxMsg = "Zoom in closer to see restrictions (they load for the area on screen)."; note(); return; }
-    var b = map.getBounds().pad(0.15);
+    var b = map.dataBounds().pad(0.15);
     var k = [b.getSouth(), b.getWest(), b.getNorth(), b.getEast()].map(function (v) { return v.toFixed(2); }).join(",");
     if (k === rxKey) return; rxKey = k;
     if (rxCache[k]) { rxDraw(rxCache[k]); return; }

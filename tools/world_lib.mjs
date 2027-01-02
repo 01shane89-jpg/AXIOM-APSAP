@@ -88,6 +88,28 @@ export function worldStories(built, opt = {}) {
   return { cc: WW, hours, reports, outlets, countries: byCc.size, stories: out };
 }
 
+// A country's most reported stories, for Today's Top stories on every plan (owner 1 Jan 2027: a state commission's report carried by 28
+// outlets was not in Top stories, while a one-outlet headline about party snacks was, because the page picks headlines by topic words
+// and time before it looks at outlets). Up to MOST_KEEP stories, those with the most outlets in the last 24 hours first (state media of
+// one government count once, MOST_MIN at least), whatever their subject; the same stories are left out as on World (skipInWorld, sport
+// and show business). The page shows the first MOST_SHOW that are about the country. Returns [{ t, u, s, mt, st, n, d, o, l }]: headline,
+// link, outlet, machine translated, state media, outlets over the whole window, newest report, the first outlets' names, report links.
+export const MOST_KEEP = 6, MOST_MIN = 3, MOST_LINKS = 40;
+export function mostReported(c, opt = {}) {
+  const now = opt.end || Date.now(), R = opt.R || null, cand = [];
+  for (const s of (c && c.stories) || []) {
+    if (!s || !s.t || !s.u || skipInWorld(s) || SOFT.test(s.t)) continue;
+    const src = s.src || [], fresh = sources(src.filter((r) => { const d = ms(r[4]); return isFinite(d) && now - d <= FRESH_H * 36e5; }));
+    if (fresh < MOST_MIN || (R && relevance(R, s.t + " " + src.map((r) => r[6] || "").join(" ")) === "drop")) continue;
+    cand.push({ s, fresh, n: sources(src) });
+  }
+  cand.sort((a, b) => b.fresh - a.fresh || b.n - a.n || (a.s.u < b.s.u ? -1 : 1));
+  return cand.slice(0, MOST_KEEP).map(({ s }) => {
+    const h = { t: s.t, u: s.u, s: s.s, ...headNow(s, now) }, src = s.src || [], r = src.find((q) => q[5] === h.u) || [];
+    return { ...h, mt: r[7] ? 1 : 0, st: r[1] === "state" ? 1 : 0, n: s.n, d: s.d, o: [...new Set([h.s, ...src.map((q) => q[0])])].slice(0, 3), l: src.map((q) => q[5]).slice(-MOST_LINKS) };
+  });
+}
+
 // The headline World shows. A country's story leads with its earliest headline at home, which can be days old: on 28 Dec 2026 the
 // chip bill story led with a report from before Trump refused to sign it. When the lead is more than 24 hours old and NEW_FRESH or
 // more outlets joined since, World leads with the headline, of those outlets', that shares the most words with the others' (the

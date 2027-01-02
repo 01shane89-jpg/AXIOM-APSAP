@@ -36,7 +36,7 @@
     dj:["Djibouti",11.59,43.15], dm:["Roseau",15.3,-61.39], do:["Santo Domingo",18.49,-69.93], ec:["Quito",-0.18,-78.47], eg:["Cairo",30.04,31.24],
     sv:["San Salvador",13.69,-89.22], gq:["Malabo",3.75,8.78], er:["Asmara",15.32,38.93], ee:["Tallinn",59.44,24.75], sz:["Mbabane",-26.31,31.14],
     et:["Addis Ababa",9.03,38.74], fj:["Suva",-18.14,178.44], fi:["Helsinki",60.17,24.94], fr:["Paris",48.86,2.35], ga:["Libreville",0.42,9.47],
-    gm:["Banjul",13.45,-16.58], ge:["Tbilisi",41.72,44.79], de:["Berlin",52.52,13.4], gh:["Accra",5.6,-0.19], gr:["Athens",37.98,23.73],
+    gm:["Banjul",13.45,-16.58], ge:["Tbilisi",41.72,44.79], de:["Berlin",52.52,13.4], gh:["Accra",5.6,-0.19], gu:["Hagatna",13.48,144.75], gr:["Athens",37.98,23.73],
     gd:["St George's",12.05,-61.75], gt:["Guatemala City",14.63,-90.51], gn:["Conakry",9.64,-13.58], gw:["Bissau",11.86,-15.6],
     gy:["Georgetown",6.8,-58.16], ht:["Port-au-Prince",18.54,-72.34], hn:["Tegucigalpa",14.07,-87.19], hu:["Budapest",47.5,19.04],
     is:["Reykjavik",64.15,-21.94], ir:["Tehran",35.69,51.39], iq:["Baghdad",33.31,44.36], ie:["Dublin",53.35,-6.26], il:["Jerusalem",31.77,35.21],
@@ -312,7 +312,7 @@
   /* Top stories keep to the selected country. National outlets also carry world news (Bangkok Post's /world/ section, for
      example), so a headline is left out when it comes from a world section or names another country, unless the headline or
      its summary also names this country, its capital or its people. */
-  var DEMS = { th: "Thai|Thais", us: "Americans?|US|U\\.S\\.|Trump|White House|Pentagon|Washington", gb: "British|Britons?|UK|U\\.K\\.|Labour party|Downing Street",
+  var DEMS = { th: "Thai|Thais", us: "Americans?|US|U\\.S\\.|Trump|White House|Pentagon|Washington", gb: "British|Britain|Britons?|UK|U\\.K\\.|Labour party|Downing Street",
     cn: "Chinese|Xi Jinping", ru: "Russians?|Kremlin|Putin", ua: "Ukrainians?|Zelensky\\w*", il: "Israelis?|Netanyahu|Gaza", ps: "Palestinians?|Gaza|West Bank",
     ir: "Iranians?|Tehran", mx: "Mexicans?", ch: "Swiss", fr: "French", de: "Germans?", it: "Italians?", es: "Spanish|Spaniards?", gr: "Greeks?",
     tr: "Turkish|Turks", jp: "Japanese", kr: "South Koreans?|Korean", kp: "North Koreans?|Pyongyang", in: "Indians?|Modi", pk: "Pakistanis?",
@@ -320,7 +320,8 @@
     sa: "Saudis?", sy: "Syrians?", iq: "Iraqis?", af: "Afghans?|Taliban", tw: "Taiwanese", ph: "Filipinos?|Philippine", id: "Indonesians?",
     my: "Malaysians?", vn: "Vietnamese", kh: "Cambodians?|Khmer", mm: "Burmese|Myanmar", la: "Lao|Laotians?", sg: "Singaporeans?",
     ve: "Venezuelans?", cu: "Cubans?", co: "Colombians?", bd: "Bangladeshis?", lk: "Sri Lankans?", np: "Nepalis?|Nepalese", nz: "New Zealanders?",
-    pl: "Poles|Polish", nl: "Dutch", se: "Swedish|Swedes", no: "Norwegians?", ie: "Irish", pt: "Portuguese", za: "South Africans?" };
+    pl: "Poles|Polish", nl: "Dutch", se: "Swedish|Swedes", no: "Norwegians?", ie: "Irish", pt: "Portuguese", za: "South Africans?",
+    gu: "Guam|Guamanians?|CHamorus?|Chamorros?|Saipan|Tinian|CNMI|Northern Marianas?" };
   /* country and capital names that are also everyday words or common names */
   var AMBIG = /^(chad|jordan|georgia|turkey|niger|guinea|dominica|victoria|kingston|male|hamilton|nice|mali|oman|india|china)$/i;
   /* the original 28 areas are not in the world list or the capitals table, so their names and capitals are here (regex parts) */
@@ -358,7 +359,9 @@
   function aboutHere0(r) {
     /* World: every country's story is about here */
     if (CC === "ww") return true;
-    var P = placeFilters(), t = r.title || "", all = t + " " + (r.detail || "") + " " + (r.place || "");
+    /* New Mexico is a US state: "Mexico" inside it is not the country */
+    function nm(x) { return String(x || "").replace(/\bNew Mexico\b/gi, "United States"); }
+    var P = placeFilters(), t = nm(r.title), all = t + " " + nm(r.detail) + " " + nm(r.place);
     if (P.here.test(t)) return true;
     if (P.here.test(all)) return true;
     var path = ""; try { path = new URL(r.url).pathname; } catch (e) {}
@@ -399,9 +402,13 @@
       out.push({ ev: true, pic: pic, at: at, links: links, title: title, n: Object.keys(srcs).length, ms: ev.to, nms: nms, rec: r0, url: ev.reports[0].url, src: Object.keys(srcs).slice(0, 3).join(", "), xb: ev.crossBorder,
         status: ev.reports.every(function (r) { return r.status === "Observed"; }) ? "observation" : "event", sev: ev.sev || 1 });
     });
-    out.sort(function (a, b) { return b.n - a.n || b.ms - a.ms; });
+    /* the three kept are picked by the count covSort ranks by: by this page's own count, a 34-outlet earthquake was dropped for 5-source
+       stories once the neighbours' headlines had loaded (Indonesia, 1 Jan 2027) */
+    out.forEach(function (s) { var c = covOf(s); s.pick = c ? c.n : s.n; });
+    out.sort(function (a, b) { return b.pick - a.pick || b.n - a.n || b.ms - a.ms; });
     var one = new Set();
     out = out.filter(function (s) { var c = covOf(s); if (!c) return true; if (one.has(c)) return false; one.add(c); return true; }).slice(0, 3);
+    out = withMost(out, used, now);
     var here = null; try { here = new RegExp("\\b(" + countryName().replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + (CAPS[CC] ? "|" + CAPS[CC][0] : "") + ")\\b", "i"); } catch (e) {}
     var news = recs().filter(function (r) { return r.news && !used[r.url] && !ROUTINE.test(r.title || "") && aboutHere(r); })
       .map(function (r) { var ms = recMs(r), t = r.title || "";
@@ -421,6 +428,28 @@
         });
     }
     return covSort(withBreaking(out, now));
+  }
+  /* ---------- the most reported stories (owner 2027-01-01) ----------
+     The lines above and below are chosen from the headlines on this page, by this page's own grouping, topic words and time, so a story
+     many outlets carried could be missing. The country's news file names its most reported stories of the last 24 hours ("most",
+     tools/world_lib.mjs mostReported, any subject, every plan): the first MOST_SHOW about this country are always listed. */
+  var MOST_SHOW = 3;
+  function withMost(out, used, now) {
+    var w = window.ASAP_NEWS, L = w && Array.isArray(w.most) ? w.most : [], t = w && w.asof ? Date.parse(String(w.asof).replace(" ", "T")) : NaN, k = 0;
+    if (!L.length || !(now - t <= 864e5)) return out;
+    L.forEach(function (m) {
+      if (k >= MOST_SHOW || !m || !m.t || !safeUrl(m.u) || !aboutHere({ title: m.t, url: m.u })) return;
+      var U = [m.u].concat(m.l || []), in_ = {}, rec = recByUrl(m.u), at = rec, pic = rec && rec.img || ""; U.forEach(function (u) { in_[u] = 1; });
+      k++;
+      /* already listed: a line whose headline is one of its reports, or half of whose links are, keeps its place by the larger count */
+      var have = out.filter(function (s) { var l = s.links || [s.url], n = l.filter(function (u) { return in_[u]; }).length; return in_[s.url] || (n && n * 2 >= l.length); })[0];
+      U.forEach(function (u) { used[u] = 1; });
+      if (have) { have.most = Math.max(have.most || 0, m.n); return; }
+      for (var i = 0; i < U.length && !(rec && at && pic); i++) { var r = recByUrl(U[i]); if (r) { rec = rec || r; pic = pic || r.img || ""; if (!(at && at.lat != null) && r.lat != null) at = r; } }
+      out.push({ ev: true, most: m.n, pic: pic, at: at || rec, links: U, title: m.t, n: m.n, ms: Date.parse(String(m.d).slice(0, 16) + "Z"), nms: rec ? recMs(rec) : NaN, rec: rec, url: m.u,
+        src: (m.o || [m.s]).join(", "), state: !!m.st, mt: !!m.mt, status: "event" });
+    });
+    return out;
   }
   /* ---------- breaking stories (owner 2026-12-28, the US strike on Havana: "How do we get big stories like that at the top of our feed
      right away??") ----------
@@ -482,7 +511,7 @@
      holds the story (its 72-hour window, not Today's own grouping, which sees only the headlines on this page), else Today's
      own source count; ties go to more separate voices, then the newest first order. A story breaking now comes before all of them */
   function covSort(out) {
-    out.forEach(function (s, i) { s.i = i; s.cov = covOf(s); s.covN = s.cov ? s.cov.n : (s.n || 1); s.covV = s.cov && s.cov.v > 0 ? s.cov.v : s.covN; });
+    out.forEach(function (s, i) { s.i = i; s.cov = covOf(s); s.covN = s.cov ? s.cov.n : Math.max(s.n || 1, s.most || 0); s.covV = s.cov && s.cov.v > 0 ? s.cov.v : s.covN; });
     out.sort(function (a, b) { return (a.brk ? a.brkAt : 99) - (b.brk ? b.brkAt : 99) || b.covN - a.covN || b.covV - a.covV || a.i - b.i; });
     /* two lines Story coverage counts as one story are listed once */
     var seen = new Set(); return out.filter(function (s) { if (!s.cov) return true; if (seen.has(s.cov)) return false; seen.add(s.cov); return true; });
@@ -960,12 +989,14 @@
        country and buttons in ragged rows. The data badge moves up beside "Today", the time goes under it, and the country and
        buttons fill their rows evenly: the search starts ~40 px higher. Header buttons only (the news Search button is also .tdmap).
        Since 2026-12-19 Go to map takes its own row under the title, so the country, Pin and location share the next row and the
-       name chip sits beside the gear on the last (the gear fills that row when signed out). */
+       name chip sits beside Archive and the gear on the last (the gear fills that row when signed out). Archive was hidden here until
+       2027-01-01, which left phones with no button to it (owner: "Is the archive on phone?"). Beside an Upgrade chip the
+       gear drops its word (still read aloud), so all three stay on one row. */
     "@media (max-width:560px){.tdtop{gap:8px;padding:6px 0;margin-bottom:10px}.tdmark{width:36px;height:36px}" +
     ".tdbrand{flex:1 1 calc(100% - 44px);flex-direction:row;flex-wrap:wrap;align-items:center;column-gap:8px}.tdbrand b{font-size:20px}.tdbrand .tdsub{order:2;flex-basis:100%}" +
     ".tdbrand .ohw{margin-top:0!important;margin-left:auto;align-self:center!important}" +
     ".tdcc{flex:1 1 140px;min-width:0}.tdcc select{width:100%;max-width:none}.tdtop .tdloc,.tdtop .tdmap{flex:1 1 120px}.tdtop .tdgomap{flex:1 1 52%;padding:8px 12px}.tdtop .tdmine{flex:1 1 36%;padding:6px 10px}" +
-    ".tdtop [data-go='@archive']{display:none}.tdtop .tdacct{flex:1 1 auto;min-width:0;justify-content:flex-start}.tdtop .tdacct .tdau{max-width:none;flex:0 1 auto;min-width:0}.tdtop .tdup{margin-left:auto}.tdtop .tdset{flex:0 0 auto}.tdtop:not(:has(.tdacct)) .tdset{flex:1 1 auto;justify-content:center}}" +
+    ".tdtop [data-go='@archive']{order:1;flex:0 0 auto}.tdtop .tdset{order:2}.tdtop .tdacct{flex:1 1 auto;min-width:0;justify-content:flex-start}.tdtop .tdacct .tdau{max-width:none;flex:0 1 auto;min-width:0}.tdtop .tdacct{flex-basis:96px}.tdtop:has(.tdup) .tdset span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}.tdtop:has(.tdup) .tdset{position:relative}.tdtop .tdup{margin-left:auto}.tdtop .tdset{flex:0 0 auto}.tdtop:not(:has(.tdacct)) .tdset{flex:1 1 auto;justify-content:center}}" +
     /* the screen fills the window, news first: stories in the wide column with warnings, weather and quick facts in the rail
        beside them; one column on a phone, stories on top */
     ".tdcols{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);grid-template-areas:'c b';gap:12px;align-items:start}" +

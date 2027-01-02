@@ -58,7 +58,10 @@
         ["stats", "Data statistics"], ["gaps", "Intelligence gaps"], ["outlook", "Outlook and indicators to watch"], ["sources", "Sources"]] },
     /* one page made from a data set tab (assets/osap-dssit.js). Information only: no judgments, likelihood or outlook */
     dataset: { name: "Data set SITREP", long: "Open-source situation report", code: "DS",
-      sections: [["bluf", "Bottom line up front"], ["map", "Map"], ["built", "What this is built from"], ["rec", "From the researched records"], ["gaps", "Gaps"], ["news", "Headlines"]] }
+      sections: [["bluf", "Bottom line up front"], ["map", "Map"], ["built", "What this is built from"], ["rec", "From the researched records"], ["gaps", "Gaps"], ["news", "Headlines"]] },
+    /* made from a conflict tab (assets/osap-wksit.js): picked, checked and written by the analyst. Information only */
+    weekly: { name: "War SITREP", long: "Open-source situation report", code: "WS",
+      sections: [["bluf", "Bottom line up front"], ["map", "Map"], ["events", "Key events by area"], ["obs", "Key observations"], ["gaps", "Gaps"], ["tl", "Timeline"]] }
   };
   var LIMITS = { bluf: 700, situation: 6000, block: 4000, kj: 600, title: 140, kjs: 12, figs: 12, sources: 60, crowded: 120, staleH: 24, snipItems: 300 };
 
@@ -91,7 +94,7 @@
     if (!Array.isArray(s.clips)) s.clips = [];
     if (!Array.isArray(s.products)) s.products = [];
     s.clips = s.clips.filter(function (c) { return c && typeof c.id === "string" && (c.kind === "snip" || c.kind === "source"); });
-    s.products = s.products.filter(function (p) { return p && typeof p.id === "string" && TEMPLATES[p.tpl] && (p.tpl !== "dataset" || (p.ds && Array.isArray(p.ds.items))); });
+    s.products = s.products.filter(function (p) { return p && typeof p.id === "string" && TEMPLATES[p.tpl] && (p.tpl !== "dataset" || (p.ds && Array.isArray(p.ds.items))) && (p.tpl !== "weekly" || (p.ws && Array.isArray(p.ws.items) && Array.isArray(p.ws.tl) && Array.isArray(p.ws.stats))); });
     return s;
   }
 
@@ -209,7 +212,7 @@
   function ownerOnly(r) {
     if (!r) return true;
     var id = String((r.src && r.src.id) || "");
-    return !!(r.rfi || r.rfiId || r.locked || r.kind === "rfi" || id === "rfi" || DS_LOCKED_TABS.indexOf(r.layer) >= 0 || /(^|\/)locked\//.test(String(r.url || "")));
+    return !!(r.rfi || r.rfiId || r.locked || r.kind === "rfi" || id === "rfi" || DS_LOCKED_TABS.indexOf(r.layer) >= 0 || /(^|\/)locked\//.test(String(r.url || "") + " " + String(r.link || "")));
   }
   function timeOf(s) {
     s = String(s || ""); var day = /^\d{4}-\d\d-\d\d$/.test(s);
@@ -385,9 +388,152 @@
     return out;
   }
 
+  /* ---------- war SITREP: made from a conflict tab, by hand, without leaving OSAP (owner 2027-01-02: "let's close the gap") ----------
+     p.ws holds what the analyst picked from the tab and wrote about it. Each item and timeline line carries its own sources, and each
+     source carries the time the analyst opened it and found that it says what the line says (ok). Nothing is ticked for them.
+     Information only: no judgments, likelihood or outlook. K1..Kn are items, T1..Tn timeline lines; numbers are never reused. */
+  var WS_LIM = { items: 40, tl: 80, srcs: 6, stats: 4, letters: 26, days: 31, cand: 20000 };
+  function wsSrc(c) {
+    return { t0: str(c.t, 300), o: str(c.o, 400), src: str(c.src, 120), url: safeUrl(c.url), pub: isFinite(c.pub) && c.pub ? +c.pub : null, st: str(c.st, 80), mt: !!c.mt, fp: /^[0-9a-f]{16,64}$/.test(c.fp || "") ? c.fp : "", ok: null };
+  }
+  function newWs(input, now) {
+    return { v: 1, cf: str(input.cf, 60), name: str(input.name, 120), ccs: (input.ccs || []).map(function (x) { return str(x, 4); }).slice(0, 30),
+      sides: (input.sides || []).map(function (x) { return str(x, 60); }).filter(Boolean).slice(0, 8), bounds: input.bounds || null, from: +input.from, to: +input.to, made: now,
+      n: 0, items: [], tl: [], stats: [], zoom: "items", cap: "", cover: null, pages: 1 };
+  }
+  /* what the picker offers: the tab's reports and, when words are typed, all news filed under the conflict's countries. One link once.
+     input: { from, to, items: the tab's, pool: news index rows [cc,date,title,orig,outlet,link,summary,flags], ccs } */
+  function wsCandidates(input) {
+    var out = [], seen = {}, c = { tab: 0, silent: 0, locked: 0, pool: 0 };
+    function add(o) { var k = o.url || o.t + "|" + o.src; if (seen[k]) { var h = seen[k]; if (h.la == null && o.la != null) { h.la = o.la; h.lo = o.lo; h.place = o.place; } return false; } seen[k] = o; o.id = "C" + out.length; out.push(o); return true; }
+    (input.items || []).forEach(function (i) {
+      var r = i._r || i, t = timeOf(i.date); if (!i.title || t.ms == null || t.ms < input.from || t.ms > input.to) return;
+      if (ownerOnly(r)) { c.locked++; return; }
+      c.tab++;
+      /* a post OSAP holds only as a link (no text) says nothing that could be read here */
+      if (i.notext) { c.silent++; return; }
+      /* a place known only to the province keeps its name but no position: a ring there would say more than the report does */
+      var g = i.geo || {}, pos = g.la != null && g.lo != null && isFinite(g.la) && isFinite(g.lo) && g.p !== "province";
+      add({ t: str(i.title_en || i.title, 300), o: i.title_en && i.title_en !== i.title ? str(i.title, 400) : "", mt: !!i.title_en && i.title_en !== i.title || !!i.mt, src: str(i.outlet || (i.src && i.src.name), 120), url: safeUrl(i.link || i.url), pub: t.ms, kind: str(i.kind, 40), side: str(i.side, 20),
+        st: i.state ? "State or military account" : i.via === "Telegram" ? "Social media, unverified" : "", la: pos ? +(+g.la).toFixed(4) : null, lo: pos ? +(+g.lo).toFixed(4) : null, place: str(g.n, 80), fp: i.fp || "", from: "tab" });
+    });
+    (input.pool || []).forEach(function (r) {
+      var t = timeOf(r[1]), fl = String(r[7] || ""); if (!r[2] || t.ms == null || t.ms < input.from || t.ms > input.to) return;
+      if (!String(r[0] || "").split(",").some(function (x) { return (input.ccs || []).indexOf(x) >= 0; })) return;
+      if (add({ t: str(r[2], 300), o: str(r[3], 400), mt: fl.indexOf("m") >= 0, src: str(r[4], 120), url: safeUrl(r[5]), pub: t.ms, kind: "", side: "", st: fl.indexOf("g") >= 0 ? "State media" : "", la: null, lo: null, place: "", fp: "", from: "news" })) c.pool++;
+    });
+    out.sort(function (a, b) { return b.pub - a.pub; }); c.cut = Math.max(0, out.length - WS_LIM.cand); out = out.slice(0, WS_LIM.cand);
+    return { rows: out, counts: c };
+  }
+  /* headlines about one story under one line, with how many outlets carry it; a reading aid, nothing is merged */
+  function wsGroups(rows) {
+    /* the same rule as groupStories, found through a word index: a war tab and its countries' news can be ten thousand headlines */
+    var at = {}, leads = [];
+    rows.forEach(function (r) {
+      var tk = tokens(r.t), n = {}, hit = -1; r.g = "";
+      tk.forEach(function (w) { (Object.prototype.hasOwnProperty.call(at, w) ? at[w] : []).forEach(function (i) { n[i] = (n[i] || 0) + 1; }); });
+      Object.keys(n).forEach(function (i) { i = +i; var L = leads[i]; if (n[i] >= 3 && n[i] / Math.min(tk.length, L.n) >= 0.6 && Math.abs(r.pub - L.pub) <= 5 * 864e5 && (hit < 0 || i < hit)) hit = i; });
+      if (hit >= 0) { r.g = leads[hit].id; return; }
+      leads.push({ id: r.id, n: Math.max(1, tk.length), pub: r.pub }); tk.forEach(function (w) { if (!Object.prototype.hasOwnProperty.call(at, w)) at[w] = []; at[w].push(leads.length - 1); });
+    });
+    var by = {}, out = [];
+    rows.forEach(function (r) { var k = r.g || r.id; if (!by[k]) { by[k] = { lead: r, all: [] }; out.push(by[k]); } by[k].all.push(r); });
+    out.forEach(function (g) { var o = {}; g.all.forEach(function (r) { o[dsOutlet(r.src).toLowerCase()] = 1; }); g.outlets = Object.keys(o).length; });
+    return out;
+  }
+  function wsAdd(ws, cands, where) {
+    var c = cands[0], list = where === "tl" ? ws.tl : ws.items; if (!c || list.length >= (where === "tl" ? WS_LIM.tl : WS_LIM.items)) return null;
+    ws.n++;
+    var it = { id: (where === "tl" ? "T" : "K") + ws.n, t: c.t, srcs: cands.slice(0, WS_LIM.srcs).map(wsSrc) };
+    if (where === "tl") { it.at = c.pub ? new Date(c.pub).toISOString().slice(0, 10) : ""; it.hm = ""; }
+    else { it.sec = ""; it.side = ""; it.la = c.la; it.lo = c.lo; it.place = str(c.place, 80); it.map = c.la != null; it.bx = null; it.by = null; }
+    list.push(it); return it;
+  }
+  function wsSecs(ws) {
+    var by = {}, out = []; ws.items.forEach(function (i) { var k = String(i.sec || "").trim(); if (!by[k]) { by[k] = { name: k, items: [] }; out.push(by[k]); } by[k].items.push(i); }); return out;
+  }
+  /* map letters follow the page's reading order, so they run A, B, C down the page; items at one place share a letter */
+  function wsLetters(ws) {
+    var out = [], by = {};
+    wsSecs(ws).forEach(function (s) { s.items.forEach(function (i) {
+      if (!i.map || i.la == null || i.lo == null) return; var k = i.la.toFixed(2) + "," + i.lo.toFixed(2);
+      if (!by[k]) { if (out.length >= WS_LIM.letters) return; by[k] = { L: String.fromCharCode(65 + out.length), la: i.la, lo: i.lo, item: i, ids: [] }; out.push(by[k]); }
+      by[k].ids.push(i.id);
+    }); });
+    return out;
+  }
+  function wsTl(ws) { return ws.tl.slice().sort(function (a, b) { var x = (a.at || "9") + (a.hm || ""), y = (b.at || "9") + (b.hm || ""); return x < y ? -1 : x > y ? 1 : 0; }); }
+  /* an earlier SITREP's timeline, its ticks kept: those sources were opened when it was made. Lines already here (same link) stay one */
+  function wsCarry(ws, old) {
+    var have = {}, n = 0; ws.tl.forEach(function (t) { t.srcs.forEach(function (s) { if (s.url) have[t.at + s.url] = 1; }); });
+    wsTl(old).forEach(function (t) { if (ws.tl.length >= WS_LIM.tl || t.srcs.some(function (s) { return have[t.at + s.url]; })) return; ws.n++; n++; var x = JSON.parse(JSON.stringify(t)); x.id = "T" + ws.n; x.old = true; ws.tl.push(x); });
+    return n;
+  }
+  var WS_CITE = /\[(K\d{1,4}(?:\s*[,;]\s*K\d{1,4})*)\]/g;
+  function wsCites(text) { var out = []; String(text || "").replace(WS_CITE, function (m, g) { g.split(/\s*[,;]\s*/).forEach(function (r) { out.push(r); }); return m; }); return out; }
+  var WS_REL = /\b(today|yesterday|tomorrow|tonight|overnight(?! (?:into|to|on) \d)|last night|this morning|this week|last week|recently|currently|(?:on|last|next) (?:mon|tues|wednes|thurs|fri|satur|sun)day)\b/i;
+  var WS_HYPE = /\b(breaking|exclusive|fastest|first to report|shocking|massive|unprecedented)\b/i;
+  var WS_COUNT = /\b\d[\d,.]*\s*(?:people|civilians|soldiers|troops|personnel|drones|missiles|rockets|aircraft|tanks|strikes|attacks|clashes|killed|dead|injured|wounded|%|percent)/i;
+  var WS_SAID = /\b(say|says|said|according to|claims?|claimed|report(?:s|ed)?|counts?|counted|announced|states?|stated|told|wrote|writes|puts?)\b/i;
+  function qcWeekly(p, now) {
+    var out = [], ws = p.ws || { items: [], tl: [], stats: [] }, b = p.blocks || {}, by = {};
+    function add(sev, id, where, msg) { out.push({ sev: sev, id: id, where: where, msg: msg }); }
+    function t(k) { return String((b[k] && b[k].text) || "").trim(); }
+    ws.items.forEach(function (x) { by[x.id] = x; });
+    if (!String(p.title || "").trim()) add("block", "H1", "Header", "Give the SITREP a title.");
+    if (!/^OSAP-[A-Z]{2}-\d{8}-\d{2,}$/.test(p.no || "")) add("block", "H2", "Header", "The product number is missing or malformed.");
+    if (!isFinite(p.asOf) || !p.asOf) add("block", "H3", "Header", "Set the as-of time.");
+    else if (p.asOf > now + 5 * 60e3) add("block", "H3", "Header", "The as-of time is in the future.");
+    if (!isFinite(ws.from) || !isFinite(ws.to) || ws.from >= ws.to) add("block", "H7", "Period", "The period needs a start before its end.");
+    else if (p.asOf && ws.to > p.asOf) add("warn", "H8", "Period", "The period ends after the as-of time.");
+    if (!t("bluf")) add("block", "A1", "BLUF", "Write the bottom line: what was reported, by whom.");
+    else { if (t("bluf").length > LIMITS.bluf) add("warn", "A2", "BLUF", "The BLUF runs " + t("bluf").length + " characters; keep it under " + LIMITS.bluf + "."); if (!wsCites(t("bluf")).length) add("warn", "A3", "BLUF", "The BLUF cites no item. Add a number from the list, such as [K1]."); }
+    if (!t("gaps")) add("warn", "A8", "Gaps", "Say what is not known.");
+    if (!ws.items.length) add("block", "P1", "Key events", "Add at least one report from the list.");
+    function srcs(w, x) {
+      var ok = x.srcs.filter(function (s) { return s.ok; }).length, link = x.srcs.filter(function (s) { return safeUrl(s.url); }).length;
+      if (!x.srcs.length || !link) add("block", "S2", w, "No source link.");
+      else if (!ok) add("block", "S7", w, "No source has been opened and ticked. Open one, and tick it only if it says this.");
+      else if (ok < x.srcs.length) add("warn", "S8", w, pl(x.srcs.length - ok, "more source") + " not opened: " + (x.srcs.length - ok === 1 ? "it is" : "they are") + " left off the page.");
+      if (ok && x.srcs.every(function (s) { return !s.ok || /^State/.test(s.st); }) && !WS_SAID.test(x.t)) add("warn", "S9", w, "Only a state or military account backs this. Say whose claim it is.");
+    }
+    ws.items.forEach(function (x) {
+      var w = x.id, tx = String(x.t || "").trim();
+      if (!tx) add("block", "P2", w, "The text is empty.");
+      srcs(w, x);
+      if (x.srcs.some(function (s) { return s.t0 === tx; })) add("warn", "P3", w, "This is still the outlet’s headline. Write what the article says, in your own words.");
+      if (WS_COUNT.test(tx) && !WS_SAID.test(tx)) add("warn", "S5", w, "A figure without saying whose it is. Figures from governments and militaries are claims.");
+      if (!String(x.sec || "").trim()) add("warn", "P4", w, "No area heading.");
+      if (x.map && x.la == null) add("block", "M1", w, "It is ticked for the map but has no position.");
+      else if (x.map && !(Math.abs(x.la) <= 90 && Math.abs(x.lo) <= 180)) add("block", "M1", w, "Its map position is not a real latitude and longitude.");
+      if (x.map && x.la != null && !String(x.place || "").trim()) add("warn", "M2", w, "Its map callout has no place name.");
+      if (x.srcs.length && x.srcs.every(function (s) { return s.pub && (s.pub < ws.from || s.pub > ws.to); })) add("warn", "P5", w, "Every source is dated outside the period.");
+    });
+    ws.tl.forEach(function (x) {
+      var w = "Timeline " + x.id;
+      if (!String(x.t || "").trim()) add("block", "P2", w, "The text is empty.");
+      if (!/^\d{4}-\d\d-\d\d$/.test(x.at || "") || !isFinite(Date.parse(x.at))) add("block", "L1", w, "Set the day it happened.");
+      srcs(w, x);
+    });
+    if (!ws.tl.length) add("warn", "L2", "Timeline", "The timeline is empty. A SITREP on a running conflict ends with one.");
+    ws.stats.forEach(function (s, i) { if (!String(s.b || "").trim() || !String(s.s || "").trim()) add("block", "N1", "Figure " + (i + 1), "Give the number and what it counts, or remove it."); else if (!s.auto && !wsCites(s.s).length) add("warn", "N2", "Figure " + (i + 1), "It cites no item. Add a number such as [K1]."); });
+    var typed = [["BLUF", t("bluf")], ["Key observations", t("obs")], ["Gaps", t("gaps")], ["Map caption", String(ws.cap || "")]].concat(ws.items.map(function (x) { return [x.id, String(x.t || "")]; }), ws.tl.map(function (x) { return ["Timeline " + x.id, String(x.t || "")]; }), ws.stats.map(function (s, i) { return ["Figure " + (i + 1), String(s.s || "")]; }));
+    typed.forEach(function (x) {
+      wsCites(x[1]).forEach(function (r) { if (!by[r]) add("block", "S1", x[0], "[" + r + "] is not in this SITREP."); });
+      var m = x[1].match(JUDGE) || (x[1].replace(/[“"][^”"]*[”"]/g, "").match(LIK_WORDS) || null);
+      if (m) add("warn", "J1", x[0], "“" + m[0] + "” reads as a judgment. A SITREP carries information only; say who said it, or take it out.");
+      m = x[1].match(WS_REL); if (m) add("warn", "J2", x[0], "“" + m[0] + "” goes stale. Give the date.");
+      m = x[1].match(WS_HYPE); if (m) add("warn", "J3", x[0], "“" + m[0] + "” is a selling word. Take it out.");
+    });
+    if (Object.keys(b).some(function (k) { return b[k] && b[k].origin === "ai" && !b[k].approved && t(k); })) add("block", "A11", "Text", "AI-drafted text not yet approved by the analyst.");
+    if (ws.pages > 3) add("warn", "G1", "Length", "It runs to " + ws.pages + " pages. Two is the aim.");
+    return out;
+  }
+
   /* ---------- the product QC check ---------- */
   function qc(p, clipsById, now) {
     if (p.tpl === "dataset") return qcDataset(p, now);
+    if (p.tpl === "weekly") return qcWeekly(p, now);
     var out = [], T = TEMPLATES[p.tpl] || TEMPLATES.sitrep, refs = refMap(p, clipsById), used = {};
     function add(sev, id, where, msg) { out.push({ sev: sev, id: id, where: where, msg: msg }); }
     function trim(s) { return String(s || "").trim(); }
@@ -502,6 +648,7 @@
       figs: (p.figs || []).map(function (f) { var c = clipsById[f.clip]; return { caption: f.caption || (c && c.caption) || "", grid: f.grid === "mgrs" ? "mgrs" : "ll", snip: c ? c.digest || snipDigestInput(c) : "" }; }) };
     /* the page count is a layout reading, not content */
     if (p.ds) { o.ds = {}; Object.keys(p.ds).forEach(function (k) { if (k !== "pages" && k !== "order" && k !== "fit") o.ds[k] = p.ds[k]; }); }
+    if (p.ws) { o.ws = {}; Object.keys(p.ws).forEach(function (k) { if (k !== "pages") o.ws[k] = p.ws[k]; }); }
     return canon(o);
   }
   /* returns the release record, or { error } when the QC check blocks and no override reason is given */
@@ -521,5 +668,6 @@
     lik: lik, conf: conf, srcType: srcType, dtg: dtg, canon: canon, safeUrl: safeUrl, emptyStore: emptyStore, normStore: normStore,
     newProduct: newProduct, newKj: newKj, block: block, makeSnip: makeSnip, snipDigestInput: snipDigestInput, refMap: refMap, cites: cites,
     qc: qc, qcSummary: qcSummary, stats: stats, releaseInput: releaseInput, release: release,
-    makeDs: makeDs, dsOwnerOnly: ownerOnly, dsLines: dsLines, dsCounts: dsCounts, dsCites: dsCites, dsAutoText: dsAutoText, dsLetters: dsLetters, dsOutlet: dsOutlet, dsWord: dsWord, dayTxt: dayTxt };
+    makeDs: makeDs, dsOwnerOnly: ownerOnly, dsLines: dsLines, dsCounts: dsCounts, dsCites: dsCites, dsAutoText: dsAutoText, dsLetters: dsLetters, dsOutlet: dsOutlet, dsWord: dsWord, dayTxt: dayTxt,
+    newWs: newWs, wsCandidates: wsCandidates, wsGroups: wsGroups, wsAdd: wsAdd, wsSrc: wsSrc, wsSecs: wsSecs, wsLetters: wsLetters, wsTl: wsTl, wsCarry: wsCarry, wsCites: wsCites, WS_LIM: WS_LIM };
 });

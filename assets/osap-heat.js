@@ -29,7 +29,7 @@
     for (var y = -r; y <= r; y++) for (var x = -r; x <= r; x++) { var d = (x * x + y * y) / (r * r); k[(y + r) * n + x + r] = d < 1 ? (1 - d) * (1 - d) : 0; }
     return (kern[r] = k);
   }
-  function busy() { return !!(D.querySelector("#map .areahint") || (D.getElementById("meas-card") && !D.getElementById("meas-card").hidden)); }
+  function busy() { return !!(D.querySelector("#map .areahint") || D.querySelector("#map.measuring")); }
 
   function make(L) {
     return L.Layer.extend({
@@ -54,12 +54,13 @@
       _pop: function () { this._popT = Date.now(); },
       _draw: function () {
         var map = this._map, c = this._c; if (!map || !c) return;
-        var size = map.getSize(), w = Math.ceil(size.x * SCALE), h = Math.ceil(size.y * SCALE);
+        var size = map.getSize(), lb = W.OSAP_LOADBOX && W.OSAP_LOADBOX.get() ? W.OSAP_LOADBOX : null, w = Math.ceil(size.x * SCALE), h = Math.ceil(size.y * SCALE);
         if (!w || !h) return;
         c.width = w; c.height = h; c.style.width = size.x + "px"; c.style.height = size.y + "px";
         L.DomUtil.setPosition(c, map.containerPointToLayerPoint([0, 0]));
         var r = Math.round(radius(map.getZoom()) * SCALE), k = kernel(r), n = 2 * r + 1, acc = new Float32Array(w * h), pts = this._pts, peak = 0;
         for (var i = 0; i < pts.length; i++) {
+          if (lb && !lb.has(pts[i][0], pts[i][1])) continue;
           var q = pts[i], p = map.latLngToContainerPoint([q[0], q[1]]), px = Math.round(p.x * SCALE), py = Math.round(p.y * SCALE), wt = q[2] || 1;
           if (px < -r || py < -r || px > w + r || py > h + r) continue;
           for (var y = -r; y <= r; y++) {

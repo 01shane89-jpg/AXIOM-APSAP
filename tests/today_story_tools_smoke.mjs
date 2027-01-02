@@ -47,9 +47,9 @@ async function run(label, opts) {
   ok(await p.evaluate(() => window.OSAP_TRAILMAP.isOpen() && !window.OSAP_TODAY.isOpen()), `${label}: Play on the map plays the trail on the map`);
   await p.evaluate(() => { window.OSAP_TRAILMAP.close(); window.OSAP_TODAY.show(); });
   await p.waitForSelector(".tdnews [data-tdtool]", { timeout: 20000 }).catch(() => {});
-  // a story with no grouped one opens the report's own trail, which says why
-  if (await p.$(".tdnews .tdacts [data-follow]")) { await p.click(".tdnews .tdacts [data-follow]"); await p.waitForSelector("#flwv [data-flwno], #flwv [data-flwledger]", { timeout: 15000 }).catch(() => {});
-    ok(await p.evaluate(() => !!document.querySelector("#flwv [data-flwno], #flwv [data-flwledger]")), `${label}: a story OSAP does not group says why it has no chain of outlets`); await p.keyboard.press("Escape"); }
+  // a story with no grouped one opens the report's own trail: the story found under another country, the card's other outlets, or why there are none
+  if (await p.$(".tdnews .tdacts [data-follow]")) { await p.click(".tdnews .tdacts [data-follow]"); await p.waitForSelector("#flwv [data-flwno], #flwv [data-flwcard], #flwv [data-pkgdeepgo], #flwv [data-flwledger]", { timeout: 15000 }).catch(() => {});
+    ok(await p.evaluate(() => !!document.querySelector("#flwv [data-flwno], #flwv [data-flwcard], #flwv [data-pkgdeepgo], #flwv [data-flwledger]")), `${label}: a story OSAP does not group shows the story it is part of or its other outlets, or says why there are none`); await p.keyboard.press("Escape"); }
   // the Free plan: the trail is there unmarked and opens
   await p.evaluate(() => { window.__plans = 0; window.OSAP_TIER = Object.assign({}, window.OSAP_TIER || {}, { on: () => true, allows: (t) => t === "free", open: () => { window.__plans++; } }); window.dispatchEvent(new Event("osap-plan")); });
   await p.waitForFunction(() => ![...document.querySelectorAll(".tdnews .tdcovt")].some((x) => /at most \d+ separate/.test(x.textContent)), null, { timeout: 20000 }).catch(() => {}); await p.waitForSelector(".tdnews [data-tdtool=deep]", { timeout: 20000 }).catch(() => {});

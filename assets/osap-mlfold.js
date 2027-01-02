@@ -39,8 +39,13 @@
      so it gets no chip and the find box leaves it alone */
   function marks() { var m = D.querySelector("#atk-om #atk-marks"); return m ? m.parentNode : null; }
   function keyOf(sec) { return sec.querySelector(":scope > #atk-marks") ? "marks" : sec.id || ("h:" + headText(sec.firstElementChild)); }
+  /* the layers that are on, for a section's chip and heading. Switches that only set how a layer looks (OPTS) and Map display
+     options are on by default, so counting them said "Ships 10" with no ship layer on. A hidden row is a stand-in for a switch
+     shown elsewhere (Infrastructure's second Power plants), so it is not counted twice */
   function onCount(sec) {
-    return Array.prototype.filter.call(sec.querySelectorAll("input[type=checkbox]"), function (i) { return i.checked && !i.disabled; }).length;
+    return Array.prototype.filter.call(sec.querySelectorAll("input[type=checkbox]"), function (i) {
+      return i.checked && !i.disabled && !i.closest("[hidden]") && !i.closest(OPTS) && (!i.closest("#ml-disp,#atk-back") || !!i.closest("[data-mlin]"));
+    }).length;
   }
   function dress(sec, open) {
     var h = sec.firstElementChild;
@@ -74,7 +79,8 @@
         '<div class="mlchips" role="list" aria-label="Go to a section"></div>' +
         '<button type="button" class="mlfoldall" data-mlall="shut">Fold all</button><button type="button" class="mlfoldall" data-mlall="open">Open all</button>' +
         '<button type="button" class="mlfoldall mllayers" data-mllayers="on">Turn on all layers</button>' +
-        '<button type="button" class="mlfoldall mllayers" data-mloff="1" hidden>Turn off all layers</button><span class="mlallnote" role="status" aria-live="polite"></span>';
+        '<button type="button" class="mlfoldall mllayers" data-mloff="1" hidden>Turn off all layers</button><span class="mlallnote" role="status" aria-live="polite"></span><div class="mlbox"></div>';
+      if (W.OSAP_LOADBOX) W.OSAP_LOADBOX.row(nav.querySelector(".mlbox"));   /* load only in a box (assets/osap-loadbox.js) */
       nav.addEventListener("input", function () { paint(); });
       nav.addEventListener("search", function () { paint(); });
       /* Esc in the find box clears it (and does not close the panel); a second Esc closes as usual */
@@ -198,7 +204,7 @@
   }
   /* switches that set how a layer looks rather than show one (which ship kinds, trails, a layer's key, the heat map when zoomed
      out): on by default, and turning them off would leave the next layer turned on looking empty or different */
-  var OPTS = ".trsub,.trkinds,.mlkey,#ml-heat";
+  var OPTS = ".trsub,.trkinds,.mlkey,.rfictl,#ml-heat,[data-trf=ground],[data-wg=ended]";   /* as LY_OPT in assets/osap-places.js */
   /* one at a time, at the same 160 ms pace as below, so the map stays usable while each layer clears */
   function offRun(todo, again) {
     var off = 0;

@@ -1,4 +1,4 @@
-{"cc":"sv","at":"2026-12-04T04:06:02Z","base":"2026-12-04T04:03:57Z","m":[
+{"cc":"sv","at":"2027-01-02T03:48:26Z","base":"2027-01-02T03:45:51Z","m":[
 ["n10197729110",13.76808,-89.80258,{"man_made":"communications_tower","tower:type":"communication"}],
 ["n10197729111",13.7681,-89.80269,{"man_made":"communications_tower","tower:type":"communication"}],
 ["n10231929387",13.71931,-89.72824,{"communication:gsm":"yes","communication:lte":"yes","communication:lte+":"yes","communication:mobile":"yes","height":"20","man_made":"mast","operator":"CTE Telecom","tower:construction":"lattice","tower:type":"communication"}],
@@ -86,7 +86,7 @@
 ["n13544288201",13.69168,-89.2154,{"communication:mobile_phone":"yes","man_made":"mast","tower:construction":"tube","tower:type":"communication"}],
 ["n13544296801",13.68544,-89.21797,{"communication:mobile_phone":"yes","man_made":"communications_tower","tower:type":"communication"}],
 ["n13544334101",13.68353,-89.23351,{"communication:mobile_phone":"yes","man_made":"communications_tower","tower:type":"communication"}],
-["n13544334102",13.68008,-89.24466,{"communication:mobile_phone":"yes","man_made":"communications_tower","tower:type":"communication"}],
+["n13544334102",13.68008,-89.24466,{"communication:mobile_phone":"yes","man_made":"mast","tower:construction":"tube","tower:type":"communication"}],
 ["n13544476302",13.68282,-89.24052,{"communication:mobile_phone":"yes","man_made":"communications_tower","tower:type":"communication"}],
 ["n13544479301",13.68262,-89.24124,{"communication:mobile_phone":"yes","man_made":"communications_tower","tower:type":"communication"}],
 ["n13544595801",13.68896,-89.23362,{"communication:mobile_phone":"yes","man_made":"communications_tower","tower:type":"communication"}],

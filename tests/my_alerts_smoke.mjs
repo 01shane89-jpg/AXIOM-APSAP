@@ -62,7 +62,8 @@ for (const [name, vp] of [["phone", { width: 390, height: 844 }], ["computer", {
 
   p = await open(vp, {}); ok(!(await p.$("#td-head .tdminen")), name + ": nothing arrived, no number");
   await p.click("#td-head [data-tdalerts]");
-  ok(await front(p, "#wform [type=submit]") && /You have not saved an alert yet/.test(await p.textContent("#w-home")), name + ": with nothing saved the form is there at once"); await shot(p, name + "-first");
+  ok(await front(p, "#wform [type=submit]") && /You have not saved an alert yet/.test(await p.textContent("#w-home")), name + ": with nothing saved the form is there at once");
+  ok(/Alerts show up here once you have set one/.test(await p.textContent("#w-home [data-w-empty]")) && !/couldn.t look/.test(await p.textContent("#w-home")), name + ": with nothing saved, Arrived does not say that the look failed"); await shot(p, name + "-first");
   await p.click("#wform [data-w-draw]"); ok(!(await p.evaluate(() => window.OSAP_TODAY.isOpen())) && await p.isHidden("#watchdlg"), name + ": Draw leaves Today for the map");
   await p.context().close();
 }

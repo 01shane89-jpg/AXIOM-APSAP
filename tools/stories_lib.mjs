@@ -11,7 +11,7 @@
 // Every line is an outlet's own headline and link; nothing is judged or added. Rebuildable at any time from the pool.
 import crypto from "node:crypto";
 import { words, unent } from "./daily_lib.mjs";
-import { buildThreads } from "./threads_lib.mjs";
+import { buildThreads, quakeSize, quakeMid, otherQuake } from "./threads_lib.mjs";
 import { voices } from "./voices_lib.mjs";
 import { breaking, newLead, core, breakingFirst, burstWithin, BR_LINKS, BR_KEEP } from "./breaking_lib.mjs";
 
@@ -90,22 +90,24 @@ export function fromRow(r) {
 }
 
 // group reports of one happening: Jaccard >= 0.4 on headline words, or 4+ shared words covering most of the shorter headline
-// (the daily summary's rule), found through a word index so a country's few thousand headlines group in well under a second
+// (the daily summary's rule), found through a word index so a country's few thousand headlines group in well under a second.
+// Two earthquakes are told in the same words, so a headline giving another size never joins (q: the size the group's first sized headline gives)
 export function group(items) {
   const groups = [], idx = new Map();
   for (const it of items) {
-    const w = new Set(words(it.title));
+    const w = new Set(words(it.title)), q = quakeSize(it.title);
     if (!w.size) { groups.push({ w, items: [it] }); continue; }
     const cand = new Map();
     w.forEach((x) => { const l = idx.get(x); if (l) for (const g of l) cand.set(g, (cand.get(g) || 0) + 1); });
     let best = null, bj = 0;
     for (const [g, inter] of cand) {
+      if (otherQuake(q, g.q)) continue;
       const j = inter / (w.size + g.w.size - inter || 1), cover = inter / (Math.min(w.size, g.w.size) || 1);
       if ((j >= 0.4 || (inter >= 4 && cover >= 0.6)) && j > bj) { best = g; bj = j; }
     }
     const g = best || { w: new Set(), items: [] };
     if (!best) groups.push(g);
-    g.items.push(it);
+    g.items.push(it); if (g.q == null) g.q = q;
     w.forEach((x) => { if (!g.w.has(x)) { g.w.add(x); if (!idx.has(x)) idx.set(x, []); idx.get(x).push(g); } });
   }
   return groups;
@@ -171,15 +173,15 @@ export function joinEvents(groups, opt = {}) {
   pairs.sort((p, q) => q[0] - p[0] || p[1] - q[1] || p[2] - q[2]);
   const vec = G.map(({ g }) => { const v = new Map(), m = g.items.length || 1; g.w.forEach((x) => v.set(x, m)); return v; });
   const len = (v) => { let s = 0; v.forEach((c, x) => { s += (c * idf(x)) ** 2; }); return Math.sqrt(s) || 1; };
-  const vlen = vec.map(len);
+  const vlen = vec.map(len), size = G.map(({ g }) => quakeMid(g.items.map((i) => i.title)));
   for (const [, i, j] of pairs) {
     const ri = root(i), rj = root(j);
-    if (ri === rj) continue;
+    if (ri === rj || otherQuake(size[ri], size[rj])) continue;
     const A = vec[ri], B = vec[rj];
     let dot = 0; (A.size < B.size ? A : B).forEach((c, x) => { const d = (A.size < B.size ? B : A).get(x); if (d) dot += c * d * idf(x) ** 2; });
     if (dot / (vlen[ri] * vlen[rj]) < sim) continue;
     B.forEach((c, x) => A.set(x, (A.get(x) || 0) + c));
-    vlen[ri] = len(A); up[rj] = ri;
+    vlen[ri] = len(A); up[rj] = ri; if (size[ri] == null) size[ri] = size[rj];
   }
   if (prev) {
     const back = new Map();
@@ -267,7 +269,9 @@ export function buildCountry(cc, reps, book, named, opt = {}) {
   // one article an outlet files under two sections has two links but the same headline at the same minute: it is one report
   // (5 Dec 2026: Anadolu's Gaza tents story at /en/middle-east/ and /en/world/ was listed twice under All reports)
   const copyKey = (r) => outletName(r.outlet).toLowerCase() + "\n" + String(r.title).toLowerCase().replace(/\s+/g, " ").trim() + "\n" + String(r.date).slice(0, 16);
+  const copies = []; // for the trails: a second link of an article already kept
   for (const r of reps) {
+    if (opt.trails && r.link && r.title && !seenLink.has(r.link) && seenCopy.has(copyKey(r))) copies.push([r.link, copyKey(r)]);
     if (!r.link || seenLink.has(r.link) || !r.title || seenCopy.has(copyKey(r))) continue;
     const t = ms(r.date);
     // some outlets stamp local time without a zone, so a report can look up to 14 hours ahead; it still counts
@@ -291,8 +295,8 @@ export function buildCountry(cc, reps, book, named, opt = {}) {
     seenOld.add(r.link); old.push({ link: r.link, title: r.title, ms: t });
   }
   old.sort((a, b) => a.ms - b.ms);
-  const out = [], groups = group(R);
-  for (const g of steadyEvents(old.concat(R), groups, end, opt.hours || HOURS)) {
+  const out = [], groups = group(R), events = steadyEvents(old.concat(R), groups, end, opt.hours || HOURS);
+  for (const g of events) {
     const by = new Map();
     for (const r of g.items) if (!by.has(r.outlet)) by.set(r.outlet, r);
     const src = [...by.values()];
@@ -332,10 +336,16 @@ export function buildCountry(cc, reps, book, named, opt = {}) {
   const stories = breakingFirst(top.filter((s) => !s.b), (s) => s.br).list.slice(0, MAX_STORIES);
   const blind = ["state-only", "state-silent", "outside-only"].flatMap((t) => top.filter((s) => s.b === t).slice(0, MAX_BLIND));
   const all = breakingFirst([...stories, ...blind].sort(rank), (s) => s.br).list.map((s) => { if (!s.b) delete s.b; return s; });
+  const members = opt.trails ? [] : null;
+  const threads = opt.names ? buildThreads(R, groups, opt.names, { skipName: opt.skipName, members }) : null;
+  // what the trails of every report are made from (tools/trails_lib.mjs): the threads listed here, and every other group
+  const kept = new Map(copies.length ? R.map((r) => [copyKey(r), r]) : []);
+  if (members) opt.trails({ R, copies: copies.map(([u, k]) => [u, kept.get(k)]).filter((c) => c[1]), threads: members.filter((t) => t.listed).map((t) => ({ id: t.id, n: t.n, t: t.t, u: t.u, rows: t.rows, reps: t.reps })),
+    rest: [...members.filter((t) => !t.listed).map((t) => t.reps), ...events.map((g) => g.items)] });
   return { cc, hours: opt.hours || HOURS, reports: R.length, outlets: outletsOf(R),
     sides: { state: outletsOf(stateRows), stateReports: stateRows.length, stateRead: [...new Set(stateRead.map((r) => r.outlet))].sort(), home: outletsOf(homeRows),
       homeReports: homeRows.length, active },
     stories: all,
     // story threads (tools/threads_lib.mjs): every headline of one event in layers, when the caller gives the name book
-    ...(opt.names ? { threads: buildThreads(R, groups, opt.names, { skipName: opt.skipName }) } : {}) };
+    ...(threads ? { threads } : {}) };
 }
