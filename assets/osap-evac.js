@@ -115,7 +115,7 @@
       if (tok !== drawTok) return;
       ptL.clearLayers();
       /* crossings run to thousands across a region: only those in and around the view, redrawn as the map moves */
-      var vb = map.getBounds().pad(0.5), P = W.OSAP_PLACES, sc = {};
+      var vb = map.dataBounds().pad(0.5), P = W.OSAP_PLACES, sc = {};
       /* a kind switched on from a My places folder with areas shows inside them only (assets/osap-places.js scope) */
       if (P && P.scope) KINDS.forEach(function (y) { if (S.on[y.k]) sc[y.k] = P.scope("ly:evac-" + y.k); });
       items(ids).forEach(function (x) {

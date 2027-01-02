@@ -226,7 +226,7 @@ assert.deepEqual(ccsOfInstitutions("Cyber-hacking targets the CIA and security a
 assert.deepEqual(ccsOfInstitutions("MI5 issues urgent warning to UK defence companies; Kremlin denies"), ["gb", "ru"]);
 assert.deepEqual(ccsOfInstitutions("Special forces unit on social media"), [], "no acronym inside other words (special, social)");
 assert.deepEqual(ccsOfInstitutions("Congress party wins Kerala; Department of Justice in Manila files case"), [], "bodies other states also have do not count");
-const env = { ...process.env, STORIES_IX: ix, STORIES_OUT: out, STORIES_END: "2026-10-23T12:00:00Z", STORIES_PLACES: "0" };
+const env = { ...process.env, STORIES_IX: ix, STORIES_OUT: out, STORIES_END: "2026-10-23T12:00:00Z", STORIES_PLACES: "0", STORIES_NEWS: path.join(path.dirname(out), "no-news") };
 execFileSync("node", ["tools/news_stories.mjs"], { cwd: repo, env, encoding: "utf8" });
 const read = (f) => { const w = {}; new Function("window", fs.readFileSync(f, "utf8"))(w); return w; };
 const th = read(path.join(out, "th.js")).OSAP_STORIES;

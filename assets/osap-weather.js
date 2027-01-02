@@ -2109,7 +2109,7 @@
   var GRID = { key: "", data: null, aq: null, busy: false }, GRID_H = 96, HOUR = Math.min(GRID_H, LS.hour || 0);
   function gridOn() { return LAY.some(function (l) { return l.grid && ON[l.k]; }); }
   function gridPts() {
-    var b = map.getBounds(), n = map.getSize().x < 600 ? 7 : 11, m = Math.max(4, Math.round(n * map.getSize().y / Math.max(1, map.getSize().x)) + 1), out = [];
+    var b = map.dataBounds(), n = map.getSize().x < 600 ? 7 : 11, m = Math.max(4, Math.round(n * map.getSize().y / Math.max(1, map.getSize().x)) + 1), out = [];
     var s = Math.max(-85, b.getSouth()), nn = Math.min(85, b.getNorth()), w = b.getWest(), e = b.getEast();
     if (e - w > 360) { w = -180; e = 180; }
     for (var i = 0; i < m; i++) for (var j = 0; j < n; j++) {
@@ -2430,7 +2430,7 @@
       });
     });
     /* NWS polygons only when the map shows part of the United States */
-    var b = map.getBounds();
+    var b = map.dataBounds();
     if (b.intersects(L.latLngBounds([[17, -180], [72, -64]])) || b.intersects(L.latLngBounds([[13, 144], [22, 146]]))) {
       var draw = function (fc) {
         if (!ON.warn) return;

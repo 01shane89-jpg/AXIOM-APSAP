@@ -119,7 +119,7 @@
     if (!S.lines && !S.subs) { lineL && lineL.clearLayers(); ptL && ptL.clearLayers(); key = ""; S.msg = ""; paint(); return; }
     var z = map.getZoom();
     if (z < HVZ) { lineL.clearLayers(); ptL.clearLayers(); key = ""; S.msg = "Zoom in to a region to see transmission lines and substations."; paint(); return; }
-    var b = map.getBounds().pad(0.1), want = { lines: S.lines, subs: S.subs };
+    var b = map.dataBounds().pad(0.1), want = { lines: S.lines, subs: S.subs };
     var k = [b.getSouth(), b.getWest(), b.getNorth(), b.getEast()].map(function (v) { return v.toFixed(2); }).join(",") + "|" + (z >= MINZ ? "m" : z >= ALLZ ? "a" : "h") + "|" + +want.lines + +want.subs;
     if (k === key) return; key = k;
     if (busy) { busy.abort(); busy = null; }
