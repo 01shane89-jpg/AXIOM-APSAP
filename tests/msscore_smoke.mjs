@@ -1,4 +1,4 @@
-// Headless check of multi-sensor agreement (assets/osap-msscore.js, rules msscore-v1, owner only). The sealed file
+// Headless check of multi-sensor agreement (assets/osap-msscore.js, rules msscore-v2, owner only). The sealed file
 // /locked/live-msscore/msscore.json is replaced by a made-up file built here (stand-in ids; one label and one reason carry
 // markup); every other outside host is blocked.
 //   - A closed "Sensors that agree" section sits under Aircraft gone quiet; opening it lists the events with a sensor agreeing,
@@ -42,7 +42,7 @@ const events = [
     lines: [L("rx", "agree", ""), L("gps", "no_look", ""), L("idt", "clear", ""), L("sat", "clear", ""), L("radar", "no_look", ""), L("key", "clear", "")],
     agree: 0, against: 0, to_read: 0, looked: 3 },
 ];
-const file = (proofOk) => JSON.stringify({ schema: "osap-msscore/1", rules: "msscore-v1", built: new Date().toISOString(),
+const file = (proofOk) => JSON.stringify({ schema: "osap-msscore/1", rules: "msscore-v2", built: new Date().toISOString(),
   names: { rx: "Receivers that lost it", gps: "GPS interference cells", idt: "Identity tricks", sat: "Satellite passes (tip and cue)", radar: "Radar ships (Sentinel-1)", key: "Answer key" },
   inputs: { air: { ok: true }, sea: { ok: true }, s1: { ok: false } }, proof: { ok: proofOk },
   counts: { events: 4, agree_1: 2, agree_2: 1, agree_3: 0, against: 1 }, events: proofOk ? events : [],

@@ -84,7 +84,7 @@ export const LOCKED = [
   },
   {
     // Multi-sensor agreement (owner 16 Dec 2026, idea 4 of 7): what every other sensor says about one gone-quiet event, counted
-    id: "msscore", name: "Multi-sensor agreement: for each aircraft or ship flagged as gone quiet, what the other sensors (GPS interference, identity tricks, satellite passes, radar ships, answer key) say about the same silence, and how many agree or are against (rules msscore-v1, owner 16 Dec 2026)",
+    id: "msscore", name: "Multi-sensor agreement: for each aircraft or ship flagged as gone quiet, what the other sensors (GPS interference, identity tricks, satellite passes, radar ships, answer key) say about the same silence, and how many agree or are against (rules msscore-v2, owner 16 Dec 2026)",
     kind: "SIGINT / MASINT", groups: [], assets: ["assets/osap-msscore.js"],
     live: { "live-msscore": ["msscore.json"] },
     jobs: [".github/workflows/refresh-msscore.yml"],
