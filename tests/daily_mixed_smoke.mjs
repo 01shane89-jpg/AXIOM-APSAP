@@ -13,9 +13,11 @@ const root = process.cwd(), now = Date.now(), stamp = (h) => new Date(now - h * 
 const ref = (n, title) => ({ outlet: "Example Times " + n, date: stamp(5), title, url: "https://example.org/" + n, flags: "" });
 const ev = (text, n) => ({ text, refs: [n], where: "Example district", outlets: ["Example Times " + n], when: stamp(5) });
 const DAY = { date: stamp(3).slice(0, 10), name: "Thailand", method: "rules", made: stamp(2), window: { from: stamp(27), to: stamp(3), hours: 24 }, basis: { reports: 3, outlets: 3 }, gaps: [], watch: [], fp: "test",
-  bluf: [{ text: "Landslide kills five", refs: [1] }], events: [ev("Landslide kills five in hill village", 1), ev("Floods leave 23 dead in the south", 2), ev("New bridge opens", 3)],
+  bluf: [{ text: "Landslide kills five", refs: [1] }], events: [ev("Basarnas: Victims of Flood in Parigi Moutong Rise to 5, Ten Still Wanted", 1), ev("Floods leave 23 dead in the south", 2), ev("New bridge opens", 3)],
   refs: [ref(1, "Landslide kills five"), ref(2, "Floods leave 23 dead"), ref(3, "New bridge opens")] };
-const DG = { "https://example.org/1": { what: "A landslide left one person dead and others missing.", model: "Test model" }, "https://example.org/2": { what: "Twenty-three people died in flooding.", model: "Test model" } };
+const DG = { "https://example.org/1": { what: "A flood hit three villages in Parigi Moutong, resulting in one death and 16 missing.", model: "Test model" }, "https://example.org/2": { what: "Twenty-three people died in flooding.", model: "Test model" } };
+const CLASH = [["Landslide kills five in hill village", "One person died.", 1], ["Death toll from storms, floods in Paraguay rises to 28", "Storms killed 21 people.", 1], ["Floods in Ecuador and Kenya claim at least 237 lives", "Floods left 190 dead.", 1],
+  ["Death toll from storms, floods in Paraguay rises to 28", "Twenty-eight people died in storms.", 0], ["Number of victims injured in blast rises to 12", "One person died and others were hurt.", 0], ["Injury toll in Kyiv strike rises to 11", "One person died.", 0], ["Scam victims rise to 40", "One victim died.", 0], ["Road toll rises to 90 baht", "A man died at the booth; the fee is 90 baht.", 0], ["Accidents rise 40 percent, deaths drop", "Six people died.", 0]];
 let MODE = 1;
 const server = createServer(async (req, res) => {
   const path = normalize(decodeURIComponent(new URL(req.url, "http://x").pathname)).replace(/^([/\\])+/, "") || "index.html";
@@ -40,17 +42,19 @@ async function look() {
   await p.evaluate(() => { if (!window.OSAP_TODAY.isOpen()) window.OSAP_TODAY.show(); });
   await p.waitForFunction(() => window.OSAP_DIGEST && document.querySelector("#td-daily .dlauto"), null, { timeout: 30000 });
   await p.waitForTimeout(500);
-  const r = await p.evaluate(() => {
+  const r = await p.evaluate((C) => {
     let ai = null; window.OSAP_PDF.print = (o) => { ai = o.ai; return Promise.resolve(); };
+    const clash = C.map((c) => window.OSAP_DAILYQ._tollClash(c[0], c[1]));
     const tip = document.querySelector("#td-daily .dlauto").title, screen = document.querySelector("#td-daily").textContent;
-    window.OSAP_DAILYQ.print(); return { ai, tip, screen, pdf: document.getElementById("dl-print").textContent };
-  });
+    window.OSAP_DAILYQ.print(); return { clash, ai, tip, screen, pdf: document.getElementById("dl-print").textContent };
+  }, CLASH);
   await ctx.close(); return { r, errors };
 }
 let { r, errors } = await look();
 ok(!/no AI/.test(r.pdf) && /parts marked AI generated are AI drafts, not analyst-approved/.test(r.pdf) && r.ai === true, "the PDF with a digest names its AI parts: " + r.pdf.slice(0, 260));
 ok(!/no AI/.test(r.tip) && /AI drafts/.test(r.tip), "so does the tag on screen");
-ok(/Landslide kills five/.test(r.pdf) && !/one person dead/.test(r.pdf + r.screen), "a digest saying one dead is left out under a headline saying five");
+ok(/Rise to 5/.test(r.pdf) && !/one death/.test(r.pdf + r.screen), "the real case: a digest saying one death is left out under \"Victims ... Rise to 5\"");
+ok(r.clash.join() === CLASH.map((c) => !!c[2]).join(), "headline counts against digests, and victims who are not the dead: " + r.clash.join());
 ok(/Twenty-three people died/.test(r.pdf) && /Twenty-three people died/.test(r.screen), "a digest whose toll agrees (23, in words) stays");
 ok(!errors.length, "no page errors " + errors.join(" | "));
 MODE = 2; ({ r, errors } = await look());

@@ -59,7 +59,7 @@ function answer(url) {
 
 async function open(viewport) {
   const ctx = await browser.newContext({ serviceWorkers: "block", viewport, ...(viewport.width < 600 ? { isMobile: true, hasTouch: true, deviceScaleFactor: 2 } : {}) });
-  await ctx.route(/^https?:\/\/(?!127\.0\.0\.1)/, (r) => {
+  await ctx.route(/^https?:\/\/(?!127\.0\.0\.1)|\/live\/live-/, (r) => {
     const h = new URL(r.request().url()).host;
     if (/open-meteo\.com$/.test(h) && !/geocoding/.test(h)) return r.fulfill({ status: 200, contentType: "application/json", headers: { "access-control-allow-origin": "*" }, body: JSON.stringify(answer(r.request().url())) });
     return r.abort();

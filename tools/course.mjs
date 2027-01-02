@@ -10,8 +10,9 @@
 // The video files are not in the repository (they would bloat every clone): they sit on the GitHub release named below, and
 // the gate streams them to an account whose plan allows the lesson. OSAP_COURSE_ORIGIN overrides where they are fetched from.
 import { rank } from "./tiers.mjs";
+import { RELEASES } from "./repo_home.mjs";
 
-export const COURSE_ORIGIN = "https://github.com/01shane89-jpg/AXIOM-APSAP/releases/download/course-v1";
+export const COURSE_ORIGIN = RELEASES + "/course-v1";
 
 // tier: the plan the lesson needs. team: true marks a lesson about the Team workspace (a Team seat gives Full).
 export const COURSE = [

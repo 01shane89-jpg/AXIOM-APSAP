@@ -12,8 +12,9 @@ import { priceIds, stripeSubsSummary, stripeMoneySummary, usersSummary, claudeSp
 import { buyersLine, ownAccount, provesItself } from "../../tools/buyers.mjs";
 import { trialSummary } from "../../tools/trial.mjs";
 import { rollUp, NAMES as USAGE_NAMES, BASIS as USAGE_BASIS, STORE as USAGE_STORE } from "../../tools/usage.mjs";
+import { PAGES } from "../../tools/repo_home.mjs";
 
-const DAILY_JS = "https://01shane89-jpg.github.io/AXIOM-APSAP/data/live/daily.js";
+const DAILY_JS = PAGES + "/data/live/daily.js";
 const MAX_PAGES = 20; // 2,000 rows a list at most, inside the function's time limit
 
 async function stripeList(key, path, params, fetchImpl) {

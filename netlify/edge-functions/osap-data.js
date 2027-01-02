@@ -10,6 +10,7 @@ import { earlyAccess, planOf, isOwner } from "../../tools/owner.mjs";
 import { ownerStep, stepKey } from "../../tools/stepup.mjs";
 import { lockedData } from "../../tools/locked.mjs";
 import { embargoed, embargoResponse } from "../../tools/embargo.mjs";
+import { PAGES, RAW as LIVE_RAW } from "../../tools/repo_home.mjs";
 
 // Free sources on the owner's account (docs/LOCKED_FEATURES.md; tools/owner_twin.mjs): a data file the paid version strips of its
 // non-commercial records has a sealed full copy on an owner branch, listed in that branch's _manifest.json. The owner's account
@@ -21,7 +22,7 @@ import { embargoed, embargoResponse } from "../../tools/embargo.mjs";
 //   live-ownerfree-cams   refresh-cams.yml, sealed before the strip (camera lists the paid version leaves out)          10 days
 //   live-ownerfree-infra  refresh-infra.yml, sealed before the strip (TeleGeography submarine cables)                    10 days
 // A path in more than one fresh manifest comes from the newest.
-const RAW = "https://raw.githubusercontent.com/01shane89-jpg/AXIOM-APSAP/";
+const RAW = LIVE_RAW + "/";
 export const TWINS = [
   { branch: "live-ownerfree", max: 72 * 3600e3 },
   { branch: "live-ownerfree-fast", max: 3 * 3600e3 },
@@ -79,13 +80,12 @@ async function fromPaidBranch(branch, rel) {
 }
 export function _resetPaid() { paidB = new Map(); } // for tests/paid_branch.test.mjs
 
-const ORIGIN = (Netlify.env.get("OSAP_DATA_ORIGIN") || "https://01shane89-jpg.github.io/AXIOM-APSAP").replace(/\/+$/, "");
+const ORIGIN = (Netlify.env.get("OSAP_DATA_ORIGIN") || PAGES).replace(/\/+$/, "");
 
 // When the publish to GitHub Pages falls behind, data comes straight from main (owner 1 Jan 2027: the site was 2 h 31 min old while
 // main was 9 minutes old). Every data commit replaces the Pages publish before it, so on a day when pull request checks hold
 // GitHub's machines no publish ever finishes. The health file's own time, in both places, says how far behind Pages is; that is
 // asked at most every 2 minutes, and Pages is used whenever it keeps up or main cannot be read.
-const PAGES = "https://01shane89-jpg.github.io/AXIOM-APSAP";
 const BEHIND = 10 * 60e3, BEHIND_KEEP = 120e3;
 let behindS = { at: 0, v: false, p: null };
 const healthAt = (base) => fetch(base + "/data/live/health.json", { cache: "no-store", signal: AbortSignal.timeout(2500) })

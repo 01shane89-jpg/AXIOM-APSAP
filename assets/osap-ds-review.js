@@ -29,6 +29,8 @@
   var ASSESS = [["", "Assess…"], ["corroborated", "Corroborated"], ["confirmed", "Confirmed"], ["disputed", "Disputed"], ["withdrawn", "Withdrawn"], ["unassessed", "Back to unassessed"]];
 
   var data = null, tab = "review", box = null;
+  // decisions are the owner's alone: everyone else reads the suggestions, with no buttons and no talk of how they are recorded
+  function mine() { return !!(window.OSAP_TIER && window.OSAP_TIER.owner && window.OSAP_TIER.owner()); }
   // Opens a new GitHub issue filled in with the decision; the analyst reviews it, adds a reason and submits.
   function decide(summary, what, block) {
     block.osap_decision = 1;
@@ -53,8 +55,8 @@
     return '<div class="dsr-cl">' + cs.map(function (c) {
       var a = c.assessment, lab = PRED[c.predicate] + ": " + (c.predicate === "event_type" ? kindName(c.value) : c.value);
       return "<label>" + esc(lab) + (a ? ' <span class="dsr-a ' + esc(a.assessment) + '" title="' + esc("Analyst, " + when(a.decided_at) + (a.reason ? ": " + a.reason : "")) + '">' + esc(a.assessment) + "</span>" : ' <span class="obs">unassessed</span>') +
-        ' <select data-claim="' + esc(c.claim_id) + '" data-lab="' + esc(lab) + '" data-cap="' + esc(r.capture_id) + '" aria-label="' + esc("Assess the claim " + lab) + '">' +
-        ASSESS.map(function (o) { return '<option value="' + o[0] + '">' + o[1] + "</option>"; }).join("") + "</select></label>";
+        (!mine() ? "" : ' <select data-claim="' + esc(c.claim_id) + '" data-lab="' + esc(lab) + '" data-cap="' + esc(r.capture_id) + '" aria-label="' + esc("Assess the claim " + lab) + '">' +
+        ASSESS.map(function (o) { return '<option value="' + o[0] + '">' + o[1] + "</option>"; }).join("") + "</select>") + "</label>";
     }).join("") + "</div>";
   }
   function candHtml(c) {
@@ -67,14 +69,14 @@
       (c.kept_apart ? '<p class="obs">' + c.kept_apart.length + " report pair" + (c.kept_apart.length === 1 ? "" : "s") + " kept apart by the analyst.</p>" : "") +
       c.reports.map(function (r) {
         return '<div class="dsr-r">' + repLine(r) + claimsHtml(r) +
-          (c.reports.length > 1 ? '<br><button type="button" class="dsr-b" data-notsame="' + esc(r.capture_id) + '">Not this incident</button>' : "") + "</div>";
+          (mine() && c.reports.length > 1 ? '<br><button type="button" class="dsr-b" data-notsame="' + esc(r.capture_id) + '">Not this incident</button>' : "") + "</div>";
       }).join("") +
-      (!ok && c.reports.length > 1 ? '<button type="button" class="dsr-b" data-same="1">Same incident</button>' : "") + "</div>";
+      (mine() && !ok && c.reports.length > 1 ? '<button type="button" class="dsr-b" data-same="1">Same incident</button>' : "") + "</div>";
   }
   function looseHtml(u, byId) {
     return '<div class="dsr-c" data-loose="' + esc(u.capture_id) + '"><h3>' + esc(kindName(u.kind)) + '<span class="dsr-st">' + esc(u.why || "") + "</span></h3>" +
       '<div class="dsr-r">' + repLine(u) + claimsHtml(u) + "</div>" +
-      ((u.could_match || []).filter(function (id) { return byId[id]; }).map(function (id) {
+      ((mine() && u.could_match || []).filter(function (id) { return byId[id]; }).map(function (id) {
         var c = byId[id];
         return '<button type="button" class="dsr-b" data-join="' + esc(id) + '">' + esc("Same as " + kindName(c.kind) + ", " + (c.place_name || "?") + ", " + when(c.first)) + "</button>";
       }).join("")) + "</div>";
@@ -138,13 +140,15 @@
     if (!el) return;
     box = el;
     el.innerHTML = "<h2>Incident review</h2>" +
-      '<p class="sub">Machine suggestions of which reports describe the same incident, and the claims each report makes. Nothing here is reviewed until you decide. ' +
-      "Each button opens a GitHub issue filled in with your decision: add a reason and submit it. Only issues the app's owner opens count; the next refresh records them.</p>" +
+      '<p class="sub">Machine suggestions of which reports describe the same incident, and the claims each report makes. Nothing here is reviewed until ' +
+      (mine() ? "you decide. Each button opens a GitHub issue filled in with your decision: add a reason and submit it. Only issues the app's owner opens count; the next refresh records them.</p>"
+        : "an OSAP analyst has checked it; each one says whether it has been.</p>") +
       '<details class="dsr"><summary>Open the review list</summary><div class="dsr-body"></div></details>';
     var d = el.querySelector("details");
     d.addEventListener("toggle", function () { if (d.open) load(); });
-    el.addEventListener("click", onClick);
-    el.addEventListener("change", onChange);
+    if (!el.getAttribute("data-dsr")) el.addEventListener("click", onClick);
+    if (!el.getAttribute("data-dsr")) el.addEventListener("change", onChange);
+    el.setAttribute("data-dsr", mine() ? "own" : "read");
   }
   window.OSAP_DS_REVIEW = { mount: mount };
   (window.OSAP_CF_HOOKS = window.OSAP_CF_HOOKS || []).push({ render: function (c, d, rail) {
@@ -153,5 +157,7 @@
     sec.className = "sec"; sec.id = "ds-review";
     if (reps && reps.nextSibling) reps.parentNode.insertBefore(sec, reps.nextSibling); else rail.appendChild(sec);
     data = null; tab = "review"; mount(sec);
+    // the account can answer after the tab is drawn
+    if (!mine() && window.OSAP_TIER && window.OSAP_TIER.ready) window.OSAP_TIER.ready.then(function () { if (box === sec && mine()) mount(sec); });
   } });
 })();

@@ -4,6 +4,8 @@
 // download or any address a feed or a user could supply. assets/osap-protect.js keeps the same list (tests/protect_smoke.mjs
 // checks they match). A host ending in a dot-less name matches only itself; a leading "." matches that domain's sub-hosts.
 // PATHS narrows a shared host (a cloud bucket) to the one bucket the app reads.
+import { REPO } from "./repo_home.mjs";
+
 export const PX_HOSTS = [
   // base maps and overlays
   "tile.openstreetmap.org", "tiles.openfreemap.org", "server.arcgisonline.com", "services.arcgisonline.com",
@@ -36,7 +38,7 @@ export const PX_HOSTS = [
 ];
 export const PX_PATHS = { "s3.amazonaws.com": "/elevation-tiles-prod/", "storage.googleapis.com": "/global-surface-water/", "maps.mail.ru": "/osm/tools/overpass/", "www.jma.go.jp": "/bosai/jmatile/",
   "planetarycomputer.microsoft.com": "/api/", "cmr.earthdata.nasa.gov": "/search/", "upload.wikimedia.org": "/wikipedia/commons/", "thumb.wikimedia.org": "/wikipedia/commons/",
-  "raw.githubusercontent.com": "/01shane89-jpg/AXIOM-APSAP/", "cdn.arcgis.com": "/sharing/rest/content/items/",
+  "raw.githubusercontent.com": "/" + REPO + "/", "cdn.arcgis.com": "/sharing/rest/content/items/",
   "dataforgood-fb-data.s3.amazonaws.com": "/forests/v1/alsgedi_global_v6_float_epsg4326_v3_10deg/" };
 
 export function pxAllowed(u) {

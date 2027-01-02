@@ -12,6 +12,7 @@ import { github, folderStore, putDay, publishBatch, writeManifest } from "./news
 import { manifestFrom, revOf, DAY_RE } from "./news_archive_lib.mjs";
 import { dayFiles, addEvents, rowsOf, daysTodo, a3Map, unzipFirst } from "./gdelt_lib.mjs";
 import { clientFor } from "./client_name.mjs";
+import { REPO } from "./repo_home.mjs";
 
 // Revision 2 (13 Dec 2026, owner: "Yes, re-seal with full country tags"): rev 1 took actor countries from
 // data/basemap/world-countries.js alone, 170 countries without the 28 Asia-Pacific areas the app researches (Thailand, Cambodia,
@@ -84,7 +85,7 @@ async function main() {
   const last = arg("--last", "2026-09-27"), max = Number(arg("--max", 60)), minutes = Number(arg("--minutes", 40));
   if (!DAY_RE.test(last) || !(max > 0) || !(minutes > 0)) { console.error("usage: node tools/gdelt_archive.mjs [--last YYYY-MM-DD] [--max N] [--minutes M]"); process.exitCode = 2; return; }
   const dry = /^(1|true)$/.test(String(process.env.NEWSARC_DRY || ""));
-  const token = process.env.GITHUB_TOKEN, repo = process.env.GITHUB_REPOSITORY || "01shane89-jpg/AXIOM-APSAP";
+  const token = process.env.GITHUB_TOKEN, repo = process.env.GITHUB_REPOSITORY || REPO;
   if (!dry && !token) { console.error("::warning::gdelt: no GITHUB_TOKEN, nothing sealed"); return; }
   await run(dry ? folderStore(process.env.NEWSARC_OUT || "probe-out/news-archive") : github(repo, token), { last, max, minutes });
 }

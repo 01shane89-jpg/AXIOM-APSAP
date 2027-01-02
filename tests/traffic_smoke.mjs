@@ -68,7 +68,7 @@ async function open(opts, mode = {}) {
       ac: [["880844", "AIQ3074", "HS-BBD", "A320", "AIRBUS A-320", 13.95, 100.65, 37000, 452, 146, t - 2, 0, "7247", "A3", 0],
         ["8a0001", "LIVE1", null, "AT76", null, 13.6, 100.7, 8000, 220, 30, t - 1, 0, null, "A2", 0]] }) });
   });
-  await ctx.route(/raw\.githubusercontent\.com\/.*\/live-air\//, (r) => {
+  await ctx.route(/\/live\/live-air\//, (r) => {
     const u = r.request().url(); air.push(u);
     if (mode.air === "down") return r.fulfill({ status: 404, body: "404: Not Found" });
     if (/index\.json$/.test(u)) return r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(mode.air === "stale" ? { ...INDEX, built: new Date(Date.now() - 340 * 60e3).toISOString() } : INDEX) });
@@ -105,7 +105,7 @@ async function open(opts, mode = {}) {
     if (mode.sea === "busy") return r.fulfill({ status: 429, body: "too many requests" });
     return r.fulfill({ status: 200, contentType: "application/geo+json", headers: { "access-control-allow-origin": "*" }, body: JSON.stringify(SHIPS) });
   });
-  await ctx.route(/^https?:\/\/(?!127\.0\.0\.1)(?!raw\.githubusercontent\.com\/.*\/live-air\/)(?!ais\.openwaters\.io)/, (r) => r.abort());
+  await ctx.route(/^https?:\/\/(?!127\.0\.0\.1)(?!ais\.openwaters\.io)/, (r) => r.abort());
   // the sold version (assets/osap-sold.js with OSAP_SOLD true, as the Netlify build writes it when OSAP_COMMERCIAL is on)
   if (mode.sold) await ctx.route(/\/assets\/osap-sold\.js/, (r) => r.fulfill({ contentType: "text/javascript", body: SOLD_JS.replace("window.OSAP_SOLD = false;", "window.OSAP_SOLD = true;").replace("window.OSAP_SOLD_HOSTS = {};", "window.OSAP_SOLD_HOSTS = " + JSON.stringify(mode.noplan ? {} : { ships: true }) + ";") }));
   await ctx.addInitScript(() => { try { localStorage.setItem("osap-home", "map"); } catch (e) {} });
