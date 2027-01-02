@@ -189,6 +189,12 @@ ok(/machine-coded/.test(pcpop) && /3 machine-coded events/.test(pcpop) && /CC0/.
 await p.evaluate(() => { window.__asapMap.closePopup(); });
 await p.screenshot({ path: process.env.SHOT || "/tmp/cfh-pc.png" });
 
+// dates no year file covers yet (2 January 2027: the files ended in 2026 and the count stayed at "…"): 0 events, not loading for ever
+await p.evaluate((id) => { window.OSAP_CF_HIST[id].chunks.forEach((c) => { c.to = "2000"; c.from = "1999"; }); }, ID);
+await p.evaluate(() => window.OSAP_CF_HISTORY.show("2012-03-02", "2012-04-03"));
+s = await settle();
+ok(s.n === "0", "Dates with no year file yet show 0 events, not a count that never loads: " + s.n);
+
 ok(!errors.length, "no page errors " + JSON.stringify(errors.slice(0, 3)));
 // New Year: on 1 January the source has no event of the new year yet, so no year file covers "24 h". That reads as 0 events, not as
 // loading for ever (main went red on 1 Jan 2027). A year file that fails to load still says so, and shows no count.

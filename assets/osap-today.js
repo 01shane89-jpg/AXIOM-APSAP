@@ -130,6 +130,18 @@
   }
   /* any country's name, for a World story filed under it */
   function cName(id) { var w = (window.ASAP_WORLD || []).filter(function (x) { return x.id === id; })[0]; return w ? w.name : String(id || "").toUpperCase(); }
+  /* an open US state (?st=NM, see SUB-AREAS in index.html) adds its own outlets' news to the United States' page. The drop-down
+     named only the United States then, and picking it did nothing (QA note 2027-01-01: "stuck on New Mexico news") */
+  function usState() { var s = window.OSAP_SUB; return s && s.cc === CC ? s : null; }
+  function openCountry(cc) {
+    if (!cc || /^st:/.test(cc) || (cc === CC && !usState())) return;
+    ssSet(OPEN_KEY, "1");
+    var q = new URLSearchParams(location.search); q.delete("st");
+    var s = String(q) ? "?" + q : "", hash = "#" + (cc === "th" ? "" : cc + "/") + "timeline";
+    /* a new query loads a new page by itself; a new hash alone needs the reload */
+    if (s !== location.search) { location.href = location.pathname + s + hash; return; }
+    location.hash = hash; location.reload();
+  }
   function countryName() {
     var b = document.querySelector('#country-seg button[data-cc="' + CC + '"]'), w = (window.ASAP_WORLD || []).filter(function (x) { return x.id === CC; })[0];
     if (b) { var c = b.cloneNode(true), n = c.querySelector(".n"); if (n) n.remove(); if (c.textContent.trim()) return c.textContent.trim(); }
@@ -847,9 +859,11 @@
       /* Nobody's reporting this (assets/osap-quiet.js): places two different instruments flagged while no headline names them */
       if (window.OSAP_QUIETQ) window.OSAP_QUIETQ.mount(box.querySelector("#td-quiet"), CC, countryName());
     }
-    var head = box.querySelector("#td-head"), hh = '<div class="tdtop"><img class="tdmark" src="assets/logo-cover.webp" alt="AXIOM OSAP" width="44" height="44"><div class="tdbrand"><b>Today</b><span class="tdsub">AXIOM OSAP · <span data-tzc="date">' + esc(when(Date.now())) + "</span></span></div>" + GOMAP + alertsBtn() +
+    var ST = usState(), head = box.querySelector("#td-head"), hh = '<div class="tdtop"><img class="tdmark" src="assets/logo-cover.webp" alt="AXIOM OSAP" width="44" height="44"><div class="tdbrand"><b>Today</b><span class="tdsub">AXIOM OSAP · <span data-tzc="date">' + esc(when(Date.now())) + "</span></span></div>" + GOMAP + alertsBtn() +
       (C.length ? '<label class="tdcc"><span class="tdvh">Country</span><select id="td-cc" aria-label="Country">' + C.map(function (c) {
-        return '<option value="' + esc(c.id) + '"' + (c.id === CC ? " selected" : "") + ">" + esc(c.name) + "</option>"; }).join("") + "</select></label>" + (MY() ? MY().pinHtml(CC) : "") : "") +
+        return '<option value="' + esc(c.id) + '"' + (c.id === CC && !ST ? " selected" : "") + ">" + esc(c.name) + "</option>" +
+          (c.id === CC && ST ? '<option value="st:' + esc(ST.code) + '" selected>' + esc(ST.name) + "</option>" : ""); }).join("") + "</select></label>" +
+        (ST ? '<button type="button" class="tdloc" data-allus title="You are on ' + esc(ST.name) + '. Go back to the whole United States">All U.S. news</button>' : "") + (MY() ? MY().pinHtml(CC) : "") : "") +
       (window.OSAP_LOC ? '<button type="button" class="tdloc" data-loc aria-pressed="' + window.OSAP_LOC.on() + '" title="' +
         (window.OSAP_LOC.on() ? "Using your location. Your position stays on this device." : "Start on your own country and see where you are on the map. Your position stays on this device.") + '">' +
         (window.OSAP_LOC.on() ? "My location" : "Use my location") + "</button>" : "") +
@@ -1084,16 +1098,14 @@
       b = t.closest("[data-tdplans]"); if (b) { if (window.OSAP_TIER && window.OSAP_TIER.open) window.OSAP_TIER.open(); return; }
       b = t.closest("[data-go]"); if (b) { go(b.getAttribute("data-go")); return; }
       b = t.closest("[data-wx]"); if (b) { wxSel = +b.getAttribute("data-wx") || 0; render(true); return; }
+      if (t.closest("[data-allus]")) { openCountry(CC); return; }
       b = t.closest("[data-home]"); if (b) { lsSet(HOME_KEY, b.getAttribute("data-home")); render(true); }
     });
     box.addEventListener("change", function (e) {
       if (e.target.hasAttribute("data-tdsort")) { lsSet(SORT_KEY, e.target.value); render(true); var q = box.querySelector("[data-tdsort]"); if (q) q.focus(); return; }
       if (e.target.hasAttribute("data-tdreg")) { var X = window.OSAP_WX; if (e.target.value !== "" && X && X.chooseRegion && X.chooseRegion(CC, +e.target.value)) { wxSel = 0; render(true); } return; }
       if (e.target.id !== "td-cc") return;
-      var cc = e.target.value; if (!cc || cc === CC) return;
-      ssSet(OPEN_KEY, "1");
-      location.hash = (cc === "th" ? "" : cc + "/") + "timeline";
-      location.reload();
+      openCountry(e.target.value);
     });
     /* Escape leaves Today, unless it is closing something open over Today (the Settings panel, Plan and sign-in) */
     document.addEventListener("keydown", function (e) { if (page && !page.hidden && e.key === "Escape" && !e.defaultPrevented && !document.querySelector("#thv,#ldv,#tierdlg:not([hidden])")) { e.preventDefault(); pageClose(); return; } if (open && e.key === "Escape" && !e.defaultPrevented && !(e.target && e.target.id === "nq-q") && !(window.OSAP_TIDY && window.OSAP_TIDY.isOpen()) && !document.querySelector("#thv,#ldv,#flwv,#wk:not([hidden]),#watchdlg:not([hidden]),#tierdlg:not([hidden])")) go("map"); });

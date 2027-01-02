@@ -430,6 +430,8 @@ tests/header_row_smoke.mjs
 tests/cpick_smoke.mjs
 # the same type-to-find on the Today screen's country drop-down (owner 2026-12-18)
 tests/today_cpick_smoke.mjs
+# from a US state opened by a search, Today names the state and goes back to all U.S. news (QA note, 1 Jan 2027)
+tests/today_state_back_smoke.mjs
 tests/today_new_dedupe_smoke.mjs
 # Today's Warnings and alerts card: a warning an agency sends once per zone shows once, summaries end on a whole word, source under each heading (2026-12-20)
 tests/today_alerts_smoke.mjs

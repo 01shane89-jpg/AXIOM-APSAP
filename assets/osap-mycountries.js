@@ -74,7 +74,7 @@
 
   /* ---------- open another country: the same reload the country picker uses ---------- */
   function go(to) {
-    if (!to || to === cc()) return;
+    if (!to || (to === cc() && !/[?&]st=/.test(location.search))) return;   /* from an open US state, the United States is still somewhere to go */
     var td = !!(W.OSAP_TODAY && W.OSAP_TODAY.isOpen()), h = (location.hash || "").replace("#", "").split("/");
     var view = td ? "timeline" : (h.length > 1 ? h[1] : h[0]) || "timeline";
     ssSet("osap-today", td ? "1" : "0");
